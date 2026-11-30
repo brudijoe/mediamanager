@@ -1,0 +1,7 @@
+{
+  "github.copilot.chat.commitMessageGeneration.instructions": [
+    {
+      "text": "Use Conventional Commits: <type>(<scope>): <description>. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore. Scopes: auth, api, ui, navigation. Imperative mood, lowercase, no trailing period, max 72 characters in the subject. Mark breaking changes with '!'."
+    }
+  ]
+}
