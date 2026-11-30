@@ -7,12 +7,15 @@ import { LinkList } from "./link-list";
 const mocks = vi.hoisted(() => ({
     useDeleteLink: vi.fn(),
     useLinks: vi.fn(),
+    useRefreshLinkMetadata: vi.fn(),
     deleteLink: vi.fn(),
+    refreshLink: vi.fn(),
 }));
 
 vi.mock("@/hooks/useLinks", () => ({
     useDeleteLink: mocks.useDeleteLink,
     useLinks: mocks.useLinks,
+    useRefreshLinkMetadata: mocks.useRefreshLinkMetadata,
 }));
 
 const link: LinkDto = {
@@ -21,6 +24,9 @@ const link: LinkDto = {
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
     channelName: null,
+    englishSubtitles: null,
+    subtitleCheckedAt: null,
+    subtitleCheckFailed: false,
     artistId: 1,
     artistName: "tripleS",
     artistGenre: "K-Pop",
@@ -36,14 +42,16 @@ const link: LinkDto = {
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function configureHooks(linksState: object, deleteState = {}) {
+function configureHooks(linksState: object, deleteState = {}, refreshState = {}) {
     mocks.useLinks.mockReturnValue(linksState);
     mocks.useDeleteLink.mockReturnValue({ mutate: mocks.deleteLink, ...deleteState });
+    mocks.useRefreshLinkMetadata.mockReturnValue({ mutate: mocks.refreshLink, ...refreshState });
 }
 
 beforeEach(() => {
     configureHooks({ data: [], isPending: false, isError: false });
     mocks.deleteLink.mockReset();
+    mocks.refreshLink.mockReset();
 });
 
 describe("LinkList", () => {
@@ -96,5 +104,15 @@ describe("LinkList", () => {
 
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete link" }));
         expect(mocks.deleteLink).toHaveBeenCalledWith(link.id);
+    });
+
+    it("rechecks metadata for an individual saved link", async () => {
+        const user = userEvent.setup();
+        configureHooks({ data: [link], isPending: false, isError: false });
+        render(<LinkList />);
+
+        await user.click(screen.getByRole("button", { name: "Refresh video info" }));
+
+        expect(mocks.refreshLink).toHaveBeenCalledWith(link.id);
     });
 });

@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { useDeleteLink, useLinks } from "@/hooks/useLinks";
+import { useDeleteLink, useLinks, useRefreshLinkMetadata } from "@/hooks/useLinks";
 import { LinkCard, LinkCardSkeleton } from "@/pages/link-card";
 
 export function LinkList() {
     const [search, setSearch] = useState("");
     const { data: links = [], isPending, isError } = useLinks();
     const deleteMutation = useDeleteLink();
+    const refreshMutation = useRefreshLinkMetadata();
 
     if (isPending) {
         return (
@@ -58,7 +59,12 @@ export function LinkList() {
                             key={link.id}
                             link={link}
                             isDeleting={deleteMutation.isPending}
+                            isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
+                            refreshError={refreshMutation.variables === link.id
+                                ? refreshMutation.error?.message ?? null
+                                : null}
                             onDelete={() => deleteMutation.mutate(link.id)}
+                            onRefresh={() => refreshMutation.mutate(link.id)}
                         />
                     ))}
                 </div>
