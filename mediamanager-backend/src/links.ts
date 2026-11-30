@@ -3,6 +3,7 @@ import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
 import { getYouTubeThumbnailUrl, getYouTubeVideoId } from './lib/youtube.js';
+import { fetchSubcheckerVideoInfo } from './lib/subchecker-video-info.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 const app = new Hono();
@@ -12,6 +13,46 @@ function addThumbnail<T extends { url: string }>(link: T) {
         ...link,
         thumbnailUrl: getYouTubeThumbnailUrl(link.url),
     };
+}
+
+type LinkMetadata = {
+    title: string | null;
+    channelName: string | null;
+    englishSubtitles: boolean | null;
+    subtitleCheckedAt: Date | null;
+    subtitleCheckFailed: boolean;
+};
+
+async function fetchLinkMetadata(
+    url: string,
+    previous?: Partial<LinkMetadata>,
+): Promise<LinkMetadata> {
+    try {
+        const info = await fetchSubcheckerVideoInfo(url);
+        return {
+            title: info.title ?? previous?.title ?? null,
+            channelName: info.channelName ?? previous?.channelName ?? null,
+            englishSubtitles: info.englishSubtitles,
+            subtitleCheckedAt: new Date(),
+            subtitleCheckFailed: false,
+        };
+    } catch (error) {
+        console.error('Could not look up video through Subchecker:', error);
+    }
+
+    try {
+        const info = await fetchYouTubeVideoInfo(url);
+        return {
+            title: info.title ?? previous?.title ?? null,
+            channelName: info.channelName ?? previous?.channelName ?? null,
+            englishSubtitles: previous?.englishSubtitles ?? null,
+            subtitleCheckedAt: previous?.subtitleCheckedAt ?? null,
+            subtitleCheckFailed: true,
+        };
+    } catch (error) {
+        console.error('Could not fetch YouTube video metadata:', error);
+        throw new Error('Video metadata is unavailable from Subchecker and YouTube.');
+    }
 }
 
 // Return all links saved in PostgreSQL.
@@ -121,11 +162,17 @@ app.post('/', async (context) => {
             return context.json({ error: 'One or more selected members do not exist.' }, 404);
         }
 
-        let metadata = { title: null as string | null, channelName: null as string | null };
+        let metadata: LinkMetadata = {
+            title: null as string | null,
+            channelName: null as string | null,
+            englishSubtitles: null as boolean | null,
+            subtitleCheckedAt: null as Date | null,
+            subtitleCheckFailed: true,
+        };
         try {
-            metadata = await fetchYouTubeVideoInfo(url);
-        } catch (error) {
-            console.error('Could not fetch YouTube video metadata:', error);
+            metadata = await fetchLinkMetadata(url);
+        } catch {
+            // Save the link even when both metadata sources are unavailable.
         }
 
         const values = {
@@ -174,6 +221,53 @@ app.post('/', async (context) => {
                     : null,
             })),
         }), 201);
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
+// Refresh metadata for a saved link without adding it to Subchecker.
+app.post('/:id/refresh', async (context) => {
+    const id = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return context.json({ error: 'Link not found.' }, 404);
+    }
+
+    try {
+        const [link] = await db
+            .select()
+            .from(linksTable)
+            .where(eq(linksTable.id, id))
+            .limit(1);
+        if (!link) {
+            return context.json({ error: 'Link not found.' }, 404);
+        }
+
+        let metadata: LinkMetadata;
+        try {
+            metadata = await fetchLinkMetadata(link.url, link);
+        } catch {
+            return context.json({
+                error: 'Video metadata could not be refreshed. Subchecker and YouTube are unavailable.',
+            }, 502);
+        }
+
+        const [updatedLink] = await db
+            .update(linksTable)
+            .set(metadata)
+            .where(eq(linksTable.id, id))
+            .returning();
+        if (!updatedLink) {
+            return context.json({ error: 'Link not found.' }, 404);
+        }
+
+        return context.json({
+            title: updatedLink.title,
+            channelName: updatedLink.channelName,
+            englishSubtitles: updatedLink.englishSubtitles,
+            subtitleCheckedAt: updatedLink.subtitleCheckedAt,
+            subtitleCheckFailed: updatedLink.subtitleCheckFailed,
+        });
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
     }
