@@ -2,7 +2,10 @@
 
 Save YouTube videos in one place. Manage artists and their music genres, assign
 videos to a main artist, maintain searchable member rosters with active/former
-status, and mark collaboration videos.
+status, and mark collaboration videos. On save, Mediamanager asks Subchecker for
+the title, channel, and English-subtitle availability without adding the video
+to Subchecker's list. Link cards can retry this metadata and subtitle lookup
+later, for example after Subchecker has recovered.
 
 ## Local development
 
@@ -34,6 +37,8 @@ npm --prefix mediamanager-backend run db:push
 
 The local database uses host port `5433`, avoiding a conflict with Subchecker.
 Keep `.env` private; only commit `.env.example`.
+The backend uses `SUBCHECKER_BASE_URL` to reach Subchecker through its
+Raspberry Pi frontend proxy. The default is `http://192.168.0.9:5173`.
 
 ## Local PostgreSQL backups
 
