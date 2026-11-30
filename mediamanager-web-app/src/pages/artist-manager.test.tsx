@@ -1,6 +1,7 @@
 import { render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
+import type { ArtistWithMembersDto } from "@/api/artists"
 import { ArtistManager } from "./artist-manager"
 
 const mocks = vi.hoisted(() => ({
@@ -29,7 +30,7 @@ vi.mock("@/hooks/useArtists", () => ({
     useDeleteMember: mocks.useDeleteMember,
 }))
 
-function configureHooks(artists = [{
+function configureHooks(artists: ArtistWithMembersDto[] = [{
     id: 1,
     name: "tripleS",
     genre: "K-Pop",
@@ -62,6 +63,72 @@ describe("ArtistManager", () => {
 
         expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
         expect(screen.getByText("K-Pop")).toBeInTheDocument()
+    })
+
+    it("filters artists by name and genre", async () => {
+        const user = userEvent.setup()
+        configureHooks([
+            {
+                id: 1,
+                name: "tripleS",
+                genre: "K-Pop",
+                members: [],
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+            {
+                id: 2,
+                name: "BTS",
+                genre: "K-Pop",
+                members: [],
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+            },
+        ])
+        render(<ArtistManager />)
+
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "trip")
+
+        expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
+        expect(screen.queryByRole("heading", { name: "BTS" })).not.toBeInTheDocument()
+
+        await user.clear(screen.getByRole("searchbox", { name: "Search artists" }))
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "k-pop")
+        expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
+        expect(screen.getByRole("heading", { name: "BTS" })).toBeInTheDocument()
+    })
+
+    it("collapses member lists and lets each artist expand them", async () => {
+        const user = userEvent.setup()
+        configureHooks([{
+            id: 1,
+            name: "tripleS",
+            genre: "K-Pop",
+            members: [{
+                id: 10,
+                artistId: 1,
+                name: "SooMin",
+                status: "active",
+                aliases: ["Soomin"],
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+            }],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }])
+        render(<ArtistManager />)
+
+        const toggle = screen.getByRole("button", { name: "Members (1)" })
+        expect(toggle).toHaveAttribute("aria-expanded", "false")
+        expect(screen.getByText("SooMin")).not.toBeVisible()
+
+        await user.click(toggle)
+        expect(toggle).toHaveAttribute("aria-expanded", "true")
+        expect(screen.getByText("SooMin")).toBeVisible()
+
+        await user.click(toggle)
+        expect(toggle).toHaveAttribute("aria-expanded", "false")
+        expect(screen.getByText("SooMin")).not.toBeVisible()
     })
 
     it("creates an artist with an optional genre", async () => {

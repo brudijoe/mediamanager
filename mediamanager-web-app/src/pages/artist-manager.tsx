@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from "react";
+import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -328,6 +329,8 @@ function DeleteMemberDialog({
 
 export function ArtistManager() {
     const { data: artists = [], isPending, isError } = useArtists();
+    const [artistSearch, setArtistSearch] = useState("");
+    const [expandedArtistIds, setExpandedArtistIds] = useState<Set<number>>(() => new Set());
     const createMutation = useCreateArtist();
     const updateMutation = useUpdateArtist();
     const deleteMutation = useDeleteArtist();
@@ -385,9 +388,26 @@ export function ArtistManager() {
             );
         }
 
+        const normalizedSearch = artistSearch.trim().toLocaleLowerCase();
+        const filteredArtists = artists.filter((artist: ArtistWithMembersDto) =>
+            `${artist.name} ${artist.genre ?? ""}`.toLocaleLowerCase().includes(normalizedSearch),
+        );
+
+        if (filteredArtists.length === 0) {
+            return (
+                <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                    No artists match your search.
+                </p>
+            );
+        }
+
         return (
             <div className="grid gap-3 sm:grid-cols-2">
-                {artists.map((artist: ArtistWithMembersDto) => (
+                {filteredArtists.map((artist: ArtistWithMembersDto) => {
+                    const membersExpanded = expandedArtistIds.has(artist.id);
+                    const membersId = `artist-${artist.id}-members`;
+
+                    return (
                     <Card key={artist.id} className="gap-3 p-4">
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
@@ -412,7 +432,28 @@ export function ArtistManager() {
                         </div>
                         <div className="border-t pt-3">
                             <div className="mb-2 flex items-center justify-between gap-2">
-                                <h4 className="text-sm font-medium">Members ({artist.members.length})</h4>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="-ml-2 justify-start"
+                                    aria-expanded={membersExpanded}
+                                    aria-controls={membersId}
+                                    onClick={() => setExpandedArtistIds((current) => {
+                                        const next = new Set(current);
+                                        if (next.has(artist.id)) {
+                                            next.delete(artist.id);
+                                        } else {
+                                            next.add(artist.id);
+                                        }
+                                        return next;
+                                    })}
+                                >
+                                    {membersExpanded
+                                        ? <ChevronUp aria-hidden="true" />
+                                        : <ChevronDown aria-hidden="true" />}
+                                    Members ({artist.members.length})
+                                </Button>
                                 <MemberFormDialog
                                     artistId={artist.id}
                                     isPending={createMemberMutation.isPending}
@@ -420,47 +461,54 @@ export function ArtistManager() {
                                     onSave={addMember}
                                 />
                             </div>
-                            {artist.members.length > 0 && (
-                                <ul className="grid gap-2">
-                                    {artist.members.map((member) => (
-                                        <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
-                                            <span className="min-w-0">
-                                                <span className="font-medium">{member.name}</span>
-                                                <span className="ml-2 text-xs text-muted-foreground">
-                                                    {member.status === "active" ? "Active" : "Former"}
-                                                </span>
-                                                {member.aliases.length > 0 && (
-                                                    <span className="ml-2 text-muted-foreground">
-                                                        {member.aliases.join(", ")}
+                            <div id={membersId} hidden={!membersExpanded}>
+                                {artist.members.length > 0 ? (
+                                    <ul className="grid gap-2">
+                                        {artist.members.map((member) => (
+                                            <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
+                                                <span className="min-w-0">
+                                                    <span className="font-medium">{member.name}</span>
+                                                    <span className="ml-2 text-xs text-muted-foreground">
+                                                        {member.status === "active" ? "Active" : "Former"}
                                                     </span>
-                                                )}
-                                            </span>
-                                            <span className="flex shrink-0 gap-1">
-                                                <MemberFormDialog
-                                                    artistId={artist.id}
-                                                    member={member}
-                                                    isPending={updateMemberMutation.isPending}
-                                                    error={updateMemberMutation.error?.message}
-                                                    onSave={(memberArtistId, input, onSuccess) => {
-                                                        if (memberArtistId === artist.id) {
-                                                            editMember(member)(input, onSuccess);
-                                                        }
-                                                    }}
-                                                />
-                                                <DeleteMemberDialog
-                                                    member={member}
-                                                    isPending={deleteMemberMutation.isPending}
-                                                    error={deleteMemberMutation.error?.message}
-                                                    onDelete={removeMember}
-                                                />
-                                            </span>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
+                                                    {member.aliases.length > 0 && (
+                                                        <span className="ml-2 text-muted-foreground">
+                                                            {member.aliases.join(", ")}
+                                                        </span>
+                                                    )}
+                                                </span>
+                                                <span className="flex shrink-0 gap-1">
+                                                    <MemberFormDialog
+                                                        artistId={artist.id}
+                                                        member={member}
+                                                        isPending={updateMemberMutation.isPending}
+                                                        error={updateMemberMutation.error?.message}
+                                                        onSave={(memberArtistId, input, onSuccess) => {
+                                                            if (memberArtistId === artist.id) {
+                                                                editMember(member)(input, onSuccess);
+                                                            }
+                                                        }}
+                                                    />
+                                                    <DeleteMemberDialog
+                                                        member={member}
+                                                        isPending={deleteMemberMutation.isPending}
+                                                        error={deleteMemberMutation.error?.message}
+                                                        onDelete={removeMember}
+                                                    />
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        No members added yet.
+                                    </p>
+                                )}
+                            </div>
                         </div>
                     </Card>
-                ))}
+                    );
+                })}
             </div>
         );
     }
@@ -478,6 +526,22 @@ export function ArtistManager() {
                     onSave={create}
                 />
             </div>
+            {!isPending && !isError && artists.length > 0 && (
+                <div className="relative">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        type="search"
+                        aria-label="Search artists"
+                        placeholder="Search artists by name or genre"
+                        value={artistSearch}
+                        onChange={(event) => setArtistSearch(event.target.value)}
+                        className="pl-9"
+                    />
+                </div>
+            )}
             {renderArtistList()}
         </section>
     );
