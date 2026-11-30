@@ -4,6 +4,138 @@ info:
   version: 1.0.0
   description: API for saved YouTube video links.
 paths:
+  /artists:
+    get:
+      operationId: getArtists
+      summary: Get artists
+      responses:
+        "200":
+          description: Artists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistList"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createArtist
+      summary: Create an artist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtistInput"
+      responses:
+        "201":
+          description: Artist created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artist"
+        "400":
+          description: Invalid artist data
+        "409":
+          description: Artist name already exists
+  /artists/{id}:
+    patch:
+      operationId: updateArtist
+      summary: Update an artist
+      parameters:
+        - $ref: "#/components/parameters/ArtistId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ArtistInput"
+      responses:
+        "200":
+          description: Artist updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artist"
+        "400":
+          description: Invalid artist data
+        "404":
+          description: Artist not found
+        "409":
+          description: Artist name already exists
+    delete:
+      operationId: deleteArtist
+      summary: Delete an artist that is not assigned to links
+      parameters:
+        - $ref: "#/components/parameters/ArtistId"
+      responses:
+        "204":
+          description: Artist deleted
+        "404":
+          description: Artist not found
+        "409":
+          description: Artist is assigned to saved links
+  /artists/{artistId}/members:
+    post:
+      operationId: createArtistMember
+      summary: Add a member to an artist
+      parameters:
+        - $ref: "#/components/parameters/ArtistPathId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "201":
+          description: Member created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          description: Invalid member data
+        "404":
+          description: Artist not found
+  /members/{id}:
+    patch:
+      operationId: updateMember
+      summary: Update a member name or aliases
+      parameters:
+        - $ref: "#/components/parameters/MemberId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MemberInput"
+      responses:
+        "200":
+          description: Member updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Member"
+        "400":
+          description: Invalid member data
+        "404":
+          description: Member not found
+    delete:
+      operationId: deleteMember
+      summary: Delete a member not assigned to a saved video
+      parameters:
+        - $ref: "#/components/parameters/MemberId"
+      responses:
+        "204":
+          description: Member deleted
+        "404":
+          description: Member not found
+        "409":
+          description: Member is assigned to saved videos
   /links:
     get:
       operationId: getLinks
@@ -83,6 +215,24 @@ paths:
                 $ref: "#/components/schemas/Health"
 components:
   parameters:
+    ArtistId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    MemberId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    ArtistPathId:
+      name: artistId
+      in: path
+      required: true
+      schema:
+        type: integer
     LinkId:
       name: id
       in: path
@@ -94,9 +244,126 @@ components:
       type: object
       required:
         - url
+        - artistId
       properties:
         url:
           type: string
+        artistId:
+          type: integer
+        isCollaboration:
+          type: boolean
+          default: false
+        memberIds:
+          type: array
+          items:
+            type: integer
+    ArtistInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        genre:
+          type: string
+          nullable: true
+          maxLength: 100
+    Artist:
+      type: object
+      required:
+        - id
+        - name
+        - genre
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        genre:
+          type: string
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    ArtistWithMembers:
+      allOf:
+        - $ref: "#/components/schemas/Artist"
+        - type: object
+          required:
+            - members
+          properties:
+            members:
+              type: array
+              items:
+                $ref: "#/components/schemas/Member"
+    ArtistList:
+      type: object
+      required:
+        - artists
+      properties:
+        artists:
+          type: array
+          items:
+            $ref: "#/components/schemas/ArtistWithMembers"
+    MemberInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+        aliases:
+          type: array
+          maxItems: 20
+          items:
+            type: string
+            maxLength: 100
+        status:
+          type: string
+          enum:
+            - active
+            - former
+    Member:
+      type: object
+      required:
+        - id
+        - artistId
+        - name
+        - status
+        - aliases
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        artistId:
+          type: integer
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - active
+            - former
+        aliases:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     LinkList:
       type: object
       required:
@@ -114,6 +381,11 @@ components:
         - thumbnailUrl
         - title
         - channelName
+        - artistId
+        - artistName
+        - artistGenre
+        - isCollaboration
+        - members
         - createdAt
         - updatedAt
       properties:
@@ -130,12 +402,52 @@ components:
         channelName:
           type: string
           nullable: true
+        artistId:
+          type: integer
+          nullable: true
+        artistName:
+          type: string
+          nullable: true
+        artistGenre:
+          type: string
+          nullable: true
+        isCollaboration:
+          type: boolean
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkMember"
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+    LinkMember:
+      type: object
+      required:
+        - id
+        - name
+        - status
+        - aliases
+        - artistName
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        status:
+          type: string
+          enum:
+            - active
+            - former
+        aliases:
+          type: array
+          items:
+            type: string
+        artistName:
+          type: string
+          nullable: true
     ApiError:
       type: object
       required:
