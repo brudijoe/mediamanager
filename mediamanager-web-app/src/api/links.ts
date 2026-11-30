@@ -11,20 +11,25 @@ export async function fetchLinks(): Promise<LinkDto[]> {
     return result.links;
 }
 
-export async function createLink(url: string): Promise<LinkDto> {
+export async function createLink(input: {
+    url: string;
+    artistId: number;
+    isCollaboration: boolean;
+    memberIds: number[];
+}): Promise<LinkDto> {
     const response = await fetch("/links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ url }),
+        body: JSON.stringify(input),
     });
 
     if (!response.ok) {
-        if (response.status === 400 || response.status === 409 || response.status === 503) {
+        if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
             const result = await response.json() as { error: string };
             throw new Error(result.error);
         }
 
-        throw new Error(`Failed to create link (${response.status})`);
+        throw new Error(`Failed to save video (${response.status})`);
     }
 
     return response.json() as Promise<LinkDto>;

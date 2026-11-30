@@ -13,6 +13,11 @@ describe("links API", () => {
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: "Video",
             channelName: null,
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            members: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }]
@@ -30,17 +35,28 @@ describe("links API", () => {
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: null,
             channelName: null,
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            members: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }
         const fetchMock = vi.fn().mockResolvedValue(Response.json(createdLink))
         vi.stubGlobal("fetch", fetchMock)
 
-        await expect(createLink("https://youtube.com/watch?v=abc")).resolves.toEqual(createdLink)
+        const input = {
+            url: "https://youtube.com/watch?v=abc",
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [],
+        }
+        await expect(createLink(input)).resolves.toEqual(createdLink)
         expect(fetchMock).toHaveBeenCalledWith("/links", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: "https://youtube.com/watch?v=abc" }),
+            body: JSON.stringify(input),
         })
     })
 
@@ -49,7 +65,12 @@ describe("links API", () => {
             Response.json({ error: "This link has already been added." }, { status: 409 }),
         ))
 
-        await expect(createLink("https://youtube.com/watch?v=abc"))
+        await expect(createLink({
+            url: "https://youtube.com/watch?v=abc",
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [],
+        }))
             .rejects.toThrow("This link has already been added.")
     })
 
@@ -58,7 +79,12 @@ describe("links API", () => {
             Response.json({ error: "Please provide a valid YouTube video URL." }, { status: 400 }),
         ))
 
-        await expect(createLink("https://www.yo"))
+        await expect(createLink({
+            url: "https://www.yo",
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [],
+        }))
             .rejects.toThrow("Please provide a valid YouTube video URL.")
     })
 
@@ -67,7 +93,12 @@ describe("links API", () => {
             Response.json({ error: "The database is unavailable." }, { status: 503 }),
         ))
 
-        await expect(createLink("https://www.youtube.com/watch?v=F4hDOZJ3Q2s"))
+        await expect(createLink({
+            url: "https://www.youtube.com/watch?v=F4hDOZJ3Q2s",
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [],
+        }))
             .rejects.toThrow("The database is unavailable.")
     })
 
@@ -81,7 +112,16 @@ describe("links API", () => {
 
     it.each([
         ["fetchLinks", () => fetchLinks(), "Failed to load links (500)"],
-        ["createLink", () => createLink("https://youtube.com/watch?v=abc"), "Failed to create link (500)"],
+        [
+            "createLink",
+            () => createLink({
+                url: "https://youtube.com/watch?v=abc",
+                artistId: 1,
+                isCollaboration: false,
+                memberIds: [],
+            }),
+            "Failed to save video (500)",
+        ],
         ["deleteLink", () => deleteLink(1), "Failed to delete link (500)"],
     ])("surfaces HTTP failures for %s", async (_name, invoke, message) => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })))
