@@ -10,6 +10,9 @@ const link: LinkDto = {
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
     channelName: "Example Channel",
+    englishSubtitles: true,
+    subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
+    subtitleCheckFailed: false,
     artistId: 1,
     artistName: "tripleS",
     artistGenre: "K-Pop",
@@ -29,7 +32,10 @@ function renderCard(overrides: Partial<LinkRowProps> = {}) {
     const props: LinkRowProps = {
         link,
         isDeleting: false,
+        isRefreshing: false,
+        refreshError: null,
         onDelete: vi.fn(),
+        onRefresh: vi.fn(),
         ...overrides,
     };
 
@@ -47,7 +53,46 @@ describe("LinkCard", () => {
             "https://i.ytimg.com/vi/first/maxresdefault.jpg",
         );
         expect(within(card).getByText("Example Channel")).toBeInTheDocument();
+        expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
         expect(container.querySelector("img")).toHaveClass("w-full");
+    });
+
+    it("shows a clear status when the Subchecker lookup fails", () => {
+        renderCard({
+            link: {
+                ...link,
+                englishSubtitles: null,
+                subtitleCheckedAt: null,
+                subtitleCheckFailed: true,
+            },
+        });
+
+        expect(screen.getByRole("img", { name: "Subtitle check unavailable" })).toBeInTheDocument();
+    });
+
+    it("shows missing metadata clearly and lets the user refresh it", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({
+            link: { ...link, title: null, channelName: null },
+        });
+
+        expect(screen.getByText("Channel unavailable")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Video title unavailable" })).toBeInTheDocument();
+        expect(screen.getByText(link.url)).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Refresh video info" }));
+        expect(props.onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("shows a refresh error and progress state", () => {
+        renderCard({
+            isRefreshing: true,
+            refreshError: "Subchecker lookup is unavailable.",
+        });
+
+        expect(screen.getByRole("img", { name: "Checking subtitles" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Refresh video info" })).toBeDisabled();
+        expect(screen.getByRole("alert")).toHaveTextContent("Subchecker lookup is unavailable.");
     });
 
     it("falls back to the available thumbnail when the higher-quality image is missing", () => {
