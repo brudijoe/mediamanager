@@ -196,6 +196,37 @@ paths:
       responses:
         "204":
           description: Link deleted
+  /links/{id}/refresh:
+    post:
+      operationId: refreshLinkMetadata
+      summary: Refresh metadata and subtitle status for a saved link
+      parameters:
+        - $ref: "#/components/parameters/LinkId"
+      responses:
+        "200":
+          description: Refreshed video metadata
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LinkMetadata"
+        "404":
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: Video metadata sources are unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /health:
     get:
       operationId: getHealth
@@ -373,6 +404,30 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Link"
+    LinkMetadata:
+      type: object
+      required:
+        - title
+        - channelName
+        - englishSubtitles
+        - subtitleCheckedAt
+        - subtitleCheckFailed
+      properties:
+        title:
+          type: string
+          nullable: true
+        channelName:
+          type: string
+          nullable: true
+        englishSubtitles:
+          type: boolean
+          nullable: true
+        subtitleCheckedAt:
+          type: string
+          format: date-time
+          nullable: true
+        subtitleCheckFailed:
+          type: boolean
     Link:
       type: object
       required:
@@ -381,6 +436,9 @@ components:
         - thumbnailUrl
         - title
         - channelName
+        - englishSubtitles
+        - subtitleCheckedAt
+        - subtitleCheckFailed
         - artistId
         - artistName
         - artistGenre
@@ -402,6 +460,15 @@ components:
         channelName:
           type: string
           nullable: true
+        englishSubtitles:
+          type: boolean
+          nullable: true
+        subtitleCheckedAt:
+          type: string
+          format: date-time
+          nullable: true
+        subtitleCheckFailed:
+          type: boolean
         artistId:
           type: integer
           nullable: true
@@ -472,12 +539,18 @@ components:
           required:
             - api
             - database
+            - subchecker
           properties:
             api:
               type: string
               enum:
                 - ok
             database:
+              type: string
+              enum:
+                - ok
+                - error
+            subchecker:
               type: string
               enum:
                 - ok
