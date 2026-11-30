@@ -9,5 +9,8 @@ export type LinkProps = {
 
 export type LinkRowProps = LinkProps & {
     isDeleting: boolean;
+    isRefreshing: boolean;
+    refreshError: string | null;
     onDelete: () => void;
+    onRefresh: () => void;
 };
