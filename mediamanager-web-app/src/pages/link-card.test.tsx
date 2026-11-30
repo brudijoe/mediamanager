@@ -10,6 +10,17 @@ const link: LinkDto = {
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
     channelName: "Example Channel",
+    artistId: 1,
+    artistName: "tripleS",
+    artistGenre: "K-Pop",
+    isCollaboration: true,
+    members: [{
+        id: 1,
+        name: "SooMin",
+        status: "active",
+        aliases: ["Soomin"],
+        artistName: "tripleS",
+    }],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };

@@ -55,8 +55,27 @@ export function LinkCard({ link, isDeleting, onDelete }: LinkRowProps) {
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
             <div className="space-y-2 p-3">
+                <div className="flex flex-wrap items-center gap-2">
+                    <p className="text-sm font-medium">{link.artistName ?? "Artist not set"}</p>
+                    {link.artistGenre && (
+                        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                            {link.artistGenre}
+                        </span>
+                    )}
+                    {link.isCollaboration && (
+                        <span className="rounded-full border px-2 py-0.5 text-xs">
+                            Crossover / collab
+                        </span>
+                    )}
+                    {link.members.map((member) => (
+                        <span key={member.id} className="rounded-full border px-2 py-0.5 text-xs">
+                            {member.name}
+                            {member.artistName && member.artistName !== link.artistName && ` · ${member.artistName}`}
+                        </span>
+                    ))}
+                </div>
                 {link.channelName && (
-                    <p className="truncate text-sm font-medium">{link.channelName}</p>
+                    <p className="truncate text-sm text-muted-foreground">{link.channelName}</p>
                 )}
                 <Dialog open={openLinkDialogOpen} onOpenChange={setOpenLinkDialogOpen}>
                     <a
