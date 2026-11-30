@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createLink, deleteLink, fetchLinks } from "./links"
+import { createLink, deleteLink, fetchLinks, refreshLinkMetadata } from "./links"
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -13,6 +13,9 @@ describe("links API", () => {
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: "Video",
             channelName: null,
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
             artistId: 1,
             artistName: "tripleS",
             artistGenre: "K-Pop",
@@ -35,6 +38,9 @@ describe("links API", () => {
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: null,
             channelName: null,
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
             artistId: 1,
             artistName: "tripleS",
             artistGenre: "K-Pop",
@@ -110,6 +116,22 @@ describe("links API", () => {
         expect(fetchMock).toHaveBeenCalledWith("/links/3", { method: "DELETE" })
     })
 
+    it("refreshes metadata for a saved link", async () => {
+        const fetchMock = vi.fn().mockResolvedValue(Response.json({ subtitleCheckFailed: false }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        await expect(refreshLinkMetadata(3)).resolves.toBeUndefined()
+        expect(fetchMock).toHaveBeenCalledWith("/links/3/refresh", { method: "POST" })
+    })
+
+    it("shows a clear error when metadata refresh fails", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+            Response.json({ error: "Video metadata could not be refreshed." }, { status: 502 }),
+        ))
+
+        await expect(refreshLinkMetadata(3)).rejects.toThrow("Video metadata could not be refreshed.")
+    })
+
     it.each([
         ["fetchLinks", () => fetchLinks(), "Failed to load links (500)"],
         [
@@ -123,6 +145,7 @@ describe("links API", () => {
             "Failed to save video (500)",
         ],
         ["deleteLink", () => deleteLink(1), "Failed to delete link (500)"],
+        ["refreshLinkMetadata", () => refreshLinkMetadata(1), "Failed to refresh video metadata (500)"],
     ])("surfaces HTTP failures for %s", async (_name, invoke, message) => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 500 })))
 

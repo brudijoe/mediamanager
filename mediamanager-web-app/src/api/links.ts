@@ -44,3 +44,18 @@ export async function deleteLink(id: number): Promise<void> {
         throw new Error(`Failed to delete link (${response.status})`);
     }
 }
+
+export async function refreshLinkMetadata(id: number): Promise<void> {
+    const response = await fetch(`/links/${id}/refresh`, {
+        method: "POST",
+    });
+
+    if (!response.ok) {
+        if (response.status === 404 || response.status === 502 || response.status === 503) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+
+        throw new Error(`Failed to refresh video metadata (${response.status})`);
+    }
+}
