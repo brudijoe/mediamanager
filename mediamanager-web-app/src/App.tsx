@@ -2,6 +2,7 @@ import { LinkList } from "./pages/link-list"
 import { Video } from "lucide-react"
 import { DialogLink } from "./pages/dialog-link"
 import { SystemStatus } from "@/components/system-status"
+import { ArtistManager } from "@/pages/artist-manager"
 
 function App() {
   return (
@@ -27,11 +28,11 @@ function App() {
           </div>
 
           <p className="text-sm text-muted-foreground sm:text-base">
-            Save YouTube videos in one place. Ratings, categories, and highlights
-            can build on this collection next.
+            Save YouTube videos, organize them by artist, and mark collaborations.
           </p>
         </header>
 
+        <ArtistManager />
         <LinkList />
         <DialogLink />
       </main>
