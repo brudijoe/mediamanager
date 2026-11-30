@@ -14,6 +14,10 @@ export default defineConfig({
   },
   server: {
     proxy: {
+      "/artists": {
+        target: "http://localhost:3000",
+        changeOrigin: true,
+      },
       "/links": {
         target: "http://localhost:3000",
         changeOrigin: true,
