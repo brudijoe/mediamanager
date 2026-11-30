@@ -1,0 +1,84 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "jsPlugins": [
+    "@tanstack/eslint-plugin-query"
+  ],
+  "plugins": [
+    "react",
+    "typescript",
+    "oxc"
+  ],
+  "rules": {
+    "no-alert": "warn",
+    "no-constant-binary-expression": "error",
+    "no-debugger": "error",
+    "no-duplicate-case": "error",
+    "no-console": "error",
+    "no-duplicate-imports": "warn",
+    "no-array-constructor": "warn",
+    "no-case-declarations": "warn",
+    "no-else-return": "warn",
+    "no-eval": "error",
+    "no-fallthrough": "error",
+    "no-loop-func": "warn",
+    "no-multi-assign": "warn",
+    "no-nested-ternary": "warn",
+    "no-new-func": "error",
+    "no-new-wrappers": "warn",
+    "no-param-reassign": "error",
+    "no-redeclare": "warn",
+    "no-self-assign": "error",
+    "no-sparse-arrays": "error",
+    "no-unsafe-finally": "error",
+    "no-unsafe-negation": "error",
+    "no-unreachable": "error",
+    "no-useless-escape": "warn",
+    "no-useless-constructor": "warn",
+    "no-unused-vars": [
+      "warn",
+      {
+        "args": "after-used",
+        "argsIgnorePattern": "^_",
+        "ignoreRestSiblings": false,
+        "vars": "all"
+      }
+    ],
+    "no-useless-catch": "warn",
+    "no-var": "error",
+    "array-callback-return": "warn",
+    "curly": [
+      "error",
+      "multi-line"
+    ],
+    "dot-notation": "warn",
+    "eqeqeq": "error",
+    "object-shorthand": "warn",
+    "one-var": [
+      "warn",
+      "never"
+    ],
+    "prefer-const": "error",
+    "radix": "error",
+    "use-isnan": "error",
+    "valid-typeof": "error",
+    "typescript/consistent-type-definitions": [
+      "warn",
+      "type"
+    ],
+    "typescript/no-explicit-any": "warn",
+    "react/jsx-key": "error",
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": [
+      "warn",
+      {
+        "allowConstantExport": true
+      }
+    ],
+    "@tanstack/query/exhaustive-deps": "error",
+    "@tanstack/query/no-rest-destructuring": "warn",
+    "@tanstack/query/stable-query-client": "error",
+    "@tanstack/query/no-unstable-deps": "error",
+    "@tanstack/query/infinite-query-property-order": "error",
+    "@tanstack/query/mutation-property-order": "error"
+  }
+}
