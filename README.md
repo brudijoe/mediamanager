@@ -1,8 +1,8 @@
 # Mediamanager
 
-Save YouTube videos in one place. The initial version stores links and basic
-video metadata; ratings, categories, and highlights can be added as the data
-model takes shape.
+Save YouTube videos in one place. Manage artists and their music genres, assign
+videos to a main artist, maintain searchable member rosters with active/former
+status, and mark collaboration videos.
 
 ## Local development
 
@@ -17,8 +17,8 @@ npm run dev
 ```
 
 The backend runs on port `3000` and the frontend on port `5173`. Vite proxies
-`/links` and `/health` to the backend. Run just one development server with
-`npm run dev:backend` or `npm run dev:frontend`.
+`/artists`, `/links`, and `/health` to the backend. Run just one development
+server with `npm run dev:backend` or `npm run dev:frontend`.
 
 ## Database setup
 
