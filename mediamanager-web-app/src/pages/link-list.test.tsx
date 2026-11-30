@@ -21,6 +21,17 @@ const link: LinkDto = {
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
     channelName: null,
+    artistId: 1,
+    artistName: "tripleS",
+    artistGenre: "K-Pop",
+    isCollaboration: false,
+    members: [{
+        id: 1,
+        name: "SooMin",
+        status: "active",
+        aliases: ["Kim Soo-min"],
+        artistName: "tripleS",
+    }],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -36,6 +47,21 @@ beforeEach(() => {
 });
 
 describe("LinkList", () => {
+    it("finds videos by a case-insensitive member name or an alias", async () => {
+        const user = userEvent.setup();
+        configureHooks({ data: [link], isPending: false, isError: false });
+        render(<LinkList />);
+
+        const search = screen.getByRole("searchbox", { name: "Search videos" });
+        await user.type(search, "Soomin");
+        expect(screen.getByTestId("link-card-1")).toBeInTheDocument();
+
+        await user.clear(search);
+        await user.type(search, "Kim Soo-min");
+
+        expect(screen.getByTestId("link-card-1")).toBeInTheDocument();
+    });
+
     it("shows loading cards while links are pending", () => {
         configureHooks({ data: undefined, isPending: true, isError: false });
 
