@@ -18,8 +18,13 @@ npm run db:push
 npm run dev
 ```
 
-The API listens on `http://localhost:3000`. It exposes `/health` and the initial
-`/links` endpoints. The `links` table deliberately contains only basic video
-metadata for now; the data model can evolve as the media features are defined.
+The API listens on `http://localhost:3000`. It exposes `/health`, `/artists`,
+and `/links`. Artists can have an optional genre and saved videos are assigned
+to a main artist. Artist members have searchable aliases and an active/former
+roster status. When a video is added, the backend attempts to fetch its title
+and YouTube channel name, following the metadata approach used by Subchecker.
+Existing category tables remain in the database schema so applying updates does
+not delete previously saved category data; categories are no longer part of the
+active API or frontend.
 
 Keep `.env` private and commit only `.env.example`.
