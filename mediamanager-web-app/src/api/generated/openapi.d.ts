@@ -110,6 +110,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/links/{id}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Refresh metadata and subtitle status for a saved link */
+        post: operations["refreshLinkMetadata"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -178,12 +195,24 @@ export interface components {
         LinkList: {
             links: components["schemas"]["Link"][];
         };
+        LinkMetadata: {
+            title: string | null;
+            channelName: string | null;
+            englishSubtitles: boolean | null;
+            /** Format: date-time */
+            subtitleCheckedAt: string | null;
+            subtitleCheckFailed: boolean;
+        };
         Link: {
             id: number;
             url: string;
             thumbnailUrl: string | null;
             title: string | null;
             channelName: string | null;
+            englishSubtitles: boolean | null;
+            /** Format: date-time */
+            subtitleCheckedAt: string | null;
+            subtitleCheckFailed: boolean;
             artistId: number | null;
             artistName: string | null;
             artistGenre: string | null;
@@ -213,6 +242,8 @@ export interface components {
                 api: "ok";
                 /** @enum {string} */
                 database: "ok" | "error";
+                /** @enum {string} */
+                subchecker: "ok" | "error";
             };
             /** Format: date-time */
             timestamp: string;
@@ -590,6 +621,55 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    refreshLinkMetadata: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Refreshed video metadata */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkMetadata"];
+                };
+            };
+            /** @description Link not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Video metadata sources are unavailable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
