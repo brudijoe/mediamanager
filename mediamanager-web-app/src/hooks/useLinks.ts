@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createLink, deleteLink, fetchLinks } from "@/api/links";
+import { createLink, deleteLink, fetchLinks, refreshLinkMetadata } from "@/api/links";
 
 export function useLinks() {
     return useQuery({
@@ -26,6 +26,15 @@ export function useDeleteLink() {
 
     return useMutation({
         mutationFn: deleteLink,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+    });
+}
+
+export function useRefreshLinkMetadata() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: refreshLinkMetadata,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
     });
 }
