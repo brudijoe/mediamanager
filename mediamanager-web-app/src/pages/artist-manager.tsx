@@ -1,0 +1,484 @@
+import { useState, type FormEvent } from "react";
+import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/api/artists";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import {
+    useArtists,
+    useCreateArtist,
+    useCreateMember,
+    useDeleteArtist,
+    useDeleteMember,
+    useUpdateArtist,
+    useUpdateMember,
+} from "@/hooks/useArtists";
+
+type ArtistSave = (input: ArtistInput, onSuccess: () => void) => void;
+
+function ArtistFormDialog({
+    artist,
+    isPending,
+    error,
+    onSave,
+}: {
+    artist?: ArtistDto;
+    isPending: boolean;
+    error?: string;
+    onSave: ArtistSave;
+}) {
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState(artist?.name ?? "");
+    const [genre, setGenre] = useState(artist?.genre ?? "");
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const trimmedName = name.trim();
+        if (!trimmedName) return;
+
+        onSave(
+            { name: trimmedName, genre: genre.trim() || null },
+            () => setOpen(false),
+        );
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant={artist ? "outline" : "default"}
+                onClick={() => {
+                    setName(artist?.name ?? "");
+                    setGenre(artist?.genre ?? "");
+                    setOpen(true);
+                }}
+            >
+                {artist ? "Edit" : "Add artist"}
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>{artist ? `Edit ${artist.name}` : "Add an artist"}</DialogTitle>
+                            <DialogDescription>
+                                Add an artist or group and optionally set its music genre.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <label className="grid gap-2 text-sm font-medium" htmlFor="artist-name">
+                            Artist name
+                            <Input
+                                id="artist-name"
+                                required
+                                maxLength={100}
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium" htmlFor="artist-genre">
+                            Music genre (optional)
+                            <Input
+                                id="artist-genre"
+                                maxLength={100}
+                                placeholder="For example, K-Pop or K-Rap"
+                                value={genre}
+                                onChange={(event) => setGenre(event.target.value)}
+                            />
+                        </label>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={isPending || !name.trim()}>
+                                {isPending ? "Saving…" : "Save"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+function DeleteArtistDialog({
+    artist,
+    hasMembers,
+    isPending,
+    error,
+    onDelete,
+}: {
+    artist: ArtistDto;
+    hasMembers: boolean;
+    isPending: boolean;
+    error?: string;
+    onDelete: (id: number, onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant="ghost"
+                disabled={hasMembers}
+                title={hasMembers ? "Remove this artist's members first." : undefined}
+                onClick={() => setOpen(true)}
+            >
+                Delete
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <div className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>Delete {artist.name}?</DialogTitle>
+                            <DialogDescription>
+                                Artists assigned to saved links cannot be deleted.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isPending}
+                                onClick={() => onDelete(artist.id, () => setOpen(false))}
+                            >
+                                {isPending ? "Deleting…" : "Delete"}
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+type MemberSave = (
+    input: { name: string; status: "active" | "former"; aliases: string[] },
+    onSuccess: () => void,
+) => void;
+
+function MemberFormDialog({
+    artistId,
+    member,
+    isPending,
+    error,
+    onSave,
+}: {
+    artistId: number;
+    member?: MemberDto;
+    isPending: boolean;
+    error?: string;
+    onSave: (
+        artistId: number,
+        input: { name: string; status: "active" | "former"; aliases: string[] },
+        onSuccess: () => void,
+    ) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState(member?.name ?? "");
+    const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
+    const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const trimmedName = name.trim();
+        if (!trimmedName) return;
+
+        onSave(
+            artistId,
+            {
+                name: trimmedName,
+                status,
+                aliases: [...new Set(aliases.split(",").map((alias) => alias.trim()).filter(Boolean))],
+            },
+            () => setOpen(false),
+        );
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant={member ? "ghost" : "outline"}
+                size="sm"
+                onClick={() => {
+                    setName(member?.name ?? "");
+                    setStatus(member?.status ?? "active");
+                    setAliases(member?.aliases.join(", ") ?? "");
+                    setOpen(true);
+                }}
+            >
+                {member ? "Edit" : "Add member"}
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>{member ? `Edit ${member.name}` : "Add a member"}</DialogTitle>
+                            <DialogDescription>
+                                Add the member name and searchable spellings such as Korean or romanized names.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-name">
+                            Display name
+                            <Input
+                                id="member-name"
+                                required
+                                maxLength={100}
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-aliases">
+                            Search aliases (comma-separated)
+                            <Input
+                                id="member-aliases"
+                                maxLength={1000}
+                                placeholder="Soomin, 수민, Kim Soo-min"
+                                value={aliases}
+                                onChange={(event) => setAliases(event.target.value)}
+                            />
+                        </label>
+                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-status">
+                            Membership status
+                            <select
+                                id="member-status"
+                                value={status}
+                                onChange={(event) => setStatus(event.target.value as "active" | "former")}
+                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                            >
+                                <option value="active">Active member</option>
+                                <option value="former">Former member</option>
+                            </select>
+                        </label>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={isPending || !name.trim()}>
+                                {isPending ? "Saving…" : "Save"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+function DeleteMemberDialog({
+    member,
+    isPending,
+    error,
+    onDelete,
+}: {
+    member: MemberDto;
+    isPending: boolean;
+    error?: string;
+    onDelete: (id: number, onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+                Delete
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <div className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>Delete {member.name}?</DialogTitle>
+                            <DialogDescription>
+                                Members assigned to saved videos cannot be deleted.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isPending}
+                                onClick={() => onDelete(member.id, () => setOpen(false))}
+                            >
+                                {isPending ? "Deleting…" : "Delete"}
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+export function ArtistManager() {
+    const { data: artists = [], isPending, isError } = useArtists();
+    const createMutation = useCreateArtist();
+    const updateMutation = useUpdateArtist();
+    const deleteMutation = useDeleteArtist();
+    const createMemberMutation = useCreateMember();
+    const updateMemberMutation = useUpdateMember();
+    const deleteMemberMutation = useDeleteMember();
+
+    function create(input: ArtistInput, onSuccess: () => void) {
+        createMutation.mutate(input, { onSuccess });
+    }
+
+    function update(artist: ArtistDto): ArtistSave {
+        return (input, onSuccess) => updateMutation.mutate({ ...input, id: artist.id }, { onSuccess });
+    }
+
+    function remove(id: number, onSuccess: () => void) {
+        deleteMutation.mutate(id, { onSuccess });
+    }
+
+    function addMember(
+        artistId: number,
+        input: { name: string; status: "active" | "former"; aliases: string[] },
+        onSuccess: () => void,
+    ) {
+        createMemberMutation.mutate({ artistId, ...input }, { onSuccess });
+    }
+
+    function editMember(member: MemberDto): MemberSave {
+        return (input, onSuccess) => updateMemberMutation.mutate(
+            { id: member.id, ...input },
+            { onSuccess },
+        );
+    }
+
+    function removeMember(id: number, onSuccess: () => void) {
+        deleteMemberMutation.mutate(id, { onSuccess });
+    }
+
+    function renderArtistList() {
+        if (isPending) {
+            return <p role="status" className="rounded-xl border p-4 text-sm">Loading artists…</p>;
+        }
+        if (isError) {
+            return (
+                <p role="alert" className="rounded-xl border border-destructive/40 p-4 text-sm text-destructive">
+                    Artists could not be loaded.
+                </p>
+            );
+        }
+        if (artists.length === 0) {
+            return (
+                <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                    No artists yet. Add an artist before saving a link.
+                </p>
+            );
+        }
+
+        return (
+            <div className="grid gap-3 sm:grid-cols-2">
+                {artists.map((artist: ArtistWithMembersDto) => (
+                    <Card key={artist.id} className="gap-3 p-4">
+                        <div className="flex items-center justify-between gap-3">
+                            <div className="min-w-0">
+                                <h3 className="truncate font-semibold">{artist.name}</h3>
+                                <p className="text-sm text-muted-foreground">{artist.genre ?? "Genre not set"}</p>
+                            </div>
+                            <div className="flex shrink-0 gap-2">
+                                <ArtistFormDialog
+                                    artist={artist}
+                                    isPending={updateMutation.isPending}
+                                    error={updateMutation.error?.message}
+                                    onSave={update(artist)}
+                                />
+                                <DeleteArtistDialog
+                                    artist={artist}
+                                    hasMembers={artist.members.length > 0}
+                                    isPending={deleteMutation.isPending}
+                                    error={deleteMutation.error?.message}
+                                    onDelete={remove}
+                                />
+                            </div>
+                        </div>
+                        <div className="border-t pt-3">
+                            <div className="mb-2 flex items-center justify-between gap-2">
+                                <h4 className="text-sm font-medium">Members ({artist.members.length})</h4>
+                                <MemberFormDialog
+                                    artistId={artist.id}
+                                    isPending={createMemberMutation.isPending}
+                                    error={createMemberMutation.error?.message}
+                                    onSave={addMember}
+                                />
+                            </div>
+                            {artist.members.length > 0 && (
+                                <ul className="grid gap-2">
+                                    {artist.members.map((member) => (
+                                        <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
+                                            <span className="min-w-0">
+                                                <span className="font-medium">{member.name}</span>
+                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                    {member.status === "active" ? "Active" : "Former"}
+                                                </span>
+                                                {member.aliases.length > 0 && (
+                                                    <span className="ml-2 text-muted-foreground">
+                                                        {member.aliases.join(", ")}
+                                                    </span>
+                                                )}
+                                            </span>
+                                            <span className="flex shrink-0 gap-1">
+                                                <MemberFormDialog
+                                                    artistId={artist.id}
+                                                    member={member}
+                                                    isPending={updateMemberMutation.isPending}
+                                                    error={updateMemberMutation.error?.message}
+                                                    onSave={(memberArtistId, input, onSuccess) => {
+                                                        if (memberArtistId === artist.id) {
+                                                            editMember(member)(input, onSuccess);
+                                                        }
+                                                    }}
+                                                />
+                                                <DeleteMemberDialog
+                                                    member={member}
+                                                    isPending={deleteMemberMutation.isPending}
+                                                    error={deleteMemberMutation.error?.message}
+                                                    onDelete={removeMember}
+                                                />
+                                            </span>
+                                        </li>
+                                    ))}
+                                </ul>
+                            )}
+                        </div>
+                    </Card>
+                ))}
+            </div>
+        );
+    }
+
+    return (
+        <section className="space-y-4" aria-labelledby="artists-heading">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                    <h2 id="artists-heading" className="text-xl font-semibold">Artists</h2>
+                    <p className="text-sm text-muted-foreground">Manage artists and their music genres.</p>
+                </div>
+                <ArtistFormDialog
+                    isPending={createMutation.isPending}
+                    error={createMutation.error?.message}
+                    onSave={create}
+                />
+            </div>
+            {renderArtistList()}
+        </section>
+    );
+}
