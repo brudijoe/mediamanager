@@ -1,0 +1,74 @@
+import { render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { LinkDto } from "@/types/types";
+import { LinkList } from "./link-list";
+
+const mocks = vi.hoisted(() => ({
+    useDeleteLink: vi.fn(),
+    useLinks: vi.fn(),
+    deleteLink: vi.fn(),
+}));
+
+vi.mock("@/hooks/useLinks", () => ({
+    useDeleteLink: mocks.useDeleteLink,
+    useLinks: mocks.useLinks,
+}));
+
+const link: LinkDto = {
+    id: 1,
+    url: "https://youtube.com/watch?v=first",
+    thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
+    title: "First video",
+    channelName: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+};
+
+function configureHooks(linksState: object, deleteState = {}) {
+    mocks.useLinks.mockReturnValue(linksState);
+    mocks.useDeleteLink.mockReturnValue({ mutate: mocks.deleteLink, ...deleteState });
+}
+
+beforeEach(() => {
+    configureHooks({ data: [], isPending: false, isError: false });
+    mocks.deleteLink.mockReset();
+});
+
+describe("LinkList", () => {
+    it("shows loading cards while links are pending", () => {
+        configureHooks({ data: undefined, isPending: true, isError: false });
+
+        render(<LinkList />);
+
+        const loading = screen.getByRole("status", { name: "Loading links" });
+        expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
+    });
+
+    it("shows error and empty states", () => {
+        configureHooks({ data: undefined, isPending: false, isError: true });
+        const { rerender } = render(<LinkList />);
+
+        expect(screen.getByText("The links could not be loaded.")).toBeInTheDocument();
+
+        configureHooks({ data: [], isPending: false, isError: false });
+        rerender(<LinkList />);
+
+        expect(screen.getByText("No links added yet.")).toBeInTheDocument();
+    });
+
+    it("renders links and deletes only after confirmation", async () => {
+        const user = userEvent.setup();
+        configureHooks({ data: [link], isPending: false, isError: false });
+        render(<LinkList />);
+
+        const card = screen.getByTestId("link-card-1");
+        expect(within(card).getByRole("link", { name: "First video" })).toHaveAttribute("href", link.url);
+
+        await user.click(within(card).getByRole("button", { name: "Delete link" }));
+        expect(mocks.deleteLink).not.toHaveBeenCalled();
+
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete link" }));
+        expect(mocks.deleteLink).toHaveBeenCalledWith(link.id);
+    });
+});
