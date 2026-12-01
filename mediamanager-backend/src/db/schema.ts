@@ -40,6 +40,7 @@ export const linksTable = pgTable('links', {
     rating: integer(),
     status: text().notNull().default('to-watch'),
     isCollaboration: boolean().notNull().default(false),
+    keywords: text().array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 });
