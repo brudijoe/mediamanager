@@ -10,13 +10,13 @@ vi.mock("@/hooks/useArtists", () => ({
             id: 1,
             name: "tripleS",
             genre: "K-Pop",
-            members: [{
-                id: 1,
-                artistId: 1,
-                name: "SooMin",
-                status: "active",
-                aliases: ["Soomin"],
-            }],
+            members: [
+                { id: 1, artistId: 1, name: "SooMin", status: "active", aliases: ["Soomin"] },
+                { id: 2, artistId: 1, name: "Member 2", status: "active", aliases: [] },
+                { id: 3, artistId: 1, name: "Member 3", status: "active", aliases: [] },
+                { id: 4, artistId: 1, name: "Member 4", status: "active", aliases: [] },
+                { id: 5, artistId: 1, name: "Member 5", status: "active", aliases: [] },
+            ],
         }],
         isPending: false,
         isError: false,
@@ -166,6 +166,30 @@ describe("LinkCard", () => {
                 description: "Doing each others make up",
                 memberIds: [1],
             }),
+            expect.any(Function),
+        );
+    });
+
+    it("selects and deselects all available members", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({
+            link: { ...link, members: [link.members[0]], status: "to-watch" },
+        });
+
+        await chooseOption(user, "Change status", "Watched");
+
+        const selectAll = screen.getByRole("checkbox", { name: "Select all members (5)" });
+        expect(selectAll).toHaveAttribute("aria-checked", "mixed");
+
+        await user.click(selectAll);
+        expect(selectAll).toHaveAttribute("aria-checked", "true");
+        await user.click(selectAll);
+        expect(selectAll).toHaveAttribute("aria-checked", "false");
+        await user.click(selectAll);
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ memberIds: [1, 2, 3, 4, 5] }),
             expect.any(Function),
         );
     });

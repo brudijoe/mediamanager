@@ -84,6 +84,11 @@ export function DialogVideoDetails({
             ...member,
             artistName: selectedArtist.name,
         })) ?? [];
+    const availableMemberIds = availableMembers.map((member) => member.id);
+    const selectedAvailableMemberCount = availableMemberIds.filter((id) => memberIds.includes(id)).length;
+    const allMembersSelected = availableMemberIds.length > 0
+        && selectedAvailableMemberCount === availableMemberIds.length;
+    const someMembersSelected = selectedAvailableMemberCount > 0 && !allMembersSelected;
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -222,33 +227,54 @@ export function DialogVideoDetails({
                                         Members in the video{status === "watched" ? " (required)" : " (optional)"}
                                     </FieldLegend>
                                     {availableMembers.length > 0 ? (
-                                        <div className="grid max-h-40 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
-                                            {availableMembers.map((member) => (
-                                                <Field
-                                                    key={member.id}
-                                                    orientation="horizontal"
-                                                    className="items-start gap-2"
+                                        <div className="grid gap-2">
+                                            <Field orientation="horizontal" className="items-center gap-2">
+                                                <Checkbox
+                                                    id={`video-all-members-${link.id}`}
+                                                    checked={allMembersSelected}
+                                                    indeterminate={someMembersSelected}
+                                                    onCheckedChange={(checked) => {
+                                                        setMemberIds((current) => checked
+                                                            ? [...new Set([...current, ...availableMemberIds])]
+                                                            : current.filter((id) => !availableMemberIds.includes(id)));
+                                                        setValidationError("");
+                                                    }}
+                                                />
+                                                <FieldLabel
+                                                    htmlFor={`video-all-members-${link.id}`}
+                                                    className="font-normal"
                                                 >
-                                                    <Checkbox
-                                                        id={`video-member-${link.id}-${member.id}`}
-                                                        checked={memberIds.includes(member.id)}
-                                                        onCheckedChange={(checked) => {
-                                                            setMemberIds((current) => checked
-                                                                ? [...current, member.id]
-                                                                : current.filter((id) => id !== member.id));
-                                                            setValidationError("");
-                                                        }}
-                                                    />
-                                                    <FieldLabel
-                                                        htmlFor={`video-member-${link.id}-${member.id}`}
-                                                        className="font-normal"
+                                                    Select all members ({availableMembers.length})
+                                                </FieldLabel>
+                                            </Field>
+                                            <div className="grid max-h-40 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
+                                                {availableMembers.map((member) => (
+                                                    <Field
+                                                        key={member.id}
+                                                        orientation="horizontal"
+                                                        className="items-start gap-2"
                                                     >
-                                                        {member.name}
-                                                        {member.status === "former" && " (former)"}
-                                                        {isCollaboration && ` · ${member.artistName}`}
-                                                    </FieldLabel>
-                                                </Field>
-                                            ))}
+                                                        <Checkbox
+                                                            id={`video-member-${link.id}-${member.id}`}
+                                                            checked={memberIds.includes(member.id)}
+                                                            onCheckedChange={(checked) => {
+                                                                setMemberIds((current) => checked
+                                                                    ? [...current, member.id]
+                                                                    : current.filter((id) => id !== member.id));
+                                                                setValidationError("");
+                                                            }}
+                                                        />
+                                                        <FieldLabel
+                                                            htmlFor={`video-member-${link.id}-${member.id}`}
+                                                            className="font-normal"
+                                                        >
+                                                            {member.name}
+                                                            {member.status === "former" && " (former)"}
+                                                            {isCollaboration && ` · ${member.artistName}`}
+                                                        </FieldLabel>
+                                                    </Field>
+                                                ))}
+                                            </div>
                                         </div>
                                     ) : (
                                         <p className="text-sm text-muted-foreground">
