@@ -212,6 +212,7 @@ describe("ArtistManager", () => {
             artistName: "tripleS",
             artistGenre: "K-Pop",
             isCollaboration: false,
+            keywords: ["funny"],
             members: [
                 {
                     id: 21,
@@ -248,16 +249,24 @@ describe("ArtistManager", () => {
         const table = screen.getByRole("table", { name: "tripleS videos from 2026" })
         expect(within(table).getByRole("columnheader", { name: "Description" })).toBeInTheDocument()
         expect(within(table).getByRole("columnheader", { name: "Members" })).toBeInTheDocument()
+        expect(within(table).getByRole("columnheader", { name: "Keywords" })).toBeInTheDocument()
         expect(within(table).queryByRole("columnheader", { name: "Channel" })).not.toBeInTheDocument()
         expect(within(table).queryByRole("columnheader", { name: "Title" })).not.toBeInTheDocument()
         expect(within(table).getByText("Doing each others make up")).toBeInTheDocument()
         expect(within(table).getByText("SooMin, YeonJi")).toBeInTheDocument()
+        expect(within(table).getByText("funny")).toBeInTheDocument()
         expect(within(table).getByText("9/10")).toBeInTheDocument()
+        expect(within(table).getByRole("button", { name: "Show details for 2026 comeback" })).toHaveAttribute(
+            "aria-expanded",
+            "false",
+        )
         await user.click(within(table).getByRole("button", { name: "Edit details for 2026 comeback" }))
         const detailsDialog = screen.getByRole("dialog", { name: "Edit video details" })
         expect(within(detailsDialog).queryByLabelText("Status")).not.toBeInTheDocument()
         expect(within(detailsDialog).queryByLabelText("Publication date")).not.toBeInTheDocument()
         expect(within(detailsDialog).getByLabelText("Description")).toHaveValue("Doing each others make up")
+        expect(within(detailsDialog).getByRole("checkbox", { name: "funny" })).toBeChecked()
+        await user.click(within(detailsDialog).getByRole("checkbox", { name: "flirting" }))
         await user.click(within(detailsDialog).getByRole("button", { name: "Save as watched" }))
         expect(mocks.updateLink).toHaveBeenCalledWith(
             {
@@ -270,6 +279,7 @@ describe("ArtistManager", () => {
                     artistId: 1,
                     isCollaboration: false,
                     memberIds: [21, 22],
+                    keywords: ["funny", "flirting"],
                 },
             },
             { onSuccess: expect.any(Function) },
@@ -283,7 +293,11 @@ describe("ArtistManager", () => {
         )
         await user.click(within(openDialog).getByRole("button", { name: "Cancel" }))
 
-        await user.click(within(table).getByRole("button", { name: "Details" }))
+        await user.click(within(table).getByRole("button", { name: "Show details for 2026 comeback" }))
+        expect(within(table).getByRole("button", { name: "Hide details for 2026 comeback" })).toHaveAttribute(
+            "aria-expanded",
+            "true",
+        )
         expect(within(table).getByText("Channel")).toBeInTheDocument()
         expect(within(table).getByText("Title")).toBeInTheDocument()
         expect(within(table).getByText("Published")).toBeInTheDocument()
@@ -329,6 +343,7 @@ describe("ArtistManager", () => {
             artistName: "tripleS",
             artistGenre: "K-Pop",
             isCollaboration: false,
+            keywords: ["funny"],
             members: [sooMin],
             createdAt: "2026-03-10T00:00:00.000Z",
             updatedAt: "2026-03-10T00:00:00.000Z",
@@ -341,6 +356,7 @@ describe("ArtistManager", () => {
                 url: "https://youtube.com/watch?v=good",
                 title: "Good",
                 rating: 7,
+                keywords: ["sad"],
                 members: [yeonJi],
             },
             {
@@ -349,6 +365,7 @@ describe("ArtistManager", () => {
                 url: "https://youtube.com/watch?v=masterpiece",
                 title: "Masterpiece",
                 rating: 10,
+                keywords: ["funny", "cute"],
                 members: [sooMin, yeonJi],
             },
         ]
@@ -381,5 +398,8 @@ describe("ArtistManager", () => {
             "artist-video-row-11",
             "artist-video-row-13",
         ])
+
+        await user.type(screen.getByRole("searchbox", { name: "Filter by keyword" }), "cute")
+        expect(getVideoOrder()).toEqual(["artist-video-row-13"])
     })
 })

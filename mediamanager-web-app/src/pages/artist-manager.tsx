@@ -7,7 +7,9 @@ import {
     ChevronDown,
     ChevronUp,
     ExternalLink,
+    Minus,
     Pencil,
+    Plus,
     Search,
     Trash2,
 } from "lucide-react";
@@ -26,6 +28,7 @@ import {
 import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/api/artists";
 import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
@@ -498,6 +501,20 @@ function ArtistVideosTable({
                 filterFn: "includesString",
                 cell: ({ getValue }) => getValue() || "—",
             }),
+            columnHelper.accessor((link) => link.keywords.join(" "), {
+                id: "keywords",
+                header: "Keywords",
+                filterFn: "includesString",
+                cell: ({ row }) => row.original.keywords.length > 0
+                    ? (
+                        <div className="flex flex-wrap gap-1">
+                            {row.original.keywords.map((keyword) => (
+                                <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                            ))}
+                        </div>
+                    )
+                    : "—",
+            }),
             columnHelper.accessor((link) => link.rating ?? 0, {
                 id: "rating",
                 header: ({ column }) => {
@@ -527,7 +544,7 @@ function ArtistVideosTable({
             }),
             columnHelper.display({
                 id: "details",
-                header: "Details",
+                header: () => <span className="sr-only">Video details</span>,
                 cell: ({ row }) => {
                     const link = row.original;
                     const expanded = expandedLinkIds.has(link.id);
@@ -535,7 +552,9 @@ function ArtistVideosTable({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
+                            size="icon-sm"
+                            aria-label={`${expanded ? "Hide" : "Show"} details for ${link.title || "video"}`}
+                            title={`${expanded ? "Hide" : "Show"} video details`}
                             aria-expanded={expanded}
                             aria-controls={`video-details-${link.id}`}
                             onClick={() => setExpandedLinkIds((current) => {
@@ -545,8 +564,7 @@ function ArtistVideosTable({
                                 return next;
                             })}
                         >
-                            {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
-                            Details
+                            {expanded ? <Minus aria-hidden="true" /> : <Plus aria-hidden="true" />}
                         </Button>
                     );
                 },
@@ -627,18 +645,29 @@ function ArtistVideosTable({
         state: { sorting, columnFilters },
     });
     const memberFilter = String(table.getColumn("members")?.getFilterValue() ?? "");
+    const keywordFilter = String(table.getColumn("keywords")?.getFilterValue() ?? "");
     const rows = table.getRowModel().rows;
 
     return (
         <div className="mt-3 space-y-3">
-            <Input
-                type="search"
-                aria-label="Filter by member"
-                placeholder="Filter members"
-                value={memberFilter}
-                onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
-                className="max-w-sm"
-            />
+            <div className="grid gap-2 sm:grid-cols-2">
+                <Input
+                    type="search"
+                    aria-label="Filter by member"
+                    placeholder="Filter members"
+                    value={memberFilter}
+                    onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
+                    className="max-w-sm"
+                />
+                <Input
+                    type="search"
+                    aria-label="Filter by keyword"
+                    placeholder="Filter keywords"
+                    value={keywordFilter}
+                    onChange={(event) => table.getColumn("keywords")?.setFilterValue(event.target.value)}
+                    className="max-w-sm"
+                />
+            </div>
             <Table aria-label={`${artistName} videos from ${year}`}>
                 <TableHeader>
                     {table.getHeaderGroups().map((headerGroup) => (
@@ -695,7 +724,7 @@ function ArtistVideosTable({
                     }) : (
                         <TableRow>
                             <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
-                                No videos match this member filter.
+                                No videos match these filters.
                             </TableCell>
                         </TableRow>
                     )}
