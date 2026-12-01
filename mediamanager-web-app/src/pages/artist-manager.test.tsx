@@ -183,7 +183,8 @@ describe("ArtistManager", () => {
         await user.click(screen.getByRole("button", { name: "Add member" }))
         await user.type(screen.getByLabelText("Display name"), "SooMin")
         await user.type(screen.getByLabelText("Search aliases (comma-separated)"), "Soomin, 수민")
-        await user.selectOptions(screen.getByLabelText("Membership status"), "former")
+        await user.click(screen.getByLabelText("Membership status"))
+        await user.click(await screen.findByRole("option", { name: "Former member" }))
         await user.click(screen.getByRole("button", { name: "Save" }))
 
         expect(mocks.createMember).toHaveBeenCalledWith(

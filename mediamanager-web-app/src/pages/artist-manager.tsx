@@ -44,6 +44,15 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 import { useDeleteLink, useLinks, useUpdateLinkDetails } from "@/hooks/useLinks";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
@@ -225,6 +234,10 @@ function MemberFormDialog({
     const [name, setName] = useState(member?.name ?? "");
     const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
     const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
+    const memberStatusItems = [
+        { label: "Active member", value: "active" },
+        { label: "Former member", value: "former" },
+    ] as const;
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -288,15 +301,28 @@ function MemberFormDialog({
                         </label>
                         <label className="grid gap-2 text-sm font-medium" htmlFor="member-status">
                             Membership status
-                            <select
-                                id="member-status"
+                            <Select
+                                items={memberStatusItems}
                                 value={status}
-                                onChange={(event) => setStatus(event.target.value as "active" | "former")}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                onValueChange={(value) => {
+                                    const selectedStatus = memberStatusItems.find((item) => item.value === value);
+                                    if (selectedStatus) setStatus(selectedStatus.value);
+                                }}
                             >
-                                <option value="active">Active member</option>
-                                <option value="former">Former member</option>
-                            </select>
+                                <SelectTrigger id="member-status" className="h-10 w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                    <SelectGroup>
+                                        <SelectLabel>Membership</SelectLabel>
+                                        {memberStatusItems.map((item) => (
+                                            <SelectItem key={item.value} value={item.value}>
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </label>
                         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                         <DialogFooter>

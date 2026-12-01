@@ -12,12 +12,27 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
 
 const ratingOptions = [
     { value: 7, label: "Gut" },
     { value: 8, label: "Sehr gut" },
     { value: 9, label: "Perfekt" },
     { value: 10, label: "Meisterwerk" },
+] as const;
+
+const statusItems = [
+    { label: "To-Watch", value: "to-watch" },
+    { label: "Watching", value: "watching" },
+    { label: "Watched", value: "watched" },
 ] as const;
 
 export function DialogVideoDetails({
@@ -49,6 +64,13 @@ export function DialogVideoDetails({
     const [validationError, setValidationError] = useState("");
 
     const selectedArtist = artists.find((artist) => artist.id === Number(artistId));
+    const artistItems = [
+        { label: "Select an artist", value: null },
+        ...artists.map((artist) => ({
+            label: `${artist.name}${artist.genre ? ` · ${artist.genre}` : ""}`,
+            value: String(artist.id),
+        })),
+    ];
     const availableMembers = isCollaboration
         ? artists.flatMap((artist) => artist.members.map((member) => ({
             ...member,
@@ -108,42 +130,63 @@ export function DialogVideoDetails({
                     {showStatus && (
                         <label className="grid gap-2 text-sm font-medium" htmlFor={`video-status-${link.id}`}>
                             Status
-                            <select
-                                id={`video-status-${link.id}`}
+                            <Select
+                                items={statusItems}
                                 value={status}
-                                onChange={(event) => {
-                                    setStatus(event.target.value as LinkDto["status"]);
-                                    setValidationError("");
+                                onValueChange={(value) => {
+                                    const selectedStatus = statusItems.find((item) => item.value === value);
+                                    if (selectedStatus) {
+                                        setStatus(selectedStatus.value);
+                                        setValidationError("");
+                                    }
                                 }}
-                                className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                             >
-                                <option value="to-watch">To-Watch</option>
-                                <option value="watching">Watching</option>
-                                <option value="watched">Watched</option>
-                            </select>
+                                <SelectTrigger id={`video-status-${link.id}`} className="h-10 w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                    <SelectGroup>
+                                        <SelectLabel>Status</SelectLabel>
+                                        {statusItems.map((item) => (
+                                            <SelectItem key={item.value} value={item.value}>
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </label>
                     )}
                     <label className="grid gap-2 text-sm font-medium" htmlFor={`video-artist-${link.id}`}>
                         Artist / group
-                        <select
-                            id={`video-artist-${link.id}`}
-                            required={status === "watched"}
-                            value={artistId}
-                            onChange={(event) => {
-                                setArtistId(event.target.value);
+                        <Select
+                            items={artistItems}
+                            value={artistId || null}
+                            onValueChange={(value) => {
+                                setArtistId(value ?? "");
                                 setMemberIds([]);
                                 setValidationError("");
                             }}
                             disabled={artistsPending}
-                            className="h-10 w-full rounded-lg border border-input bg-background px-3 text-sm focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                         >
-                            <option value="">Select an artist</option>
-                            {artists.map((artist) => (
-                                <option key={artist.id} value={artist.id}>
-                                    {artist.name}{artist.genre ? ` · ${artist.genre}` : ""}
-                                </option>
-                            ))}
-                        </select>
+                            <SelectTrigger
+                                id={`video-artist-${link.id}`}
+                                className="h-10 w-full"
+                                aria-required={status === "watched"}
+                            >
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    <SelectLabel>Artists / groups</SelectLabel>
+                                    {artistItems.map((item) => (
+                                        <SelectItem key={item.value ?? "empty"} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
                     </label>
                     {artistsError && <p role="alert" className="text-sm text-destructive">Artists could not be loaded.</p>}
                     <label className="flex items-center gap-2 text-sm font-medium">

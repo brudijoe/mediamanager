@@ -68,6 +68,11 @@ function renderCard(overrides: Partial<LinkRowProps> = {}) {
     return { ...render(<LinkCard {...props} />), props };
 }
 
+async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: string, option: string) {
+    await user.click(screen.getByLabelText(label));
+    await user.click(await screen.findByRole("option", { name: option }));
+}
+
 describe("LinkCard", () => {
     it("shows the channel, title, and high-quality thumbnail", () => {
         const { container } = renderCard();
@@ -105,21 +110,34 @@ describe("LinkCard", () => {
         expect(screen.queryByText("Published: Unknown")).not.toBeInTheDocument();
         expect(screen.queryByText("Rating: Not rated")).not.toBeInTheDocument();
         expect(screen.queryByText("Status: Watching")).not.toBeInTheDocument();
-        expect(screen.getByLabelText("Change status")).toHaveClass("px-2");
-        expect(screen.getByLabelText("Change status")).not.toHaveClass("pr-8");
+        expect(screen.getByLabelText("Change status")).toHaveAttribute("role", "combobox");
+        expect(screen.getByLabelText("Change status")).toHaveClass("pr-2");
+    });
+
+    it("shows the current status and marks it as selected in the status menu", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching" } });
+
+        const statusSelect = screen.getByLabelText("Change status");
+        expect(statusSelect).toHaveTextContent("Watching");
+
+        await user.click(statusSelect);
+
+        expect(screen.getByRole("group", { name: "Status" })).toBeInTheDocument();
+        expect(screen.getByRole("option", { name: "Watching" })).toHaveAttribute("aria-selected", "true");
     });
 
     it("requires a rating, artist, and description before saving a watched video", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
 
-        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await chooseOption(user, "Change status", "Watched");
 
         const ratingOptions = screen.getAllByRole("radio");
         expect(ratingOptions).toHaveLength(4);
         expect(ratingOptions[0]).toHaveAccessibleName("7/10 Gut");
         expect(ratingOptions[0]).toBeRequired();
-        expect(screen.getByLabelText("Artist / group")).toBeRequired();
+        expect(screen.getByLabelText("Artist / group")).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Description")).toBeRequired();
         expect(props.onSaveDetails).not.toHaveBeenCalled();
     });
@@ -130,7 +148,7 @@ describe("LinkCard", () => {
             link: { ...link, description: null, members: [], rating: null, status: "to-watch" },
         });
 
-        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await chooseOption(user, "Change status", "Watched");
         await user.type(screen.getByLabelText("Description"), "Doing each others make up");
         await user.click(screen.getByRole("radio", { name: "10/10 Meisterwerk" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
@@ -156,7 +174,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
 
-        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await chooseOption(user, "Change status", "Watched");
         await user.clear(screen.getByLabelText("Description"));
         await user.type(screen.getByLabelText("Description"), "Updated description");
         await user.click(screen.getByRole("radio", { name: "9/10 Perfekt" }));
@@ -177,7 +195,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
 
-        await user.selectOptions(screen.getByLabelText("Change status"), "watching");
+        await chooseOption(user, "Change status", "Watching");
 
         expect(props.onSaveDetails).toHaveBeenCalledWith({
             description: link.description,

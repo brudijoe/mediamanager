@@ -138,7 +138,8 @@ describe("LinkList", () => {
         configureHooks({ data: [link], isPending: false, isError: false });
         render(<LinkList />);
 
-        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await user.click(screen.getByLabelText("Change status"));
+        await user.click(await screen.findByRole("option", { name: "Watched" }));
         await user.type(screen.getByLabelText("Description"), "Funny moment");
         await user.click(screen.getByRole("radio", { name: "8/10 Sehr gut" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));

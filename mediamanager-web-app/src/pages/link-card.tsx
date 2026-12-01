@@ -5,6 +5,15 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import {
     Dialog,
     DialogClose,
     DialogContent,
@@ -22,6 +31,11 @@ const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
     watching: "Watching",
     watched: "Watched",
 };
+const statusItems = [
+    { label: statusLabels["to-watch"], value: "to-watch" },
+    { label: statusLabels.watching, value: "watching" },
+    { label: statusLabels.watched, value: "watched" },
+] as const;
 
 function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
     const highQualityUrl = url.replace(/\/hqdefault\.jpg(?=([?#]|$))/, "/maxresdefault.jpg");
@@ -209,18 +223,29 @@ export function LinkCard({
                 )}
                 <label className="flex items-center gap-2 text-sm" htmlFor={`quick-status-${link.id}`}>
                     Change status
-                    <select
-                        id={`quick-status-${link.id}`}
-                        value=""
+                    <Select
+                        items={statusItems}
+                        value={link.status}
                         disabled={isSavingDetails}
-                        onChange={(event) => changeStatus(event.target.value as LinkRowProps["link"]["status"])}
-                        className="h-9 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+                        onValueChange={(value) => {
+                            const selectedStatus = statusItems.find((item) => item.value === value);
+                            if (selectedStatus) changeStatus(selectedStatus.value);
+                        }}
                     >
-                        <option value="" disabled>Choose status</option>
-                        <option value="to-watch">To-Watch</option>
-                        <option value="watching">Watching</option>
-                        <option value="watched">Watched</option>
-                    </select>
+                        <SelectTrigger id={`quick-status-${link.id}`} className="h-9">
+                            <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent alignItemWithTrigger={false}>
+                            <SelectGroup>
+                                <SelectLabel>Status</SelectLabel>
+                                {statusItems.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>
+                                        {item.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectGroup>
+                        </SelectContent>
+                    </Select>
                 </label>
                 {link.status === "watched" && link.description && (
                     <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
