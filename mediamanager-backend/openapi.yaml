@@ -324,6 +324,7 @@ components:
         - artistId
         - isCollaboration
         - memberIds
+        - keywords
       properties:
         description:
           type: string
@@ -355,6 +356,23 @@ components:
           description: Must contain at least one member when status is watched.
           items:
             type: integer
+        keywords:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - funny
+              - flirting
+              - cute
+              - kissing
+              - sexy
+              - sad
+              - crying
+              - cool
+              - dramatic
+              - teasing
+              - mocking
     LinkDetails:
       allOf:
         - $ref: "#/components/schemas/LinkDetailsInput"
@@ -522,6 +540,7 @@ components:
         - artistName
         - artistGenre
         - isCollaboration
+        - keywords
         - members
         - createdAt
         - updatedAt
@@ -577,6 +596,22 @@ components:
           nullable: true
         isCollaboration:
           type: boolean
+        keywords:
+          type: array
+          items:
+            type: string
+            enum:
+              - funny
+              - flirting
+              - cute
+              - kissing
+              - sexy
+              - sad
+              - crying
+              - cool
+              - dramatic
+              - teasing
+              - mocking
         members:
           type: array
           items:
