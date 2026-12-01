@@ -9,6 +9,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog"
+import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
 import { Link2, Plus } from "lucide-react"
 import { useState } from "react"
@@ -47,8 +48,8 @@ export function DialogLink() {
                             Save the link now. You can add the artist, members, and rating after watching.
                         </DialogDescription>
                     </DialogHeader>
-                    <label className="grid gap-2 text-sm font-medium" htmlFor="link">
-                        YouTube URL
+                    <Field>
+                        <FieldLabel htmlFor="link">YouTube URL</FieldLabel>
                         <div className="relative">
                             <Link2
                                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -66,12 +67,8 @@ export function DialogLink() {
                                 onChange={(event) => setLink(event.target.value)}
                             />
                         </div>
-                    </label>
-                    {createMutation.isError && (
-                        <p role="alert" className="text-sm text-destructive">
-                            {createMutation.error.message}
-                        </p>
-                    )}
+                    </Field>
+                    <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
                     <DialogFooter>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button
