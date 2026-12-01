@@ -26,3 +26,10 @@ export function getYouTubeThumbnailUrl(link: string): string | null {
     const videoId = getYouTubeVideoId(link);
     return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 }
+
+export function isDateOnly(value: unknown): value is string {
+    return typeof value === 'string'
+        && /^\d{4}-\d{2}-\d{2}$/.test(value)
+        && !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`))
+        && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
+}
