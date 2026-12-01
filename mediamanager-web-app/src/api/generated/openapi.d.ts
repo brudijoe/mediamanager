@@ -153,6 +153,7 @@ export interface components {
             url: string;
         };
         LinkDetailsInput: {
+            /** @description Required and non-empty when status is watched. */
             description: string | null;
             /** Format: date */
             publishedAt: string | null;
@@ -161,7 +162,9 @@ export interface components {
             status: "to-watch" | "watching" | "watched";
             artistId: number | null;
             isCollaboration: boolean;
+            /** @description Must contain at least one member when status is watched. */
             memberIds: number[];
+            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
         };
         LinkDetails: components["schemas"]["LinkDetailsInput"];
         ArtistInput: {
@@ -234,6 +237,7 @@ export interface components {
             artistName: string | null;
             artistGenre: string | null;
             isCollaboration: boolean;
+            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
             members: components["schemas"]["LinkMember"][];
             /** Format: date-time */
             createdAt: string;
@@ -665,7 +669,7 @@ export interface operations {
                     "application/json": components["schemas"]["LinkDetails"];
                 };
             };
-            /** @description Invalid video details */
+            /** @description Invalid video details or missing fields required for watched status */
             400: {
                 headers: {
                     [name: string]: unknown;
