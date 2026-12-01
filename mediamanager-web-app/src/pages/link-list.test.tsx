@@ -46,6 +46,7 @@ const link: LinkDto = {
     artistName: "tripleS",
     artistGenre: "K-Pop",
     isCollaboration: false,
+    keywords: [],
     members: [{
         id: 1,
         name: "SooMin",
@@ -154,6 +155,7 @@ describe("LinkList", () => {
                 artistId: 1,
                 isCollaboration: false,
                 memberIds: [1],
+                keywords: [],
             },
         }, { onSuccess: expect.any(Function) });
     });
