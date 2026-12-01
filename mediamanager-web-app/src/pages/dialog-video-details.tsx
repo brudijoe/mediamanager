@@ -39,6 +39,20 @@ const statusItems = [
     { label: "Watched", value: "watched" },
 ] as const;
 
+const videoKeywords: LinkDto["keywords"] = [
+    "funny",
+    "flirting",
+    "cute",
+    "kissing",
+    "sexy",
+    "sad",
+    "crying",
+    "cool",
+    "dramatic",
+    "teasing",
+    "mocking",
+];
+
 export function DialogVideoDetails({
     link,
     open,
@@ -65,6 +79,7 @@ export function DialogVideoDetails({
     const [artistId, setArtistId] = useState(link.artistId?.toString() ?? "");
     const [isCollaboration, setIsCollaboration] = useState(link.isCollaboration);
     const [memberIds, setMemberIds] = useState(link.members.map((member) => member.id));
+    const [keywords, setKeywords] = useState(link.keywords);
     const [validationError, setValidationError] = useState("");
 
     const selectedArtist = artists.find((artist) => artist.id === Number(artistId));
@@ -118,6 +133,7 @@ export function DialogVideoDetails({
             artistId: artistId ? Number(artistId) : null,
             isCollaboration,
             memberIds,
+            keywords,
         }, () => onOpenChange(false));
     }
 
@@ -283,6 +299,30 @@ export function DialogVideoDetails({
                                     )}
                                 </FieldSet>
                             )}
+                            <FieldSet className="gap-2">
+                                <FieldLegend variant="label">Keywords</FieldLegend>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {videoKeywords.map((keyword) => (
+                                        <Field key={keyword} orientation="horizontal" className="items-center gap-2">
+                                            <Checkbox
+                                                id={`video-keyword-${link.id}-${keyword}`}
+                                                checked={keywords.includes(keyword)}
+                                                onCheckedChange={(checked) => {
+                                                    setKeywords((current) => checked
+                                                        ? [...current, keyword]
+                                                        : current.filter((value) => value !== keyword));
+                                                }}
+                                            />
+                                            <FieldLabel
+                                                htmlFor={`video-keyword-${link.id}-${keyword}`}
+                                                className="font-normal"
+                                            >
+                                                {keyword}
+                                            </FieldLabel>
+                                        </Field>
+                                    ))}
+                                </div>
+                            </FieldSet>
                             <FieldSet className="gap-2">
                                 <FieldLegend variant="label">Rating</FieldLegend>
                                 <RadioGroup
