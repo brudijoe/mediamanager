@@ -3,6 +3,7 @@ import { Video } from "lucide-react"
 import { DialogLink } from "./pages/dialog-link"
 import { SystemStatus } from "@/components/system-status"
 import { ArtistManager } from "@/pages/artist-manager"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 
 function App() {
   return (
@@ -32,8 +33,18 @@ function App() {
           </p>
         </header>
 
-        <ArtistManager />
-        <LinkList />
+        <Tabs defaultValue="videos" className="gap-6">
+          <TabsList aria-label="Media sections">
+            <TabsTrigger value="videos">Videos</TabsTrigger>
+            <TabsTrigger value="artists">Artists</TabsTrigger>
+          </TabsList>
+          <TabsContent value="videos">
+            <LinkList />
+          </TabsContent>
+          <TabsContent value="artists">
+            <ArtistManager />
+          </TabsContent>
+        </Tabs>
         <DialogLink />
       </main>
     </div>
