@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, boolean, timestamp, primaryKey, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, boolean, timestamp, date, primaryKey, uniqueIndex } from 'drizzle-orm/pg-core';
 import { timestamps } from './shared.js';
 
 export const artistsTable = pgTable('artists', {
@@ -31,10 +31,14 @@ export const linksTable = pgTable('links', {
     url: text().notNull().unique(),
     artistId: integer().references(() => artistsTable.id, { onDelete: 'set null' }),
     title: text(),
+    description: text(),
     channelName: text(),
+    publishedAt: date('published_at'),
     englishSubtitles: boolean(),
     subtitleCheckedAt: timestamp('subtitle_checked_at'),
     subtitleCheckFailed: boolean().notNull().default(false),
+    rating: integer(),
+    status: text().notNull().default('to-watch'),
     isCollaboration: boolean().notNull().default(false),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
