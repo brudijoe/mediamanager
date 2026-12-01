@@ -27,6 +27,7 @@ import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/
 import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
     Table,
     TableBody,
@@ -43,6 +44,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
     Select,
@@ -116,8 +118,8 @@ function ArtistFormDialog({
                                 Add an artist or group and optionally set its music genre.
                             </DialogDescription>
                         </DialogHeader>
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="artist-name">
-                            Artist name
+                        <Field>
+                            <FieldLabel htmlFor="artist-name">Artist name</FieldLabel>
                             <Input
                                 id="artist-name"
                                 required
@@ -125,9 +127,9 @@ function ArtistFormDialog({
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
                             />
-                        </label>
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="artist-genre">
-                            Music genre (optional)
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="artist-genre">Music genre (optional)</FieldLabel>
                             <Input
                                 id="artist-genre"
                                 maxLength={100}
@@ -135,8 +137,8 @@ function ArtistFormDialog({
                                 value={genre}
                                 onChange={(event) => setGenre(event.target.value)}
                             />
-                        </label>
-                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        </Field>
+                        <FieldError>{error}</FieldError>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                                 Cancel
@@ -279,8 +281,8 @@ function MemberFormDialog({
                                 Add the member name and searchable spellings such as Korean or romanized names.
                             </DialogDescription>
                         </DialogHeader>
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-name">
-                            Display name
+                        <Field>
+                            <FieldLabel htmlFor="member-name">Display name</FieldLabel>
                             <Input
                                 id="member-name"
                                 required
@@ -288,9 +290,9 @@ function MemberFormDialog({
                                 value={name}
                                 onChange={(event) => setName(event.target.value)}
                             />
-                        </label>
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-aliases">
-                            Search aliases (comma-separated)
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="member-aliases">Search aliases (comma-separated)</FieldLabel>
                             <Input
                                 id="member-aliases"
                                 maxLength={1000}
@@ -298,9 +300,9 @@ function MemberFormDialog({
                                 value={aliases}
                                 onChange={(event) => setAliases(event.target.value)}
                             />
-                        </label>
-                        <label className="grid gap-2 text-sm font-medium" htmlFor="member-status">
-                            Membership status
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="member-status">Membership status</FieldLabel>
                             <Select
                                 items={memberStatusItems}
                                 value={status}
@@ -323,8 +325,8 @@ function MemberFormDialog({
                                     </SelectGroup>
                                 </SelectContent>
                             </Select>
-                        </label>
-                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        </Field>
+                        <FieldError>{error}</FieldError>
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                                 Cancel
@@ -791,9 +793,10 @@ export function ArtistManager() {
                             link.artistId === artist.id && link.status === "watched").length;
                         return (
                             <Card key={artist.id} className="p-0">
-                                <button
+                                <Button
                                     type="button"
-                                    className="w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    variant="ghost"
+                                    className="h-auto w-full justify-start rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                                     onClick={() => setSelectedArtistId(artist.id)}
                                     aria-label={`Open ${artist.name}`}
                                 >
@@ -801,7 +804,7 @@ export function ArtistManager() {
                                     <span className="mt-1 block text-sm text-muted-foreground">
                                         {artist.genre ?? "Genre not set"} · {videoCount} videos
                                     </span>
-                                </button>
+                                </Button>
                             </Card>
                         );
                     })}
@@ -840,27 +843,33 @@ export function ArtistManager() {
                             <div className="grid w-full gap-2">
                                 {years.map((year) => {
                                     const yearId = `${artist.id}-${year}`;
-                                    const expanded = expandedYearIds.has(yearId);
                                     const yearLinks = linksByYear.get(year) ?? [];
                                     return (
-                                        <div key={yearId} className="w-full rounded-lg border p-3">
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                className="w-full justify-between px-1"
-                                                aria-label={`${year} videos (${yearLinks.length})`}
-                                                aria-expanded={expanded}
-                                                onClick={() => setExpandedYearIds((current) => {
-                                                    const next = new Set(current);
-                                                    if (next.has(yearId)) next.delete(yearId);
-                                                    else next.add(yearId);
-                                                    return next;
-                                                })}
+                                        <Collapsible
+                                            key={yearId}
+                                            open={expandedYearIds.has(yearId)}
+                                            onOpenChange={(open) => setExpandedYearIds((current) => {
+                                                const next = new Set(current);
+                                                if (open) next.add(yearId);
+                                                else next.delete(yearId);
+                                                return next;
+                                            })}
+                                            className="w-full rounded-lg border p-3"
+                                        >
+                                            <CollapsibleTrigger
+                                                render={
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        className="w-full justify-between px-1"
+                                                        aria-label={`${year} videos (${yearLinks.length})`}
+                                                    />
+                                                }
                                             >
                                                 <span>{year}</span>
                                                 <span className="text-sm text-muted-foreground">{yearLinks.length} videos</span>
-                                            </Button>
-                                            {expanded && (
+                                            </CollapsibleTrigger>
+                                            <CollapsibleContent className="pt-2">
                                                 <ArtistVideosTable
                                                     artistName={artist.name}
                                                     year={year}
@@ -884,8 +893,8 @@ export function ArtistManager() {
                                                         { onSuccess },
                                                     )}
                                                 />
-                                            )}
-                                        </div>
+                                            </CollapsibleContent>
+                                        </Collapsible>
                                     );
                                 })}
                             </div>
@@ -920,79 +929,86 @@ export function ArtistManager() {
                                 <h4 className="text-sm font-medium">Videos by year</h4>
                                 {videosByYearContent}
                             </div>
-                            <div className="mb-2 flex items-center justify-between gap-2">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    size="sm"
-                                    className="-ml-2 justify-start"
-                                    aria-expanded={membersExpanded}
-                                    aria-controls={membersId}
-                                    onClick={() => setExpandedArtistIds((current) => {
-                                        const next = new Set(current);
-                                        if (next.has(artist.id)) {
-                                            next.delete(artist.id);
-                                        } else {
-                                            next.add(artist.id);
-                                        }
-                                        return next;
-                                    })}
-                                >
-                                    {membersExpanded
-                                        ? <ChevronUp aria-hidden="true" />
-                                        : <ChevronDown aria-hidden="true" />}
-                                    Members ({artist.members.length})
-                                </Button>
-                                <MemberFormDialog
-                                    artistId={artist.id}
-                                    isPending={createMemberMutation.isPending}
-                                    error={createMemberMutation.error?.message}
-                                    onSave={addMember}
-                                />
-                            </div>
-                            <div id={membersId} hidden={!membersExpanded}>
-                                {artist.members.length > 0 ? (
-                                    <ul className="grid gap-2">
-                                        {artist.members.map((member) => (
-                                            <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
-                                                <span className="min-w-0">
-                                                    <span className="font-medium">{member.name}</span>
-                                                    <span className="ml-2 text-xs text-muted-foreground">
-                                                        {member.status === "active" ? "Active" : "Former"}
-                                                    </span>
-                                                    {member.aliases.length > 0 && (
-                                                        <span className="ml-2 text-muted-foreground">
-                                                            {member.aliases.join(", ")}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                                <span className="flex shrink-0 gap-1">
-                                                    <MemberFormDialog
-                                                        artistId={artist.id}
-                                                        member={member}
-                                                        isPending={updateMemberMutation.isPending}
-                                                        error={updateMemberMutation.error?.message}
-                                                        onSave={(memberArtistId, input, onSuccess) => {
-                                                            if (memberArtistId === artist.id) {
-                                                                editMember(member)(input, onSuccess);
-                                                            }
-                                                        }}
-                                                    />
-                                                    <DeleteMemberDialog
-                                                        member={member}
-                                                        isPending={deleteMemberMutation.isPending}
-                                                        error={deleteMemberMutation.error?.message}
-                                                        onDelete={removeMember}
-                                                    />
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                ) : (
-                                    <p className="text-sm text-muted-foreground">
-                                        No members added yet.
-                                    </p>
-                                )}
+                            <div className="mb-2">
+                                <div className="flex items-start justify-between gap-2">
+                                    <Collapsible
+                                        open={membersExpanded}
+                                        onOpenChange={(open) => setExpandedArtistIds((current) => {
+                                            const next = new Set(current);
+                                            if (open) next.add(artist.id);
+                                            else next.delete(artist.id);
+                                            return next;
+                                        })}
+                                        className="min-w-0 flex-1"
+                                    >
+                                        <CollapsibleTrigger
+                                            render={
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    className="-ml-2 justify-start"
+                                                    aria-controls={membersId}
+                                                />
+                                            }
+                                        >
+                                            {membersExpanded
+                                                ? <ChevronUp aria-hidden="true" />
+                                                : <ChevronDown aria-hidden="true" />}
+                                            Members ({artist.members.length})
+                                        </CollapsibleTrigger>
+                                        <CollapsibleContent id={membersId} keepMounted>
+                                            {artist.members.length > 0 ? (
+                                                <ul className="grid gap-2 pt-2">
+                                                    {artist.members.map((member) => (
+                                                        <li key={member.id} className="flex items-center justify-between gap-3 text-sm">
+                                                            <span className="min-w-0">
+                                                                <span className="font-medium">{member.name}</span>
+                                                                <span className="ml-2 text-xs text-muted-foreground">
+                                                                    {member.status === "active" ? "Active" : "Former"}
+                                                                </span>
+                                                                {member.aliases.length > 0 && (
+                                                                    <span className="ml-2 text-muted-foreground">
+                                                                        {member.aliases.join(", ")}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                            <span className="flex shrink-0 gap-1">
+                                                                <MemberFormDialog
+                                                                    artistId={artist.id}
+                                                                    member={member}
+                                                                    isPending={updateMemberMutation.isPending}
+                                                                    error={updateMemberMutation.error?.message}
+                                                                    onSave={(memberArtistId, input, onSuccess) => {
+                                                                        if (memberArtistId === artist.id) {
+                                                                            editMember(member)(input, onSuccess);
+                                                                        }
+                                                                    }}
+                                                                />
+                                                                <DeleteMemberDialog
+                                                                    member={member}
+                                                                    isPending={deleteMemberMutation.isPending}
+                                                                    error={deleteMemberMutation.error?.message}
+                                                                    onDelete={removeMember}
+                                                                />
+                                                            </span>
+                                                        </li>
+                                                    ))}
+                                                </ul>
+                                            ) : (
+                                                <p className="pt-2 text-sm text-muted-foreground">
+                                                    No members added yet.
+                                                </p>
+                                            )}
+                                        </CollapsibleContent>
+                                    </Collapsible>
+                                    <MemberFormDialog
+                                        artistId={artist.id}
+                                        isPending={createMemberMutation.isPending}
+                                        error={createMemberMutation.error?.message}
+                                        onSave={addMember}
+                                    />
+                                </div>
                             </div>
                         </div>
                     </Card>
