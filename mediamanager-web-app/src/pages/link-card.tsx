@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Captions, CircleAlert, CircleCheck, CircleX, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -13,7 +13,15 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import type { LinkRowProps } from "@/types/types";
+import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
+import { DialogVideoDetails } from "@/pages/dialog-video-details";
+import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+
+const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
+    "to-watch": "To-Watch",
+    watching: "Watching",
+    watched: "Watched",
+};
 
 function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
     const highQualityUrl = url.replace(/\/hqdefault\.jpg(?=([?#]|$))/, "/maxresdefault.jpg");
@@ -109,12 +117,35 @@ export function LinkCard({
     isDeleting,
     isRefreshing,
     refreshError,
+    isSavingDetails,
+    detailsError,
     onDelete,
     onRefresh,
+    onSaveDetails,
 }: LinkRowProps) {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
-    const [openLinkDialogOpen, setOpenLinkDialogOpen] = useState(false);
+    const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+    const [detailsDialogStatus, setDetailsDialogStatus] = useState<LinkRowProps["link"]["status"] | undefined>();
     const title = link.title?.trim() || null;
+
+    function changeStatus(status: LinkRowProps["link"]["status"]) {
+        if (status === "watched") {
+            setDetailsDialogStatus("watched");
+            setDetailsDialogOpen(true);
+            return;
+        }
+
+        const details: LinkDetailsInput = {
+            description: link.description,
+            publishedAt: link.publishedAt,
+            rating: link.rating,
+            status,
+            artistId: link.artistId,
+            isCollaboration: link.isCollaboration,
+            memberIds: link.members.map((member) => member.id),
+        };
+        onSaveDetails(details, () => undefined);
+    }
 
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
@@ -131,66 +162,71 @@ export function LinkCard({
                 <p className={`truncate text-sm font-medium ${link.channelName ? "" : "text-muted-foreground"}`}>
                     {link.channelName || "Channel unavailable"}
                 </p>
-                <Dialog open={openLinkDialogOpen} onOpenChange={setOpenLinkDialogOpen}>
+                <DialogOpenYouTubeLink url={link.url}>
+                    {(openDialog) => (
                     <a
                         href={link.url}
                         className="block [overflow-wrap:anywhere] font-semibold leading-snug hover:underline"
                         onClick={(event) => {
                             event.preventDefault();
-                            setOpenLinkDialogOpen(true);
+                            openDialog();
                         }}
                     >
                         {title || "Video title unavailable"}
                     </a>
+                    )}
+                </DialogOpenYouTubeLink>
                     {!title && (
                         <p className="truncate text-xs text-muted-foreground">{link.url}</p>
                     )}
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Open this link on YouTube?</DialogTitle>
-                            <DialogDescription>
-                                You are about to leave Mediamanager and open this video on YouTube.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
-                            <DialogClose
-                                render={
-                                    <Button type="button" variant="outline">
-                                        Cancel
-                                    </Button>
-                                }
-                            />
-                            <a
-                                className={buttonVariants()}
-                                href={link.url}
-                                target="_blank"
-                                rel="noreferrer"
-                                onClick={() => setOpenLinkDialogOpen(false)}
-                            >
-                                Continue to YouTube
-                            </a>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-                <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium">{link.artistName ?? "Artist not set"}</p>
-                    {link.artistGenre && (
-                        <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-                            {link.artistGenre}
-                        </span>
-                    )}
-                    {link.isCollaboration && (
-                        <span className="rounded-full border px-2 py-0.5 text-xs">
-                            Crossover / collab
-                        </span>
-                    )}
-                    {link.members.map((member) => (
-                        <span key={member.id} className="rounded-full border px-2 py-0.5 text-xs">
-                            {member.name}
-                            {member.artistName && member.artistName !== link.artistName && ` · ${member.artistName}`}
-                        </span>
-                    ))}
-                </div>
+                {link.status === "watched" && (
+                    <>
+                        <div className="flex flex-wrap items-center gap-2">
+                            <p className="text-sm font-medium">{link.artistName}</p>
+                            {link.artistGenre && (
+                                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
+                                    {link.artistGenre}
+                                </span>
+                            )}
+                            {link.isCollaboration && (
+                                <span className="rounded-full border px-2 py-0.5 text-xs">
+                                    Crossover / collab
+                                </span>
+                            )}
+                            {link.members.map((member) => (
+                                <span key={member.id} className="rounded-full border px-2 py-0.5 text-xs">
+                                    {member.name}
+                                    {member.artistName && member.artistName !== link.artistName && ` · ${member.artistName}`}
+                                </span>
+                            ))}
+                        </div>
+                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                            <span>Published: {link.publishedAt ?? "Unknown"}</span>
+                            <span>Rating: {link.rating === null ? "Not rated" : `${link.rating}/10`}</span>
+                            <span>Status: {statusLabels[link.status]}</span>
+                        </div>
+                    </>
+                )}
+                <label className="flex items-center gap-2 text-sm" htmlFor={`quick-status-${link.id}`}>
+                    Change status
+                    <select
+                        id={`quick-status-${link.id}`}
+                        value=""
+                        disabled={isSavingDetails}
+                        onChange={(event) => changeStatus(event.target.value as LinkRowProps["link"]["status"])}
+                        className="h-9 rounded-lg border border-input bg-background px-2 text-sm text-foreground"
+                    >
+                        <option value="" disabled>Choose status</option>
+                        <option value="to-watch">To-Watch</option>
+                        <option value="watching">Watching</option>
+                        <option value="watched">Watched</option>
+                    </select>
+                </label>
+                {link.status === "watched" && link.description && (
+                    <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
+                        {link.description}
+                    </p>
+                )}
             </div>
 
             {link.thumbnailUrl && (
@@ -204,6 +240,32 @@ export function LinkCard({
             )}
 
             <div className="flex flex-col items-start gap-1 p-3">
+                {link.status === "watched" && (
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="sm"
+                        className="justify-start"
+                        aria-label="Edit video details"
+                        onClick={() => {
+                            setDetailsDialogStatus(undefined);
+                            setDetailsDialogOpen(true);
+                        }}
+                    >
+                        Edit details
+                    </Button>
+                )}
+                {detailsDialogOpen && (
+                    <DialogVideoDetails
+                        link={link}
+                        open
+                        onOpenChange={setDetailsDialogOpen}
+                        isPending={isSavingDetails}
+                        error={detailsError ?? undefined}
+                        initialStatus={detailsDialogStatus}
+                        onSave={onSaveDetails}
+                    />
+                )}
                 <Button
                     variant="ghost"
                     size="sm"

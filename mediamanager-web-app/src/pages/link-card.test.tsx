@@ -4,15 +4,38 @@ import { describe, expect, it, vi } from "vitest";
 import type { LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
 
+vi.mock("@/hooks/useArtists", () => ({
+    useArtists: () => ({
+        data: [{
+            id: 1,
+            name: "tripleS",
+            genre: "K-Pop",
+            members: [{
+                id: 1,
+                artistId: 1,
+                name: "SooMin",
+                status: "active",
+                aliases: ["Soomin"],
+            }],
+        }],
+        isPending: false,
+        isError: false,
+    }),
+}));
+
 const link: LinkDto = {
     id: 1,
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
+    description: "A funny clip",
     channelName: "Example Channel",
+    publishedAt: "2026-11-30",
     englishSubtitles: true,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
     subtitleCheckFailed: false,
+    rating: 8,
+    status: "watched",
     artistId: 1,
     artistName: "tripleS",
     artistGenre: "K-Pop",
@@ -34,8 +57,11 @@ function renderCard(overrides: Partial<LinkRowProps> = {}) {
         isDeleting: false,
         isRefreshing: false,
         refreshError: null,
+        isSavingDetails: false,
+        detailsError: null,
         onDelete: vi.fn(),
         onRefresh: vi.fn(),
+        onSaveDetails: vi.fn(),
         ...overrides,
     };
 
@@ -54,7 +80,114 @@ describe("LinkCard", () => {
         );
         expect(within(card).getByText("Example Channel")).toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+        expect(within(card).getByText("Published: 2026-11-30")).toBeInTheDocument();
+        expect(within(card).getByText("Rating: 8/10")).toBeInTheDocument();
+        expect(within(card).getByText("Status: Watched")).toBeInTheDocument();
+        expect(within(card).getByText("A funny clip")).toBeInTheDocument();
         expect(container.querySelector("img")).toHaveClass("w-full");
+    });
+
+    it("hides artist, publication, rating, and status details until the video is watched", () => {
+        renderCard({
+            link: {
+                ...link,
+                artistId: null,
+                artistName: null,
+                artistGenre: null,
+                members: [],
+                publishedAt: null,
+                rating: null,
+                status: "watching",
+            },
+        });
+
+        expect(screen.queryByText("Artist not set")).not.toBeInTheDocument();
+        expect(screen.queryByText("Published: Unknown")).not.toBeInTheDocument();
+        expect(screen.queryByText("Rating: Not rated")).not.toBeInTheDocument();
+        expect(screen.queryByText("Status: Watching")).not.toBeInTheDocument();
+        expect(screen.getByLabelText("Change status")).toHaveClass("px-2");
+        expect(screen.getByLabelText("Change status")).not.toHaveClass("pr-8");
+    });
+
+    it("requires a rating, artist, and description before saving a watched video", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+
+        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+
+        const ratingOptions = screen.getAllByRole("radio");
+        expect(ratingOptions).toHaveLength(4);
+        expect(ratingOptions[0]).toHaveAccessibleName("7/10 Gut");
+        expect(ratingOptions[0]).toBeRequired();
+        expect(screen.getByLabelText("Artist / group")).toBeRequired();
+        expect(screen.getByLabelText("Description")).toBeRequired();
+        expect(props.onSaveDetails).not.toHaveBeenCalled();
+    });
+
+    it("requires at least one member before saving a watched video", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({
+            link: { ...link, description: null, members: [], rating: null, status: "to-watch" },
+        });
+
+        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await user.type(screen.getByLabelText("Description"), "Doing each others make up");
+        await user.click(screen.getByRole("radio", { name: "10/10 Meisterwerk" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(screen.getByRole("alert")).toHaveTextContent(
+            "Select at least one member when a video is marked as watched.",
+        );
+        expect(props.onSaveDetails).not.toHaveBeenCalled();
+
+        await user.click(screen.getByRole("checkbox", { name: /SooMin/ }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({
+                description: "Doing each others make up",
+                memberIds: [1],
+            }),
+            expect.any(Function),
+        );
+    });
+
+    it("saves editable details and closes after success", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+
+        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await user.clear(screen.getByLabelText("Description"));
+        await user.type(screen.getByLabelText("Description"), "Updated description");
+        await user.click(screen.getByRole("radio", { name: "9/10 Perfekt" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith({
+            description: "Updated description",
+            publishedAt: "2026-11-30",
+            rating: 9,
+            status: "watched",
+            artistId: 1,
+            isCollaboration: true,
+            memberIds: [1],
+        }, expect.any(Function));
+    });
+
+    it("changes to watching immediately without asking for details", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+
+        await user.selectOptions(screen.getByLabelText("Change status"), "watching");
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith({
+            description: link.description,
+            publishedAt: link.publishedAt,
+            rating: null,
+            status: "watching",
+            artistId: link.artistId,
+            isCollaboration: link.isCollaboration,
+            memberIds: [1],
+        }, expect.any(Function));
     });
 
     it("shows a clear status when the Subchecker lookup fails", () => {
@@ -124,6 +257,8 @@ describe("LinkCard", () => {
         await user.click(screen.getByRole("link", { name: "First video" }));
         const dialog = screen.getByRole("dialog");
         expect(within(dialog).getByText("Open this link on YouTube?")).toBeInTheDocument();
+        expect(within(dialog).getByText("You are about to leave Subchecker and open this link on YouTube.")).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
             "href",
             link.url,
