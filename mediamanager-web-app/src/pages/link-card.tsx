@@ -3,6 +3,7 @@ import { Captions, CircleAlert, CircleCheck, CircleX, LoaderCircle, RefreshCw, T
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Field, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     Select,
@@ -221,8 +222,10 @@ export function LinkCard({
                         </div>
                     </>
                 )}
-                <label className="flex items-center gap-2 text-sm" htmlFor={`quick-status-${link.id}`}>
-                    Change status
+                <Field orientation="horizontal" className="items-center gap-2">
+                    <FieldLabel htmlFor={`quick-status-${link.id}`} className="font-normal">
+                        Change status
+                    </FieldLabel>
                     <Select
                         items={statusItems}
                         value={link.status}
@@ -246,7 +249,7 @@ export function LinkCard({
                             </SelectGroup>
                         </SelectContent>
                     </Select>
-                </label>
+                </Field>
                 {link.status === "watched" && link.description && (
                     <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
                         {link.description}
