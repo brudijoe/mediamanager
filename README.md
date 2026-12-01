@@ -1,11 +1,16 @@
 # Mediamanager
 
-Save YouTube videos in one place. Manage artists and their music genres, assign
-videos to a main artist, maintain searchable member rosters with active/former
-status, and mark collaboration videos. On save, Mediamanager asks Subchecker for
-the title, channel, and English-subtitle availability without adding the video
-to Subchecker's list. Link cards can retry this metadata and subtitle lookup
-later, for example after Subchecker has recovered.
+Save YouTube videos in one place. Add a link first, then move it between
+To-Watch and Watching. When marking it watched, add a description, artist,
+at least one member, collaboration status, and a rating. Watched videos are grouped under
+their artist by publication year. Manage artist genres and searchable member
+rosters with active/former status. On save, Mediamanager asks Subchecker for
+English-subtitle availability without adding the video to Subchecker's list.
+When configured, the backend uses the YouTube Data API for title, channel, and
+publication date, with page metadata as a fallback. Link cards can retry this
+metadata and subtitle lookup later, for example after Subchecker has recovered.
+Description and rating can be edited in Mediamanager.
+A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
 
 ## Local development
 
