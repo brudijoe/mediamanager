@@ -1,8 +1,40 @@
-import { useState, type FormEvent } from "react";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
+import { Fragment, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import {
+    ArrowDown,
+    ArrowLeft,
+    ArrowUp,
+    ArrowUpDown,
+    ChevronDown,
+    ChevronUp,
+    ExternalLink,
+    Pencil,
+    Search,
+    Trash2,
+} from "lucide-react";
+import {
+    columnFilteringFeature,
+    createColumnHelper,
+    createFilteredRowModel,
+    createSortedRowModel,
+    filterFn_includesString,
+    rowSortingFeature,
+    tableFeatures,
+    useTable,
+    type ColumnFiltersState,
+    type SortingState,
+} from "@tanstack/react-table";
 import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/api/artists";
+import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableHeader,
+    TableRow,
+} from "@/components/ui/table";
 import {
     Dialog,
     DialogContent,
@@ -12,6 +44,9 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useDeleteLink, useLinks, useUpdateLinkDetails } from "@/hooks/useLinks";
+import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import {
     useArtists,
     useCreateArtist,
@@ -327,16 +362,337 @@ function DeleteMemberDialog({
     );
 }
 
+function DeleteVideoButton({
+    link,
+    isPending,
+    error,
+    onDelete,
+}: {
+    link: LinkDto;
+    isPending: boolean;
+    error?: string;
+    onDelete: (onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Delete ${link.title || "video"}`}
+                title="Delete video"
+                disabled={isPending}
+                onClick={() => setOpen(true)}
+            >
+                <Trash2 aria-hidden="true" />
+            </Button>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Delete this video?</DialogTitle>
+                    <DialogDescription>
+                        {link.title || link.url} will be removed from this artist and your saved links.
+                    </DialogDescription>
+                </DialogHeader>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => onDelete(() => setOpen(false))}
+                    >
+                        {isPending ? "Deleting…" : "Delete video"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+const artistVideoTableFeatures = tableFeatures({
+    columnFilteringFeature,
+    rowSortingFeature,
+    filteredRowModel: createFilteredRowModel(),
+    sortedRowModel: createSortedRowModel(),
+    filterFns: { includesString: filterFn_includesString },
+});
+type ArtistVideoTableFeatures = typeof artistVideoTableFeatures;
+
+function ArtistVideosTable({
+    artistName,
+    year,
+    links,
+    pendingLinkId,
+    errorLinkId,
+    deleteError,
+    updatePendingLinkId,
+    updateErrorLinkId,
+    updateError,
+    onDelete,
+    onUpdate,
+}: {
+    artistName: string;
+    year: string;
+    links: LinkDto[];
+    pendingLinkId?: number;
+    errorLinkId?: number;
+    deleteError?: string;
+    updatePendingLinkId?: number;
+    updateErrorLinkId?: number;
+    updateError?: string;
+    onDelete: (id: number, onSuccess: () => void) => void;
+    onUpdate: (id: number, details: LinkDetailsInput, onSuccess: () => void) => void;
+}) {
+    const [sorting, setSorting] = useState<SortingState>([{ id: "rating", desc: true }]);
+    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [expandedLinkIds, setExpandedLinkIds] = useState<Set<number>>(() => new Set());
+    const [editingLinkId, setEditingLinkId] = useState<number | null>(null);
+    const columns = useMemo(() => {
+        const columnHelper = createColumnHelper<ArtistVideoTableFeatures, LinkDto>();
+        return columnHelper.columns([
+            columnHelper.accessor((link) => link.description ?? "", {
+                id: "description",
+                header: "Description",
+                cell: ({ getValue }) => getValue().trim() || "—",
+            }),
+            columnHelper.accessor((link) => link.members
+                .map((member) => member.artistName && member.artistName !== link.artistName
+                    ? `${member.name} · ${member.artistName}`
+                    : member.name)
+                .join(", "), {
+                id: "members",
+                header: "Members",
+                filterFn: "includesString",
+                cell: ({ getValue }) => getValue() || "—",
+            }),
+            columnHelper.accessor((link) => link.rating ?? 0, {
+                id: "rating",
+                header: ({ column }) => {
+                    const sort = column.getIsSorted();
+                    const nextDirection = sort === "asc" ? "descending" : "ascending";
+                    let SortIcon = ArrowUpDown;
+                    if (sort === "asc") {
+                        SortIcon = ArrowUp;
+                    } else if (sort === "desc") {
+                        SortIcon = ArrowDown;
+                    }
+                    return (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            className="-ml-2 h-8"
+                            aria-label={`Sort by rating ${nextDirection}`}
+                            onClick={() => column.toggleSorting(sort === "asc")}
+                        >
+                            Rating
+                            <SortIcon aria-hidden="true" />
+                        </Button>
+                    );
+                },
+                cell: ({ row }) => row.original.rating === null ? "—" : `${row.original.rating}/10`,
+            }),
+            columnHelper.display({
+                id: "details",
+                header: "Details",
+                cell: ({ row }) => {
+                    const link = row.original;
+                    const expanded = expandedLinkIds.has(link.id);
+                    return (
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="sm"
+                            aria-expanded={expanded}
+                            aria-controls={`video-details-${link.id}`}
+                            onClick={() => setExpandedLinkIds((current) => {
+                                const next = new Set(current);
+                                if (next.has(link.id)) next.delete(link.id);
+                                else next.add(link.id);
+                                return next;
+                            })}
+                        >
+                            {expanded ? <ChevronUp aria-hidden="true" /> : <ChevronDown aria-hidden="true" />}
+                            Details
+                        </Button>
+                    );
+                },
+            }),
+            columnHelper.display({
+                id: "actions",
+                header: () => <span className="sr-only">Actions</span>,
+                cell: ({ row }) => {
+                    const link = row.original;
+                    return (
+                        <div className="flex items-center justify-end gap-1">
+                            <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon-sm"
+                                aria-label={`Edit details for ${link.title || "video"}`}
+                                title="Edit video details"
+                                onClick={() => setEditingLinkId(link.id)}
+                            >
+                                <Pencil aria-hidden="true" />
+                            </Button>
+                            {editingLinkId === link.id && (
+                                <DialogVideoDetails
+                                    link={link}
+                                    open
+                                    showStatus={false}
+                                    onOpenChange={(open) => {
+                                        if (!open) setEditingLinkId(null);
+                                    }}
+                                    isPending={updatePendingLinkId === link.id}
+                                    error={updateErrorLinkId === link.id ? updateError : undefined}
+                                    onSave={(details, onSuccess) => onUpdate(link.id, details, onSuccess)}
+                                />
+                            )}
+                            <DialogOpenYouTubeLink url={link.url}>
+                                {(openDialog) => (
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        aria-label={`Open ${link.title || "video"} on YouTube`}
+                                        title="Open on YouTube"
+                                        onClick={openDialog}
+                                    >
+                                        <ExternalLink aria-hidden="true" />
+                                    </Button>
+                                )}
+                            </DialogOpenYouTubeLink>
+                            <DeleteVideoButton
+                                link={link}
+                                isPending={pendingLinkId === link.id}
+                                error={errorLinkId === link.id ? deleteError : undefined}
+                                onDelete={(onSuccess) => onDelete(link.id, onSuccess)}
+                            />
+                        </div>
+                    );
+                },
+            }),
+        ]);
+    }, [
+        deleteError,
+        errorLinkId,
+        expandedLinkIds,
+        editingLinkId,
+        onDelete,
+        onUpdate,
+        pendingLinkId,
+        updateError,
+        updateErrorLinkId,
+        updatePendingLinkId,
+    ]);
+    const table = useTable({
+        features: artistVideoTableFeatures,
+        data: links,
+        columns,
+        onSortingChange: setSorting,
+        onColumnFiltersChange: setColumnFilters,
+        state: { sorting, columnFilters },
+    });
+    const memberFilter = String(table.getColumn("members")?.getFilterValue() ?? "");
+    const rows = table.getRowModel().rows;
+
+    return (
+        <div className="mt-3 space-y-3">
+            <Input
+                type="search"
+                aria-label="Filter by member"
+                placeholder="Filter members"
+                value={memberFilter}
+                onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
+                className="max-w-sm"
+            />
+            <Table aria-label={`${artistName} videos from ${year}`}>
+                <TableHeader>
+                    {table.getHeaderGroups().map((headerGroup) => (
+                        <TableRow key={headerGroup.id}>
+                            {headerGroup.headers.map((header) => (
+                                <TableHead key={header.id}>
+                                    {header.isPlaceholder ? null : (
+                                        <table.FlexRender header={header} />
+                                    )}
+                                </TableHead>
+                            ))}
+                        </TableRow>
+                    ))}
+                </TableHeader>
+                <TableBody>
+                    {rows.length > 0 ? rows.map((row) => {
+                        const link = row.original;
+                        const expanded = expandedLinkIds.has(link.id);
+                        return (
+                            <Fragment key={row.id}>
+                                <TableRow data-testid={`artist-video-row-${link.id}`}>
+                                    {row.getAllCells().map((cell) => (
+                                        <TableCell key={cell.id}>
+                                            <table.FlexRender cell={cell} />
+                                        </TableCell>
+                                    ))}
+                                </TableRow>
+                                {expanded && (
+                                    <TableRow>
+                                        <TableCell
+                                            id={`video-details-${link.id}`}
+                                            colSpan={row.getAllCells().length}
+                                            className="whitespace-normal"
+                                        >
+                                            <dl className="grid gap-3 sm:grid-cols-3">
+                                                <div>
+                                                    <dt className="text-xs font-medium text-muted-foreground">Channel</dt>
+                                                    <dd>{link.channelName || "Channel unavailable"}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-xs font-medium text-muted-foreground">Title</dt>
+                                                    <dd className="break-words">{link.title || link.url}</dd>
+                                                </div>
+                                                <div>
+                                                    <dt className="text-xs font-medium text-muted-foreground">Published</dt>
+                                                    <dd>{link.publishedAt ?? "Unknown"}</dd>
+                                                </div>
+                                            </dl>
+                                        </TableCell>
+                                    </TableRow>
+                                )}
+                            </Fragment>
+                        );
+                    }) : (
+                        <TableRow>
+                            <TableCell colSpan={columns.length} className="h-24 text-center text-muted-foreground">
+                                No videos match this member filter.
+                            </TableCell>
+                        </TableRow>
+                    )}
+                </TableBody>
+            </Table>
+        </div>
+    );
+}
+
 export function ArtistManager() {
     const { data: artists = [], isPending, isError } = useArtists();
+    const { data: links = [], isPending: linksPending, isError: linksError } = useLinks();
     const [artistSearch, setArtistSearch] = useState("");
+    const [selectedArtistId, setSelectedArtistId] = useState<number | null>(null);
     const [expandedArtistIds, setExpandedArtistIds] = useState<Set<number>>(() => new Set());
+    const [expandedYearIds, setExpandedYearIds] = useState<Set<string>>(() => new Set());
     const createMutation = useCreateArtist();
     const updateMutation = useUpdateArtist();
     const deleteMutation = useDeleteArtist();
     const createMemberMutation = useCreateMember();
     const updateMemberMutation = useUpdateMember();
     const deleteMemberMutation = useDeleteMember();
+    const deleteLinkMutation = useDeleteLink();
+    const updateLinkMutation = useUpdateLinkDetails();
+    const selectedArtist = artists.find((artist) => artist.id === selectedArtistId);
 
     function create(input: ArtistInput, onSuccess: () => void) {
         createMutation.mutate(input, { onSuccess });
@@ -401,17 +757,120 @@ export function ArtistManager() {
             );
         }
 
+        if (selectedArtistId === null) {
+            return (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {filteredArtists.map((artist) => {
+                        const videoCount = links.filter((link) =>
+                            link.artistId === artist.id && link.status === "watched").length;
+                        return (
+                            <Card key={artist.id} className="p-0">
+                                <button
+                                    type="button"
+                                    className="w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+                                    onClick={() => setSelectedArtistId(artist.id)}
+                                    aria-label={`Open ${artist.name}`}
+                                >
+                                    <span className="block truncate font-semibold">{artist.name}</span>
+                                    <span className="mt-1 block text-sm text-muted-foreground">
+                                        {artist.genre ?? "Genre not set"} · {videoCount} videos
+                                    </span>
+                                </button>
+                            </Card>
+                        );
+                    })}
+                </div>
+            );
+        }
+
         return (
-            <div className="grid gap-3 sm:grid-cols-2">
-                {filteredArtists.map((artist: ArtistWithMembersDto) => {
+            <div className="grid gap-3">
+                {filteredArtists
+                    .filter((artist) => artist.id === selectedArtistId)
+                    .map((artist: ArtistWithMembersDto) => {
                     const membersExpanded = expandedArtistIds.has(artist.id);
                     const membersId = `artist-${artist.id}-members`;
+                    const artistLinks = links.filter((link) =>
+                        link.artistId === artist.id && link.status === "watched");
+                    const linksByYear = new Map<string, typeof artistLinks>();
+                    for (const link of artistLinks) {
+                        const year = link.publishedAt?.slice(0, 4) ?? "Unknown year";
+                        linksByYear.set(year, [...(linksByYear.get(year) ?? []), link]);
+                    }
+                    const years = [...linksByYear.keys()].sort((first, second) => {
+                        if (first === "Unknown year") return 1;
+                        if (second === "Unknown year") return -1;
+                        return second.localeCompare(first);
+                    });
+                    let videosByYearContent: ReactNode;
+                    if (linksPending) {
+                        videosByYearContent = <p role="status" className="text-sm text-muted-foreground">Loading videos…</p>;
+                    } else if (linksError) {
+                        videosByYearContent = <p role="alert" className="text-sm text-destructive">Videos could not be loaded.</p>;
+                    } else if (years.length === 0) {
+                        videosByYearContent = <p className="text-sm text-muted-foreground">No videos assigned to this artist yet.</p>;
+                    } else {
+                        videosByYearContent = (
+                            <div className="grid w-full gap-2">
+                                {years.map((year) => {
+                                    const yearId = `${artist.id}-${year}`;
+                                    const expanded = expandedYearIds.has(yearId);
+                                    const yearLinks = linksByYear.get(year) ?? [];
+                                    return (
+                                        <div key={yearId} className="w-full rounded-lg border p-3">
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                className="w-full justify-between px-1"
+                                                aria-label={`${year} videos (${yearLinks.length})`}
+                                                aria-expanded={expanded}
+                                                onClick={() => setExpandedYearIds((current) => {
+                                                    const next = new Set(current);
+                                                    if (next.has(yearId)) next.delete(yearId);
+                                                    else next.add(yearId);
+                                                    return next;
+                                                })}
+                                            >
+                                                <span>{year}</span>
+                                                <span className="text-sm text-muted-foreground">{yearLinks.length} videos</span>
+                                            </Button>
+                                            {expanded && (
+                                                <ArtistVideosTable
+                                                    artistName={artist.name}
+                                                    year={year}
+                                                    links={yearLinks}
+                                                    pendingLinkId={deleteLinkMutation.isPending
+                                                        ? deleteLinkMutation.variables
+                                                        : undefined}
+                                                    errorLinkId={deleteLinkMutation.variables}
+                                                    deleteError={deleteLinkMutation.error?.message}
+                                                    updatePendingLinkId={updateLinkMutation.isPending
+                                                        ? updateLinkMutation.variables?.id
+                                                        : undefined}
+                                                    updateErrorLinkId={updateLinkMutation.variables?.id}
+                                                    updateError={updateLinkMutation.error?.message}
+                                                    onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
+                                                        id,
+                                                        { onSuccess },
+                                                    )}
+                                                    onUpdate={(id, details, onSuccess) => updateLinkMutation.mutate(
+                                                        { id, details },
+                                                        { onSuccess },
+                                                    )}
+                                                />
+                                            )}
+                                        </div>
+                                    );
+                                })}
+                            </div>
+                        );
+                    }
 
                     return (
                     <Card key={artist.id} className="gap-3 p-4">
                         <div className="flex items-center justify-between gap-3">
                             <div className="min-w-0">
-                                <h3 className="truncate font-semibold">{artist.name}</h3>
+                                <h3 id="artists-heading" className="truncate font-semibold">{artist.name}</h3>
                                 <p className="text-sm text-muted-foreground">{artist.genre ?? "Genre not set"}</p>
                             </div>
                             <div className="flex shrink-0 gap-2">
@@ -431,6 +890,10 @@ export function ArtistManager() {
                             </div>
                         </div>
                         <div className="border-t pt-3">
+                            <div className="mb-3 space-y-2">
+                                <h4 className="text-sm font-medium">Videos by year</h4>
+                                {videosByYearContent}
+                            </div>
                             <div className="mb-2 flex items-center justify-between gap-2">
                                 <Button
                                     type="button"
@@ -516,17 +979,26 @@ export function ArtistManager() {
     return (
         <section className="space-y-4" aria-labelledby="artists-heading">
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 id="artists-heading" className="text-xl font-semibold">Artists</h2>
-                    <p className="text-sm text-muted-foreground">Manage artists and their music genres.</p>
-                </div>
-                <ArtistFormDialog
-                    isPending={createMutation.isPending}
-                    error={createMutation.error?.message}
-                    onSave={create}
-                />
+                {selectedArtist ? (
+                    <Button type="button" variant="ghost" onClick={() => setSelectedArtistId(null)}>
+                        <ArrowLeft aria-hidden="true" />
+                        All artists
+                    </Button>
+                ) : (
+                    <>
+                        <div>
+                            <h2 id="artists-heading" className="text-xl font-semibold">Artists</h2>
+                            <p className="text-sm text-muted-foreground">Choose an artist to browse its videos by year.</p>
+                        </div>
+                        <ArtistFormDialog
+                            isPending={createMutation.isPending}
+                            error={createMutation.error?.message}
+                            onSave={create}
+                        />
+                    </>
+                )}
             </div>
-            {!isPending && !isError && artists.length > 0 && (
+            {!selectedArtist && !isPending && !isError && artists.length > 0 && (
                 <div className="relative">
                     <Search
                         aria-hidden="true"

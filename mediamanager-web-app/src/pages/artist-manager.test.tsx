@@ -1,7 +1,8 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { ArtistWithMembersDto } from "@/api/artists"
+import type { LinkDto } from "@/types/types"
 import { ArtistManager } from "./artist-manager"
 
 const mocks = vi.hoisted(() => ({
@@ -18,6 +19,10 @@ const mocks = vi.hoisted(() => ({
     createMember: vi.fn(),
     updateMember: vi.fn(),
     deleteMember: vi.fn(),
+    useLinks: vi.fn(),
+    deleteLink: vi.fn(),
+    refreshLink: vi.fn(),
+    updateLink: vi.fn(),
 }))
 
 vi.mock("@/hooks/useArtists", () => ({
@@ -30,6 +35,13 @@ vi.mock("@/hooks/useArtists", () => ({
     useDeleteMember: mocks.useDeleteMember,
 }))
 
+vi.mock("@/hooks/useLinks", () => ({
+    useLinks: mocks.useLinks,
+    useDeleteLink: () => ({ mutate: mocks.deleteLink, isPending: false }),
+    useRefreshLinkMetadata: () => ({ mutate: mocks.refreshLink, isPending: false }),
+    useUpdateLinkDetails: () => ({ mutate: mocks.updateLink, isPending: false }),
+}))
+
 function configureHooks(artists: ArtistWithMembersDto[] = [{
     id: 1,
     name: "tripleS",
@@ -38,6 +50,7 @@ function configureHooks(artists: ArtistWithMembersDto[] = [{
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 }]) {
+    mocks.useLinks.mockReturnValue({ data: [], isPending: false, isError: false })
     mocks.useArtists.mockReturnValue({ data: artists, isPending: false, isError: false })
     mocks.useCreateArtist.mockReturnValue({ mutate: mocks.create, isPending: false })
     mocks.useUpdateArtist.mockReturnValue({ mutate: mocks.update, isPending: false })
@@ -55,14 +68,28 @@ beforeEach(() => {
     mocks.createMember.mockReset()
     mocks.updateMember.mockReset()
     mocks.deleteMember.mockReset()
+    mocks.deleteLink.mockReset()
+    mocks.updateLink.mockReset()
 })
 
 describe("ArtistManager", () => {
     it("shows artists and their genre", () => {
         render(<ArtistManager />)
 
+        expect(screen.getByRole("button", { name: "Open tripleS" })).toBeInTheDocument()
+        expect(screen.queryByText("Videos by year")).not.toBeInTheDocument()
+    })
+
+    it("opens one artist to show its year-based video collection", async () => {
+        const user = userEvent.setup()
+        render(<ArtistManager />)
+
+        await user.click(screen.getByRole("button", { name: "Open tripleS" }))
+
         expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
         expect(screen.getByText("K-Pop")).toBeInTheDocument()
+        expect(screen.getByText("Videos by year")).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Open Rescene" })).not.toBeInTheDocument()
     })
 
     it("filters artists by name and genre", async () => {
@@ -89,13 +116,13 @@ describe("ArtistManager", () => {
 
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "trip")
 
-        expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
-        expect(screen.queryByRole("heading", { name: "BTS" })).not.toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Open tripleS" })).toBeInTheDocument()
+        expect(screen.queryByRole("button", { name: "Open BTS" })).not.toBeInTheDocument()
 
         await user.clear(screen.getByRole("searchbox", { name: "Search artists" }))
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "k-pop")
-        expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument()
-        expect(screen.getByRole("heading", { name: "BTS" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Open tripleS" })).toBeInTheDocument()
+        expect(screen.getByRole("button", { name: "Open BTS" })).toBeInTheDocument()
     })
 
     it("collapses member lists and lets each artist expand them", async () => {
@@ -118,6 +145,7 @@ describe("ArtistManager", () => {
         }])
         render(<ArtistManager />)
 
+        await user.click(screen.getByRole("button", { name: "Open tripleS" }))
         const toggle = screen.getByRole("button", { name: "Members (1)" })
         expect(toggle).toHaveAttribute("aria-expanded", "false")
         expect(screen.getByText("SooMin")).not.toBeVisible()
@@ -151,6 +179,7 @@ describe("ArtistManager", () => {
         const user = userEvent.setup()
         render(<ArtistManager />)
 
+        await user.click(screen.getByRole("button", { name: "Open tripleS" }))
         await user.click(screen.getByRole("button", { name: "Add member" }))
         await user.type(screen.getByLabelText("Display name"), "SooMin")
         await user.type(screen.getByLabelText("Search aliases (comma-separated)"), "Soomin, 수민")
@@ -161,5 +190,195 @@ describe("ArtistManager", () => {
             { artistId: 1, name: "SooMin", status: "former", aliases: ["Soomin", "수민"] },
             expect.objectContaining({ onSuccess: expect.any(Function) }),
         )
+    })
+
+    it("shows year videos in a compact table with confirmed deletion", async () => {
+        const user = userEvent.setup()
+        const video: LinkDto = {
+            id: 11,
+            url: "https://youtube.com/watch?v=abc",
+            thumbnailUrl: null,
+            title: "2026 comeback",
+            description: "Doing each others make up",
+            channelName: "tripleS",
+            publishedAt: "2026-03-10",
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            rating: 9,
+            status: "watched",
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            members: [
+                {
+                    id: 21,
+                    name: "SooMin",
+                    status: "active",
+                    aliases: ["Soomin"],
+                    artistName: "tripleS",
+                },
+                {
+                    id: 22,
+                    name: "YeonJi",
+                    status: "active",
+                    aliases: ["Yeonji"],
+                    artistName: "tripleS",
+                },
+            ],
+            createdAt: "2026-03-10T00:00:00.000Z",
+            updatedAt: "2026-03-10T00:00:00.000Z",
+        }
+        mocks.useLinks.mockReturnValue({
+            data: [video, { ...video, id: 12, title: "Not watched yet", status: "watching" }],
+            isPending: false,
+            isError: false,
+        })
+        render(<ArtistManager />)
+
+        await user.click(screen.getByRole("button", { name: "Open tripleS" }))
+        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }))
+
+        const yearPanel = screen.getByRole("button", { name: "2026 videos (1)" }).parentElement
+        expect(yearPanel?.parentElement).toHaveClass("grid", "w-full")
+        expect(yearPanel?.parentElement).not.toHaveClass("sm:grid-cols-2")
+
+        const table = screen.getByRole("table", { name: "tripleS videos from 2026" })
+        expect(within(table).getByRole("columnheader", { name: "Description" })).toBeInTheDocument()
+        expect(within(table).getByRole("columnheader", { name: "Members" })).toBeInTheDocument()
+        expect(within(table).queryByRole("columnheader", { name: "Channel" })).not.toBeInTheDocument()
+        expect(within(table).queryByRole("columnheader", { name: "Title" })).not.toBeInTheDocument()
+        expect(within(table).getByText("Doing each others make up")).toBeInTheDocument()
+        expect(within(table).getByText("SooMin, YeonJi")).toBeInTheDocument()
+        expect(within(table).getByText("9/10")).toBeInTheDocument()
+        await user.click(within(table).getByRole("button", { name: "Edit details for 2026 comeback" }))
+        const detailsDialog = screen.getByRole("dialog", { name: "Edit video details" })
+        expect(within(detailsDialog).queryByLabelText("Status")).not.toBeInTheDocument()
+        expect(within(detailsDialog).queryByLabelText("Publication date")).not.toBeInTheDocument()
+        expect(within(detailsDialog).getByLabelText("Description")).toHaveValue("Doing each others make up")
+        await user.click(within(detailsDialog).getByRole("button", { name: "Save as watched" }))
+        expect(mocks.updateLink).toHaveBeenCalledWith(
+            {
+                id: video.id,
+                details: {
+                    description: "Doing each others make up",
+                    publishedAt: "2026-03-10",
+                    rating: 9,
+                    status: "watched",
+                    artistId: 1,
+                    isCollaboration: false,
+                    memberIds: [21, 22],
+                },
+            },
+            { onSuccess: expect.any(Function) },
+        )
+        await user.click(within(detailsDialog).getByRole("button", { name: "Cancel" }))
+        await user.click(within(table).getByRole("button", { name: "Open 2026 comeback on YouTube" }))
+        const openDialog = screen.getByRole("dialog")
+        expect(within(openDialog).getByText("Open this link on YouTube?")).toBeInTheDocument()
+        expect(within(openDialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
+            "href", video.url,
+        )
+        await user.click(within(openDialog).getByRole("button", { name: "Cancel" }))
+
+        await user.click(within(table).getByRole("button", { name: "Details" }))
+        expect(within(table).getByText("Channel")).toBeInTheDocument()
+        expect(within(table).getByText("Title")).toBeInTheDocument()
+        expect(within(table).getByText("Published")).toBeInTheDocument()
+        expect(within(table).getByText("2026-03-10")).toBeInTheDocument()
+
+        await user.click(within(table).getByRole("button", { name: "Delete 2026 comeback" }))
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText("Delete this video?")).toBeInTheDocument()
+        await user.click(within(dialog).getByRole("button", { name: "Delete video" }))
+        expect(mocks.deleteLink).toHaveBeenCalledWith(11, { onSuccess: expect.any(Function) })
+    })
+
+    it("sorts year videos by rating and filters by member", async () => {
+        const user = userEvent.setup()
+        const sooMin: LinkDto["members"][number] = {
+            id: 21,
+            name: "SooMin",
+            status: "active",
+            aliases: ["Soomin"],
+            artistName: "tripleS",
+        }
+        const yeonJi: LinkDto["members"][number] = {
+            id: 22,
+            name: "YeonJi",
+            status: "active",
+            aliases: ["Yeonji"],
+            artistName: "tripleS",
+        }
+        const video: LinkDto = {
+            id: 11,
+            url: "https://youtube.com/watch?v=regular",
+            thumbnailUrl: null,
+            title: "Very good",
+            description: null,
+            channelName: "tripleS",
+            publishedAt: "2026-03-10",
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            rating: 8,
+            status: "watched",
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            members: [sooMin],
+            createdAt: "2026-03-10T00:00:00.000Z",
+            updatedAt: "2026-03-10T00:00:00.000Z",
+        }
+        const videos = [
+            video,
+            {
+                ...video,
+                id: 12,
+                url: "https://youtube.com/watch?v=good",
+                title: "Good",
+                rating: 7,
+                members: [yeonJi],
+            },
+            {
+                ...video,
+                id: 13,
+                url: "https://youtube.com/watch?v=masterpiece",
+                title: "Masterpiece",
+                rating: 10,
+                members: [sooMin, yeonJi],
+            },
+        ]
+        mocks.useLinks.mockReturnValue({ data: videos, isPending: false, isError: false })
+        render(<ArtistManager />)
+
+        await user.click(screen.getByRole("button", { name: "Open tripleS" }))
+        await user.click(screen.getByRole("button", { name: "2026 videos (3)" }))
+
+        const table = screen.getByRole("table", { name: "tripleS videos from 2026" })
+        const getVideoOrder = () => within(table)
+            .getAllByTestId(/^artist-video-row-/)
+            .map((row) => row.getAttribute("data-testid"))
+
+        expect(getVideoOrder()).toEqual([
+            "artist-video-row-13",
+            "artist-video-row-11",
+            "artist-video-row-12",
+        ])
+
+        await user.click(within(table).getByRole("button", { name: "Sort by rating ascending" }))
+        expect(getVideoOrder()).toEqual([
+            "artist-video-row-12",
+            "artist-video-row-11",
+            "artist-video-row-13",
+        ])
+
+        await user.type(screen.getByRole("searchbox", { name: "Filter by member" }), "soomin")
+        expect(getVideoOrder()).toEqual([
+            "artist-video-row-11",
+            "artist-video-row-13",
+        ])
     })
 })
