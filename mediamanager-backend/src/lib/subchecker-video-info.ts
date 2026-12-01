@@ -1,7 +1,10 @@
+import { isDateOnly } from './youtube.js';
+
 export type SubcheckerVideoInfo = {
     title: string | null;
     channelName: string | null;
     englishSubtitles: boolean;
+    publishedAt?: string | null;
 };
 
 export function getSubcheckerBaseUrl(): string {
@@ -34,7 +37,10 @@ function isSubcheckerVideoInfo(value: unknown): value is SubcheckerVideoInfo {
         && 'channelName' in value
         && (typeof value.channelName === 'string' || value.channelName === null)
         && 'englishSubtitles' in value
-        && typeof value.englishSubtitles === 'boolean';
+        && typeof value.englishSubtitles === 'boolean'
+        && (!('publishedAt' in value)
+            || isDateOnly(value.publishedAt)
+            || value.publishedAt === null);
 }
 
 export async function fetchSubcheckerVideoInfo(url: string): Promise<SubcheckerVideoInfo> {
