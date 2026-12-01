@@ -5,7 +5,6 @@ import { DialogLink } from "./dialog-link"
 
 const mocks = vi.hoisted(() => ({
     useCreateLink: vi.fn(),
-    useArtists: vi.fn(),
     mutate: vi.fn(),
 }))
 
@@ -13,21 +12,8 @@ vi.mock("@/hooks/useLinks", () => ({
     useCreateLink: mocks.useCreateLink,
 }))
 
-vi.mock("@/hooks/useArtists", () => ({
-    useArtists: mocks.useArtists,
-}))
-
 function configureMutation(state = {}) {
     mocks.useCreateLink.mockReturnValue({ mutate: mocks.mutate, ...state })
-    mocks.useArtists.mockReturnValue({
-        data: [{
-            id: 4,
-            name: "tripleS",
-            genre: "K-Pop",
-            members: [{ id: 8, name: "SooMin", aliases: ["Soomin"], artistId: 4 }],
-        }],
-        isPending: false,
-    })
 }
 
 beforeEach(() => {
@@ -49,24 +35,16 @@ describe("DialogLink", () => {
         )
     })
 
-    it("trims the URL, then clears and closes after success", async () => {
+    it("saves only the URL, then clears and closes after success", async () => {
         const user = userEvent.setup()
         render(<DialogLink />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
-        await user.selectOptions(screen.getByLabelText("Main artist"), "4")
-        await user.click(screen.getByLabelText("Crossover / collaboration"))
-        await user.click(screen.getByLabelText("SooMin · tripleS"))
         await user.type(screen.getByLabelText("YouTube URL"), "  https://youtube.com/watch?v=abc  ")
         await user.click(screen.getByRole("button", { name: "Add link" }))
 
         expect(mocks.mutate).toHaveBeenCalledWith(
-            {
-                url: "https://youtube.com/watch?v=abc",
-                artistId: 4,
-                isCollaboration: true,
-                memberIds: [8],
-            },
+            { url: "https://youtube.com/watch?v=abc" },
             expect.objectContaining({ onSuccess: expect.any(Function) }),
         )
 
