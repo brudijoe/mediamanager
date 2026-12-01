@@ -640,6 +640,7 @@ describe('backend routes', () => {
             artistId: 1,
             isCollaboration: false,
             memberIds: [1],
+            keywords: ['funny', 'flirting'],
         };
         let updatedValues: Record<string, unknown> | undefined;
         t.mock.method(db, 'select', () => ({
@@ -680,6 +681,7 @@ describe('backend routes', () => {
             status: details.status,
             artistId: details.artistId,
             isCollaboration: details.isCollaboration,
+            keywords: details.keywords,
         });
         assert.deepEqual(await response.json(), details);
 
@@ -692,6 +694,13 @@ describe('backend routes', () => {
         assert.deepEqual(await invalidResponse.json(), {
             error: 'A rating is required when a video is marked as watched.',
         });
+
+        const invalidKeywordResponse = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...details, keywords: ['unknown'] }),
+        });
+        assert.equal(invalidKeywordResponse.status, 400);
 
         const missingArtistResponse = await app.request('/links/8', {
             method: 'PATCH',
