@@ -8,14 +8,25 @@ const mocks = vi.hoisted(() => ({
     useDeleteLink: vi.fn(),
     useLinks: vi.fn(),
     useRefreshLinkMetadata: vi.fn(),
+    useUpdateLinkDetails: vi.fn(),
     deleteLink: vi.fn(),
     refreshLink: vi.fn(),
+    updateDetails: vi.fn(),
 }));
 
 vi.mock("@/hooks/useLinks", () => ({
     useDeleteLink: mocks.useDeleteLink,
     useLinks: mocks.useLinks,
     useRefreshLinkMetadata: mocks.useRefreshLinkMetadata,
+    useUpdateLinkDetails: mocks.useUpdateLinkDetails,
+}));
+
+vi.mock("@/hooks/useArtists", () => ({
+    useArtists: () => ({
+        data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [] }],
+        isPending: false,
+        isError: false,
+    }),
 }));
 
 const link: LinkDto = {
@@ -23,10 +34,14 @@ const link: LinkDto = {
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
     title: "First video",
+    description: null,
     channelName: null,
+    publishedAt: null,
     englishSubtitles: null,
     subtitleCheckedAt: null,
     subtitleCheckFailed: false,
+    rating: null,
+    status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
     artistGenre: "K-Pop",
@@ -46,12 +61,14 @@ function configureHooks(linksState: object, deleteState = {}, refreshState = {})
     mocks.useLinks.mockReturnValue(linksState);
     mocks.useDeleteLink.mockReturnValue({ mutate: mocks.deleteLink, ...deleteState });
     mocks.useRefreshLinkMetadata.mockReturnValue({ mutate: mocks.refreshLink, ...refreshState });
+    mocks.useUpdateLinkDetails.mockReturnValue({ mutate: mocks.updateDetails });
 }
 
 beforeEach(() => {
     configureHooks({ data: [], isPending: false, isError: false });
     mocks.deleteLink.mockReset();
     mocks.refreshLink.mockReset();
+    mocks.updateDetails.mockReset();
 });
 
 describe("LinkList", () => {
@@ -114,5 +131,41 @@ describe("LinkList", () => {
         await user.click(screen.getByRole("button", { name: "Refresh video info" }));
 
         expect(mocks.refreshLink).toHaveBeenCalledWith(link.id);
+    });
+
+    it("moves a video to watched after collecting its description, rating, and artist", async () => {
+        const user = userEvent.setup();
+        configureHooks({ data: [link], isPending: false, isError: false });
+        render(<LinkList />);
+
+        await user.selectOptions(screen.getByLabelText("Change status"), "watched");
+        await user.type(screen.getByLabelText("Description"), "Funny moment");
+        await user.click(screen.getByRole("radio", { name: "8/10 Sehr gut" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(mocks.updateDetails).toHaveBeenCalledWith({
+            id: link.id,
+            details: {
+                description: "Funny moment",
+                publishedAt: null,
+                rating: 8,
+                status: "watched",
+                artistId: 1,
+                isCollaboration: false,
+                memberIds: [1],
+            },
+        }, { onSuccess: expect.any(Function) });
+    });
+
+    it("keeps watched videos out of the To-Watch and Watching lists", () => {
+        configureHooks({
+            data: [{ ...link, status: "watched" }],
+            isPending: false,
+            isError: false,
+        });
+        render(<LinkList />);
+
+        expect(screen.queryByTestId("link-card-1")).not.toBeInTheDocument();
+        expect(screen.getByText("No videos to watch. Add a link to get started.")).toBeInTheDocument();
     });
 });

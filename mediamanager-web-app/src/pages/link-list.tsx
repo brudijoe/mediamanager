@@ -1,6 +1,11 @@
 import { useState } from "react";
 import { Input } from "@/components/ui/input";
-import { useDeleteLink, useLinks, useRefreshLinkMetadata } from "@/hooks/useLinks";
+import {
+    useDeleteLink,
+    useLinks,
+    useRefreshLinkMetadata,
+    useUpdateLinkDetails,
+} from "@/hooks/useLinks";
 import { LinkCard, LinkCardSkeleton } from "@/pages/link-card";
 
 export function LinkList() {
@@ -8,6 +13,7 @@ export function LinkList() {
     const { data: links = [], isPending, isError } = useLinks();
     const deleteMutation = useDeleteLink();
     const refreshMutation = useRefreshLinkMetadata();
+    const updateDetailsMutation = useUpdateLinkDetails();
 
     if (isPending) {
         return (
@@ -18,16 +24,20 @@ export function LinkList() {
         );
     }
 
-    if (isError || links.length === 0) {
-        const message = isError ? "The links could not be loaded." : "No links added yet.";
+    if (isError) {
+        const message = "The links could not be loaded.";
         return <div className="rounded-xl border p-4 text-sm">{message}</div>;
     }
 
     const normalizedSearch = search.trim().toLocaleLowerCase();
-    const filteredLinks = links.filter((link) => {
+    const filteredLinks = links.filter((link) => link.status !== "watched").filter((link) => {
         const searchableText = [
             link.title,
+            link.description,
             link.url,
+            link.publishedAt,
+            link.rating?.toString(),
+            link.status,
             link.channelName,
             link.artistName,
             link.artistGenre,
@@ -39,8 +49,21 @@ export function LinkList() {
         return searchableText.includes(normalizedSearch);
     });
 
+    const statuses = [
+        { value: "watching", label: "Watching" },
+        { value: "to-watch", label: "To-Watch" },
+    ] as const;
+    let emptyMessage = "";
+    if (links.length === 0) emptyMessage = "No links added yet.";
+    else if (links.some((link) => link.status !== "watched")) emptyMessage = "No videos match your search.";
+    else emptyMessage = "No videos to watch. Add a link to get started.";
+
     return (
-        <div className="space-y-4">
+        <section className="space-y-6" aria-labelledby="videos-heading">
+            <div className="space-y-1">
+                <h2 id="videos-heading" className="text-xl font-semibold">Videos</h2>
+                <p className="text-sm text-muted-foreground">Links stay here until you mark them as watched.</p>
+            </div>
             <Input
                 type="search"
                 aria-label="Search videos"
@@ -49,26 +72,50 @@ export function LinkList() {
                 onChange={(event) => setSearch(event.target.value)}
             />
             {filteredLinks.length === 0 ? (
-                <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-                    No videos match your search.
-                </p>
+                <p className="rounded-xl border p-4 text-sm text-muted-foreground">{emptyMessage}</p>
             ) : (
-                <div className="grid gap-3 md:grid-cols-2">
-                    {filteredLinks.map((link) => (
-                        <LinkCard
-                            key={link.id}
-                            link={link}
-                            isDeleting={deleteMutation.isPending}
-                            isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
-                            refreshError={refreshMutation.variables === link.id
-                                ? refreshMutation.error?.message ?? null
-                                : null}
-                            onDelete={() => deleteMutation.mutate(link.id)}
-                            onRefresh={() => refreshMutation.mutate(link.id)}
-                        />
-                    ))}
+                <div className="space-y-6">
+                    {statuses.map(({ value, label }) => {
+                        const statusLinks = filteredLinks.filter((link) => link.status === value);
+                        return (
+                            <section key={value} className="space-y-3" aria-labelledby={`status-${value}`}>
+                                <h3 id={`status-${value}`} className="text-lg font-medium">
+                                    {label} <span className="text-sm text-muted-foreground">({statusLinks.length})</span>
+                                </h3>
+                                {statusLinks.length > 0 ? (
+                                    <div className="grid gap-3 md:grid-cols-2">
+                                        {statusLinks.map((link) => (
+                                            <LinkCard
+                                                key={link.id}
+                                                link={link}
+                                                isDeleting={deleteMutation.isPending}
+                                                isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
+                                                refreshError={refreshMutation.variables === link.id
+                                                    ? refreshMutation.error?.message ?? null
+                                                    : null}
+                                                isSavingDetails={updateDetailsMutation.isPending && updateDetailsMutation.variables?.id === link.id}
+                                                detailsError={updateDetailsMutation.variables?.id === link.id
+                                                    ? updateDetailsMutation.error?.message ?? null
+                                                    : null}
+                                                onDelete={() => deleteMutation.mutate(link.id)}
+                                                onRefresh={() => refreshMutation.mutate(link.id)}
+                                                onSaveDetails={(details, onSuccess) => updateDetailsMutation.mutate(
+                                                    { id: link.id, details },
+                                                    { onSuccess },
+                                                )}
+                                            />
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                                        No videos in {label.toLocaleLowerCase()}.
+                                    </p>
+                                )}
+                            </section>
+                        );
+                    })}
                 </div>
             )}
-        </div>
+        </section>
     );
 }
