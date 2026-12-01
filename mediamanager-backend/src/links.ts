@@ -2,8 +2,9 @@ import { Hono } from 'hono';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
-import { getYouTubeThumbnailUrl, getYouTubeVideoId } from './lib/youtube.js';
+import { getYouTubeThumbnailUrl, getYouTubeVideoId, isDateOnly } from './lib/youtube.js';
 import { fetchSubcheckerVideoInfo } from './lib/subchecker-video-info.js';
+import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 const app = new Hono();
@@ -18,41 +19,100 @@ function addThumbnail<T extends { url: string }>(link: T) {
 type LinkMetadata = {
     title: string | null;
     channelName: string | null;
+    publishedAt: string | null;
     englishSubtitles: boolean | null;
     subtitleCheckedAt: Date | null;
     subtitleCheckFailed: boolean;
 };
 
+type LinkDetailsInput = {
+    description: string | null;
+    publishedAt: string | null;
+    rating: number | null;
+    status: 'to-watch' | 'watching' | 'watched';
+    artistId: number | null;
+    isCollaboration: boolean;
+    memberIds: number[];
+};
+
+function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+
+    const details = value as Record<string, unknown>;
+    return (details.description === null
+            || (typeof details.description === 'string' && details.description.length <= 5000))
+        && (details.publishedAt === null || isDateOnly(details.publishedAt))
+        && (details.rating === null
+            || (typeof details.rating === 'number'
+                && Number.isInteger(details.rating)
+                && details.rating >= 1
+                && details.rating <= 10))
+        && (details.status === 'to-watch'
+            || details.status === 'watching'
+            || details.status === 'watched')
+        && (details.artistId === null
+            || (typeof details.artistId === 'number'
+                && Number.isSafeInteger(details.artistId)
+                && details.artistId > 0))
+        && typeof details.isCollaboration === 'boolean'
+        && Array.isArray(details.memberIds)
+        && details.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0);
+}
+
 async function fetchLinkMetadata(
     url: string,
     previous?: Partial<LinkMetadata>,
 ): Promise<LinkMetadata> {
-    try {
-        const info = await fetchSubcheckerVideoInfo(url);
-        return {
-            title: info.title ?? previous?.title ?? null,
-            channelName: info.channelName ?? previous?.channelName ?? null,
-            englishSubtitles: info.englishSubtitles,
-            subtitleCheckedAt: new Date(),
-            subtitleCheckFailed: false,
-        };
-    } catch (error) {
-        console.error('Could not look up video through Subchecker:', error);
+    const [subcheckerInfo, youtubeApiInfo] = await Promise.all([
+        fetchSubcheckerVideoInfo(url).catch((error) => {
+            console.error('Could not look up video through Subchecker:', error);
+            return null;
+        }),
+        fetchYouTubeDataApiVideoInfo(url).catch((error) => {
+            console.error('Could not fetch video metadata through YouTube Data API:', error);
+            return null;
+        }),
+    ]);
+
+    let youtubeScrapedInfo: Awaited<ReturnType<typeof fetchYouTubeVideoInfo>> | null = null;
+    if (
+        (!youtubeApiInfo?.title && !subcheckerInfo?.title)
+        || (!youtubeApiInfo?.channelName && !subcheckerInfo?.channelName)
+        || (!youtubeApiInfo?.publishedAt && !subcheckerInfo?.publishedAt)
+    ) {
+        try {
+            youtubeScrapedInfo = await fetchYouTubeVideoInfo(url);
+        } catch (error) {
+            console.error('Could not fetch YouTube video metadata:', error);
+        }
     }
 
-    try {
-        const info = await fetchYouTubeVideoInfo(url);
-        return {
-            title: info.title ?? previous?.title ?? null,
-            channelName: info.channelName ?? previous?.channelName ?? null,
-            englishSubtitles: previous?.englishSubtitles ?? null,
-            subtitleCheckedAt: previous?.subtitleCheckedAt ?? null,
-            subtitleCheckFailed: true,
-        };
-    } catch (error) {
-        console.error('Could not fetch YouTube video metadata:', error);
+    if (!subcheckerInfo && !youtubeApiInfo && !youtubeScrapedInfo && !previous) {
         throw new Error('Video metadata is unavailable from Subchecker and YouTube.');
     }
+
+    return {
+        title: youtubeApiInfo?.title
+            ?? subcheckerInfo?.title
+            ?? youtubeScrapedInfo?.title
+            ?? previous?.title
+            ?? null,
+        channelName: youtubeApiInfo?.channelName
+            ?? subcheckerInfo?.channelName
+            ?? youtubeScrapedInfo?.channelName
+            ?? previous?.channelName
+            ?? null,
+        publishedAt: youtubeApiInfo?.publishedAt
+            ?? subcheckerInfo?.publishedAt
+            ?? youtubeScrapedInfo?.publishedAt
+            ?? previous?.publishedAt
+            ?? null,
+        englishSubtitles: subcheckerInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
+        subtitleCheckedAt: subcheckerInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
+        subtitleCheckFailed: !subcheckerInfo,
+    };
 }
 
 // Return all links saved in PostgreSQL.
@@ -121,50 +181,11 @@ app.post('/', async (context) => {
         return context.json({ error: 'Please provide a valid YouTube video URL.' }, 400);
     }
 
-    if (
-        !('artistId' in body) ||
-        typeof body.artistId !== 'number' ||
-        !Number.isSafeInteger(body.artistId) ||
-        body.artistId < 1 ||
-        ('isCollaboration' in body && typeof body.isCollaboration !== 'boolean')
-    ) {
-        return context.json({ error: 'Please select an artist.' }, 400);
-    }
-
-    const rawMemberIds = 'memberIds' in body ? body.memberIds : [];
-    if (
-        !Array.isArray(rawMemberIds) ||
-        rawMemberIds.some((id) => typeof id !== 'number' || !Number.isSafeInteger(id) || id < 1)
-    ) {
-        return context.json({ error: 'Please provide valid member selections.' }, 400);
-    }
-    const memberIds = [...new Set(rawMemberIds)];
-
-    const isCollaboration = 'isCollaboration' in body && body.isCollaboration === true;
-
     try {
-        const [artist] = await db
-            .select()
-            .from(artistsTable)
-            .where(eq(artistsTable.id, body.artistId))
-            .limit(1);
-        if (!artist) {
-            return context.json({ error: 'The selected artist does not exist.' }, 404);
-        }
-
-        const selectedMembers = memberIds.length > 0
-            ? await db
-                .select()
-                .from(membersTable)
-                .where(inArray(membersTable.id, memberIds))
-            : [];
-        if (selectedMembers.length !== memberIds.length) {
-            return context.json({ error: 'One or more selected members do not exist.' }, 404);
-        }
-
         let metadata: LinkMetadata = {
             title: null as string | null,
             channelName: null as string | null,
+            publishedAt: null,
             englishSubtitles: null as boolean | null,
             subtitleCheckedAt: null as Date | null,
             subtitleCheckFailed: true,
@@ -177,31 +198,18 @@ app.post('/', async (context) => {
 
         const values = {
             url,
-            artistId: artist.id,
-            isCollaboration,
+            artistId: null,
+            description: null,
+            rating: null,
+            status: 'to-watch',
+            isCollaboration: false,
             ...metadata,
         };
-        const link = memberIds.length === 0
-            ? (await db
-                .insert(linksTable)
-                .values(values)
-                .onConflictDoNothing({ target: linksTable.url })
-                .returning())[0] ?? null
-            : await db.transaction(async (transaction) => {
-                const [savedLink] = await transaction
-                    .insert(linksTable)
-                    .values(values)
-                    .onConflictDoNothing({ target: linksTable.url })
-                    .returning();
-                if (!savedLink) {
-                    return null;
-                }
-
-                await transaction
-                    .insert(linkMembersTable)
-                    .values(memberIds.map((memberId) => ({ linkId: savedLink.id, memberId })));
-                return savedLink;
-            });
+        const link = (await db
+            .insert(linksTable)
+            .values(values)
+            .onConflictDoNothing({ target: linksTable.url })
+            .returning())[0] ?? null;
 
         if (!link) {
             return context.json({ error: 'This link has already been added.' }, 409);
@@ -209,18 +217,109 @@ app.post('/', async (context) => {
 
         return context.json(addThumbnail({
             ...link,
-            artistName: artist.name,
-            artistGenre: artist.genre,
-            members: selectedMembers.map((member) => ({
-                id: member.id,
-                name: member.name,
-                status: member.status,
-                aliases: member.aliases,
-                artistName: artist.id === member.artistId
-                    ? artist.name
-                    : null,
-            })),
+            artistName: null,
+            artistGenre: null,
+            members: [],
         }), 201);
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
+// Update user-managed video details.
+app.patch('/:id', async (context) => {
+    const id = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return context.json({ error: 'Link not found.' }, 404);
+    }
+
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        return context.json({ error: 'Please provide valid video details.' }, 400);
+    }
+
+    if (!isLinkDetailsInput(body)) {
+        return context.json({ error: 'Please provide valid video details.' }, 400);
+    }
+
+    const { rating, status, artistId, memberIds, isCollaboration } = body;
+    if (status === 'watched' && rating === null) {
+        return context.json({ error: 'A rating is required when a video is marked as watched.' }, 400);
+    }
+    if (status === 'watched' && artistId === null) {
+        return context.json({ error: 'An artist is required when a video is marked as watched.' }, 400);
+    }
+    if (status === 'watched' && !body.description?.trim()) {
+        return context.json({ error: 'A description is required when a video is marked as watched.' }, 400);
+    }
+    if (status === 'watched' && memberIds.length === 0) {
+        return context.json({ error: 'Select at least one member when a video is marked as watched.' }, 400);
+    }
+    if (artistId === null && memberIds.length > 0) {
+        return context.json({ error: 'Select an artist before assigning members.' }, 400);
+    }
+
+    try {
+        const [artist] = artistId === null
+            ? [null]
+            : await db
+                .select()
+                .from(artistsTable)
+                .where(eq(artistsTable.id, artistId))
+                .limit(1);
+        if (artistId !== null && !artist) {
+            return context.json({ error: 'The selected artist does not exist.' }, 404);
+        }
+
+        const uniqueMemberIds = [...new Set(memberIds)];
+        const selectedMembers = uniqueMemberIds.length > 0
+            ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
+            : [];
+        if (selectedMembers.length !== uniqueMemberIds.length) {
+            return context.json({ error: 'One or more selected members do not exist.' }, 404);
+        }
+        if (!isCollaboration && selectedMembers.some((member) => member.artistId !== artistId)) {
+            return context.json({ error: 'Selected members must belong to the chosen artist unless this is a collaboration.' }, 400);
+        }
+
+        const updatedLink = await db.transaction(async (transaction) => {
+            const [savedLink] = await transaction
+                .update(linksTable)
+                .set({
+                    description: body.description,
+                    publishedAt: body.publishedAt,
+                    rating,
+                    status,
+                    artistId,
+                    isCollaboration,
+                })
+                .where(eq(linksTable.id, id))
+                .returning();
+            if (!savedLink) {
+                return null;
+            }
+
+            await transaction.delete(linkMembersTable).where(eq(linkMembersTable.linkId, id));
+            if (uniqueMemberIds.length > 0) {
+                await transaction.insert(linkMembersTable).values(
+                    uniqueMemberIds.map((memberId) => ({ linkId: id, memberId })),
+                );
+            }
+            return savedLink;
+        });
+        if (!updatedLink) return context.json({ error: 'Link not found.' }, 404);
+
+        return context.json({
+            description: updatedLink.description,
+            publishedAt: updatedLink.publishedAt,
+            rating: updatedLink.rating,
+            status: updatedLink.status,
+            artistId: updatedLink.artistId,
+            isCollaboration: updatedLink.isCollaboration,
+            memberIds: uniqueMemberIds,
+        });
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
     }
@@ -264,6 +363,7 @@ app.post('/:id/refresh', async (context) => {
         return context.json({
             title: updatedLink.title,
             channelName: updatedLink.channelName,
+            publishedAt: updatedLink.publishedAt,
             englishSubtitles: updatedLink.englishSubtitles,
             subtitleCheckedAt: updatedLink.subtitleCheckedAt,
             subtitleCheckFailed: updatedLink.subtitleCheckFailed,
