@@ -9,6 +9,20 @@ import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 const app = new Hono();
 
+const videoKeywords = [
+    'funny',
+    'flirting',
+    'cute',
+    'kissing',
+    'sexy',
+    'sad',
+    'crying',
+    'cool',
+    'dramatic',
+    'teasing',
+    'mocking',
+] as const;
+
 function addThumbnail<T extends { url: string }>(link: T) {
     return {
         ...link,
@@ -33,6 +47,7 @@ type LinkDetailsInput = {
     artistId: number | null;
     isCollaboration: boolean;
     memberIds: number[];
+    keywords: string[];
 };
 
 function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
@@ -58,7 +73,11 @@ function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
                 && details.artistId > 0))
         && typeof details.isCollaboration === 'boolean'
         && Array.isArray(details.memberIds)
-        && details.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0);
+        && details.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+        && Array.isArray(details.keywords)
+        && details.keywords.every((keyword) =>
+            typeof keyword === 'string' && videoKeywords.some((videoKeyword) => videoKeyword === keyword),
+        );
 }
 
 async function fetchLinkMetadata(
@@ -244,7 +263,7 @@ app.patch('/:id', async (context) => {
         return context.json({ error: 'Please provide valid video details.' }, 400);
     }
 
-    const { rating, status, artistId, memberIds, isCollaboration } = body;
+    const { rating, status, artistId, memberIds, isCollaboration, keywords } = body;
     if (status === 'watched' && rating === null) {
         return context.json({ error: 'A rating is required when a video is marked as watched.' }, 400);
     }
@@ -274,6 +293,7 @@ app.patch('/:id', async (context) => {
         }
 
         const uniqueMemberIds = [...new Set(memberIds)];
+        const uniqueKeywords = [...new Set(keywords)];
         const selectedMembers = uniqueMemberIds.length > 0
             ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
             : [];
@@ -294,6 +314,7 @@ app.patch('/:id', async (context) => {
                     status,
                     artistId,
                     isCollaboration,
+                    keywords: uniqueKeywords,
                 })
                 .where(eq(linksTable.id, id))
                 .returning();
@@ -319,6 +340,7 @@ app.patch('/:id', async (context) => {
             artistId: updatedLink.artistId,
             isCollaboration: updatedLink.isCollaboration,
             memberIds: uniqueMemberIds,
+            keywords: uniqueKeywords,
         });
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);

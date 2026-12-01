@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { LinkDetailsInput } from "@/types/types"
 import { createLink, deleteLink, fetchLinks, refreshLinkMetadata, updateLinkDetails } from "./links"
 
 afterEach(() => {
@@ -127,7 +128,7 @@ describe("links API", () => {
         }))
         vi.stubGlobal("fetch", fetchMock)
 
-        const details = {
+        const details: LinkDetailsInput = {
             description: "A funny clip",
             publishedAt: "2026-11-30",
             rating: 8,
@@ -135,6 +136,7 @@ describe("links API", () => {
             artistId: 1,
             isCollaboration: false,
             memberIds: [],
+            keywords: ["funny"],
         }
         await expect(updateLinkDetails({ id: 3, details })).resolves.toBeUndefined()
         expect(fetchMock).toHaveBeenCalledWith("/links/3", {
@@ -173,6 +175,7 @@ describe("links API", () => {
                     artistId: null,
                     isCollaboration: false,
                     memberIds: [],
+                    keywords: [],
                 },
             }),
             "Failed to update video details (500)",
