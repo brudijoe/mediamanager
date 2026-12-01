@@ -1,20 +1,175 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { db } from './db/index.js';
-import { artistsTable, linksTable } from './db/schema.js';
+import { artistsTable, linksTable, membersTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeVideoId } from './lib/youtube.js';
+import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
+import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 describe('YouTube helpers', () => {
+    it('fetches public video metadata through the YouTube Data API', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+
+        let endpoint: URL | undefined;
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            endpoint = new URL(String(input));
+            return Response.json({
+                items: [{
+                    snippet: {
+                        title: 'Video title',
+                        channelTitle: 'Example Channel',
+                        publishedAt: '2026-11-30T12:34:56Z',
+                    },
+                }],
+            });
+        });
+
+        assert.deepEqual(
+            await fetchYouTubeDataApiVideoInfo('https://www.youtube.com/watch?v=wfaL-baiNUo'),
+            {
+                title: 'Video title',
+                channelName: 'Example Channel',
+                publishedAt: '2026-11-30',
+            },
+        );
+        assert.equal(endpoint?.origin, 'https://www.googleapis.com');
+        assert.equal(endpoint?.pathname, '/youtube/v3/videos');
+        assert.equal(endpoint?.searchParams.get('part'), 'snippet');
+        assert.equal(endpoint?.searchParams.get('id'), 'wfaL-baiNUo');
+        assert.equal(endpoint?.searchParams.get('key'), 'test-api-key');
+    });
+
+    it('skips the YouTube Data API when no key is configured', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        delete process.env.YOUTUBE_API_KEY;
+        t.after(() => {
+            if (previousApiKey !== undefined) {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('The API must not be called without a key.');
+        });
+
+        assert.equal(
+            await fetchYouTubeDataApiVideoInfo('https://www.youtube.com/watch?v=wfaL-baiNUo'),
+            null,
+        );
+    });
+
     it('recognizes common YouTube video URLs', () => {
         assert.equal(getYouTubeVideoId('https://www.youtube.com/watch?v=wfaL-baiNUo'), 'wfaL-baiNUo');
         assert.equal(getYouTubeVideoId('https://youtu.be/wfaL-baiNUo'), 'wfaL-baiNUo');
         assert.equal(getYouTubeVideoId('https://www.youtube.com/watch?v=F4hDOZJ3Q2s'), 'F4hDOZJ3Q2s');
         assert.equal(getYouTubeVideoId('https://example.com/video'), null);
     });
+
+    it('extracts the publication date from YouTube player metadata', async (t) => {
+        const player = {
+            videoDetails: { title: 'Video title', author: 'Example Channel' },
+            microformat: {
+                playerMicroformatRenderer: {
+                    publishDate: '2026-11-30',
+                    uploadDate: '2026-11-29',
+                },
+            },
+        };
+        t.mock.method(globalThis, 'fetch', async () => new Response(
+            `ytInitialPlayerResponse = ${JSON.stringify(player)};`,
+            { status: 200 },
+        ));
+
+        assert.deepEqual(
+            await fetchYouTubeVideoInfo('https://youtube.com/watch?v=wfaL-baiNUo'),
+            {
+                title: 'Video title',
+                channelName: 'Example Channel',
+                publishedAt: '2026-11-30',
+            },
+        );
+    });
 });
 
 describe('backend routes', () => {
+    it('uses YouTube Data API metadata and keeps subtitle lookup in Subchecker', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+
+        let apiCalled = false;
+        let subcheckerCalled = false;
+        let scraperCalled = false;
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            const endpoint = new URL(String(input));
+            if (endpoint.hostname === 'www.googleapis.com') {
+                apiCalled = true;
+                return Response.json({
+                    items: [{
+                        snippet: {
+                            title: 'API video title',
+                            channelTitle: 'API channel',
+                            publishedAt: '2026-11-30T12:34:56Z',
+                        },
+                    }],
+                });
+            }
+            if (endpoint.pathname === '/links/lookup') {
+                subcheckerCalled = true;
+                return Response.json({
+                    title: 'Subchecker title',
+                    channelName: 'Subchecker channel',
+                    englishSubtitles: true,
+                });
+            }
+
+            scraperCalled = true;
+            throw new Error('YouTube page scraping should not be needed when the API returns all metadata.');
+        });
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => ({
+                onConflictDoNothing: () => ({
+                    returning: async () => [{
+                        id: 21,
+                        ...values,
+                        createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                    }],
+                }),
+            }),
+        }));
+
+        const response = await app.request('/links', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: 'https://www.youtube.com/watch?v=wfaL-baiNUo' }),
+        });
+
+        assert.equal(response.status, 201);
+        const result = await response.json();
+        assert.equal(result.title, 'API video title');
+        assert.equal(result.channelName, 'API channel');
+        assert.equal(result.publishedAt, '2026-11-30');
+        assert.equal(result.englishSubtitles, true);
+        assert.equal(apiCalled, true);
+        assert.equal(subcheckerCalled, true);
+        assert.equal(scraperCalled, false);
+    });
+
     it('creates a member with a former status', async (t) => {
         t.mock.method(db, 'select', () => ({
             from: () => ({
@@ -197,10 +352,14 @@ describe('backend routes', () => {
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
             artistId: 2,
             title: null,
+            description: null,
             channelName: null,
+            publishedAt: null,
             englishSubtitles: null,
             subtitleCheckedAt: null,
             subtitleCheckFailed: false,
+            rating: null,
+            status: 'to-watch',
             isCollaboration: false,
             createdAt: '2026-01-01T00:00:00.000Z',
             updatedAt: '2026-01-01T00:00:00.000Z',
@@ -241,23 +400,34 @@ describe('backend routes', () => {
                 title: 'Video title',
                 channelName: 'Channel name',
                 englishSubtitles: true,
+                publishedAt: '2026-11-30',
             });
         });
         const savedLink = {
             id: 7,
             url,
-            artistId: 2,
-            isCollaboration: true,
+            artistId: null,
+            isCollaboration: false,
             title: 'Video title',
+            description: null,
             channelName: 'Channel name',
+            publishedAt: '2026-11-30',
             englishSubtitles: true,
+            rating: null,
+            status: 'to-watch',
             subtitleCheckedAt: new Date('2026-01-01T00:00:00.000Z'),
             subtitleCheckFailed: false,
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
         };
         t.mock.method(db, 'insert', () => ({
-            values: (values: { url: string; artistId: number; isCollaboration: boolean }) => {
+            values: (values: {
+                url: string;
+                artistId: number | null;
+                isCollaboration: boolean;
+                description: string | null;
+                publishedAt: string | null;
+            }) => {
                 insertedUrl = values.url;
                 return {
                     onConflictDoNothing: () => ({
@@ -274,7 +444,9 @@ describe('backend routes', () => {
         const response = await app.request('/links', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: `  ${url}  `, artistId: 2, isCollaboration: true }),
+            body: JSON.stringify({
+                url: `  ${url}  `,
+            }),
         });
 
         assert.equal(response.status, 201);
@@ -283,8 +455,11 @@ describe('backend routes', () => {
         const result = await response.json();
         assert.equal(result.thumbnailUrl, 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg');
         assert.equal(result.channelName, 'Channel name');
-        assert.equal(result.artistName, 'tripleS');
-        assert.equal(result.isCollaboration, true);
+        assert.equal(result.publishedAt, '2026-11-30');
+        assert.equal(result.description, null);
+        assert.equal(result.artistName, null);
+        assert.equal(result.artistId, null);
+        assert.equal(result.isCollaboration, false);
         assert.equal(result.englishSubtitles, true);
         assert.equal(result.subtitleCheckFailed, false);
     });
@@ -304,7 +479,7 @@ describe('backend routes', () => {
                 return Response.json({ error: 'Subchecker unavailable.' }, { status: 502 });
             }
             return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name"}};',
+                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name"},"microformat":{"playerMicroformatRenderer":{"publishDate":"2026-11-30"}}};',
             );
         });
         t.mock.method(db, 'insert', () => ({
@@ -312,6 +487,8 @@ describe('backend routes', () => {
                 url: string;
                 artistId: number;
                 isCollaboration: boolean;
+                description: string | null;
+                publishedAt: string | null;
                 title: string | null;
                 channelName: string | null;
                 englishSubtitles: boolean | null;
@@ -335,11 +512,12 @@ describe('backend routes', () => {
         const response = await app.request('/links', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url, artistId: 2 }),
+            body: JSON.stringify({ url }),
         });
 
         assert.equal(response.status, 201);
         assert.equal(insertedValues?.title, 'Video title');
+        assert.equal(insertedValues?.publishedAt, '2026-11-30');
         assert.equal(insertedValues?.englishSubtitles, null);
         assert.equal(insertedValues?.subtitleCheckFailed, true);
         const result = await response.json();
@@ -398,6 +576,7 @@ describe('backend routes', () => {
         assert.deepEqual(result, {
             title: 'Video title',
             channelName: 'Channel name',
+            publishedAt: null,
             englishSubtitles: true,
             subtitleCheckedAt: subtitleCheckedAt.toISOString(),
             subtitleCheckFailed: false,
@@ -450,6 +629,99 @@ describe('backend routes', () => {
         assert.equal(updatedValues?.englishSubtitles, true);
         assert.equal(updatedValues?.subtitleCheckedAt, existingLink.subtitleCheckedAt);
         assert.equal(updatedValues?.subtitleCheckFailed, true);
+    });
+
+    it('updates video details and requires watched fields', async (t) => {
+        const details = {
+            description: 'Funny moment',
+            publishedAt: '2026-11-30',
+            rating: 9,
+            status: 'watched',
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [1],
+        };
+        let updatedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'select', () => ({
+            from: (table: unknown) => ({
+                where: () => table === artistsTable
+                    ? { limit: async () => [{ id: 1, name: 'tripleS', genre: 'K-Pop' }] }
+                    : table === membersTable
+                        ? Promise.resolve([{ id: 1, artistId: 1, name: 'SooMin' }])
+                        : Promise.resolve([]),
+            }),
+        }));
+        t.mock.method(db, 'transaction', async (callback: (transaction: {
+            update: () => { set: (values: Record<string, unknown>) => { where: () => { returning: () => Promise<unknown[]> } } };
+            delete: () => { where: () => Promise<void> };
+            insert: () => { values: () => Promise<void> };
+        }) => Promise<unknown>) => callback({
+            update: () => ({
+                set: (values) => {
+                    updatedValues = values;
+                    return { where: () => ({ returning: async () => [{ id: 8, ...values }] }) };
+                },
+            }),
+            delete: () => ({ where: async () => undefined }),
+            insert: () => ({ values: async () => undefined }),
+        }));
+
+        const response = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(details),
+        });
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(updatedValues, {
+            description: details.description,
+            publishedAt: details.publishedAt,
+            rating: details.rating,
+            status: details.status,
+            artistId: details.artistId,
+            isCollaboration: details.isCollaboration,
+        });
+        assert.deepEqual(await response.json(), details);
+
+        const invalidResponse = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...details, rating: null }),
+        });
+        assert.equal(invalidResponse.status, 400);
+        assert.deepEqual(await invalidResponse.json(), {
+            error: 'A rating is required when a video is marked as watched.',
+        });
+
+        const missingArtistResponse = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...details, artistId: null }),
+        });
+        assert.equal(missingArtistResponse.status, 400);
+        assert.deepEqual(await missingArtistResponse.json(), {
+            error: 'An artist is required when a video is marked as watched.',
+        });
+
+        const missingDescriptionResponse = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...details, description: '  ' }),
+        });
+        assert.equal(missingDescriptionResponse.status, 400);
+        assert.deepEqual(await missingDescriptionResponse.json(), {
+            error: 'A description is required when a video is marked as watched.',
+        });
+
+        const missingMembersResponse = await app.request('/links/8', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ ...details, memberIds: [] }),
+        });
+        assert.equal(missingMembersResponse.status, 400);
+        assert.deepEqual(await missingMembersResponse.json(), {
+            error: 'Select at least one member when a video is marked as watched.',
+        });
     });
 
     it('rejects invalid URLs without inserting a link', async (t) => {
