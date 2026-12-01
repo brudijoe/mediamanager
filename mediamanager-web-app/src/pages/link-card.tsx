@@ -158,6 +158,7 @@ export function LinkCard({
             artistId: link.artistId,
             isCollaboration: link.isCollaboration,
             memberIds: link.members.map((member) => member.id),
+            keywords: link.keywords,
         };
         onSaveDetails(details, () => undefined);
     }

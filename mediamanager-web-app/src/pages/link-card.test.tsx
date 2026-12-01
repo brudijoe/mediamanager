@@ -40,6 +40,7 @@ const link: LinkDto = {
     artistName: "tripleS",
     artistGenre: "K-Pop",
     isCollaboration: true,
+    keywords: ["funny"],
     members: [{
         id: 1,
         name: "SooMin",
@@ -212,6 +213,7 @@ describe("LinkCard", () => {
             artistId: 1,
             isCollaboration: true,
             memberIds: [1],
+            keywords: ["funny"],
         }, expect.any(Function));
     });
 
@@ -229,6 +231,7 @@ describe("LinkCard", () => {
             artistId: link.artistId,
             isCollaboration: link.isCollaboration,
             memberIds: [1],
+            keywords: link.keywords,
         }, expect.any(Function));
     });
 
