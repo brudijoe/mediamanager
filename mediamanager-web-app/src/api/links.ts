@@ -1,4 +1,4 @@
-import type { LinkDto, LinkListDto } from "@/types/types";
+import type { LinkDetailsInput, LinkDto, LinkListDto } from "@/types/types";
 
 export async function fetchLinks(): Promise<LinkDto[]> {
     const response = await fetch("/links");
@@ -11,12 +11,7 @@ export async function fetchLinks(): Promise<LinkDto[]> {
     return result.links;
 }
 
-export async function createLink(input: {
-    url: string;
-    artistId: number;
-    isCollaboration: boolean;
-    memberIds: number[];
-}): Promise<LinkDto> {
+export async function createLink(input: { url: string }): Promise<LinkDto> {
     const response = await fetch("/links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -33,6 +28,27 @@ export async function createLink(input: {
     }
 
     return response.json() as Promise<LinkDto>;
+}
+
+export async function updateLinkDetails(input: {
+    id: number;
+    details: LinkDetailsInput;
+}): Promise<void> {
+    const { id, details } = input;
+    const response = await fetch(`/links/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(details),
+    });
+
+    if (!response.ok) {
+        if (response.status === 400 || response.status === 404 || response.status === 503) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+
+        throw new Error(`Failed to update video details (${response.status})`);
+    }
 }
 
 export async function deleteLink(id: number): Promise<void> {

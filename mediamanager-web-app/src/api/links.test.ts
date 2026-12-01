@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createLink, deleteLink, fetchLinks, refreshLinkMetadata } from "./links"
+import { createLink, deleteLink, fetchLinks, refreshLinkMetadata, updateLinkDetails } from "./links"
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -12,10 +12,14 @@ describe("links API", () => {
             url: "https://youtube.com/watch?v=abc",
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: "Video",
+            description: null,
             channelName: null,
+            publishedAt: null,
             englishSubtitles: null,
             subtitleCheckedAt: null,
             subtitleCheckFailed: false,
+            rating: null,
+            status: "to-watch",
             artistId: 1,
             artistName: "tripleS",
             artistGenre: "K-Pop",
@@ -37,10 +41,14 @@ describe("links API", () => {
             url: "https://youtube.com/watch?v=abc",
             thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
             title: null,
+            description: null,
             channelName: null,
+            publishedAt: null,
             englishSubtitles: null,
             subtitleCheckedAt: null,
             subtitleCheckFailed: false,
+            rating: null,
+            status: "to-watch",
             artistId: 1,
             artistName: "tripleS",
             artistGenre: "K-Pop",
@@ -52,12 +60,7 @@ describe("links API", () => {
         const fetchMock = vi.fn().mockResolvedValue(Response.json(createdLink))
         vi.stubGlobal("fetch", fetchMock)
 
-        const input = {
-            url: "https://youtube.com/watch?v=abc",
-            artistId: 1,
-            isCollaboration: false,
-            memberIds: [],
-        }
+        const input = { url: "https://youtube.com/watch?v=abc" }
         await expect(createLink(input)).resolves.toEqual(createdLink)
         expect(fetchMock).toHaveBeenCalledWith("/links", {
             method: "POST",
@@ -73,9 +76,6 @@ describe("links API", () => {
 
         await expect(createLink({
             url: "https://youtube.com/watch?v=abc",
-            artistId: 1,
-            isCollaboration: false,
-            memberIds: [],
         }))
             .rejects.toThrow("This link has already been added.")
     })
@@ -87,9 +87,6 @@ describe("links API", () => {
 
         await expect(createLink({
             url: "https://www.yo",
-            artistId: 1,
-            isCollaboration: false,
-            memberIds: [],
         }))
             .rejects.toThrow("Please provide a valid YouTube video URL.")
     })
@@ -101,9 +98,6 @@ describe("links API", () => {
 
         await expect(createLink({
             url: "https://www.youtube.com/watch?v=F4hDOZJ3Q2s",
-            artistId: 1,
-            isCollaboration: false,
-            memberIds: [],
         }))
             .rejects.toThrow("The database is unavailable.")
     })
@@ -124,6 +118,32 @@ describe("links API", () => {
         expect(fetchMock).toHaveBeenCalledWith("/links/3/refresh", { method: "POST" })
     })
 
+    it("updates description, date, rating, and status", async () => {
+        const fetchMock = vi.fn().mockResolvedValue(Response.json({
+            description: "A funny clip",
+            publishedAt: "2026-11-30",
+            rating: 8,
+            status: "watched",
+        }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        const details = {
+            description: "A funny clip",
+            publishedAt: "2026-11-30",
+            rating: 8,
+            status: "watched" as const,
+            artistId: 1,
+            isCollaboration: false,
+            memberIds: [],
+        }
+        await expect(updateLinkDetails({ id: 3, details })).resolves.toBeUndefined()
+        expect(fetchMock).toHaveBeenCalledWith("/links/3", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(details),
+        })
+    })
+
     it("shows a clear error when metadata refresh fails", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
             Response.json({ error: "Video metadata could not be refreshed." }, { status: 502 }),
@@ -138,11 +158,24 @@ describe("links API", () => {
             "createLink",
             () => createLink({
                 url: "https://youtube.com/watch?v=abc",
-                artistId: 1,
-                isCollaboration: false,
-                memberIds: [],
             }),
             "Failed to save video (500)",
+        ],
+        [
+            "updateLinkDetails",
+            () => updateLinkDetails({
+                id: 1,
+                details: {
+                    description: null,
+                    publishedAt: null,
+                    rating: null,
+                    status: "to-watch",
+                    artistId: null,
+                    isCollaboration: false,
+                    memberIds: [],
+                },
+            }),
+            "Failed to update video details (500)",
         ],
         ["deleteLink", () => deleteLink(1), "Failed to delete link (500)"],
         ["refreshLinkMetadata", () => refreshLinkMetadata(1), "Failed to refresh video metadata (500)"],
