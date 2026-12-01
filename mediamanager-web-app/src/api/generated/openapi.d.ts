@@ -107,7 +107,8 @@ export interface paths {
         delete: operations["deleteLink"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update user-managed video details */
+        patch: operations["updateLinkDetails"];
         trace?: never;
     };
     "/links/{id}/refresh": {
@@ -150,11 +151,19 @@ export interface components {
     schemas: {
         CreateLinkRequest: {
             url: string;
-            artistId: number;
-            /** @default false */
-            isCollaboration: boolean;
-            memberIds?: number[];
         };
+        LinkDetailsInput: {
+            description: string | null;
+            /** Format: date */
+            publishedAt: string | null;
+            rating: number | null;
+            /** @enum {string} */
+            status: "to-watch" | "watching" | "watched";
+            artistId: number | null;
+            isCollaboration: boolean;
+            memberIds: number[];
+        };
+        LinkDetails: components["schemas"]["LinkDetailsInput"];
         ArtistInput: {
             name: string;
             genre?: string | null;
@@ -198,6 +207,8 @@ export interface components {
         LinkMetadata: {
             title: string | null;
             channelName: string | null;
+            /** Format: date */
+            publishedAt: string | null;
             englishSubtitles: boolean | null;
             /** Format: date-time */
             subtitleCheckedAt: string | null;
@@ -208,11 +219,17 @@ export interface components {
             url: string;
             thumbnailUrl: string | null;
             title: string | null;
+            description: string | null;
             channelName: string | null;
+            /** Format: date */
+            publishedAt: string | null;
             englishSubtitles: boolean | null;
             /** Format: date-time */
             subtitleCheckedAt: string | null;
             subtitleCheckFailed: boolean;
+            rating: number | null;
+            /** @enum {string} */
+            status: "to-watch" | "watching" | "watched";
             artistId: number | null;
             artistName: string | null;
             artistGenre: string | null;
@@ -621,6 +638,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    updateLinkDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkDetailsInput"];
+            };
+        };
+        responses: {
+            /** @description Updated video details */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LinkDetails"];
+                };
+            };
+            /** @description Invalid video details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Link not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
