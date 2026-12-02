@@ -373,6 +373,12 @@ components:
               - dramatic
               - teasing
               - mocking
+        positionSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
+          description: Saved playback position in seconds.
     LinkDetails:
       allOf:
         - $ref: "#/components/schemas/LinkDetailsInput"
@@ -501,6 +507,7 @@ components:
         - englishSubtitles
         - subtitleCheckedAt
         - subtitleCheckFailed
+        - durationSeconds
       properties:
         title:
           type: string
@@ -521,6 +528,11 @@ components:
           nullable: true
         subtitleCheckFailed:
           type: boolean
+        durationSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
     Link:
       type: object
       required:
@@ -534,6 +546,8 @@ components:
         - englishSubtitles
         - subtitleCheckedAt
         - subtitleCheckFailed
+        - positionSeconds
+        - durationSeconds
         - rating
         - status
         - artistId
@@ -574,6 +588,16 @@ components:
           nullable: true
         subtitleCheckFailed:
           type: boolean
+        positionSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
+        durationSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+          nullable: true
         rating:
           type: integer
           minimum: 1
