@@ -4,6 +4,7 @@ type YouTubePlayerResponse = {
     videoDetails?: {
         title?: string;
         author?: string;
+        lengthSeconds?: string;
     };
     microformat?: {
         playerMicroformatRenderer?: {
@@ -17,6 +18,7 @@ export type YouTubeVideoInfo = {
     title: string | null;
     channelName: string | null;
     publishedAt: string | null;
+    durationSeconds: number | null;
 };
 
 export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoInfo> {
@@ -48,11 +50,17 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
     const player = JSON.parse(html.slice(jsonStart, jsonEnd + 1)) as YouTubePlayerResponse;
     const rawPublishedAt = player.microformat?.playerMicroformatRenderer?.publishDate
         ?? player.microformat?.playerMicroformatRenderer?.uploadDate;
+    const durationSeconds = Number(player.videoDetails?.lengthSeconds);
     return {
         title: player.videoDetails?.title?.trim() || null,
         channelName: player.videoDetails?.author?.trim() || null,
         publishedAt: isDateOnly(rawPublishedAt)
             ? rawPublishedAt
+            : null,
+        durationSeconds: Number.isSafeInteger(durationSeconds)
+            && durationSeconds >= 0
+            && durationSeconds <= 2_147_483_647
+            ? durationSeconds
             : null,
     };
 }

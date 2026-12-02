@@ -2,7 +2,12 @@ import { Hono } from 'hono';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
-import { getYouTubeThumbnailUrl, getYouTubeVideoId, isDateOnly } from './lib/youtube.js';
+import {
+    getYouTubeThumbnailUrl,
+    getYouTubeTimestampSeconds,
+    getYouTubeVideoId,
+    isDateOnly,
+} from './lib/youtube.js';
 import { fetchSubcheckerVideoInfo } from './lib/subchecker-video-info.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
@@ -34,6 +39,7 @@ type LinkMetadata = {
     title: string | null;
     channelName: string | null;
     publishedAt: string | null;
+    durationSeconds: number | null;
     englishSubtitles: boolean | null;
     subtitleCheckedAt: Date | null;
     subtitleCheckFailed: boolean;
@@ -48,6 +54,7 @@ type LinkDetailsInput = {
     isCollaboration: boolean;
     memberIds: number[];
     keywords: string[];
+    positionSeconds?: number | null;
 };
 
 function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
@@ -77,7 +84,13 @@ function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
         && Array.isArray(details.keywords)
         && details.keywords.every((keyword) =>
             typeof keyword === 'string' && videoKeywords.some((videoKeyword) => videoKeyword === keyword),
-        );
+        )
+        && (details.positionSeconds === undefined
+            || details.positionSeconds === null
+            || (typeof details.positionSeconds === 'number'
+                && Number.isSafeInteger(details.positionSeconds)
+                && details.positionSeconds >= 0
+                && details.positionSeconds <= 2_147_483_647));
 }
 
 async function fetchLinkMetadata(
@@ -86,7 +99,10 @@ async function fetchLinkMetadata(
 ): Promise<LinkMetadata> {
     const [subcheckerInfo, youtubeApiInfo] = await Promise.all([
         fetchSubcheckerVideoInfo(url).catch((error) => {
-            console.error('Could not look up video through Subchecker:', error);
+            console.warn(
+                'Subchecker lookup unavailable; subtitle status will be unknown:',
+                error instanceof Error ? error.message : String(error),
+            );
             return null;
         }),
         fetchYouTubeDataApiVideoInfo(url).catch((error) => {
@@ -100,6 +116,8 @@ async function fetchLinkMetadata(
         (!youtubeApiInfo?.title && !subcheckerInfo?.title)
         || (!youtubeApiInfo?.channelName && !subcheckerInfo?.channelName)
         || (!youtubeApiInfo?.publishedAt && !subcheckerInfo?.publishedAt)
+        || ((youtubeApiInfo?.durationSeconds === null || youtubeApiInfo?.durationSeconds === undefined)
+            && (previous?.durationSeconds === null || previous?.durationSeconds === undefined))
     ) {
         try {
             youtubeScrapedInfo = await fetchYouTubeVideoInfo(url);
@@ -127,6 +145,10 @@ async function fetchLinkMetadata(
             ?? subcheckerInfo?.publishedAt
             ?? youtubeScrapedInfo?.publishedAt
             ?? previous?.publishedAt
+            ?? null,
+        durationSeconds: youtubeApiInfo?.durationSeconds
+            ?? youtubeScrapedInfo?.durationSeconds
+            ?? previous?.durationSeconds
             ?? null,
         englishSubtitles: subcheckerInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
         subtitleCheckedAt: subcheckerInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
@@ -166,6 +188,8 @@ app.get('/', async (context) => {
                     }));
                 return addThumbnail({
                     ...link,
+                    positionSeconds: link.positionSeconds ?? getYouTubeTimestampSeconds(link.url),
+                    durationSeconds: link.durationSeconds ?? null,
                     artistName: artist?.name ?? null,
                     artistGenre: artist?.genre ?? null,
                     members: linkedMembers,
@@ -201,10 +225,12 @@ app.post('/', async (context) => {
     }
 
     try {
+        const positionSeconds = getYouTubeTimestampSeconds(url);
         let metadata: LinkMetadata = {
             title: null as string | null,
             channelName: null as string | null,
             publishedAt: null,
+            durationSeconds: null,
             englishSubtitles: null as boolean | null,
             subtitleCheckedAt: null as Date | null,
             subtitleCheckFailed: true,
@@ -217,10 +243,11 @@ app.post('/', async (context) => {
 
         const values = {
             url,
+            positionSeconds,
             artistId: null,
             description: null,
             rating: null,
-            status: 'to-watch',
+            status: positionSeconds === null ? 'to-watch' : 'watching',
             isCollaboration: false,
             ...metadata,
         };
@@ -315,6 +342,7 @@ app.patch('/:id', async (context) => {
                     artistId,
                     isCollaboration,
                     keywords: uniqueKeywords,
+                    ...(body.positionSeconds === undefined ? {} : { positionSeconds: body.positionSeconds }),
                 })
                 .where(eq(linksTable.id, id))
                 .returning();
@@ -341,6 +369,7 @@ app.patch('/:id', async (context) => {
             isCollaboration: updatedLink.isCollaboration,
             memberIds: uniqueMemberIds,
             keywords: uniqueKeywords,
+            ...(body.positionSeconds === undefined ? {} : { positionSeconds: updatedLink.positionSeconds }),
         });
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
@@ -386,6 +415,7 @@ app.post('/:id/refresh', async (context) => {
             title: updatedLink.title,
             channelName: updatedLink.channelName,
             publishedAt: updatedLink.publishedAt,
+            durationSeconds: updatedLink.durationSeconds,
             englishSubtitles: updatedLink.englishSubtitles,
             subtitleCheckedAt: updatedLink.subtitleCheckedAt,
             subtitleCheckFailed: updatedLink.subtitleCheckFailed,

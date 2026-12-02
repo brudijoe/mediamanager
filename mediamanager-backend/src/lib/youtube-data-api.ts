@@ -4,6 +4,7 @@ export type YouTubeDataApiVideoInfo = {
     title: string | null;
     channelName: string | null;
     publishedAt: string | null;
+    durationSeconds: number | null;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -22,7 +23,7 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
     }
 
     const endpoint = new URL('https://www.googleapis.com/youtube/v3/videos');
-    endpoint.searchParams.set('part', 'snippet');
+    endpoint.searchParams.set('part', 'snippet,contentDetails');
     endpoint.searchParams.set('id', videoId);
     endpoint.searchParams.set('key', apiKey);
 
@@ -52,6 +53,18 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
     }
 
     const snippet = video.snippet;
+    const rawDuration = isRecord(video.contentDetails)
+        ? video.contentDetails.duration
+        : null;
+    const durationMatch = typeof rawDuration === 'string'
+        ? rawDuration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)
+        : null;
+    const durationSeconds = durationMatch && durationMatch.slice(1).some(Boolean)
+        ? Number(durationMatch[1] ?? 0) * 3600
+            + Number(durationMatch[2] ?? 0) * 60
+            + Number(durationMatch[3] ?? 0)
+        : null;
+
     const rawPublishedAt = typeof snippet.publishedAt === 'string'
         ? snippet.publishedAt.slice(0, 10)
         : null;
@@ -60,5 +73,10 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
         title: typeof snippet.title === 'string' ? snippet.title.trim() || null : null,
         channelName: typeof snippet.channelTitle === 'string' ? snippet.channelTitle.trim() || null : null,
         publishedAt: isDateOnly(rawPublishedAt) ? rawPublishedAt : null,
+        durationSeconds: durationSeconds !== null
+            && Number.isSafeInteger(durationSeconds)
+            && durationSeconds <= 2_147_483_647
+            ? durationSeconds
+            : null,
     };
 }
