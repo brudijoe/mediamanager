@@ -6,7 +6,6 @@
     "dev:backend": "npm --prefix mediamanager-backend run dev",
     "dev:frontend": "npm --prefix mediamanager-web-app run dev",
     "test": "concurrently --kill-others-on-fail --names backend,frontend \"npm --prefix mediamanager-backend test\" \"npm --prefix mediamanager-web-app run test:run\"",
-    "deps:peers": "node scripts/update-peer-dependencies.mjs",
     "openapi:types": "openapi-typescript mediamanager-backend/openapi.yaml -o mediamanager-web-app/src/api/generated/openapi.d.ts"
   },
   "devDependencies": {
