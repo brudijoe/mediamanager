@@ -1062,7 +1062,7 @@ export function ArtistManager() {
                                                     <Button
                                                         type="button"
                                                         variant="ghost"
-                                                        className="w-full justify-between px-1"
+                                                        className="w-full justify-between px-2.5"
                                                         aria-label={`${year} videos (${yearLinks.length})`}
                                                     />
                                                 }
@@ -1151,7 +1151,7 @@ export function ArtistManager() {
                                                         <Button
                                                             type="button"
                                                             variant="link"
-                                                            className="h-auto min-w-0 justify-start gap-0 p-0"
+                                                            className="h-auto min-w-0 justify-start p-0"
                                                             onClick={() => openDialog()}
                                                         >
                                                             <span className="truncate">{channel.name}</span>
