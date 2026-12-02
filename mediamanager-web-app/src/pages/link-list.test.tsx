@@ -37,6 +37,7 @@ const link: LinkDto = {
     title: "First video",
     description: null,
     channelName: null,
+    channelId: null,
     publishedAt: null,
     englishSubtitles: null,
     subtitleCheckedAt: null,
@@ -118,7 +119,8 @@ describe("LinkList", () => {
         render(<LinkList />);
 
         const card = screen.getByTestId("link-card-1");
-        expect(within(card).getByRole("link", { name: "First video" })).toHaveAttribute("href", link.url);
+        expect(within(card).getByText("First video")).toBeInTheDocument();
+        expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
 
         await user.click(within(card).getByRole("button", { name: "Delete link" }));
         expect(mocks.deleteLink).not.toHaveBeenCalled();
@@ -132,7 +134,7 @@ describe("LinkList", () => {
         configureHooks({ data: [link], isPending: false, isError: false });
         render(<LinkList />);
 
-        await user.click(screen.getByRole("button", { name: "Refresh video info" }));
+        await user.click(screen.getByRole("button", { name: "Refresh subtitles" }));
 
         expect(mocks.refreshLink).toHaveBeenCalledWith(link.id);
     });

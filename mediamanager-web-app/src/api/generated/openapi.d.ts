@@ -212,6 +212,7 @@ export interface components {
         LinkMetadata: {
             title: string | null;
             channelName: string | null;
+            channelId: string | null;
             /** Format: date */
             publishedAt: string | null;
             englishSubtitles: boolean | null;
@@ -228,6 +229,7 @@ export interface components {
             title: string | null;
             description: string | null;
             channelName: string | null;
+            channelId: string | null;
             /** Format: date */
             publishedAt: string | null;
             englishSubtitles: boolean | null;
