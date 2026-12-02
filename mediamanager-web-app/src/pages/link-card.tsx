@@ -191,41 +191,36 @@ export function LinkCard({
                         isRefreshing={isRefreshing}
                     />
                 </div>
-                <p className={`truncate text-sm font-medium ${link.channelName ? "" : "text-muted-foreground"}`}>
-                    {link.channelName || "Channel unavailable"}
-                </p>
-                <DialogOpenYouTubeLink
-                    url={link.url}
-                    timestampInput={link.status === "watching" ? {
-                        positionSeconds: link.positionSeconds,
-                        isSaving: isSavingDetails,
-                        error: detailsError,
-                        onSave: (positionSeconds, onSuccess) => onSaveDetails({
-                            description: link.description,
-                            publishedAt: link.publishedAt,
-                            rating: link.rating,
-                            status: link.status,
-                            artistId: link.artistId,
-                            isCollaboration: link.isCollaboration,
-                            memberIds: link.members.map((member) => member.id),
-                            keywords: link.keywords,
-                            positionSeconds,
-                        }, onSuccess),
-                    } : undefined}
-                >
-                    {(openDialog) => (
-                        <div className="space-y-2">
-                            <a
-                                href={link.url}
-                                className="block [overflow-wrap:anywhere] font-semibold leading-snug hover:underline"
-                                onClick={(event) => {
-                                    event.preventDefault();
-                                    openDialog();
-                                }}
-                            >
-                                {title || "Video title unavailable"}
-                            </a>
-                            {link.status === "watching" && (
+                <div className="space-y-2">
+                    <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm leading-snug">
+                        <span className="text-muted-foreground">
+                            {link.channelName || "Channel unavailable"} -{" "}
+                        </span>
+                        <span className="font-semibold">
+                            {title || "Video title unavailable"}
+                        </span>
+                    </p>
+                    {link.status === "watching" && (
+                        <DialogOpenYouTubeLink
+                            url={link.url}
+                            timestampInput={{
+                                positionSeconds: link.positionSeconds,
+                                isSaving: isSavingDetails,
+                                error: detailsError,
+                                onSave: (positionSeconds, onSuccess) => onSaveDetails({
+                                    description: link.description,
+                                    publishedAt: link.publishedAt,
+                                    rating: link.rating,
+                                    status: link.status,
+                                    artistId: link.artistId,
+                                    isCollaboration: link.isCollaboration,
+                                    memberIds: link.members.map((member) => member.id),
+                                    keywords: link.keywords,
+                                    positionSeconds,
+                                }, onSuccess),
+                            }}
+                        >
+                            {(openDialog) => (
                                 <div className="flex min-h-7 items-center justify-between gap-2">
                                     <p className="text-xs text-muted-foreground">
                                         {formatYouTubeTimestamp(link.positionSeconds ?? 0)}
@@ -245,9 +240,9 @@ export function LinkCard({
                                     </Button>
                                 </div>
                             )}
-                        </div>
+                        </DialogOpenYouTubeLink>
                     )}
-                </DialogOpenYouTubeLink>
+                </div>
                 {!title && (
                     <p className="truncate text-xs text-muted-foreground">{link.url}</p>
                 )}

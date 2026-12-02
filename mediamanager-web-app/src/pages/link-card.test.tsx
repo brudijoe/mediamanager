@@ -78,16 +78,17 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: str
 }
 
 describe("LinkCard", () => {
-    it("shows the channel, title, and high-quality thumbnail", () => {
+    it("shows the channel and title together with a high-quality thumbnail", () => {
         const { container } = renderCard();
         const card = screen.getByTestId("link-card-1");
 
-        expect(within(card).getByRole("link", { name: "First video" })).toHaveAttribute("href", link.url);
+        expect(within(card).getByText("Example Channel -")).toBeInTheDocument();
+        expect(within(card).getByText("First video")).toBeInTheDocument();
+        expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "Thumbnail for First video" })).toHaveAttribute(
             "src",
             "https://i.ytimg.com/vi/first/maxresdefault.jpg",
         );
-        expect(within(card).getByText("Example Channel")).toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
         expect(within(card).getByText("Published: 2026-11-30")).toBeInTheDocument();
         expect(within(card).getByText("Rating: 8/10")).toBeInTheDocument();
@@ -257,8 +258,9 @@ describe("LinkCard", () => {
             link: { ...link, title: null, channelName: null },
         });
 
-        expect(screen.getByText("Channel unavailable")).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Video title unavailable" })).toBeInTheDocument();
+        expect(screen.getByText("Channel unavailable -")).toBeInTheDocument();
+        expect(screen.getByText("Video title unavailable")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Video title unavailable" })).not.toBeInTheDocument();
         expect(screen.getByText(link.url)).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Refresh video info" }));
@@ -316,19 +318,11 @@ describe("LinkCard", () => {
         expect(props.onDelete).toHaveBeenCalledOnce();
     });
 
-    it("confirms before opening the video on YouTube", async () => {
-        const user = userEvent.setup();
+    it("does not make the video title open YouTube", () => {
         renderCard();
 
-        await user.click(screen.getByRole("link", { name: "First video" }));
-        const dialog = screen.getByRole("dialog");
-        expect(within(dialog).getByText("Open this link on YouTube?")).toBeInTheDocument();
-        expect(within(dialog).getByText("You are about to leave Subchecker and open this link on YouTube.")).toBeInTheDocument();
-        expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-        expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
-            "href",
-            link.url,
-        );
+        expect(screen.getByText("First video")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
     });
 
     it("resumes a watching video from a timestamp", async () => {
