@@ -31,6 +31,7 @@ const link: LinkDto = {
     title: "First video",
     description: "A funny clip",
     channelName: "Example Channel",
+    channelId: "UCExampleChannelId",
     publishedAt: "2026-11-30",
     englishSubtitles: true,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
@@ -82,7 +83,7 @@ describe("LinkCard", () => {
         const { container } = renderCard();
         const card = screen.getByTestId("link-card-1");
 
-        expect(within(card).getByText("Example Channel -")).toBeInTheDocument();
+        expect(within(card).getByRole("button", { name: "Example Channel" })).toBeInTheDocument();
         expect(within(card).getByText("First video")).toBeInTheDocument();
         expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "Thumbnail for First video" })).toHaveAttribute(
@@ -128,7 +129,7 @@ describe("LinkCard", () => {
 
         await user.click(statusSelect);
 
-        expect(screen.getByRole("group", { name: "Status" })).toBeInTheDocument();
+        expect(await screen.findByRole("group", { name: "Status" })).toBeInTheDocument();
         expect(screen.getByRole("option", { name: "Watching" })).toHaveAttribute("aria-selected", "true");
     });
 
@@ -258,31 +259,31 @@ describe("LinkCard", () => {
             link: { ...link, title: null, channelName: null },
         });
 
-        expect(screen.getByText("Channel unavailable -")).toBeInTheDocument();
+        expect(screen.getByText("Channel unavailable")).toBeInTheDocument();
         expect(screen.getByText("Video title unavailable")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Video title unavailable" })).not.toBeInTheDocument();
         expect(screen.getByText(link.url)).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Refresh video info" }));
+        await user.click(screen.getByRole("button", { name: "Refresh subtitles" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it("disables refresh and shows the remaining cooldown", () => {
         renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
 
-        const button = screen.getByRole("button", { name: "Refresh video info. Available in 02:00" });
+        const button = screen.getByRole("button", { name: "Refresh subtitles. Available in 02:00" });
         expect(button).toBeDisabled();
-        expect(button).toHaveTextContent("Refresh 02:00");
+        expect(button).toHaveTextContent("Refresh subtitles 02:00");
     });
 
     it("restarts the countdown when the server refresh duration changes", () => {
         const { rerender, props } = renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
 
-        expect(screen.getByRole("button", { name: "Refresh video info. Available in 02:00" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Refresh subtitles. Available in 02:00" })).toBeDisabled();
 
         rerender(<LinkCard {...props} link={{ ...link, refreshRemainingMs: 60_000 }} />);
 
-        expect(screen.getByRole("button", { name: "Refresh video info. Available in 01:00" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Refresh subtitles. Available in 01:00" })).toBeDisabled();
     });
 
     it("shows a refresh error and progress state", () => {
@@ -292,7 +293,7 @@ describe("LinkCard", () => {
         });
 
         expect(screen.getByRole("img", { name: "Checking subtitles" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Refresh video info" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Refresh subtitles" })).toBeDisabled();
         expect(screen.getByRole("alert")).toHaveTextContent("Subchecker lookup is unavailable.");
     });
 
@@ -323,6 +324,30 @@ describe("LinkCard", () => {
 
         expect(screen.getByText("First video")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the channel name non-interactive until its channel ID is available", () => {
+        renderCard({ link: { ...link, channelId: null } });
+
+        expect(screen.getByText("Example Channel")).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Example Channel" })).not.toBeInTheDocument();
+    });
+
+    it("confirms before opening the channel on YouTube", async () => {
+        const user = userEvent.setup();
+        renderCard();
+
+        await user.click(screen.getByRole("button", { name: "Example Channel" }));
+        const dialog = screen.getByRole("dialog");
+        expect(within(dialog).getByText("Continue watching on YouTube?")).toBeInTheDocument();
+        expect(within(dialog).getByText(
+            "You are about to leave Subchecker and open Example Channel on YouTube.",
+        )).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
+        expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
+            "href",
+            "https://www.youtube.com/channel/UCExampleChannelId",
+        );
     });
 
     it("resumes a watching video from a timestamp", async () => {
