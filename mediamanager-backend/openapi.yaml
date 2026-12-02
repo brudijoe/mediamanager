@@ -251,6 +251,16 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "429":
+          description: The refresh cooldown is active
+          headers:
+            Retry-After:
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "502":
           description: Video metadata sources are unavailable
           content:
@@ -539,6 +549,7 @@ components:
         - id
         - url
         - thumbnailUrl
+        - refreshRemainingMs
         - title
         - description
         - channelName
@@ -566,6 +577,9 @@ components:
         thumbnailUrl:
           type: string
           nullable: true
+        refreshRemainingMs:
+          type: integer
+          minimum: 0
         title:
           type: string
           nullable: true
@@ -678,6 +692,9 @@ components:
       properties:
         error:
           type: string
+        refreshRemainingMs:
+          type: integer
+          minimum: 0
     Health:
       type: object
       required:

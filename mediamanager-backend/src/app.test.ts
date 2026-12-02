@@ -403,6 +403,7 @@ describe('backend routes', () => {
                 ...links[0],
                 positionSeconds: 2283,
                 durationSeconds: null,
+                refreshRemainingMs: 0,
                 subtitleCheckedAt: null,
                 artistName: 'tripleS',
                 artistGenre: 'K-Pop',
@@ -637,6 +638,31 @@ describe('backend routes', () => {
             subtitleCheckedAt: subtitleCheckedAt.toISOString(),
             subtitleCheckFailed: false,
         });
+    });
+
+    it('does not call metadata providers while a link refresh cooldown is active', async (t) => {
+        const existingLink = {
+            id: 8,
+            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
+            refreshAvailableAt: new Date(Date.now() + 5 * 60 * 1000),
+        };
+        t.mock.method(db, 'update', () => ({
+            set: () => ({ where: () => ({ returning: async () => [] }) }),
+        }));
+        t.mock.method(db, 'select', () => ({
+            from: () => ({ where: () => ({ limit: async () => [existingLink] }) }),
+        }));
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('Providers must not be called during the cooldown.');
+        });
+
+        const response = await app.request('/links/8/refresh', { method: 'POST' });
+
+        assert.equal(response.status, 429);
+        assert.equal(response.headers.get('Retry-After'), '300');
+        const body = await response.json();
+        assert.equal(body.error, 'Refresh cooldown active.');
+        assert.ok(body.refreshRemainingMs > 0);
     });
 
     it('keeps the saved snapshot when the Subchecker lookup route is unavailable', async (t) => {

@@ -37,6 +37,7 @@ export const linksTable = pgTable('links', {
     englishSubtitles: boolean(),
     subtitleCheckedAt: timestamp('subtitle_checked_at'),
     subtitleCheckFailed: boolean().notNull().default(false),
+    refreshAvailableAt: timestamp('refresh_available_at'),
     positionSeconds: integer('position_seconds'),
     durationSeconds: integer('duration_seconds'),
     rating: integer(),

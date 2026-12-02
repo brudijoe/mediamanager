@@ -1,5 +1,5 @@
 import { Hono } from 'hono';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
 import {
@@ -13,6 +13,7 @@ import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 const app = new Hono();
+const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 
 const videoKeywords = [
     'funny',
@@ -28,10 +29,12 @@ const videoKeywords = [
     'mocking',
 ] as const;
 
-function addThumbnail<T extends { url: string }>(link: T) {
+function addThumbnail<T extends { url: string; refreshAvailableAt?: Date | null }>(link: T) {
+    const { refreshAvailableAt, ...linkData } = link;
     return {
-        ...link,
+        ...linkData,
         thumbnailUrl: getYouTubeThumbnailUrl(link.url),
+        refreshRemainingMs: Math.max(0, (refreshAvailableAt?.getTime() ?? 0) - Date.now()),
     };
 }
 
@@ -243,6 +246,7 @@ app.post('/', async (context) => {
 
         const values = {
             url,
+            refreshAvailableAt: new Date(Date.now() + REFRESH_COOLDOWN_MS),
             positionSeconds,
             artistId: null,
             description: null,
@@ -384,13 +388,40 @@ app.post('/:id/refresh', async (context) => {
     }
 
     try {
+        const now = new Date();
+        const refreshAvailableAt = new Date(now.getTime() + REFRESH_COOLDOWN_MS);
         const [link] = await db
-            .select()
-            .from(linksTable)
-            .where(eq(linksTable.id, id))
-            .limit(1);
+            .update(linksTable)
+            .set({ refreshAvailableAt })
+            .where(and(
+                eq(linksTable.id, id),
+                or(
+                    isNull(linksTable.refreshAvailableAt),
+                    lte(linksTable.refreshAvailableAt, now),
+                ),
+            ))
+            .returning();
+
         if (!link) {
-            return context.json({ error: 'Link not found.' }, 404);
+            const [existingLink] = await db
+                .select({ id: linksTable.id, refreshAvailableAt: linksTable.refreshAvailableAt })
+                .from(linksTable)
+                .where(eq(linksTable.id, id))
+                .limit(1);
+            if (!existingLink) {
+                return context.json({ error: 'Link not found.' }, 404);
+            }
+
+            const refreshRemainingMs = Math.max(
+                0,
+                (existingLink.refreshAvailableAt?.getTime() ?? 0) - Date.now(),
+            );
+            return context.json({
+                error: 'Refresh cooldown active.',
+                refreshRemainingMs,
+            }, 429, {
+                'Retry-After': String(Math.ceil(refreshRemainingMs / 1000)),
+            });
         }
 
         let metadata: LinkMetadata;
