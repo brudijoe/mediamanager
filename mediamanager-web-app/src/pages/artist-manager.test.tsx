@@ -125,6 +125,50 @@ describe("ArtistManager", () => {
         expect(screen.getByRole("button", { name: "Open BTS" })).toBeInTheDocument()
     })
 
+    it("keeps the artist summary on one line and uses the singular video label", () => {
+        const artist: ArtistWithMembersDto = {
+            id: 2,
+            name: "Rescene",
+            genre: "K-Pop",
+            members: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }
+        const video: LinkDto = {
+            id: 21,
+            url: "https://youtube.com/watch?v=rescene",
+            thumbnailUrl: null,
+            refreshRemainingMs: 0,
+            title: "Video",
+            description: null,
+            channelName: "Rescene",
+            publishedAt: null,
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            positionSeconds: null,
+            durationSeconds: null,
+            rating: 8,
+            status: "watched",
+            artistId: artist.id,
+            artistName: artist.name,
+            artistGenre: artist.genre,
+            isCollaboration: false,
+            keywords: [],
+            members: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }
+        configureHooks([artist])
+        mocks.useLinks.mockReturnValue({ data: [video], isPending: false, isError: false })
+        render(<ArtistManager />)
+
+        const summary = screen.getByText("K-Pop · 1 video")
+        expect(summary).toBeInTheDocument()
+        expect(summary.parentElement).toHaveClass("flex", "items-baseline")
+        expect(screen.queryByText("K-Pop · 1 videos")).not.toBeInTheDocument()
+    })
+
     it("collapses member lists and lets each artist expand them", async () => {
         const user = userEvent.setup()
         configureHooks([{

@@ -829,9 +829,11 @@ export function ArtistManager() {
                                     onClick={() => setSelectedArtistId(artist.id)}
                                     aria-label={`Open ${artist.name}`}
                                 >
-                                    <span className="block truncate font-semibold">{artist.name}</span>
-                                    <span className="mt-1 block text-sm text-muted-foreground">
-                                        {artist.genre ?? "Genre not set"} · {videoCount} videos
+                                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                        <span className="truncate font-semibold">{artist.name}</span>
+                                        <span className="text-sm text-muted-foreground">
+                                            {artist.genre ?? "Genre not set"} · {videoCount} {videoCount === 1 ? "video" : "videos"}
+                                        </span>
                                     </span>
                                 </Button>
                             </Card>
@@ -896,7 +898,9 @@ export function ArtistManager() {
                                                 }
                                             >
                                                 <span>{year}</span>
-                                                <span className="text-sm text-muted-foreground">{yearLinks.length} videos</span>
+                                                <span className="text-sm text-muted-foreground">
+                                                    {yearLinks.length} {yearLinks.length === 1 ? "video" : "videos"}
+                                                </span>
                                             </CollapsibleTrigger>
                                             <CollapsibleContent className="pt-2">
                                                 <ArtistVideosTable
