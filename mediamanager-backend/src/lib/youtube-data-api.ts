@@ -3,6 +3,7 @@ import { getYouTubeVideoId, isDateOnly } from './youtube.js';
 export type YouTubeDataApiVideoInfo = {
     title: string | null;
     channelName: string | null;
+    channelId: string | null;
     publishedAt: string | null;
     durationSeconds: number | null;
 };
@@ -72,6 +73,7 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
     return {
         title: typeof snippet.title === 'string' ? snippet.title.trim() || null : null,
         channelName: typeof snippet.channelTitle === 'string' ? snippet.channelTitle.trim() || null : null,
+        channelId: typeof snippet.channelId === 'string' ? snippet.channelId.trim() || null : null,
         publishedAt: isDateOnly(rawPublishedAt) ? rawPublishedAt : null,
         durationSeconds: durationSeconds !== null
             && Number.isSafeInteger(durationSeconds)

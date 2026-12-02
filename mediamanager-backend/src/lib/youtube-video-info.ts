@@ -1,9 +1,12 @@
 import { getYouTubeVideoId, isDateOnly } from './youtube.js';
 
+const YOUTUBE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
 type YouTubePlayerResponse = {
     videoDetails?: {
         title?: string;
         author?: string;
+        channelId?: string;
         lengthSeconds?: string;
     };
     microformat?: {
@@ -17,6 +20,7 @@ type YouTubePlayerResponse = {
 export type YouTubeVideoInfo = {
     title: string | null;
     channelName: string | null;
+    channelId: string | null;
     publishedAt: string | null;
     durationSeconds: number | null;
 };
@@ -28,6 +32,7 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
     }
 
     const response = await fetch(`https://www.youtube.com/watch?v=${videoId}&hl=en`, {
+        headers: { 'User-Agent': YOUTUBE_USER_AGENT },
         signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
@@ -54,6 +59,7 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
     return {
         title: player.videoDetails?.title?.trim() || null,
         channelName: player.videoDetails?.author?.trim() || null,
+        channelId: player.videoDetails?.channelId?.trim() || null,
         publishedAt: isDateOnly(rawPublishedAt)
             ? rawPublishedAt
             : null,

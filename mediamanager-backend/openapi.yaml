@@ -513,6 +513,7 @@ components:
       required:
         - title
         - channelName
+        - channelId
         - publishedAt
         - englishSubtitles
         - subtitleCheckedAt
@@ -523,6 +524,9 @@ components:
           type: string
           nullable: true
         channelName:
+          type: string
+          nullable: true
+        channelId:
           type: string
           nullable: true
         publishedAt:
@@ -553,6 +557,7 @@ components:
         - title
         - description
         - channelName
+        - channelId
         - publishedAt
         - englishSubtitles
         - subtitleCheckedAt
@@ -587,6 +592,9 @@ components:
           type: string
           nullable: true
         channelName:
+          type: string
+          nullable: true
+        channelId:
           type: string
           nullable: true
         publishedAt:

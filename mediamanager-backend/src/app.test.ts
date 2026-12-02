@@ -27,6 +27,7 @@ describe('YouTube helpers', () => {
                     snippet: {
                         title: 'Video title',
                         channelTitle: 'Example Channel',
+                        channelId: 'UCExampleChannelId',
                         publishedAt: '2026-11-30T12:34:56Z',
                     },
                     contentDetails: { duration: 'PT26M33S' },
@@ -39,6 +40,7 @@ describe('YouTube helpers', () => {
             {
                 title: 'Video title',
                 channelName: 'Example Channel',
+                channelId: 'UCExampleChannelId',
                 publishedAt: '2026-11-30',
                 durationSeconds: 1593,
             },
@@ -96,6 +98,7 @@ describe('YouTube helpers', () => {
             videoDetails: {
                 title: 'Video title',
                 author: 'Example Channel',
+                channelId: 'UCExampleChannelId',
                 lengthSeconds: '1593',
             },
             microformat: {
@@ -105,20 +108,26 @@ describe('YouTube helpers', () => {
                 },
             },
         };
-        t.mock.method(globalThis, 'fetch', async () => new Response(
-            `ytInitialPlayerResponse = ${JSON.stringify(player)};`,
-            { status: 200 },
-        ));
+        let request: RequestInit | undefined;
+        t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+            request = init;
+            return new Response(
+                `ytInitialPlayerResponse = ${JSON.stringify(player)};`,
+                { status: 200 },
+            );
+        });
 
         assert.deepEqual(
             await fetchYouTubeVideoInfo('https://youtube.com/watch?v=wfaL-baiNUo'),
             {
                 title: 'Video title',
                 channelName: 'Example Channel',
+                channelId: 'UCExampleChannelId',
                 publishedAt: '2026-11-30',
                 durationSeconds: 1593,
             },
         );
+        assert.match(new Headers(request?.headers).get('user-agent') ?? '', /^Mozilla\/5\.0/);
     });
 });
 
@@ -146,6 +155,7 @@ describe('backend routes', () => {
                         snippet: {
                             title: 'API video title',
                             channelTitle: 'API channel',
+                            channelId: 'UCExampleChannelId',
                             publishedAt: '2026-11-30T12:34:56Z',
                         },
                         contentDetails: { duration: 'PT12M34S' },
@@ -187,6 +197,7 @@ describe('backend routes', () => {
         const result = await response.json();
         assert.equal(result.title, 'API video title');
         assert.equal(result.channelName, 'API channel');
+        assert.equal(result.channelId, 'UCExampleChannelId');
         assert.equal(result.publishedAt, '2026-11-30');
         assert.equal(result.durationSeconds, 754);
         assert.equal(result.englishSubtitles, true);
@@ -590,7 +601,7 @@ describe('backend routes', () => {
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             if (new URL(String(input)).hostname === 'www.youtube.com') {
                 return new Response(
-                    'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","lengthSeconds":"1593"}};',
+                    'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","channelId":"UCExampleChannelId","lengthSeconds":"1593"}};',
                 );
             }
             return Response.json({
@@ -616,12 +627,14 @@ describe('backend routes', () => {
         assert.deepEqual(updatedValues && {
             title: updatedValues.title,
             channelName: updatedValues.channelName,
+            channelId: updatedValues.channelId,
             durationSeconds: updatedValues.durationSeconds,
             englishSubtitles: updatedValues.englishSubtitles,
             subtitleCheckFailed: updatedValues.subtitleCheckFailed,
         }, {
             title: 'Video title',
             channelName: 'Channel name',
+            channelId: 'UCExampleChannelId',
             durationSeconds: 1593,
             englishSubtitles: true,
             subtitleCheckFailed: false,
@@ -632,6 +645,7 @@ describe('backend routes', () => {
         assert.deepEqual(result, {
             title: 'Video title',
             channelName: 'Channel name',
+            channelId: 'UCExampleChannelId',
             publishedAt: null,
             durationSeconds: 1593,
             englishSubtitles: true,

@@ -33,6 +33,7 @@ export const linksTable = pgTable('links', {
     title: text(),
     description: text(),
     channelName: text(),
+    channelId: text('channel_id'),
     publishedAt: date('published_at'),
     englishSubtitles: boolean(),
     subtitleCheckedAt: timestamp('subtitle_checked_at'),

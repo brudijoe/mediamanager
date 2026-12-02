@@ -41,6 +41,7 @@ function addThumbnail<T extends { url: string; refreshAvailableAt?: Date | null 
 type LinkMetadata = {
     title: string | null;
     channelName: string | null;
+    channelId: string | null;
     publishedAt: string | null;
     durationSeconds: number | null;
     englishSubtitles: boolean | null;
@@ -118,6 +119,7 @@ async function fetchLinkMetadata(
     if (
         (!youtubeApiInfo?.title && !subcheckerInfo?.title)
         || (!youtubeApiInfo?.channelName && !subcheckerInfo?.channelName)
+        || (!youtubeApiInfo?.channelId && !previous?.channelId)
         || (!youtubeApiInfo?.publishedAt && !subcheckerInfo?.publishedAt)
         || ((youtubeApiInfo?.durationSeconds === null || youtubeApiInfo?.durationSeconds === undefined)
             && (previous?.durationSeconds === null || previous?.durationSeconds === undefined))
@@ -143,6 +145,10 @@ async function fetchLinkMetadata(
             ?? subcheckerInfo?.channelName
             ?? youtubeScrapedInfo?.channelName
             ?? previous?.channelName
+            ?? null,
+        channelId: youtubeApiInfo?.channelId
+            ?? youtubeScrapedInfo?.channelId
+            ?? previous?.channelId
             ?? null,
         publishedAt: youtubeApiInfo?.publishedAt
             ?? subcheckerInfo?.publishedAt
@@ -232,6 +238,7 @@ app.post('/', async (context) => {
         let metadata: LinkMetadata = {
             title: null as string | null,
             channelName: null as string | null,
+            channelId: null as string | null,
             publishedAt: null,
             durationSeconds: null,
             englishSubtitles: null as boolean | null,
@@ -445,6 +452,7 @@ app.post('/:id/refresh', async (context) => {
         return context.json({
             title: updatedLink.title,
             channelName: updatedLink.channelName,
+            channelId: updatedLink.channelId,
             publishedAt: updatedLink.publishedAt,
             durationSeconds: updatedLink.durationSeconds,
             englishSubtitles: updatedLink.englishSubtitles,
