@@ -4,11 +4,10 @@ Save YouTube videos in one place. Add a link first, then move it between
 To-Watch and Watching. When marking it watched, add a description, artist,
 at least one member, collaboration status, and a rating. Watched videos are grouped under
 their artist by publication year. Manage artist genres and searchable member
-rosters with active/former status. On save, Mediamanager asks Subchecker for
-English-subtitle availability without adding the video to Subchecker's list.
-When configured, the backend uses the YouTube Data API for title, channel, and
-publication date, with page metadata as a fallback. Link cards can retry this
-metadata and subtitle lookup later, for example after Subchecker has recovered.
+rosters with active/former status. On save, Mediamanager checks the video's
+YouTube page for English subtitles. When configured, the backend uses the
+YouTube Data API for title, channel, and publication date, with page metadata
+as a fallback. Link cards can retry metadata and subtitle lookup later.
 Description and rating can be edited in Mediamanager.
 A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
 
@@ -40,10 +39,8 @@ docker compose --env-file .\mediamanager-backend\.env --file .\mediamanager-back
 npm --prefix mediamanager-backend run db:push
 ```
 
-The local database uses host port `5433`, avoiding a conflict with Subchecker.
-Keep `.env` private; only commit `.env.example`.
-The backend uses `SUBCHECKER_BASE_URL` to reach Subchecker through its
-Raspberry Pi frontend proxy. The default is `http://192.168.0.9:5173`.
+The local database uses host port `5433` to avoid conflicts with other local
+PostgreSQL services. Keep `.env` private; only commit `.env.example`.
 
 ## Local PostgreSQL backups
 

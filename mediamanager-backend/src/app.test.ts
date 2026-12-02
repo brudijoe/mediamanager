@@ -107,6 +107,14 @@ describe('YouTube helpers', () => {
                     uploadDate: '2026-11-29',
                 },
             },
+            captions: {
+                playerCaptionsTracklistRenderer: {
+                    captionTracks: [
+                        { languageCode: 'en', vssId: '.en' },
+                        { languageCode: 'en', vssId: 'a.en' },
+                    ],
+                },
+            },
         };
         let request: RequestInit | undefined;
         t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -125,14 +133,34 @@ describe('YouTube helpers', () => {
                 channelId: 'UCExampleChannelId',
                 publishedAt: '2026-11-30',
                 durationSeconds: 1593,
+                englishSubtitles: true,
             },
         );
         assert.match(new Headers(request?.headers).get('user-agent') ?? '', /^Mozilla\/5\.0/);
     });
+
+    it('does not count auto-generated English subtitles as available', async (t) => {
+        const player = {
+            captions: {
+                playerCaptionsTracklistRenderer: {
+                    captionTracks: [{ languageCode: 'en', vssId: 'a.en' }],
+                },
+            },
+        };
+        t.mock.method(globalThis, 'fetch', async () => new Response(
+            `ytInitialPlayerResponse = ${JSON.stringify(player)};`,
+            { status: 200 },
+        ));
+
+        assert.equal(
+            (await fetchYouTubeVideoInfo('https://youtube.com/watch?v=wfaL-baiNUo')).englishSubtitles,
+            false,
+        );
+    });
 });
 
 describe('backend routes', () => {
-    it('uses YouTube Data API metadata and keeps subtitle lookup in Subchecker', async (t) => {
+    it('uses YouTube Data API metadata and checks subtitles from the video page', async (t) => {
         const previousApiKey = process.env.YOUTUBE_API_KEY;
         process.env.YOUTUBE_API_KEY = 'test-api-key';
         t.after(() => {
@@ -144,7 +172,6 @@ describe('backend routes', () => {
         });
 
         let apiCalled = false;
-        let subcheckerCalled = false;
         let scraperCalled = false;
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             const endpoint = new URL(String(input));
@@ -162,17 +189,22 @@ describe('backend routes', () => {
                     }],
                 });
             }
-            if (endpoint.pathname === '/links/lookup') {
-                subcheckerCalled = true;
-                return Response.json({
-                    title: 'Subchecker title',
-                    channelName: 'Subchecker channel',
-                    englishSubtitles: true,
-                });
-            }
-
             scraperCalled = true;
-            throw new Error('YouTube page scraping should not be needed when the API returns all metadata.');
+            return new Response(
+                `ytInitialPlayerResponse = ${JSON.stringify({
+                    videoDetails: {
+                        title: 'Page video title',
+                        author: 'Page channel',
+                        channelId: 'UCExampleChannelId',
+                        lengthSeconds: '754',
+                    },
+                    captions: {
+                        playerCaptionsTracklistRenderer: {
+                            captionTracks: [{ languageCode: 'en', vssId: '.en' }],
+                        },
+                    },
+                })};`,
+            );
         });
         t.mock.method(db, 'insert', () => ({
             values: (values: Record<string, unknown>) => ({
@@ -202,8 +234,7 @@ describe('backend routes', () => {
         assert.equal(result.durationSeconds, 754);
         assert.equal(result.englishSubtitles, true);
         assert.equal(apiCalled, true);
-        assert.equal(subcheckerCalled, true);
-        assert.equal(scraperCalled, false);
+        assert.equal(scraperCalled, true);
     });
 
     it('creates a member with a former status', async (t) => {
@@ -381,13 +412,8 @@ describe('backend routes', () => {
 
     it('returns operational status when the database responds', async (t) => {
         t.mock.method(db, 'execute', async () => undefined);
-        const requestedUrls: string[] = [];
-        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
-            const url = String(input);
-            requestedUrls.push(url);
-            return url.endsWith('/health')
-                ? Response.json({ status: 'operational' })
-                : Response.json({ error: 'Please provide a valid YouTube video URL.' }, { status: 400 });
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('Health checks must not depend on external services.');
         });
 
         const response = await app.request('/health');
@@ -395,9 +421,7 @@ describe('backend routes', () => {
         assert.equal(response.status, 200);
         const body = await response.json();
         assert.equal(body.status, 'operational');
-        assert.deepEqual(body.checks, { api: 'ok', database: 'ok', subchecker: 'ok' });
-        assert.ok(requestedUrls.some((url) => url.endsWith('/health')));
-        assert.ok(requestedUrls.some((url) => url.endsWith('/links/lookup')));
+        assert.deepEqual(body.checks, { api: 'ok', database: 'ok' });
     });
 
     it('returns degraded status when the database fails', async (t) => {
@@ -415,35 +439,7 @@ describe('backend routes', () => {
         assert.equal(response.status, 503);
         const body = await response.json();
         assert.equal(body.status, 'degraded');
-        assert.deepEqual(body.checks, { api: 'ok', database: 'error', subchecker: 'ok' });
-    });
-
-    it('reports Subchecker as unavailable without taking Mediamanager offline', async (t) => {
-        t.mock.method(db, 'execute', async () => undefined);
-        t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 503 }));
-
-        const response = await app.request('/health');
-
-        assert.equal(response.status, 200);
-        const body = await response.json();
-        assert.equal(body.status, 'degraded');
-        assert.deepEqual(body.checks, { api: 'ok', database: 'ok', subchecker: 'error' });
-    });
-
-    it('reports Subchecker unavailable when its lookup route is missing', async (t) => {
-        t.mock.method(db, 'execute', async () => undefined);
-        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) =>
-            String(input).endsWith('/health')
-                ? Response.json({ status: 'operational' })
-                : new Response(null, { status: 404 }),
-        );
-
-        const response = await app.request('/health');
-
-        assert.equal(response.status, 200);
-        const body = await response.json();
-        assert.equal(body.status, 'degraded');
-        assert.deepEqual(body.checks, { api: 'ok', database: 'ok', subchecker: 'error' });
+        assert.deepEqual(body.checks, { api: 'ok', database: 'error' });
     });
 
     it('returns saved links with a derived thumbnail URL', async (t) => {
@@ -492,7 +488,6 @@ describe('backend routes', () => {
     it('creates a link after trimming and validating its URL', async (t) => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo&t=2283s';
         let insertedUrl: unknown;
-        let lookupEndpoint = '';
         t.mock.method(db, 'select', () => ({
             from: (table: unknown) => table === artistsTable
                 ? { where: () => ({ limit: async () => [{ id: 2, name: 'tripleS', genre: 'K-Pop' }] }) }
@@ -500,19 +495,21 @@ describe('backend routes', () => {
         }));
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             const endpoint = new URL(String(input));
-            if (endpoint.pathname === '/links/lookup') {
-                lookupEndpoint = String(input);
-                return Response.json({
+            assert.equal(endpoint.hostname, 'www.youtube.com');
+            return new Response(`ytInitialPlayerResponse = ${JSON.stringify({
+                videoDetails: {
                     title: 'Video title',
-                    channelName: 'Channel name',
-                    englishSubtitles: true,
-                    publishedAt: '2026-11-30',
-                });
-            }
-
-            return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"lengthSeconds":"1593"}};',
-            );
+                    author: 'Channel name',
+                    channelId: 'UCExampleChannelId',
+                    lengthSeconds: '1593',
+                },
+                microformat: { playerMicroformatRenderer: { publishDate: '2026-11-30' } },
+                captions: {
+                    playerCaptionsTracklistRenderer: {
+                        captionTracks: [{ languageCode: 'en', vssId: '.en' }],
+                    },
+                },
+            })};`);
         });
         const savedLink = {
             id: 7,
@@ -570,7 +567,6 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 201);
         assert.equal(insertedUrl, url);
-        assert.ok(lookupEndpoint.endsWith('/links/lookup'));
         const result = await response.json();
         assert.equal(result.thumbnailUrl, 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg');
         assert.equal(result.channelName, 'Channel name');
@@ -586,23 +582,37 @@ describe('backend routes', () => {
         assert.equal(result.status, 'watching');
     });
 
-    it('saves a link with an unknown subtitle status if Subchecker is unavailable', async (t) => {
+    it('saves available metadata with an unknown subtitle status if the video page cannot be fetched', async (t) => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo';
-        let requestCount = 0;
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
         let insertedValues: Record<string, unknown> | undefined;
         t.mock.method(db, 'select', () => ({
             from: (table: unknown) => table === artistsTable
                 ? { where: () => ({ limit: async () => [{ id: 2, name: 'tripleS', genre: 'K-Pop' }] }) }
                 : Promise.resolve([]),
         }));
-        t.mock.method(globalThis, 'fetch', async () => {
-            requestCount += 1;
-            if (requestCount === 1) {
-                return Response.json({ error: 'Subchecker unavailable.' }, { status: 502 });
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            if (new URL(String(input)).hostname === 'www.googleapis.com') {
+                return Response.json({
+                    items: [{
+                        snippet: {
+                            title: 'Video title',
+                            channelTitle: 'Channel name',
+                            publishedAt: '2026-11-30T12:34:56Z',
+                        },
+                        contentDetails: { duration: 'PT12M34S' },
+                    }],
+                });
             }
-            return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name"},"microformat":{"playerMicroformatRenderer":{"publishDate":"2026-11-30"}}};',
-            );
+            throw new Error('YouTube video page unavailable.');
         });
         t.mock.method(db, 'insert', () => ({
             values: (values: {
@@ -642,12 +652,12 @@ describe('backend routes', () => {
         assert.equal(insertedValues?.publishedAt, '2026-11-30');
         assert.equal(insertedValues?.englishSubtitles, null);
         assert.equal(insertedValues?.subtitleCheckFailed, true);
-        assert.equal(insertedValues?.durationSeconds, null);
+        assert.equal(insertedValues?.durationSeconds, 754);
         const result = await response.json();
         assert.equal(result.subtitleCheckFailed, true);
     });
 
-    it('refreshes metadata for a saved link through Subchecker', async (t) => {
+    it('refreshes metadata and subtitle status from the YouTube video page', async (t) => {
         const existingLink = {
             id: 8,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
@@ -664,16 +674,10 @@ describe('backend routes', () => {
             }),
         }));
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
-            if (new URL(String(input)).hostname === 'www.youtube.com') {
-                return new Response(
-                    'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","channelId":"UCExampleChannelId","lengthSeconds":"1593"}};',
-                );
-            }
-            return Response.json({
-                title: 'Video title',
-                channelName: 'Channel name',
-                englishSubtitles: true,
-            });
+            assert.equal(new URL(String(input)).hostname, 'www.youtube.com');
+            return new Response(
+                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","channelId":"UCExampleChannelId","lengthSeconds":"1593"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"en","vssId":".en"}]}}};',
+            );
         });
         t.mock.method(db, 'update', () => ({
             set: (values: Record<string, unknown>) => {
@@ -744,7 +748,7 @@ describe('backend routes', () => {
         assert.ok(body.refreshRemainingMs > 0);
     });
 
-    it('keeps the saved snapshot when the Subchecker lookup route is unavailable', async (t) => {
+    it('keeps the saved subtitle snapshot when YouTube cannot be reached', async (t) => {
         const existingLink = {
             id: 9,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
@@ -755,21 +759,13 @@ describe('backend routes', () => {
             subtitleCheckFailed: false,
         };
         let updatedValues: Record<string, unknown> | undefined;
-        let requestCount = 0;
         t.mock.method(db, 'select', () => ({
             from: () => ({
                 where: () => ({ limit: async () => [existingLink] }),
             }),
         }));
         t.mock.method(globalThis, 'fetch', async () => {
-            requestCount += 1;
-            if (requestCount === 1) {
-                return Response.json({ error: 'Not found' }, { status: 404 });
-            }
-
-            return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name"}};',
-            );
+            throw new Error('YouTube video page unavailable.');
         });
         t.mock.method(db, 'update', () => ({
             set: (values: Record<string, unknown>) => {
@@ -785,8 +781,8 @@ describe('backend routes', () => {
         const response = await app.request('/links/9/refresh', { method: 'POST' });
 
         assert.equal(response.status, 200);
-        assert.equal(updatedValues?.title, 'Video title');
-        assert.equal(updatedValues?.channelName, 'Channel name');
+        assert.equal(updatedValues?.title, 'Saved video title');
+        assert.equal(updatedValues?.channelName, 'Saved channel name');
         assert.equal(updatedValues?.englishSubtitles, true);
         assert.equal(updatedValues?.subtitleCheckedAt, existingLink.subtitleCheckedAt);
         assert.equal(updatedValues?.subtitleCheckFailed, true);

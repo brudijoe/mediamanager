@@ -15,7 +15,6 @@ import {
     getYouTubeVideoId,
     isDateOnly,
 } from './lib/youtube.js';
-import { fetchSubcheckerVideoInfo } from './lib/subchecker-video-info.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
@@ -137,48 +136,27 @@ async function fetchLinkMetadata(
     url: string,
     previous?: Partial<LinkMetadata>,
 ): Promise<LinkMetadata> {
-    const [subcheckerInfo, youtubeApiInfo] = await Promise.all([
-        fetchSubcheckerVideoInfo(url).catch((error) => {
-            console.warn(
-                'Subchecker lookup unavailable; subtitle status will be unknown:',
-                error instanceof Error ? error.message : String(error),
-            );
-            return null;
-        }),
+    const [youtubeApiInfo, youtubeScrapedInfo] = await Promise.all([
         fetchYouTubeDataApiVideoInfo(url).catch((error) => {
             console.error('Could not fetch video metadata through YouTube Data API:', error);
             return null;
         }),
+        fetchYouTubeVideoInfo(url).catch((error) => {
+            console.error('Could not fetch video and subtitle metadata from YouTube:', error);
+            return null;
+        }),
     ]);
 
-    let youtubeScrapedInfo: Awaited<ReturnType<typeof fetchYouTubeVideoInfo>> | null = null;
-    if (
-        (!youtubeApiInfo?.title && !subcheckerInfo?.title)
-        || (!youtubeApiInfo?.channelName && !subcheckerInfo?.channelName)
-        || (!youtubeApiInfo?.channelId && !previous?.channelId)
-        || (!youtubeApiInfo?.publishedAt && !subcheckerInfo?.publishedAt)
-        || ((youtubeApiInfo?.durationSeconds === null || youtubeApiInfo?.durationSeconds === undefined)
-            && (previous?.durationSeconds === null || previous?.durationSeconds === undefined))
-    ) {
-        try {
-            youtubeScrapedInfo = await fetchYouTubeVideoInfo(url);
-        } catch (error) {
-            console.error('Could not fetch YouTube video metadata:', error);
-        }
-    }
-
-    if (!subcheckerInfo && !youtubeApiInfo && !youtubeScrapedInfo && !previous) {
-        throw new Error('Video metadata is unavailable from Subchecker and YouTube.');
+    if (!youtubeApiInfo && !youtubeScrapedInfo && !previous) {
+        throw new Error('Video metadata is unavailable from YouTube.');
     }
 
     return {
         title: youtubeApiInfo?.title
-            ?? subcheckerInfo?.title
             ?? youtubeScrapedInfo?.title
             ?? previous?.title
             ?? null,
         channelName: youtubeApiInfo?.channelName
-            ?? subcheckerInfo?.channelName
             ?? youtubeScrapedInfo?.channelName
             ?? previous?.channelName
             ?? null,
@@ -187,7 +165,6 @@ async function fetchLinkMetadata(
             ?? previous?.channelId
             ?? null,
         publishedAt: youtubeApiInfo?.publishedAt
-            ?? subcheckerInfo?.publishedAt
             ?? youtubeScrapedInfo?.publishedAt
             ?? previous?.publishedAt
             ?? null,
@@ -195,9 +172,9 @@ async function fetchLinkMetadata(
             ?? youtubeScrapedInfo?.durationSeconds
             ?? previous?.durationSeconds
             ?? null,
-        englishSubtitles: subcheckerInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
-        subtitleCheckedAt: subcheckerInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
-        subtitleCheckFailed: !subcheckerInfo,
+        englishSubtitles: youtubeScrapedInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
+        subtitleCheckedAt: youtubeScrapedInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
+        subtitleCheckFailed: !youtubeScrapedInfo,
     };
 }
 
@@ -617,7 +594,7 @@ app.delete('/:id/highlights/:highlightId', async (context) => {
     }
 });
 
-// Refresh metadata for a saved link without adding it to Subchecker.
+// Refresh metadata and subtitle status for a saved link.
 app.post('/:id/refresh', async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
@@ -666,7 +643,7 @@ app.post('/:id/refresh', async (context) => {
             metadata = await fetchLinkMetadata(link.url, link);
         } catch {
             return context.json({
-                error: 'Video metadata could not be refreshed. Subchecker and YouTube are unavailable.',
+                error: 'Video metadata could not be refreshed. YouTube is unavailable.',
             }, 502);
         }
 
