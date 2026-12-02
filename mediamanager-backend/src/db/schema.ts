@@ -26,6 +26,19 @@ export const membersTable = pgTable('members', {
     uniqueIndex('members_artist_name_unique').on(table.artistId, table.name),
 ]);
 
+export const youtubeChannelsTable = pgTable('youtube_channels', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    artistId: integer()
+        .notNull()
+        .references(() => artistsTable.id, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    url: text().notNull(),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+}, (table) => [
+    uniqueIndex('youtube_channels_artist_url_unique').on(table.artistId, table.url),
+]);
+
 export const linksTable = pgTable('links', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     url: text().notNull().unique(),

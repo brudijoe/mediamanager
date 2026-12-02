@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { db } from './db/index.js';
-import { artistsTable, linksTable, membersTable } from './db/schema.js';
+import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
@@ -252,8 +252,22 @@ describe('backend routes', () => {
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
         }];
+        const channels = [{
+            id: 2,
+            artistId: 1,
+            name: '@PandanimRS',
+            url: 'https://www.youtube.com/@PandanimRS/videos',
+            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+            updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+        }];
         t.mock.method(db, 'select', () => ({
-            from: () => ({ orderBy: async () => artists }),
+            from: (table: unknown) => ({
+                orderBy: async () => table === artistsTable
+                    ? artists
+                    : table === youtubeChannelsTable
+                        ? channels
+                        : [],
+            }),
         }));
 
         const response = await app.request('/artists');
@@ -265,7 +279,57 @@ describe('backend routes', () => {
                 createdAt: artists[0].createdAt.toISOString(),
                 updatedAt: artists[0].updatedAt.toISOString(),
                 members: [],
+                youtubeChannels: [{
+                    ...channels[0],
+                    createdAt: channels[0].createdAt.toISOString(),
+                    updatedAt: channels[0].updatedAt.toISOString(),
+                }],
             }],
+        });
+    });
+
+    it('adds a YouTube channel and normalizes its videos URL', async (t) => {
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [{ id: 1 }] }),
+            }),
+        }));
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => ({
+                returning: async () => [{
+                    id: 2,
+                    ...values,
+                    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                }],
+            }),
+        }));
+
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: '@PandanimRS',
+                url: 'https://www.youtube.com/@PandanimRS',
+            }),
+        });
+
+        assert.equal(response.status, 201);
+        const channel = await response.json();
+        assert.equal(channel.url, 'https://www.youtube.com/@PandanimRS/videos');
+        assert.equal(channel.artistId, 1);
+    });
+
+    it('rejects non-YouTube URLs for artist channels', async () => {
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'External', url: 'https://example.com/@channel' }),
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), {
+            error: 'Please provide a channel name and a valid YouTube channel URL.',
         });
     });
 

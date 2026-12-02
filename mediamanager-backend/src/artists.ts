@@ -1,7 +1,13 @@
 import { Hono, type Context } from 'hono';
 import { asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
+import {
+    artistsTable,
+    linkMembersTable,
+    linksTable,
+    membersTable,
+    youtubeChannelsTable,
+} from './db/schema.js';
 
 const app = new Hono();
 
@@ -14,6 +20,11 @@ type MemberInput = {
     name: string;
     status?: 'active' | 'former';
     aliases: string[];
+};
+
+type YouTubeChannelInput = {
+    name: string;
+    url: string;
 };
 
 function getArtistInput(body: unknown): ArtistInput | null {
@@ -79,6 +90,50 @@ function getMemberInput(body: unknown): MemberInput | null {
     };
 }
 
+function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
+    if (
+        !body ||
+        typeof body !== 'object' ||
+        !('name' in body) ||
+        typeof body.name !== 'string' ||
+        !('url' in body) ||
+        typeof body.url !== 'string'
+    ) {
+        return null;
+    }
+
+    const name = body.name.trim();
+    const rawUrl = body.url.trim();
+    if (!name || name.length > 100 || rawUrl.length > 2048) {
+        return null;
+    }
+
+    try {
+        const url = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
+        if (
+            !['http:', 'https:'].includes(url.protocol) ||
+            !['youtube.com', 'www.youtube.com'].includes(url.hostname.toLocaleLowerCase()) ||
+            url.username ||
+            url.password ||
+            url.port
+        ) {
+            return null;
+        }
+
+        const path = url.pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
+        if (!/^\/(?:@[A-Za-z0-9._-]+|(?:channel|c|user)\/[A-Za-z0-9._-]+)$/i.test(path)) {
+            return null;
+        }
+
+        return {
+            name,
+            url: `https://www.youtube.com${path}/videos`,
+        };
+    } catch {
+        return null;
+    }
+}
+
 function databaseError(context: Context, error: unknown) {
     if (isUniqueViolation(error)) {
         return context.json({ error: 'An artist with this name already exists.' }, 409);
@@ -87,16 +142,26 @@ function databaseError(context: Context, error: unknown) {
     return context.json({ error: 'The database is unavailable.' }, 503);
 }
 
+function youtubeChannelDatabaseError(context: Context, error: unknown) {
+    if (isUniqueViolation(error)) {
+        return context.json({ error: 'This YouTube channel has already been added to this artist.' }, 409);
+    }
+
+    return context.json({ error: 'The database is unavailable.' }, 503);
+}
+
 app.get('/', async (context) => {
     try {
-        const [artists, members] = await Promise.all([
+        const [artists, members, youtubeChannels] = await Promise.all([
             db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
             db.select().from(membersTable).orderBy(asc(membersTable.name)),
+            db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
         ]);
         return context.json({
             artists: artists.map((artist) => ({
                 ...artist,
                 members: members.filter((member) => member.artistId === artist.id),
+                youtubeChannels: youtubeChannels.filter((channel) => channel.artistId === artist.id),
             })),
         });
     } catch {
@@ -165,6 +230,97 @@ app.patch('/:id', async (context) => {
         return context.json(artist);
     } catch (error) {
         return databaseError(context, error);
+    }
+});
+
+app.post('/:artistId/youtube-channels', async (context) => {
+    const artistId = Number(context.req.param('artistId'));
+    if (!Number.isSafeInteger(artistId) || artistId < 1) {
+        return context.json({ error: 'Please provide a valid artist id.' }, 400);
+    }
+
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        body = null;
+    }
+
+    const input = getYouTubeChannelInput(body);
+    if (!input) {
+        return context.json({ error: 'Please provide a channel name and a valid YouTube channel URL.' }, 400);
+    }
+
+    try {
+        const [artist] = await db
+            .select({ id: artistsTable.id })
+            .from(artistsTable)
+            .where(eq(artistsTable.id, artistId))
+            .limit(1);
+        if (!artist) {
+            return context.json({ error: 'Artist not found.' }, 404);
+        }
+
+        const [channel] = await db
+            .insert(youtubeChannelsTable)
+            .values({ artistId, ...input })
+            .returning();
+        return context.json(channel, 201);
+    } catch (error) {
+        return youtubeChannelDatabaseError(context, error);
+    }
+});
+
+app.patch('/youtube-channels/:id', async (context) => {
+    const id = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
+    }
+
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        body = null;
+    }
+
+    const input = getYouTubeChannelInput(body);
+    if (!input) {
+        return context.json({ error: 'Please provide a channel name and a valid YouTube channel URL.' }, 400);
+    }
+
+    try {
+        const [channel] = await db
+            .update(youtubeChannelsTable)
+            .set(input)
+            .where(eq(youtubeChannelsTable.id, id))
+            .returning();
+        if (!channel) {
+            return context.json({ error: 'YouTube channel not found.' }, 404);
+        }
+        return context.json(channel);
+    } catch (error) {
+        return youtubeChannelDatabaseError(context, error);
+    }
+});
+
+app.delete('/youtube-channels/:id', async (context) => {
+    const id = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
+    }
+
+    try {
+        const [channel] = await db
+            .delete(youtubeChannelsTable)
+            .where(eq(youtubeChannelsTable.id, id))
+            .returning({ id: youtubeChannelsTable.id });
+        if (!channel) {
+            return context.json({ error: 'YouTube channel not found.' }, 404);
+        }
+        return context.body(null, 204);
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
     }
 });
 
