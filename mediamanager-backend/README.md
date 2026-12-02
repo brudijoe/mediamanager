@@ -18,13 +18,17 @@ npm run db:push
 npm run dev
 ```
 
+For existing databases, run `npm run db:push` after schema updates. Saved
+watching videos now store their playback position in seconds.
+
 The API listens on `http://localhost:3000`. It exposes `/health`, `/artists`,
 and `/links`. Saved links also expose `POST /links/{id}/refresh` to retry the
 metadata and subtitle lookup. Artists can have an optional genre and saved
 videos are assigned to a main artist. Artist members have searchable aliases
 and an active/former roster status. For title, channel name, and publication
-date, the backend uses the YouTube Data API when `YOUTUBE_API_KEY` is
-configured, then falls back to Subchecker metadata and YouTube page metadata.
+date, and duration, the backend uses the YouTube Data API when
+`YOUTUBE_API_KEY` is configured, then falls back to Subchecker metadata and
+YouTube page metadata.
 It separately requests English subtitle availability from Subchecker's
 non-persistent `POST /links/lookup` endpoint. A Subchecker outage marks
 subtitle status as unavailable but does not prevent saving the video.
@@ -36,10 +40,11 @@ capability separately. It checks both Subchecker's `/health` endpoint and that
 `POST /links/lookup` is available. A missing lookup route or Subchecker outage
 is reported as degraded while Mediamanager stays usable. Deploy the Subchecker
 version that provides `/links/lookup` before expecting subtitle availability.
-Links are initially saved without artist/member details and in `to-watch`
-status. A video marked `watched` must have a non-empty description, an artist,
-at least one member, and a whole-number rating from 1 to 10. Member and
-collaboration selections are saved with that update.
+Links without a timestamp are initially saved without artist/member details and
+in `to-watch` status. A link with a YouTube timestamp is saved in `watching`
+with that playback position. A video marked `watched` must have a non-empty
+description, an artist, at least one member, and a whole-number rating from 1 to
+10. Member and collaboration selections are saved with that update.
 Videos can also be tagged with the predefined emotional keywords.
 Existing category tables remain in the database schema so applying updates does
 not delete previously saved category data; categories are no longer part of the
