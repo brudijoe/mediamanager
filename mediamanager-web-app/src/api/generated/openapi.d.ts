@@ -224,6 +224,7 @@ export interface components {
             id: number;
             url: string;
             thumbnailUrl: string | null;
+            refreshRemainingMs: number;
             title: string | null;
             description: string | null;
             channelName: string | null;
@@ -259,6 +260,7 @@ export interface components {
         };
         ApiError: {
             error: string;
+            refreshRemainingMs?: number;
         };
         Health: {
             /** @enum {string} */
@@ -726,6 +728,15 @@ export interface operations {
             /** @description Link not found */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: {
+                headers: {
+                    "Retry-After": string;
                     [name: string]: unknown;
                 };
                 content: {

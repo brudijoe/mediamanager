@@ -67,7 +67,7 @@ export async function refreshLinkMetadata(id: number): Promise<void> {
     });
 
     if (!response.ok) {
-        if (response.status === 404 || response.status === 502 || response.status === 503) {
+        if (response.status === 404 || response.status === 429 || response.status === 502 || response.status === 503) {
             const result = await response.json() as { error: string };
             throw new Error(result.error);
         }

@@ -27,6 +27,7 @@ const link: LinkDto = {
     id: 1,
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
+    refreshRemainingMs: 0,
     title: "First video",
     description: "A funny clip",
     channelName: "Example Channel",
@@ -262,6 +263,24 @@ describe("LinkCard", () => {
 
         await user.click(screen.getByRole("button", { name: "Refresh video info" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
+    });
+
+    it("disables refresh and shows the remaining cooldown", () => {
+        renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
+
+        const button = screen.getByRole("button", { name: "Refresh video info. Available in 02:00" });
+        expect(button).toBeDisabled();
+        expect(button).toHaveTextContent("Refresh 02:00");
+    });
+
+    it("restarts the countdown when the server refresh duration changes", () => {
+        const { rerender, props } = renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
+
+        expect(screen.getByRole("button", { name: "Refresh video info. Available in 02:00" })).toBeDisabled();
+
+        rerender(<LinkCard {...props} link={{ ...link, refreshRemainingMs: 60_000 }} />);
+
+        expect(screen.getByRole("button", { name: "Refresh video info. Available in 01:00" })).toBeDisabled();
     });
 
     it("shows a refresh error and progress state", () => {

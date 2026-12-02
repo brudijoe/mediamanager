@@ -33,6 +33,7 @@ const link: LinkDto = {
     id: 1,
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
+    refreshRemainingMs: 0,
     title: "First video",
     description: null,
     channelName: null,

@@ -41,7 +41,7 @@ export function useRefreshLinkMetadata() {
 
     return useMutation({
         mutationFn: refreshLinkMetadata,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
     });
 }
 

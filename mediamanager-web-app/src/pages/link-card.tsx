@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -27,6 +27,7 @@ import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { RefreshButton } from "@/components/common/refresh-button";
 
 const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
     "to-watch": "To-Watch",
@@ -350,18 +351,12 @@ export function LinkCard({
                         onSave={onSaveDetails}
                     />
                 )}
-                <Button
-                    variant="ghost"
-                    size="sm"
-                    className="justify-start"
-                    aria-label="Refresh video info"
-                    title="Refresh metadata and subtitle status"
-                    disabled={isRefreshing}
-                    onClick={onRefresh}
-                >
-                    <RefreshCw className={`size-4 ${isRefreshing ? "animate-spin" : ""}`} />
-                    {isRefreshing ? "Refreshing…" : "Refresh info"}
-                </Button>
+                <RefreshButton
+                    key={`${link.id}-${link.refreshRemainingMs}`}
+                    isRefreshing={isRefreshing}
+                    refreshRemainingMs={link.refreshRemainingMs}
+                    onRefresh={onRefresh}
+                />
                 {refreshError && (
                     <p role="alert" className="px-2 text-sm text-destructive">
                         {refreshError}

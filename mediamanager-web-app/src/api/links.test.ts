@@ -158,6 +158,14 @@ describe("links API", () => {
         await expect(refreshLinkMetadata(3)).rejects.toThrow("Video metadata could not be refreshed.")
     })
 
+    it("shows the server-provided cooldown error", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+            Response.json({ error: "Refresh cooldown active.", refreshRemainingMs: 120_000 }, { status: 429 }),
+        ))
+
+        await expect(refreshLinkMetadata(3)).rejects.toThrow("Refresh cooldown active.")
+    })
+
     it.each([
         ["fetchLinks", () => fetchLinks(), "Failed to load links (500)"],
         [
