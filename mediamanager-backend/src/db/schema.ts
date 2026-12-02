@@ -50,6 +50,7 @@ export const linksTable = pgTable('links', {
     publishedAt: date('published_at'),
     englishSubtitles: boolean(),
     subtitleCheckedAt: timestamp('subtitle_checked_at'),
+    subtitleNotifiedAt: timestamp('subtitle_notified_at'),
     subtitleCheckFailed: boolean().notNull().default(false),
     refreshAvailableAt: timestamp('refresh_available_at'),
     positionSeconds: integer('position_seconds'),

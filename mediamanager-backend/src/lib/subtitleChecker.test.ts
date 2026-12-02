@@ -1,0 +1,114 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import { db } from '../db/index.js';
+import { checkLink } from './subtitleChecker.js';
+
+describe('subtitle checker', () => {
+    it('updates subtitle information and sends one notification when English subtitles are found', async (t) => {
+        const previousTopic = process.env.NTFY_TOPIC;
+        const previousServer = process.env.NTFY_SERVER;
+        process.env.NTFY_TOPIC = 'test-topic';
+        process.env.NTFY_SERVER = 'https://ntfy.example';
+        t.after(() => {
+            if (previousTopic === undefined) {
+                delete process.env.NTFY_TOPIC;
+            } else {
+                process.env.NTFY_TOPIC = previousTopic;
+            }
+            if (previousServer === undefined) {
+                delete process.env.NTFY_SERVER;
+            } else {
+                process.env.NTFY_SERVER = previousServer;
+            }
+        });
+
+        const link = {
+            id: 8,
+            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
+            title: null,
+            channelName: null,
+            englishSubtitles: null,
+            subtitleCheckFailed: true,
+            subtitleNotifiedAt: null,
+        };
+        let storedLink: Record<string, unknown> = link;
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [storedLink] }),
+            }),
+        }));
+
+        const updates: Array<Record<string, unknown>> = [];
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                updates.push(values);
+                const updatedLink = { ...storedLink, ...values };
+                return {
+                    where: () => ({
+                        returning: async () => {
+                            storedLink = updatedLink;
+                            return [updatedLink];
+                        },
+                    }),
+                };
+            },
+        }));
+
+        const requests: Array<{ url: string; init?: RequestInit }> = [];
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = String(input);
+            requests.push({ url, init });
+            if (url.startsWith('https://www.youtube.com/')) {
+                return new Response(
+                    'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Example Channel"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"en","vssId":".en"}]}}};',
+                );
+            }
+            return new Response(null, { status: 200 });
+        });
+
+        const checkedLink = await checkLink(link.id);
+
+        assert.equal(checkedLink?.englishSubtitles, true);
+        assert.equal(checkedLink?.subtitleCheckFailed, false);
+        assert.equal(updates[0].title, 'Video title');
+        assert.equal(updates[0].channelName, 'Example Channel');
+        assert.ok(updates[0].subtitleCheckedAt instanceof Date);
+        assert.equal(updates[1].subtitleNotifiedAt instanceof Date, true);
+        assert.equal(requests.length, 2);
+        assert.equal(requests[1].url, 'https://ntfy.example/test-topic');
+        assert.equal(
+            requests[1].init?.body,
+            'Example Channel\nVideo title\nhttps://www.youtube.com/watch?v=wfaL-baiNUo',
+        );
+
+        await checkLink(link.id);
+        assert.equal(requests.length, 3);
+        assert.ok(requests[2].url.startsWith('https://www.youtube.com/'));
+    });
+
+    it('marks a scheduled subtitle check as failed when YouTube is unavailable', async (t) => {
+        const link = {
+            id: 9,
+            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
+        };
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [link] }),
+            }),
+        }));
+
+        let updatedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                updatedValues = values;
+                return { where: async () => undefined };
+            },
+        }));
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube is unavailable.');
+        });
+
+        await assert.rejects(checkLink(link.id), /YouTube is unavailable/);
+        assert.deepEqual(updatedValues, { subtitleCheckFailed: true });
+    });
+});

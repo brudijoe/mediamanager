@@ -17,6 +17,7 @@ import {
 } from './lib/youtube.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
+import { notifyAvailableSubtitles } from './lib/subtitleChecker.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -36,8 +37,12 @@ const videoKeywords = [
     'mocking',
 ] as const;
 
-function addThumbnail<T extends { url: string; refreshAvailableAt?: Date | null }>(link: T) {
-    const { refreshAvailableAt, ...linkData } = link;
+function addThumbnail<T extends {
+    url: string;
+    refreshAvailableAt?: Date | null;
+    subtitleNotifiedAt?: Date | null;
+}>(link: T) {
+    const { refreshAvailableAt, subtitleNotifiedAt: _subtitleNotifiedAt, ...linkData } = link;
     return {
         ...linkData,
         thumbnailUrl: getYouTubeThumbnailUrl(link.url),
@@ -303,6 +308,8 @@ app.post('/', async (context) => {
         if (!link) {
             return context.json({ error: 'This link has already been added.' }, 409);
         }
+
+        await notifyAvailableSubtitles(link);
 
         return context.json(addThumbnail({
             ...link,
@@ -655,6 +662,8 @@ app.post('/:id/refresh', async (context) => {
         if (!updatedLink) {
             return context.json({ error: 'Link not found.' }, 404);
         }
+
+        await notifyAvailableSubtitles(updatedLink);
 
         return context.json({
             title: updatedLink.title,

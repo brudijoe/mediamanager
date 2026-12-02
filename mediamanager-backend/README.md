@@ -19,7 +19,8 @@ npm run dev
 ```
 
 For existing databases, run `npm run db:push` after schema updates. Saved
-watching videos now store their playback position in seconds.
+watching videos now store their playback position in seconds, and notification
+state is stored per link.
 
 The API listens on `http://localhost:3000`. It exposes `/health`, `/artists`,
 and `/links`. Saved links also expose `POST /links/{id}/refresh` to retry the
@@ -31,6 +32,10 @@ date, and duration, the backend uses the YouTube Data API when
 English subtitle availability is read from the same YouTube page. The API
 metadata lookup can succeed even when the page cannot be fetched; in that case
 the subtitle status remains unknown and does not prevent saving the video.
+The backend checks saved links at startup and every six hours, and sends one
+ntfy notification per link when it first finds English subtitles. Configure
+`NTFY_TOPIC` in `.env`; use a private topic and subscribe to it in the ntfy
+app. `NTFY_SERVER` defaults to `https://ntfy.sh`.
 Description is user-managed and optional until a video is marked `watched`,
 which also requires an artist, at least one member, and a whole-number rating
 from 1 to 10.

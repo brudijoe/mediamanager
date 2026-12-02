@@ -7,7 +7,9 @@ their artist by publication year. Manage artist genres and searchable member
 rosters with active/former status. On save, Mediamanager checks the video's
 YouTube page for English subtitles. When configured, the backend uses the
 YouTube Data API for title, channel, and publication date, with page metadata
-as a fallback. Link cards can retry metadata and subtitle lookup later.
+as a fallback. The backend periodically checks saved links and sends one ntfy
+notification per video when it finds English subtitles. Link cards can retry
+metadata and subtitle lookup later.
 Description and rating can be edited in Mediamanager.
 A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
 
