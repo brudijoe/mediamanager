@@ -40,6 +40,8 @@ const link: LinkDto = {
     englishSubtitles: null,
     subtitleCheckedAt: null,
     subtitleCheckFailed: false,
+    positionSeconds: null,
+    durationSeconds: null,
     rating: null,
     status: "to-watch",
     artistId: 1,
