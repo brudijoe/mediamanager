@@ -15,6 +15,14 @@ type YouTubePlayerResponse = {
             uploadDate?: string;
         };
     };
+    captions?: {
+        playerCaptionsTracklistRenderer?: {
+            captionTracks?: Array<{
+                languageCode?: string;
+                vssId?: string;
+            }>;
+        };
+    };
 };
 
 export type YouTubeVideoInfo = {
@@ -23,6 +31,7 @@ export type YouTubeVideoInfo = {
     channelId: string | null;
     publishedAt: string | null;
     durationSeconds: number | null;
+    englishSubtitles: boolean;
 };
 
 export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoInfo> {
@@ -56,6 +65,7 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
     const rawPublishedAt = player.microformat?.playerMicroformatRenderer?.publishDate
         ?? player.microformat?.playerMicroformatRenderer?.uploadDate;
     const durationSeconds = Number(player.videoDetails?.lengthSeconds);
+    const captionTracks = player.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
     return {
         title: player.videoDetails?.title?.trim() || null,
         channelName: player.videoDetails?.author?.trim() || null,
@@ -68,5 +78,10 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
             && durationSeconds <= 2_147_483_647
             ? durationSeconds
             : null,
+        englishSubtitles: captionTracks.some((track) =>
+            track.languageCode?.startsWith('en')
+            && track.vssId
+            && !track.vssId.startsWith('a.'),
+        ),
     };
 }
