@@ -33,7 +33,7 @@ const link: LinkDto = {
     channelName: "Example Channel",
     channelId: "UCExampleChannelId",
     publishedAt: "2026-11-30",
-    englishSubtitles: true,
+    englishSubtitles: false,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
     subtitleCheckFailed: false,
     positionSeconds: null,
@@ -81,7 +81,9 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: str
 
 describe("LinkCard", () => {
     it("shows the channel and title together with a high-quality thumbnail", () => {
-        const { container } = renderCard();
+        const { container } = renderCard({
+            link: { ...link, englishSubtitles: true },
+        });
         const card = screen.getByTestId("link-card-1");
 
         expect(within(card).getByRole("button", { name: "Example Channel" })).toHaveClass("cursor-pointer");
@@ -97,6 +99,12 @@ describe("LinkCard", () => {
         expect(within(card).getByText("Status: Watched")).toBeInTheDocument();
         expect(within(card).getByText("A funny clip")).toBeInTheDocument();
         expect(container.querySelector("img")).toHaveClass("w-full");
+    });
+
+    it("hides the subtitle refresh button when English subtitles are available", () => {
+        renderCard({ link: { ...link, englishSubtitles: true } });
+
+        expect(screen.queryByRole("button", { name: "Refresh subtitles" })).not.toBeInTheDocument();
     });
 
     it("hides artist, publication, rating, and status details until the video is watched", () => {

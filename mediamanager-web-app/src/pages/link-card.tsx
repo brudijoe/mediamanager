@@ -367,12 +367,14 @@ export function LinkCard({
                         onSave={onSaveDetails}
                     />
                 )}
-                <RefreshButton
-                    key={`${link.id}-${link.refreshRemainingMs}`}
-                    isRefreshing={isRefreshing}
-                    refreshRemainingMs={link.refreshRemainingMs}
-                    onRefresh={onRefresh}
-                />
+                {link.englishSubtitles !== true && (
+                    <RefreshButton
+                        key={`${link.id}-${link.refreshRemainingMs}`}
+                        isRefreshing={isRefreshing}
+                        refreshRemainingMs={link.refreshRemainingMs}
+                        onRefresh={onRefresh}
+                    />
+                )}
                 {refreshError && (
                     <p role="alert" className="px-2 text-sm text-destructive">
                         {refreshError}
