@@ -52,6 +52,7 @@ const link: LinkDto = {
         aliases: ["Soomin"],
         artistName: "tripleS",
     }],
+    highlights: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };

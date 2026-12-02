@@ -163,6 +163,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/links/{id}/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a highlight to a saved video */
+        post: operations["createVideoHighlight"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/links/{id}/highlights/{highlightId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a video highlight */
+        delete: operations["deleteVideoHighlight"];
+        options?: never;
+        head?: never;
+        /** Update a video highlight */
+        patch: operations["updateVideoHighlight"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -299,6 +334,7 @@ export interface components {
             isCollaboration: boolean;
             keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
             members: components["schemas"]["LinkMember"][];
+            highlights: components["schemas"]["VideoHighlight"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -311,6 +347,24 @@ export interface components {
             status: "active" | "former";
             aliases: string[];
             artistName: string | null;
+        };
+        HighlightInput: {
+            description: string;
+            positionSeconds: number;
+            memberIds: number[];
+            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+        };
+        VideoHighlight: {
+            id: number;
+            linkId: number;
+            description: string;
+            positionSeconds: number;
+            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            members: components["schemas"]["LinkMember"][];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
         };
         ApiError: {
             error: string;
@@ -943,6 +997,152 @@ export interface operations {
             };
             /** @description Video metadata sources are unavailable */
             502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createVideoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LinkId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightInput"];
+            };
+        };
+        responses: {
+            /** @description Highlight created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoHighlight"];
+                };
+            };
+            /** @description Invalid highlight or video already has 100 highlights */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Link not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteVideoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LinkId"];
+                highlightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Highlight deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Highlight not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateVideoHighlight: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["LinkId"];
+                highlightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightInput"];
+            };
+        };
+        responses: {
+            /** @description Highlight updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoHighlight"];
+                };
+            };
+            /** @description Invalid highlight details */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Link or highlight not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

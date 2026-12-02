@@ -1,6 +1,14 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import type { LinkDetailsInput } from "@/types/types"
-import { createLink, deleteLink, fetchLinks, refreshLinkMetadata, updateLinkDetails } from "./links"
+import type { HighlightInput, LinkDetailsInput } from "@/types/types"
+import {
+    createLink,
+    deleteLink,
+    deleteVideoHighlight,
+    fetchLinks,
+    refreshLinkMetadata,
+    saveVideoHighlight,
+    updateLinkDetails,
+} from "./links"
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -29,6 +37,7 @@ describe("links API", () => {
             artistGenre: "K-Pop",
             isCollaboration: false,
             members: [],
+            highlights: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }]
@@ -61,6 +70,7 @@ describe("links API", () => {
             artistGenre: "K-Pop",
             isCollaboration: false,
             members: [],
+            highlights: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }
@@ -150,6 +160,49 @@ describe("links API", () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(details),
         })
+    })
+
+    it("creates and updates a video highlight using its link-scoped API", async () => {
+        const highlight: HighlightInput = {
+            description: "Funny thing happened",
+            positionSeconds: 325,
+            memberIds: [21, 22],
+            keywords: ["funny", "cute"],
+        }
+        const savedHighlight = {
+            id: 101,
+            linkId: 11,
+            description: highlight.description,
+            positionSeconds: highlight.positionSeconds,
+            members: [],
+            keywords: highlight.keywords,
+            createdAt: "2026-03-10T00:00:00.000Z",
+            updatedAt: "2026-03-10T00:00:00.000Z",
+        }
+        const fetchMock = vi.fn().mockImplementation(() => Promise.resolve(Response.json(savedHighlight)))
+        vi.stubGlobal("fetch", fetchMock)
+
+        await expect(saveVideoHighlight({ linkId: 11, highlight })).resolves.toEqual(savedHighlight)
+        await expect(saveVideoHighlight({ linkId: 11, highlightId: 101, highlight }))
+            .resolves.toEqual(savedHighlight)
+        expect(fetchMock).toHaveBeenNthCalledWith(1, "/links/11/highlights", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(highlight),
+        })
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "/links/11/highlights/101", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(highlight),
+        })
+    })
+
+    it("deletes a video highlight", async () => {
+        const fetchMock = vi.fn().mockResolvedValue(new Response(null, { status: 204 }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        await expect(deleteVideoHighlight({ linkId: 11, highlightId: 101 })).resolves.toBeUndefined()
+        expect(fetchMock).toHaveBeenCalledWith("/links/11/highlights/101", { method: "DELETE" })
     })
 
     it("shows a clear error when metadata refresh fails", async () => {

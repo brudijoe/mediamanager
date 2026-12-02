@@ -2,8 +2,10 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     createLink,
     deleteLink,
+    deleteVideoHighlight,
     fetchLinks,
     refreshLinkMetadata,
+    saveVideoHighlight,
     updateLinkDetails,
 } from "@/api/links";
 
@@ -50,6 +52,24 @@ export function useUpdateLinkDetails() {
 
     return useMutation({
         mutationFn: updateLinkDetails,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+    });
+}
+
+export function useSaveVideoHighlight() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: saveVideoHighlight,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+    });
+}
+
+export function useDeleteVideoHighlight() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: deleteVideoHighlight,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
     });
 }

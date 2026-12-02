@@ -6,6 +6,7 @@ import {
     ArrowUpDown,
     ChevronDown,
     ChevronUp,
+    CirclePlay,
     ExternalLink,
     Minus,
     Pencil,
@@ -33,10 +34,16 @@ import type {
     YouTubeChannelDto,
     YouTubeChannelInput,
 } from "@/api/artists";
-import type { LinkDetailsInput, LinkDto } from "@/types/types";
+import type {
+    HighlightInput,
+    LinkDetailsInput,
+    LinkDto,
+    VideoHighlightDto,
+} from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import {
     Table,
@@ -56,6 +63,8 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { ScrollArea } from "@/components/ui/scroll-area";
+import { Textarea } from "@/components/ui/textarea";
 import {
     Select,
     SelectContent,
@@ -65,9 +74,16 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { useDeleteLink, useLinks, useUpdateLinkDetails } from "@/hooks/useLinks";
+import {
+    useDeleteLink,
+    useDeleteVideoHighlight,
+    useLinks,
+    useSaveVideoHighlight,
+    useUpdateLinkDetails,
+} from "@/hooks/useLinks";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
+import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import {
     useArtists,
     useCreateArtist,
@@ -593,6 +609,260 @@ function DeleteVideoButton({
     );
 }
 
+const highlightKeywords: LinkDto["keywords"] = [
+    "funny",
+    "flirting",
+    "cute",
+    "kissing",
+    "sexy",
+    "sad",
+    "crying",
+    "cool",
+    "dramatic",
+    "teasing",
+    "mocking",
+];
+
+function VideoHighlightDialog({
+    link,
+    highlight,
+    disabled = false,
+    isPending,
+    error,
+    onSave,
+}: {
+    link: LinkDto;
+    highlight?: VideoHighlightDto;
+    disabled?: boolean;
+    isPending: boolean;
+    error?: string;
+    onSave: (
+        linkId: number,
+        highlightId: number | undefined,
+        input: HighlightInput,
+        onSuccess: () => void,
+    ) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [description, setDescription] = useState(highlight?.description ?? "");
+    const [timestamp, setTimestamp] = useState(highlight
+        ? formatYouTubeTimestamp(highlight.positionSeconds)
+        : "");
+    const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
+    const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
+    const [validationError, setValidationError] = useState("");
+    const positionSeconds = parseYouTubeTimestamp(timestamp);
+
+    function submit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!description.trim()) {
+            setValidationError("Enter a description for this highlight.");
+            return;
+        }
+        if (positionSeconds === null) {
+            setValidationError("Enter a valid timestamp such as 05:25.");
+            return;
+        }
+
+        onSave(link.id, highlight?.id, {
+            description: description.trim(),
+            positionSeconds,
+            memberIds,
+            keywords,
+        }, () => setOpen(false));
+    }
+
+    return (
+        <Dialog
+            open={open}
+            onOpenChange={(nextOpen) => {
+                setOpen(nextOpen);
+                if (nextOpen) {
+                    setDescription(highlight?.description ?? "");
+                    setTimestamp(highlight ? formatYouTubeTimestamp(highlight.positionSeconds) : "");
+                    setMemberIds(highlight?.members.map((member) => member.id) ?? []);
+                    setKeywords(highlight?.keywords ?? []);
+                    setValidationError("");
+                }
+            }}
+        >
+            <Button
+                type="button"
+                variant="ghost"
+                size={highlight ? "icon-sm" : "sm"}
+                aria-label={highlight
+                    ? `Edit highlight ${highlight.description}`
+                    : `Add highlight to ${link.title || "video"}`}
+                title={highlight ? "Edit highlight" : "Add highlight"}
+                disabled={disabled}
+                onClick={() => setOpen(true)}
+            >
+                {highlight
+                    ? <Pencil aria-hidden="true" />
+                    : <><Plus aria-hidden="true" /> Add highlight</>}
+            </Button>
+            <DialogContent className="h-[min(90dvh,40rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden">
+                <form onSubmit={submit} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0">
+                    <DialogHeader className="pb-4">
+                        <DialogTitle>{highlight ? "Edit highlight" : "Add highlight"}</DialogTitle>
+                        <DialogDescription>
+                            Save a memorable moment from {link.title || "this video"}.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <ScrollArea className="min-h-0">
+                        <div className="grid gap-4 pr-3 pb-1">
+                            <Field>
+                                <FieldLabel htmlFor={`highlight-description-${link.id}-${highlight?.id ?? "new"}`}>
+                                    Description
+                                </FieldLabel>
+                                <Textarea
+                                    id={`highlight-description-${link.id}-${highlight?.id ?? "new"}`}
+                                    required
+                                    maxLength={5000}
+                                    rows={3}
+                                    value={description}
+                                    onChange={(event) => {
+                                        setDescription(event.target.value);
+                                        setValidationError("");
+                                    }}
+                                />
+                            </Field>
+                            <Field>
+                                <FieldLabel htmlFor={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}>
+                                    Timestamp
+                                </FieldLabel>
+                                <Input
+                                    id={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}
+                                    inputMode="numeric"
+                                    placeholder="05:25"
+                                    value={timestamp}
+                                    aria-invalid={timestamp.length > 0 && positionSeconds === null}
+                                    onChange={(event) => {
+                                        setTimestamp(event.target.value);
+                                        setValidationError("");
+                                    }}
+                                />
+                                {timestamp.length > 0 && positionSeconds === null && (
+                                    <FieldError>Enter minutes:seconds or hours:minutes:seconds.</FieldError>
+                                )}
+                            </Field>
+                            <Field>
+                                <FieldLabel>Members</FieldLabel>
+                                {link.members.length > 0 ? (
+                                    <div className="grid gap-2 sm:grid-cols-2">
+                                        {link.members.map((member) => (
+                                            <Field key={member.id} orientation="horizontal" className="items-center gap-2">
+                                                <Checkbox
+                                                    id={`highlight-member-${link.id}-${highlight?.id ?? "new"}-${member.id}`}
+                                                    checked={memberIds.includes(member.id)}
+                                                    onCheckedChange={(checked) => setMemberIds((current) => checked
+                                                        ? [...new Set([...current, member.id])]
+                                                        : current.filter((id) => id !== member.id))}
+                                                />
+                                                <FieldLabel
+                                                    htmlFor={`highlight-member-${link.id}-${highlight?.id ?? "new"}-${member.id}`}
+                                                    className="font-normal"
+                                                >
+                                                    {member.name}
+                                                </FieldLabel>
+                                            </Field>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">
+                                        Add members to the video before assigning them to a highlight.
+                                    </p>
+                                )}
+                            </Field>
+                            <Field>
+                                <FieldLabel>Keywords</FieldLabel>
+                                <div className="grid gap-2 sm:grid-cols-2">
+                                    {highlightKeywords.map((keyword) => (
+                                        <Field key={keyword} orientation="horizontal" className="items-center gap-2">
+                                            <Checkbox
+                                                id={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}-${keyword}`}
+                                                checked={keywords.includes(keyword)}
+                                                onCheckedChange={(checked) => setKeywords((current) => checked
+                                                    ? [...new Set([...current, keyword])]
+                                                    : current.filter((value) => value !== keyword))}
+                                            />
+                                            <FieldLabel
+                                                htmlFor={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}-${keyword}`}
+                                                className="font-normal"
+                                            >
+                                                {keyword}
+                                            </FieldLabel>
+                                        </Field>
+                                    ))}
+                                </div>
+                            </Field>
+                            <FieldError>{validationError || error}</FieldError>
+                        </div>
+                    </ScrollArea>
+                    <DialogFooter className="mt-4 flex-row justify-end">
+                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={isPending || !description.trim() || positionSeconds === null}>
+                            {isPending ? "Saving…" : "Save highlight"}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
+function DeleteVideoHighlightButton({
+    highlight,
+    isPending,
+    error,
+    onDelete,
+}: {
+    highlight: VideoHighlightDto;
+    isPending: boolean;
+    error?: string;
+    onDelete: (onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Delete highlight ${highlight.description}`}
+                title="Delete highlight"
+                disabled={isPending}
+                onClick={() => setOpen(true)}
+            >
+                <Trash2 aria-hidden="true" />
+            </Button>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Delete this highlight?</DialogTitle>
+                    <DialogDescription>{highlight.description}</DialogDescription>
+                </DialogHeader>
+                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                <DialogFooter>
+                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                        Cancel
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="destructive"
+                        disabled={isPending}
+                        onClick={() => onDelete(() => setOpen(false))}
+                    >
+                        {isPending ? "Deleting…" : "Delete highlight"}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}
+
 const artistVideoTableFeatures = tableFeatures({
     columnFilteringFeature,
     rowSortingFeature,
@@ -612,8 +882,20 @@ function ArtistVideosTable({
     updatePendingLinkId,
     updateErrorLinkId,
     updateError,
+    saveHighlightPendingLinkId,
+    saveHighlightPendingId,
+    saveHighlightErrorLinkId,
+    saveHighlightErrorId,
+    saveHighlightError,
+    deleteHighlightPendingLinkId,
+    deleteHighlightPendingId,
+    deleteHighlightErrorLinkId,
+    deleteHighlightErrorId,
+    deleteHighlightError,
     onDelete,
     onUpdate,
+    onSaveHighlight,
+    onDeleteHighlight,
 }: {
     artistName: string;
     year: string;
@@ -624,8 +906,25 @@ function ArtistVideosTable({
     updatePendingLinkId?: number;
     updateErrorLinkId?: number;
     updateError?: string;
+    saveHighlightPendingLinkId?: number;
+    saveHighlightPendingId?: number;
+    saveHighlightErrorLinkId?: number;
+    saveHighlightErrorId?: number;
+    saveHighlightError?: string;
+    deleteHighlightPendingLinkId?: number;
+    deleteHighlightPendingId?: number;
+    deleteHighlightErrorLinkId?: number;
+    deleteHighlightErrorId?: number;
+    deleteHighlightError?: string;
     onDelete: (id: number, onSuccess: () => void) => void;
     onUpdate: (id: number, details: LinkDetailsInput, onSuccess: () => void) => void;
+    onSaveHighlight: (
+        linkId: number,
+        highlightId: number | undefined,
+        input: HighlightInput,
+        onSuccess: () => void,
+    ) => void;
+    onDeleteHighlight: (linkId: number, highlightId: number, onSuccess: () => void) => void;
 }) {
     const [sorting, setSorting] = useState<SortingState>([{ id: "rating", desc: true }]);
     const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
@@ -833,6 +1132,7 @@ function ArtistVideosTable({
                 <TableBody>
                     {rows.length > 0 ? rows.map((row) => {
                         const link = row.original;
+                        const highlights = link.highlights ?? [];
                         const expanded = expandedLinkIds.has(link.id);
                         return (
                             <Fragment key={row.id}>
@@ -864,6 +1164,134 @@ function ArtistVideosTable({
                                                     <dd>{link.publishedAt ?? "Unknown"}</dd>
                                                 </div>
                                             </dl>
+                                            <section className="mt-4 border-t pt-3" aria-label={`${link.title || "Video"} highlights`}>
+                                                <div className="mb-3 flex items-center justify-between gap-2">
+                                                    <h4 className="text-sm font-medium">
+                                                        Highlights ({highlights.length}/100)
+                                                    </h4>
+                                                    <VideoHighlightDialog
+                                                        link={link}
+                                                        disabled={highlights.length >= 100}
+                                                        isPending={saveHighlightPendingLinkId === link.id
+                                                            && saveHighlightPendingId === undefined}
+                                                        error={saveHighlightErrorLinkId === link.id
+                                                            && saveHighlightErrorId === undefined
+                                                            ? saveHighlightError
+                                                            : undefined}
+                                                        onSave={onSaveHighlight}
+                                                    />
+                                                </div>
+                                                {highlights.length > 0 ? (
+                                                    <ul className="grid gap-2">
+                                                        {highlights
+                                                            .slice()
+                                                            .sort((first, second) =>
+                                                                first.positionSeconds - second.positionSeconds,
+                                                            )
+                                                            .map((highlight) => {
+                                                                const isSaving = saveHighlightPendingLinkId === link.id
+                                                                    && saveHighlightPendingId === highlight.id;
+                                                                const saveError = saveHighlightErrorLinkId === link.id
+                                                                    && saveHighlightErrorId === highlight.id
+                                                                    ? saveHighlightError
+                                                                    : undefined;
+                                                                const isDeleting = deleteHighlightPendingLinkId === link.id
+                                                                    && deleteHighlightPendingId === highlight.id;
+                                                                const deleteError = deleteHighlightErrorLinkId === link.id
+                                                                    && deleteHighlightErrorId === highlight.id
+                                                                    ? deleteHighlightError
+                                                                    : undefined;
+                                                                return (
+                                                                    <li key={highlight.id} className="rounded-lg border p-3">
+                                                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                                                            <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-5">
+                                                                                <div className="sm:col-span-2">
+                                                                                    <dt className="text-xs font-medium text-muted-foreground">Description</dt>
+                                                                                    <dd className="break-words">{highlight.description}</dd>
+                                                                                </div>
+                                                                                <div>
+                                                                                    <dt className="text-xs font-medium text-muted-foreground">Members</dt>
+                                                                                    <dd>{highlight.members.map((member) => member.name).join(", ") || "—"}</dd>
+                                                                                </div>
+                                                                                <div>
+                                                                                    <dt className="text-xs font-medium text-muted-foreground">Keywords</dt>
+                                                                                    <dd className="mt-1 flex flex-wrap gap-1">
+                                                                                        {highlight.keywords.length > 0
+                                                                                            ? highlight.keywords.map((keyword) => (
+                                                                                                <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                                                                                            ))
+                                                                                            : "—"}
+                                                                                    </dd>
+                                                                                </div>
+                                                                                <div>
+                                                                                    <dt className="text-xs font-medium text-muted-foreground">Timestamp</dt>
+                                                                                    <dd className="tabular-nums">
+                                                                                        {formatYouTubeTimestamp(highlight.positionSeconds)}
+                                                                                    </dd>
+                                                                                </div>
+                                                                            </dl>
+                                                                            <div className="flex shrink-0 items-center gap-1">
+                                                                                <DialogOpenYouTubeLink
+                                                                                    url={link.url}
+                                                                                    timestampInput={{
+                                                                                        positionSeconds: highlight.positionSeconds,
+                                                                                        isSaving,
+                                                                                        error: saveError ?? null,
+                                                                                        onSave: (positionSeconds, onSuccess) => onSaveHighlight(
+                                                                                            link.id,
+                                                                                            highlight.id,
+                                                                                            {
+                                                                                                description: highlight.description,
+                                                                                                positionSeconds,
+                                                                                                memberIds: highlight.members.map((member) => member.id),
+                                                                                                keywords: highlight.keywords,
+                                                                                            },
+                                                                                            onSuccess,
+                                                                                        ),
+                                                                                    }}
+                                                                                >
+                                                                                    {(openDialog) => (
+                                                                                        <Button
+                                                                                            type="button"
+                                                                                            variant="ghost"
+                                                                                            size="icon-sm"
+                                                                                            aria-label={`Open ${highlight.description} at ${formatYouTubeTimestamp(highlight.positionSeconds)} on YouTube`}
+                                                                                            title="Open or save timestamp on YouTube"
+                                                                                            onClick={() => openDialog({ withTimestamp: true })}
+                                                                                        >
+                                                                                            <CirclePlay aria-hidden="true" />
+                                                                                        </Button>
+                                                                                    )}
+                                                                                </DialogOpenYouTubeLink>
+                                                                                <VideoHighlightDialog
+                                                                                    link={link}
+                                                                                    highlight={highlight}
+                                                                                    isPending={isSaving}
+                                                                                    error={saveError}
+                                                                                    onSave={onSaveHighlight}
+                                                                                />
+                                                                                <DeleteVideoHighlightButton
+                                                                                    highlight={highlight}
+                                                                                    isPending={isDeleting}
+                                                                                    error={deleteError}
+                                                                                    onDelete={(onSuccess) => onDeleteHighlight(
+                                                                                        link.id,
+                                                                                        highlight.id,
+                                                                                        onSuccess,
+                                                                                    )}
+                                                                                />
+                                                                            </div>
+                                                                        </div>
+                                                                        {saveError && <p role="alert" className="mt-2 text-sm text-destructive">{saveError}</p>}
+                                                                        {deleteError && <p role="alert" className="mt-2 text-sm text-destructive">{deleteError}</p>}
+                                                                    </li>
+                                                                );
+                                                            })}
+                                                    </ul>
+                                                ) : (
+                                                    <p className="text-sm text-muted-foreground">No highlights saved for this video.</p>
+                                                )}
+                                            </section>
                                         </TableCell>
                                     </TableRow>
                                 )}
@@ -900,6 +1328,8 @@ export function ArtistManager() {
     const deleteYouTubeChannelMutation = useDeleteYouTubeChannel();
     const deleteLinkMutation = useDeleteLink();
     const updateLinkMutation = useUpdateLinkDetails();
+    const saveHighlightMutation = useSaveVideoHighlight();
+    const deleteHighlightMutation = useDeleteVideoHighlight();
     const selectedArtist = artists.find((artist) => artist.id === selectedArtistId);
 
     function create(input: ArtistInput, onSuccess: () => void) {
@@ -1087,6 +1517,24 @@ export function ArtistManager() {
                                                         : undefined}
                                                     updateErrorLinkId={updateLinkMutation.variables?.id}
                                                     updateError={updateLinkMutation.error?.message}
+                                                    saveHighlightPendingLinkId={saveHighlightMutation.isPending
+                                                        ? saveHighlightMutation.variables?.linkId
+                                                        : undefined}
+                                                    saveHighlightPendingId={saveHighlightMutation.isPending
+                                                        ? saveHighlightMutation.variables?.highlightId
+                                                        : undefined}
+                                                    saveHighlightErrorLinkId={saveHighlightMutation.variables?.linkId}
+                                                    saveHighlightErrorId={saveHighlightMutation.variables?.highlightId}
+                                                    saveHighlightError={saveHighlightMutation.error?.message}
+                                                    deleteHighlightPendingLinkId={deleteHighlightMutation.isPending
+                                                        ? deleteHighlightMutation.variables?.linkId
+                                                        : undefined}
+                                                    deleteHighlightPendingId={deleteHighlightMutation.isPending
+                                                        ? deleteHighlightMutation.variables?.highlightId
+                                                        : undefined}
+                                                    deleteHighlightErrorLinkId={deleteHighlightMutation.variables?.linkId}
+                                                    deleteHighlightErrorId={deleteHighlightMutation.variables?.highlightId}
+                                                    deleteHighlightError={deleteHighlightMutation.error?.message}
                                                     onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
                                                         id,
                                                         { onSuccess },
@@ -1095,6 +1543,16 @@ export function ArtistManager() {
                                                         { id, details },
                                                         { onSuccess },
                                                     )}
+                                                    onSaveHighlight={(linkId, highlightId, highlight, onSuccess) =>
+                                                        saveHighlightMutation.mutate(
+                                                            { linkId, highlightId, highlight },
+                                                            { onSuccess },
+                                                        )}
+                                                    onDeleteHighlight={(linkId, highlightId, onSuccess) =>
+                                                        deleteHighlightMutation.mutate(
+                                                            { linkId, highlightId },
+                                                            { onSuccess },
+                                                        )}
                                                 />
                                             </CollapsibleContent>
                                         </Collapsible>

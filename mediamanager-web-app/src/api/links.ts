@@ -1,4 +1,10 @@
-import type { LinkDetailsInput, LinkDto, LinkListDto } from "@/types/types";
+import type {
+    HighlightInput,
+    LinkDetailsInput,
+    LinkDto,
+    LinkListDto,
+    VideoHighlightDto,
+} from "@/types/types";
 
 export async function fetchLinks(): Promise<LinkDto[]> {
     const response = await fetch("/links");
@@ -73,5 +79,47 @@ export async function refreshLinkMetadata(id: number): Promise<void> {
         }
 
         throw new Error(`Failed to refresh video metadata (${response.status})`);
+    }
+}
+
+export async function saveVideoHighlight(input: {
+    linkId: number;
+    highlightId?: number;
+    highlight: HighlightInput;
+}): Promise<VideoHighlightDto> {
+    const { linkId, highlightId, highlight } = input;
+    const response = await fetch(
+        highlightId === undefined
+            ? `/links/${linkId}/highlights`
+            : `/links/${linkId}/highlights/${highlightId}`,
+        {
+            method: highlightId === undefined ? "POST" : "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(highlight),
+        },
+    );
+
+    if (!response.ok) {
+        if (response.status === 400 || response.status === 404 || response.status === 503) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+
+        throw new Error(`Failed to save video highlight (${response.status})`);
+    }
+
+    return response.json() as Promise<VideoHighlightDto>;
+}
+
+export async function deleteVideoHighlight(input: {
+    linkId: number;
+    highlightId: number;
+}): Promise<void> {
+    const response = await fetch(`/links/${input.linkId}/highlights/${input.highlightId}`, {
+        method: "DELETE",
+    });
+
+    if (!response.ok) {
+        throw new Error(`Failed to delete video highlight (${response.status})`);
     }
 }

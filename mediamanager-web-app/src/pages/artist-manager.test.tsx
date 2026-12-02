@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
     deleteLink: vi.fn(),
     refreshLink: vi.fn(),
     updateLink: vi.fn(),
+    saveHighlight: vi.fn(),
+    deleteHighlight: vi.fn(),
 }))
 
 vi.mock("@/hooks/useArtists", () => ({
@@ -49,6 +51,8 @@ vi.mock("@/hooks/useLinks", () => ({
     useDeleteLink: () => ({ mutate: mocks.deleteLink, isPending: false }),
     useRefreshLinkMetadata: () => ({ mutate: mocks.refreshLink, isPending: false }),
     useUpdateLinkDetails: () => ({ mutate: mocks.updateLink, isPending: false }),
+    useSaveVideoHighlight: () => ({ mutate: mocks.saveHighlight, isPending: false }),
+    useDeleteVideoHighlight: () => ({ mutate: mocks.deleteHighlight, isPending: false }),
 }))
 
 function configureHooks(artists: ArtistWithMembersDto[] = [{
@@ -86,6 +90,8 @@ beforeEach(() => {
     mocks.deleteYouTubeChannel.mockReset()
     mocks.deleteLink.mockReset()
     mocks.updateLink.mockReset()
+    mocks.saveHighlight.mockReset()
+    mocks.deleteHighlight.mockReset()
 })
 
 describe("ArtistManager", () => {
@@ -176,6 +182,7 @@ describe("ArtistManager", () => {
             isCollaboration: false,
             keywords: [],
             members: [],
+            highlights: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }
@@ -355,6 +362,49 @@ describe("ArtistManager", () => {
                     artistName: "tripleS",
                 },
             ],
+            highlights: [
+                {
+                    id: 101,
+                    linkId: 11,
+                    description: "Funny thing happened",
+                    positionSeconds: 325,
+                    keywords: ["funny", "cute"],
+                    members: [
+                        {
+                            id: 21,
+                            name: "SooMin",
+                            status: "active",
+                            aliases: ["Soomin"],
+                            artistName: "tripleS",
+                        },
+                        {
+                            id: 22,
+                            name: "YeonJi",
+                            status: "active",
+                            aliases: ["Yeonji"],
+                            artistName: "tripleS",
+                        },
+                    ],
+                    createdAt: "2026-03-10T00:00:00.000Z",
+                    updatedAt: "2026-03-10T00:00:00.000Z",
+                },
+                {
+                    id: 102,
+                    linkId: 11,
+                    description: "Funny Face",
+                    positionSeconds: 532,
+                    keywords: ["funny"],
+                    members: [{
+                        id: 22,
+                        name: "YeonJi",
+                        status: "active",
+                        aliases: ["Yeonji"],
+                        artistName: "tripleS",
+                    }],
+                    createdAt: "2026-03-10T00:00:00.000Z",
+                    updatedAt: "2026-03-10T00:00:00.000Z",
+                },
+            ],
             createdAt: "2026-03-10T00:00:00.000Z",
             updatedAt: "2026-03-10T00:00:00.000Z",
         }
@@ -428,6 +478,44 @@ describe("ArtistManager", () => {
         expect(within(table).getByText("Title")).toBeInTheDocument()
         expect(within(table).getByText("Published")).toBeInTheDocument()
         expect(within(table).getByText("2026-03-10")).toBeInTheDocument()
+        expect(within(table).getByText("Highlights (2/100)")).toBeInTheDocument()
+        expect(within(table).getByText("Funny thing happened")).toBeInTheDocument()
+        expect(within(table).getByText("Funny Face")).toBeInTheDocument()
+        expect(within(table).getByText("05:25")).toBeInTheDocument()
+        expect(within(table).getByText("08:52")).toBeInTheDocument()
+
+        await user.click(within(table).getByRole("button", {
+            name: "Open Funny thing happened at 05:25 on YouTube",
+        }))
+        const timestampDialog = screen.getByRole("dialog", { name: "Continue watching on YouTube?" })
+        const highlightTimestamp = within(timestampDialog).getByLabelText("Timestamp")
+        expect(highlightTimestamp).toHaveValue("05:25")
+        await user.clear(highlightTimestamp)
+        await user.type(highlightTimestamp, "05:30")
+        await user.click(within(timestampDialog).getByRole("button", { name: "Save position" }))
+        expect(mocks.saveHighlight).toHaveBeenCalledWith(
+            {
+                linkId: 11,
+                highlightId: 101,
+                highlight: {
+                    description: "Funny thing happened",
+                    positionSeconds: 330,
+                    memberIds: [21, 22],
+                    keywords: ["funny", "cute"],
+                },
+            },
+            { onSuccess: expect.any(Function) },
+        )
+        await user.click(within(timestampDialog).getByRole("button", { name: "Cancel" }))
+
+        await user.click(within(table).getByRole("button", { name: "Edit highlight Funny thing happened" }))
+        const editHighlightDialog = screen.getByRole("dialog", { name: "Edit highlight" })
+        const highlightViewport = editHighlightDialog.querySelector('[data-slot="scroll-area-viewport"]')
+        const saveHighlightButton = within(editHighlightDialog).getByRole("button", { name: "Save highlight" })
+        expect(highlightViewport).toBeInTheDocument()
+        expect(highlightViewport).not.toContainElement(saveHighlightButton)
+        expect(within(editHighlightDialog).getByRole("button", { name: "Cancel" })).toBeVisible()
+        await user.click(within(editHighlightDialog).getByRole("button", { name: "Cancel" }))
 
         await user.click(within(table).getByRole("button", { name: "Delete 2026 comeback" }))
         const dialog = screen.getByRole("dialog")
@@ -475,6 +563,7 @@ describe("ArtistManager", () => {
             isCollaboration: false,
             keywords: ["funny"],
             members: [sooMin],
+            highlights: [],
             createdAt: "2026-03-10T00:00:00.000Z",
             updatedAt: "2026-03-10T00:00:00.000Z",
         }
