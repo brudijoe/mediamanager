@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createArtist, deleteArtist, fetchArtists, updateArtist } from "./artists"
+import {
+    createArtist,
+    createYouTubeChannel,
+    deleteArtist,
+    deleteYouTubeChannel,
+    fetchArtists,
+    updateArtist,
+    updateYouTubeChannel,
+} from "./artists"
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -56,5 +64,37 @@ describe("artists API", () => {
 
         await expect(deleteArtist(1))
             .rejects.toThrow("This artist is assigned to saved links and cannot be deleted.")
+    })
+
+    it("creates, updates, and deletes artist YouTube channels", async () => {
+        const channel = {
+            id: 8,
+            artistId: 1,
+            name: "PandanimRS",
+            url: "https://www.youtube.com/@PandanimRS/videos",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }
+        const fetchMock = vi.fn()
+            .mockResolvedValueOnce(Response.json(channel))
+            .mockResolvedValueOnce(Response.json(channel))
+            .mockResolvedValueOnce(new Response(null, { status: 204 }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        await createYouTubeChannel({ artistId: 1, name: channel.name, url: channel.url })
+        await updateYouTubeChannel({ id: channel.id, name: channel.name, url: channel.url })
+        await deleteYouTubeChannel(channel.id)
+
+        expect(fetchMock).toHaveBeenNthCalledWith(1, "/artists/1/youtube-channels", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: channel.name, url: channel.url }),
+        })
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "/youtube-channels/8", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: channel.name, url: channel.url }),
+        })
+        expect(fetchMock).toHaveBeenNthCalledWith(3, "/youtube-channels/8", { method: "DELETE" })
     })
 })

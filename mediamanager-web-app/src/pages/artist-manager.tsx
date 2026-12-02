@@ -25,7 +25,14 @@ import {
     type ColumnFiltersState,
     type SortingState,
 } from "@tanstack/react-table";
-import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto } from "@/api/artists";
+import type {
+    ArtistDto,
+    ArtistInput,
+    ArtistWithMembersDto,
+    MemberDto,
+    YouTubeChannelDto,
+    YouTubeChannelInput,
+} from "@/api/artists";
 import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -65,10 +72,13 @@ import {
     useArtists,
     useCreateArtist,
     useCreateMember,
+    useCreateYouTubeChannel,
     useDeleteArtist,
     useDeleteMember,
+    useDeleteYouTubeChannel,
     useUpdateArtist,
     useUpdateMember,
+    useUpdateYouTubeChannel,
 } from "@/hooks/useArtists";
 
 type ArtistSave = (input: ArtistInput, onSuccess: () => void) => void;
@@ -382,6 +392,144 @@ function DeleteMemberDialog({
                                 variant="destructive"
                                 disabled={isPending}
                                 onClick={() => onDelete(member.id, () => setOpen(false))}
+                            >
+                                {isPending ? "Deleting…" : "Delete"}
+                            </Button>
+                        </DialogFooter>
+                    </div>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+type YouTubeChannelSave = (input: YouTubeChannelInput, onSuccess: () => void) => void;
+
+function YouTubeChannelFormDialog({
+    artistId,
+    channel,
+    isPending,
+    error,
+    onSave,
+}: {
+    artistId: number;
+    channel?: YouTubeChannelDto;
+    isPending: boolean;
+    error?: string;
+    onSave: (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState(channel?.name ?? "");
+    const [url, setUrl] = useState(channel?.url ?? "");
+    const nameId = `youtube-channel-name-${artistId}-${channel?.id ?? "new"}`;
+    const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const trimmedName = name.trim();
+        const trimmedUrl = url.trim();
+        if (!trimmedName || !trimmedUrl) return;
+
+        onSave(artistId, { name: trimmedName, url: trimmedUrl }, () => setOpen(false));
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant={channel ? "ghost" : "outline"}
+                size={channel ? "sm" : undefined}
+                onClick={() => {
+                    setName(channel?.name ?? "");
+                    setUrl(channel?.url ?? "");
+                    setOpen(true);
+                }}
+            >
+                {channel ? "Edit" : "Add YouTube channel"}
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>{channel ? `Edit ${channel.name}` : "Add a YouTube channel"}</DialogTitle>
+                            <DialogDescription>
+                                Add the channel name and its YouTube channel URL. It will open on the videos page.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Field>
+                            <FieldLabel htmlFor={nameId}>Channel name</FieldLabel>
+                            <Input
+                                id={nameId}
+                                required
+                                maxLength={100}
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor={urlId}>YouTube channel URL</FieldLabel>
+                            <Input
+                                id={urlId}
+                                required
+                                maxLength={2048}
+                                placeholder="https://www.youtube.com/@channel"
+                                value={url}
+                                onChange={(event) => setUrl(event.target.value)}
+                            />
+                        </Field>
+                        <FieldError>{error}</FieldError>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={isPending || !name.trim() || !url.trim()}>
+                                {isPending ? "Saving…" : "Save"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}
+
+function DeleteYouTubeChannelDialog({
+    channel,
+    isPending,
+    error,
+    onDelete,
+}: {
+    channel: YouTubeChannelDto;
+    isPending: boolean;
+    error?: string;
+    onDelete: (id: number, onSuccess: () => void) => void;
+}) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <>
+            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
+                Delete
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <div className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>Delete {channel.name}?</DialogTitle>
+                            <DialogDescription>
+                                This YouTube channel will be removed from this artist.
+                            </DialogDescription>
+                        </DialogHeader>
+                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                disabled={isPending}
+                                onClick={() => onDelete(channel.id, () => setOpen(false))}
                             >
                                 {isPending ? "Deleting…" : "Delete"}
                             </Button>
@@ -747,6 +895,9 @@ export function ArtistManager() {
     const createMemberMutation = useCreateMember();
     const updateMemberMutation = useUpdateMember();
     const deleteMemberMutation = useDeleteMember();
+    const createYouTubeChannelMutation = useCreateYouTubeChannel();
+    const updateYouTubeChannelMutation = useUpdateYouTubeChannel();
+    const deleteYouTubeChannelMutation = useDeleteYouTubeChannel();
     const deleteLinkMutation = useDeleteLink();
     const updateLinkMutation = useUpdateLinkDetails();
     const selectedArtist = artists.find((artist) => artist.id === selectedArtistId);
@@ -780,6 +931,25 @@ export function ArtistManager() {
 
     function removeMember(id: number, onSuccess: () => void) {
         deleteMemberMutation.mutate(id, { onSuccess });
+    }
+
+    function addYouTubeChannel(
+        artistId: number,
+        input: YouTubeChannelInput,
+        onSuccess: () => void,
+    ) {
+        createYouTubeChannelMutation.mutate({ artistId, ...input }, { onSuccess });
+    }
+
+    function editYouTubeChannel(channel: YouTubeChannelDto): YouTubeChannelSave {
+        return (input, onSuccess) => updateYouTubeChannelMutation.mutate(
+            { id: channel.id, ...input },
+            { onSuccess },
+        );
+    }
+
+    function removeYouTubeChannel(id: number, onSuccess: () => void) {
+        deleteYouTubeChannelMutation.mutate(id, { onSuccess });
     }
 
     function renderArtistList() {
@@ -958,6 +1128,63 @@ export function ArtistManager() {
                             </div>
                         </div>
                         <div className="border-t pt-3">
+                            <div className="mb-3 space-y-2">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h4 className="text-sm font-medium">YouTube channels</h4>
+                                    <YouTubeChannelFormDialog
+                                        artistId={artist.id}
+                                        isPending={createYouTubeChannelMutation.isPending}
+                                        error={createYouTubeChannelMutation.error?.message}
+                                        onSave={addYouTubeChannel}
+                                    />
+                                </div>
+                                {artist.youtubeChannels.length > 0 ? (
+                                    <ul className="grid gap-2">
+                                        {artist.youtubeChannels.map((channel) => (
+                                            <li key={channel.id} className="flex items-center justify-between gap-3">
+                                                <DialogOpenYouTubeLink
+                                                    url={channel.url}
+                                                    dialogTitle={`Open ${channel.name} on YouTube?`}
+                                                    dialogDescription="You are about to leave Subchecker and open this channel's videos on YouTube."
+                                                >
+                                                    {(openDialog) => (
+                                                        <Button
+                                                            type="button"
+                                                            variant="link"
+                                                            className="h-auto min-w-0 justify-start gap-0 p-0"
+                                                            onClick={() => openDialog()}
+                                                        >
+                                                            <span className="truncate">{channel.name}</span>
+                                                            <span className="text-muted-foreground">/videos</span>
+                                                        </Button>
+                                                    )}
+                                                </DialogOpenYouTubeLink>
+                                                <span className="flex shrink-0 gap-1">
+                                                    <YouTubeChannelFormDialog
+                                                        artistId={artist.id}
+                                                        channel={channel}
+                                                        isPending={updateYouTubeChannelMutation.isPending}
+                                                        error={updateYouTubeChannelMutation.error?.message}
+                                                        onSave={(channelArtistId, input, onSuccess) => {
+                                                            if (channelArtistId === artist.id) {
+                                                                editYouTubeChannel(channel)(input, onSuccess);
+                                                            }
+                                                        }}
+                                                    />
+                                                    <DeleteYouTubeChannelDialog
+                                                        channel={channel}
+                                                        isPending={deleteYouTubeChannelMutation.isPending}
+                                                        error={deleteYouTubeChannelMutation.error?.message}
+                                                        onDelete={removeYouTubeChannel}
+                                                    />
+                                                </span>
+                                            </li>
+                                        ))}
+                                    </ul>
+                                ) : (
+                                    <p className="text-sm text-muted-foreground">No YouTube channels added yet.</p>
+                                )}
+                            </div>
                             <div className="mb-3 space-y-2">
                                 <h4 className="text-sm font-medium">Videos by year</h4>
                                 {videosByYearContent}

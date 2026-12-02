@@ -13,12 +13,18 @@ const mocks = vi.hoisted(() => ({
     useCreateMember: vi.fn(),
     useUpdateMember: vi.fn(),
     useDeleteMember: vi.fn(),
+    useCreateYouTubeChannel: vi.fn(),
+    useUpdateYouTubeChannel: vi.fn(),
+    useDeleteYouTubeChannel: vi.fn(),
     create: vi.fn(),
     update: vi.fn(),
     remove: vi.fn(),
     createMember: vi.fn(),
     updateMember: vi.fn(),
     deleteMember: vi.fn(),
+    createYouTubeChannel: vi.fn(),
+    updateYouTubeChannel: vi.fn(),
+    deleteYouTubeChannel: vi.fn(),
     useLinks: vi.fn(),
     deleteLink: vi.fn(),
     refreshLink: vi.fn(),
@@ -33,6 +39,9 @@ vi.mock("@/hooks/useArtists", () => ({
     useCreateMember: mocks.useCreateMember,
     useUpdateMember: mocks.useUpdateMember,
     useDeleteMember: mocks.useDeleteMember,
+    useCreateYouTubeChannel: mocks.useCreateYouTubeChannel,
+    useUpdateYouTubeChannel: mocks.useUpdateYouTubeChannel,
+    useDeleteYouTubeChannel: mocks.useDeleteYouTubeChannel,
 }))
 
 vi.mock("@/hooks/useLinks", () => ({
@@ -47,6 +56,7 @@ function configureHooks(artists: ArtistWithMembersDto[] = [{
     name: "tripleS",
     genre: "K-Pop",
     members: [],
+    youtubeChannels: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 }]) {
@@ -58,6 +68,9 @@ function configureHooks(artists: ArtistWithMembersDto[] = [{
     mocks.useCreateMember.mockReturnValue({ mutate: mocks.createMember, isPending: false })
     mocks.useUpdateMember.mockReturnValue({ mutate: mocks.updateMember, isPending: false })
     mocks.useDeleteMember.mockReturnValue({ mutate: mocks.deleteMember, isPending: false })
+    mocks.useCreateYouTubeChannel.mockReturnValue({ mutate: mocks.createYouTubeChannel, isPending: false })
+    mocks.useUpdateYouTubeChannel.mockReturnValue({ mutate: mocks.updateYouTubeChannel, isPending: false })
+    mocks.useDeleteYouTubeChannel.mockReturnValue({ mutate: mocks.deleteYouTubeChannel, isPending: false })
 }
 
 beforeEach(() => {
@@ -68,6 +81,9 @@ beforeEach(() => {
     mocks.createMember.mockReset()
     mocks.updateMember.mockReset()
     mocks.deleteMember.mockReset()
+    mocks.createYouTubeChannel.mockReset()
+    mocks.updateYouTubeChannel.mockReset()
+    mocks.deleteYouTubeChannel.mockReset()
     mocks.deleteLink.mockReset()
     mocks.updateLink.mockReset()
 })
@@ -100,6 +116,7 @@ describe("ArtistManager", () => {
                 name: "tripleS",
                 genre: "K-Pop",
                 members: [],
+                youtubeChannels: [],
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
             },
@@ -108,6 +125,7 @@ describe("ArtistManager", () => {
                 name: "BTS",
                 genre: "K-Pop",
                 members: [],
+                youtubeChannels: [],
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
             },
@@ -131,6 +149,7 @@ describe("ArtistManager", () => {
             name: "Rescene",
             genre: "K-Pop",
             members: [],
+            youtubeChannels: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }
@@ -185,6 +204,7 @@ describe("ArtistManager", () => {
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
             }],
+            youtubeChannels: [],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }])
@@ -234,6 +254,63 @@ describe("ArtistManager", () => {
 
         expect(mocks.createMember).toHaveBeenCalledWith(
             { artistId: 1, name: "SooMin", status: "former", aliases: ["Soomin", "수민"] },
+            expect.objectContaining({ onSuccess: expect.any(Function) }),
+        )
+    })
+
+    it("adds, opens, edits, and deletes YouTube channels for an artist", async () => {
+        const user = userEvent.setup()
+        mocks.createYouTubeChannel.mockImplementation((_input, options) => options.onSuccess())
+        mocks.updateYouTubeChannel.mockImplementation((_input, options) => options.onSuccess())
+        mocks.deleteYouTubeChannel.mockImplementation((_id, options) => options.onSuccess())
+        const channel = {
+            id: 8,
+            artistId: 1,
+            name: "@RESCENE_official",
+            url: "https://www.youtube.com/@RESCENE_official/videos",
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }
+        configureHooks([{
+            id: 1,
+            name: "Rescene",
+            genre: "K-Pop",
+            members: [],
+            youtubeChannels: [channel],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }])
+        render(<ArtistManager />)
+
+        await user.click(screen.getByRole("button", { name: "Open Rescene" }))
+        await user.click(screen.getByRole("button", { name: "@RESCENE_official/videos" }))
+        expect(screen.getByRole("heading", { name: "Open @RESCENE_official on YouTube?" })).toBeInTheDocument()
+        expect(screen.getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", channel.url)
+        await user.click(screen.getByRole("button", { name: "Cancel" }))
+
+        const channelRow = screen.getByRole("listitem")
+        await user.click(within(channelRow).getByRole("button", { name: "Edit" }))
+        await user.clear(screen.getByLabelText("Channel name"))
+        await user.type(screen.getByLabelText("Channel name"), "Rescene Official")
+        await user.click(screen.getByRole("button", { name: "Save" }))
+        expect(mocks.updateYouTubeChannel).toHaveBeenCalledWith(
+            { id: channel.id, name: "Rescene Official", url: channel.url },
+            expect.objectContaining({ onSuccess: expect.any(Function) }),
+        )
+
+        await user.click(within(channelRow).getByRole("button", { name: "Delete" }))
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }))
+        expect(mocks.deleteYouTubeChannel).toHaveBeenCalledWith(
+            channel.id,
+            expect.objectContaining({ onSuccess: expect.any(Function) }),
+        )
+
+        await user.click(screen.getByRole("button", { name: "Add YouTube channel" }))
+        await user.type(screen.getByLabelText("Channel name"), "PandanimRS")
+        await user.type(screen.getByLabelText("YouTube channel URL"), "https://www.youtube.com/@PandanimRS")
+        await user.click(screen.getByRole("button", { name: "Save" }))
+        expect(mocks.createYouTubeChannel).toHaveBeenCalledWith(
+            { artistId: 1, name: "PandanimRS", url: "https://www.youtube.com/@PandanimRS" },
             expect.objectContaining({ onSuccess: expect.any(Function) }),
         )
     })

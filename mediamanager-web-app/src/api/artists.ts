@@ -4,10 +4,16 @@ export type ArtistDto = components["schemas"]["Artist"];
 export type ArtistListDto = components["schemas"]["ArtistList"];
 export type ArtistWithMembersDto = components["schemas"]["ArtistWithMembers"];
 export type MemberDto = components["schemas"]["Member"];
+export type YouTubeChannelDto = components["schemas"]["YouTubeChannel"];
 
 export type ArtistInput = {
     name: string;
     genre: string | null;
+};
+
+export type YouTubeChannelInput = {
+    name: string;
+    url: string;
 };
 
 export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
@@ -125,5 +131,55 @@ export async function deleteMember(id: number): Promise<void> {
             throw new Error(result.error);
         }
         throw new Error(`Failed to delete member (${response.status})`);
+    }
+}
+
+export async function createYouTubeChannel(input: YouTubeChannelInput & { artistId: number }): Promise<YouTubeChannelDto> {
+    const { artistId, ...body } = input;
+    const response = await fetch(`/artists/${artistId}/youtube-channels`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        if ([400, 404, 409, 503].includes(response.status)) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+        throw new Error(`Failed to add YouTube channel (${response.status})`);
+    }
+
+    return response.json() as Promise<YouTubeChannelDto>;
+}
+
+export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: number }): Promise<YouTubeChannelDto> {
+    const { id, ...body } = input;
+    const response = await fetch(`/youtube-channels/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    });
+
+    if (!response.ok) {
+        if ([400, 404, 409, 503].includes(response.status)) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+        throw new Error(`Failed to update YouTube channel (${response.status})`);
+    }
+
+    return response.json() as Promise<YouTubeChannelDto>;
+}
+
+export async function deleteYouTubeChannel(id: number): Promise<void> {
+    const response = await fetch(`/youtube-channels/${id}`, { method: "DELETE" });
+
+    if (!response.ok) {
+        if ([404, 503].includes(response.status)) {
+            const result = await response.json() as { error: string };
+            throw new Error(result.error);
+        }
+        throw new Error(`Failed to delete YouTube channel (${response.status})`);
     }
 }

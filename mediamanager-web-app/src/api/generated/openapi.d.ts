@@ -57,6 +57,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/{artistId}/youtube-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a YouTube channel to an artist */
+        post: operations["createArtistYouTubeChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/youtube-channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete a YouTube channel */
+        delete: operations["deleteYouTubeChannel"];
+        options?: never;
+        head?: never;
+        /** Update a YouTube channel */
+        patch: operations["updateYouTubeChannel"];
+        trace?: never;
+    };
     "/members/{id}": {
         parameters: {
             query?: never;
@@ -184,6 +219,7 @@ export interface components {
         };
         ArtistWithMembers: components["schemas"]["Artist"] & {
             members: components["schemas"]["Member"][];
+            youtubeChannels: components["schemas"]["YouTubeChannel"][];
         };
         ArtistList: {
             artists: components["schemas"]["ArtistWithMembers"][];
@@ -201,6 +237,22 @@ export interface components {
             /** @enum {string} */
             status: "active" | "former";
             aliases: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        YouTubeChannelInput: {
+            name: string;
+            /** @description YouTube channel URL; stored with a /videos suffix. */
+            url: string;
+        };
+        YouTubeChannel: {
+            id: number;
+            artistId: number;
+            name: string;
+            /** Format: uri */
+            url: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -283,6 +335,7 @@ export interface components {
     parameters: {
         ArtistId: number;
         MemberId: number;
+        YouTubeChannelId: number;
         ArtistPathId: number;
         LinkId: number;
     };
@@ -473,6 +526,148 @@ export interface operations {
             };
             /** @description Artist not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createArtistYouTubeChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: components["parameters"]["ArtistPathId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YouTubeChannelInput"];
+            };
+        };
+        responses: {
+            /** @description YouTube channel created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeChannel"];
+                };
+            };
+            /** @description Invalid YouTube channel data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Artist not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel already exists for this artist */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    deleteYouTubeChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["YouTubeChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description YouTube channel deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateYouTubeChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["YouTubeChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YouTubeChannelInput"];
+            };
+        };
+        responses: {
+            /** @description YouTube channel updated */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YouTubeChannel"];
+                };
+            };
+            /** @description Invalid YouTube channel data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel already exists for this artist */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -736,9 +931,10 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description The refresh cooldown is active */
             429: {
                 headers: {
-                    "Retry-After": string;
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {
