@@ -5,7 +5,6 @@ export type HealthResponse = {
     checks: {
         api: "ok"
         database: "ok" | "error"
-        subchecker: "ok" | "error"
     }
     timestamp: string
 }
@@ -41,8 +40,7 @@ export function useHealth(enabled = true) {
         !query.isError &&
         query.data?.status === "operational" &&
         query.data.checks.api === "ok" &&
-        query.data.checks.database === "ok" &&
-        query.data.checks.subchecker === "ok"
+        query.data.checks.database === "ok"
 
     return {
         data: query.data,

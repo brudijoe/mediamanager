@@ -1603,7 +1603,7 @@ export function ArtistManager() {
                                                 <DialogOpenYouTubeLink
                                                     url={channel.url}
                                                     dialogTitle={`Open ${channel.name} on YouTube?`}
-                                                    dialogDescription="You are about to leave Subchecker and open this channel's videos on YouTube."
+                                                    dialogDescription="You are about to leave Mediamanager and open this channel's videos on YouTube."
                                                 >
                                                     {(openDialog) => (
                                                         <Button

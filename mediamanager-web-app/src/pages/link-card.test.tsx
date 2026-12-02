@@ -241,7 +241,7 @@ describe("LinkCard", () => {
         }, expect.any(Function));
     });
 
-    it("shows a clear status when the Subchecker lookup fails", () => {
+    it("shows a clear status when the subtitle check fails", () => {
         renderCard({
             link: {
                 ...link,
@@ -290,12 +290,12 @@ describe("LinkCard", () => {
     it("shows a refresh error and progress state", () => {
         renderCard({
             isRefreshing: true,
-            refreshError: "Subchecker lookup is unavailable.",
+            refreshError: "Video metadata could not be refreshed. YouTube is unavailable.",
         });
 
         expect(screen.getByRole("img", { name: "Checking subtitles" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Refresh subtitles" })).toBeDisabled();
-        expect(screen.getByRole("alert")).toHaveTextContent("Subchecker lookup is unavailable.");
+        expect(screen.getByRole("alert")).toHaveTextContent("Video metadata could not be refreshed. YouTube is unavailable.");
     });
 
     it("falls back to the available thumbnail when the higher-quality image is missing", () => {
@@ -342,7 +342,7 @@ describe("LinkCard", () => {
         const dialog = screen.getByRole("dialog");
         expect(within(dialog).getByText("Continue watching on YouTube?")).toBeInTheDocument();
         expect(within(dialog).getByText(
-            "You are about to leave Subchecker and open Example Channel on YouTube.",
+            "You are about to leave Mediamanager and open Example Channel on YouTube.",
         )).toBeInTheDocument();
         expect(within(dialog).getByRole("button", { name: "Cancel" })).toBeInTheDocument();
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(

@@ -378,8 +378,6 @@ export interface components {
                 api: "ok";
                 /** @enum {string} */
                 database: "ok" | "error";
-                /** @enum {string} */
-                subchecker: "ok" | "error";
             };
             /** Format: date-time */
             timestamp: string;

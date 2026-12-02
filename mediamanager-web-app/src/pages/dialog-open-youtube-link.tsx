@@ -85,7 +85,7 @@ export function DialogOpenYouTubeLink({
                     <DialogDescription>
                         {activeTimestampInput
                             ? "Enter and save the point where you want to resume this video."
-                            : dialogDescription ?? "You are about to leave Subchecker and open this link on YouTube."}
+                            : dialogDescription ?? "You are about to leave this app and open this link on YouTube."}
                     </DialogDescription>
                 </DialogHeader>
                 {activeTimestampInput && (

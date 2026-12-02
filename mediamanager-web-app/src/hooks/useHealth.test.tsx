@@ -22,39 +22,25 @@ describe("useHealth", () => {
     it("marks the service operational when API and database are healthy", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
             status: "operational",
-            checks: { api: "ok", database: "ok", subchecker: "ok" },
+            checks: { api: "ok", database: "ok" },
             timestamp: "2026-10-31T12:00:00.000Z",
         })))
 
         const { result } = renderHook(() => useHealth(), { wrapper: createWrapper() })
         await waitFor(() => expect(result.current.isOperational).toBe(true))
 
-        expect(result.current.checks).toEqual({ api: "ok", database: "ok", subchecker: "ok" })
+        expect(result.current.checks).toEqual({ api: "ok", database: "ok" })
     })
 
     it("treats HTTP 503 as a degraded status response", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
             status: "degraded",
-            checks: { api: "ok", database: "error", subchecker: "ok" },
+            checks: { api: "ok", database: "error" },
             timestamp: "2026-10-31T12:00:00.000Z",
         }, { status: 503 })))
 
         const { result } = renderHook(() => useHealth(), { wrapper: createWrapper() })
         await waitFor(() => expect(result.current.data?.status).toBe("degraded"))
-
-        expect(result.current.isError).toBe(false)
-        expect(result.current.isOperational).toBe(false)
-    })
-
-    it("keeps the app degraded but usable when Subchecker is unavailable", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({
-            status: "degraded",
-            checks: { api: "ok", database: "ok", subchecker: "error" },
-            timestamp: "2026-10-31T12:00:00.000Z",
-        })))
-
-        const { result } = renderHook(() => useHealth(), { wrapper: createWrapper() })
-        await waitFor(() => expect(result.current.checks?.subchecker).toBe("error"))
 
         expect(result.current.isError).toBe(false)
         expect(result.current.isOperational).toBe(false)
@@ -73,12 +59,12 @@ describe("useHealth", () => {
         const fetchMock = vi.fn()
             .mockResolvedValueOnce(Response.json({
                 status: "operational",
-                checks: { api: "ok", database: "ok", subchecker: "ok" },
+                checks: { api: "ok", database: "ok" },
                 timestamp: "2026-10-31T12:00:00.000Z",
             }))
             .mockResolvedValueOnce(Response.json({
                 status: "degraded",
-                checks: { api: "ok", database: "error", subchecker: "ok" },
+                checks: { api: "ok", database: "error" },
                 timestamp: "2026-10-31T12:05:00.000Z",
             }))
         vi.stubGlobal("fetch", fetchMock)

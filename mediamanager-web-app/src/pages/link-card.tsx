@@ -199,7 +199,7 @@ export function LinkCard({
                         url={link.url}
                         dialogTitle="Continue watching on YouTube?"
                         dialogDescription={link.channelName
-                            ? `You are about to leave Subchecker and open ${link.channelName} on YouTube.`
+                            ? `You are about to leave Mediamanager and open ${link.channelName} on YouTube.`
                             : undefined}
                         timestampInput={link.status === "watching" ? {
                             positionSeconds: link.positionSeconds,
