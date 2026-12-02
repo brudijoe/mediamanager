@@ -23,9 +23,13 @@ export function DialogOpenYouTubeLink({
     url,
     children,
     timestampInput,
+    dialogTitle,
+    dialogDescription,
 }: {
     url: string;
-    children: (openDialog: (withTimestamp?: boolean) => void) => ReactNode;
+    children: (openDialog: (options?: { url?: string; withTimestamp?: boolean }) => void) => ReactNode;
+    dialogTitle?: string;
+    dialogDescription?: string;
     timestampInput?: {
         positionSeconds: number | null;
         isSaving: boolean;
@@ -36,16 +40,17 @@ export function DialogOpenYouTubeLink({
     const [open, setOpen] = useState(false);
     const [timestampMode, setTimestampMode] = useState(false);
     const [timestamp, setTimestamp] = useState("");
+    const [dialogUrl, setDialogUrl] = useState(url);
     const activeTimestampInput = timestampMode ? timestampInput : undefined;
     const seconds = activeTimestampInput ? parseYouTubeTimestamp(timestamp) : null;
     const savedPositionSeconds = activeTimestampInput?.positionSeconds ?? 0;
     const positionIsSaved = activeTimestampInput !== undefined
         && seconds !== null
         && seconds === savedPositionSeconds;
-    let targetUrl: string | undefined = url;
+    let targetUrl: string | undefined = dialogUrl;
     if (activeTimestampInput) {
         targetUrl = positionIsSaved && seconds !== null
-            ? youtubeUrlAtTimestamp(url, seconds)
+            ? youtubeUrlAtTimestamp(dialogUrl, seconds)
             : undefined;
     }
 
@@ -60,7 +65,9 @@ export function DialogOpenYouTubeLink({
                 }
             }}
         >
-            {children((withTimestamp = false) => {
+            {children((options) => {
+                const withTimestamp = options?.withTimestamp ?? false;
+                setDialogUrl(options?.url ?? url);
                 setTimestampMode(withTimestamp);
                 const initialPosition = timestampInput?.positionSeconds;
                 setTimestamp(withTimestamp
@@ -70,11 +77,15 @@ export function DialogOpenYouTubeLink({
             })}
             <DialogContent className={activeTimestampInput ? "sm:max-w-lg" : undefined}>
                 <DialogHeader>
-                    <DialogTitle>{activeTimestampInput ? "Continue watching on YouTube?" : "Open this link on YouTube?"}</DialogTitle>
+                    <DialogTitle>
+                        {activeTimestampInput
+                            ? "Continue watching on YouTube?"
+                            : dialogTitle ?? "Open this link on YouTube?"}
+                    </DialogTitle>
                     <DialogDescription>
                         {activeTimestampInput
                             ? "Enter and save the point where you want to resume this video."
-                            : "You are about to leave Subchecker and open this link on YouTube."}
+                            : dialogDescription ?? "You are about to leave Subchecker and open this link on YouTube."}
                     </DialogDescription>
                 </DialogHeader>
                 {activeTimestampInput && (
