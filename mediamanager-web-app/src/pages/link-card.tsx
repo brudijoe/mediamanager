@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CircleX, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,6 +26,7 @@ import {
 import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 
 const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
     "to-watch": "To-Watch",
@@ -141,7 +142,21 @@ export function LinkCard({
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const [detailsDialogStatus, setDetailsDialogStatus] = useState<LinkRowProps["link"]["status"] | undefined>();
+    const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
+
+    useEffect(() => {
+        if (
+            link.status !== "watching"
+            || link.durationSeconds !== null
+            || durationRefreshAttemptedForId.current === link.id
+        ) {
+            return;
+        }
+
+        durationRefreshAttemptedForId.current = link.id;
+        if (!isRefreshing) onRefresh();
+    }, [isRefreshing, link.durationSeconds, link.id, link.status, onRefresh]);
 
     function changeStatus(status: LinkRowProps["link"]["status"]) {
         if (status === "watched") {
@@ -178,23 +193,63 @@ export function LinkCard({
                 <p className={`truncate text-sm font-medium ${link.channelName ? "" : "text-muted-foreground"}`}>
                     {link.channelName || "Channel unavailable"}
                 </p>
-                <DialogOpenYouTubeLink url={link.url}>
+                <DialogOpenYouTubeLink
+                    url={link.url}
+                    timestampInput={link.status === "watching" ? {
+                        positionSeconds: link.positionSeconds,
+                        isSaving: isSavingDetails,
+                        error: detailsError,
+                        onSave: (positionSeconds, onSuccess) => onSaveDetails({
+                            description: link.description,
+                            publishedAt: link.publishedAt,
+                            rating: link.rating,
+                            status: link.status,
+                            artistId: link.artistId,
+                            isCollaboration: link.isCollaboration,
+                            memberIds: link.members.map((member) => member.id),
+                            keywords: link.keywords,
+                            positionSeconds,
+                        }, onSuccess),
+                    } : undefined}
+                >
                     {(openDialog) => (
-                    <a
-                        href={link.url}
-                        className="block [overflow-wrap:anywhere] font-semibold leading-snug hover:underline"
-                        onClick={(event) => {
-                            event.preventDefault();
-                            openDialog();
-                        }}
-                    >
-                        {title || "Video title unavailable"}
-                    </a>
+                        <div className="space-y-2">
+                            <a
+                                href={link.url}
+                                className="block [overflow-wrap:anywhere] font-semibold leading-snug hover:underline"
+                                onClick={(event) => {
+                                    event.preventDefault();
+                                    openDialog();
+                                }}
+                            >
+                                {title || "Video title unavailable"}
+                            </a>
+                            {link.status === "watching" && (
+                                <div className="flex min-h-7 items-center justify-between gap-2">
+                                    <p className="text-xs text-muted-foreground">
+                                        {formatYouTubeTimestamp(link.positionSeconds ?? 0)}
+                                        {link.durationSeconds !== null
+                                            && ` / ${formatYouTubeTimestamp(link.durationSeconds)}`}
+                                    </p>
+                                    <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon-sm"
+                                        className="shrink-0"
+                                        aria-label="Continue watching from timestamp"
+                                        title="Continue watching from timestamp"
+                                        onClick={() => openDialog(true)}
+                                    >
+                                        <CirclePlay className="size-4" />
+                                    </Button>
+                                </div>
+                            )}
+                        </div>
                     )}
                 </DialogOpenYouTubeLink>
-                    {!title && (
-                        <p className="truncate text-xs text-muted-foreground">{link.url}</p>
-                    )}
+                {!title && (
+                    <p className="truncate text-xs text-muted-foreground">{link.url}</p>
+                )}
                 {link.status === "watched" && (
                     <>
                         <div className="flex flex-wrap items-center gap-2">

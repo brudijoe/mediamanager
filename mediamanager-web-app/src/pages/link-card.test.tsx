@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { LinkDto, LinkRowProps } from "@/types/types";
+import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
 
 vi.mock("@/hooks/useArtists", () => ({
@@ -34,6 +34,8 @@ const link: LinkDto = {
     englishSubtitles: true,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
     subtitleCheckFailed: false,
+    positionSeconds: null,
+    durationSeconds: 1593,
     rating: 8,
     status: "watched",
     artistId: 1,
@@ -308,6 +310,85 @@ describe("LinkCard", () => {
             "href",
             link.url,
         );
+    });
+
+    it("resumes a watching video from a timestamp", async () => {
+        const user = userEvent.setup();
+        const onSaveDetails = vi.fn((_details: LinkDetailsInput, onSuccess: () => void) => onSuccess());
+        const { props, rerender } = renderCard({
+            link: { ...link, status: "watching" },
+            onSaveDetails,
+        });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        const dialog = screen.getByRole("dialog");
+        expect(within(dialog).getByLabelText("Timestamp")).toHaveAttribute("placeholder", "38:03 or 1:02:05");
+
+        const timestampInput = within(dialog).getByLabelText("Timestamp");
+        await user.clear(timestampInput);
+        await user.type(timestampInput, "3803");
+        const continueLink = within(dialog).getByRole("link", { name: "Continue to YouTube" });
+        expect(continueLink).toHaveAttribute("aria-disabled", "true");
+        await user.click(within(dialog).getByRole("button", { name: "Save position" }));
+        expect(props.onSaveDetails).toHaveBeenCalledWith({
+            description: link.description,
+            publishedAt: link.publishedAt,
+            rating: link.rating,
+            status: "watching",
+            artistId: link.artistId,
+            isCollaboration: link.isCollaboration,
+            memberIds: [1],
+            keywords: link.keywords,
+            positionSeconds: 2283,
+        }, expect.any(Function));
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+        rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 2283 }} />);
+        const position = screen.getByText("38:03 / 26:33");
+        expect(position.parentElement).toHaveClass("items-center");
+        expect(within(position.parentElement as HTMLElement).getByRole("button", {
+            name: "Continue watching from timestamp",
+        })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
+            "href",
+            "https://youtube.com/watch?v=first&t=2283",
+        );
+    });
+
+    it("requires a valid timestamp before resuming", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching" } });
+
+        expect(screen.getByText("00:00 / 26:33")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        const dialog = screen.getByRole("dialog");
+        expect(within(dialog).getByLabelText("Timestamp")).toHaveValue("00:00");
+        const continueLink = within(dialog).getByRole("link", { name: "Continue to YouTube" });
+        expect(continueLink).toHaveAttribute("href", "https://youtube.com/watch?v=first&t=0");
+        expect(continueLink).not.toHaveAttribute("aria-disabled", "true");
+
+        const timestampInput = within(dialog).getByLabelText("Timestamp");
+        await user.clear(timestampInput);
+        await user.type(timestampInput, "38:60");
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("seconds must be under 60");
+        expect(continueLink).toHaveAttribute("aria-disabled", "true");
+    });
+
+    it("refreshes duration for a watching video when it is missing", async () => {
+        const onRefresh = vi.fn();
+        renderCard({
+            link: { ...link, status: "watching", durationSeconds: null },
+            onRefresh,
+        });
+
+        await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
+    });
+
+    it("does not show the timestamp action unless the video is being watched", () => {
+        renderCard();
+
+        expect(screen.queryByRole("button", { name: "Continue watching from timestamp" })).not.toBeInTheDocument();
     });
 
     it("omits the thumbnail when no thumbnail URL is available", () => {
