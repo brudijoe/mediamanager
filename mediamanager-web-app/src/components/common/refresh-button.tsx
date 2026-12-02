@@ -38,11 +38,20 @@ export function RefreshButton({ isRefreshing, refreshRemainingMs, onRefresh }: R
     }, [cooldownUntil, now]);
 
     const buttonLabel = remainingSeconds > 0
-        ? `Refresh video info. Available in ${timeLabel}`
-        : "Refresh video info";
+        ? `Refresh subtitles. Available in ${timeLabel}`
+        : "Refresh subtitles";
     const buttonTitle = remainingSeconds > 0
-        ? `Refresh available in ${timeLabel}`
-        : "Refresh metadata and subtitle status";
+        ? `Refresh subtitles and video metadata. Available in ${timeLabel}`
+        : "Refresh subtitles and video metadata";
+    let icon = <RefreshCw className="size-4" />;
+    let visibleLabel = "Refresh subtitles";
+    if (isRefreshing) {
+        icon = <RefreshCw className="size-4 animate-spin" />;
+        visibleLabel = "Refreshing subtitles…";
+    } else if (remainingSeconds > 0) {
+        icon = <RefreshCwOff className="size-4" />;
+        visibleLabel = `Refresh subtitles ${timeLabel}`;
+    }
 
     return (
         <Button
@@ -54,12 +63,8 @@ export function RefreshButton({ isRefreshing, refreshRemainingMs, onRefresh }: R
             disabled={isRefreshing || remainingSeconds > 0}
             onClick={onRefresh}
         >
-            {isRefreshing
-                ? <RefreshCw className="size-4 animate-spin" />
-                : remainingSeconds > 0
-                    ? <RefreshCwOff className="size-4" />
-                    : <RefreshCw className="size-4" />}
-            {isRefreshing ? "Refreshing…" : remainingSeconds > 0 ? `Refresh ${timeLabel}` : "Refresh info"}
+            {icon}
+            {visibleLabel}
         </Button>
     );
 }
