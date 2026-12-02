@@ -1,7 +1,14 @@
 import { Hono } from 'hono';
-import { and, asc, eq, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { artistsTable, linkMembersTable, linksTable, membersTable } from './db/schema.js';
+import {
+    artistsTable,
+    linkMembersTable,
+    linksTable,
+    membersTable,
+    videoHighlightMembersTable,
+    videoHighlightsTable,
+} from './db/schema.js';
 import {
     getYouTubeThumbnailUrl,
     getYouTubeTimestampSeconds,
@@ -14,6 +21,7 @@ import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+const MAX_HIGHLIGHTS_PER_LINK = 100;
 
 const videoKeywords = [
     'funny',
@@ -60,6 +68,34 @@ type LinkDetailsInput = {
     keywords: string[];
     positionSeconds?: number | null;
 };
+
+type HighlightInput = {
+    description: string;
+    positionSeconds: number;
+    memberIds: number[];
+    keywords: string[];
+};
+
+function isHighlightInput(value: unknown): value is HighlightInput {
+    if (!value || typeof value !== 'object') {
+        return false;
+    }
+
+    const highlight = value as Record<string, unknown>;
+    return typeof highlight.description === 'string'
+        && highlight.description.trim().length > 0
+        && highlight.description.length <= 5000
+        && typeof highlight.positionSeconds === 'number'
+        && Number.isSafeInteger(highlight.positionSeconds)
+        && highlight.positionSeconds >= 0
+        && highlight.positionSeconds <= 2_147_483_647
+        && Array.isArray(highlight.memberIds)
+        && highlight.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
+        && Array.isArray(highlight.keywords)
+        && highlight.keywords.every((keyword) =>
+            typeof keyword === 'string' && videoKeywords.some((videoKeyword) => videoKeyword === keyword),
+        );
+}
 
 function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
     if (!value || typeof value !== 'object') {
@@ -168,7 +204,7 @@ async function fetchLinkMetadata(
 // Return all links saved in PostgreSQL.
 app.get('/', async (context) => {
     try {
-        const [links, artists, members, linkMembers] = await Promise.all([
+        const [links, artists, members, linkMembers, highlights, highlightMembers] = await Promise.all([
             db
                 .select()
                 .from(linksTable)
@@ -177,6 +213,8 @@ app.get('/', async (context) => {
             db.select().from(artistsTable),
             db.select().from(membersTable),
             db.select().from(linkMembersTable),
+            db.select().from(videoHighlightsTable),
+            db.select().from(videoHighlightMembersTable),
         ]);
         const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
         const membersById = new Map(members.map((member) => [member.id, member]));
@@ -195,6 +233,22 @@ app.get('/', async (context) => {
                         aliases: member.aliases,
                         artistName: artistsById.get(member.artistId)?.name ?? null,
                     }));
+                const linkHighlights = highlights
+                    .filter((highlight) => highlight.linkId === link.id)
+                    .map((highlight) => ({
+                        ...highlight,
+                        members: highlightMembers
+                            .filter((highlightMember) => highlightMember.highlightId === highlight.id)
+                            .map((highlightMember) => membersById.get(highlightMember.memberId))
+                            .filter((member) => member !== undefined)
+                            .map((member) => ({
+                                id: member.id,
+                                name: member.name,
+                                status: member.status,
+                                aliases: member.aliases,
+                                artistName: artistsById.get(member.artistId)?.name ?? null,
+                            })),
+                    }));
                 return addThumbnail({
                     ...link,
                     positionSeconds: link.positionSeconds ?? getYouTubeTimestampSeconds(link.url),
@@ -202,6 +256,7 @@ app.get('/', async (context) => {
                     artistName: artist?.name ?? null,
                     artistGenre: artist?.genre ?? null,
                     members: linkedMembers,
+                    highlights: linkHighlights,
                 });
             }),
         });
@@ -277,6 +332,7 @@ app.post('/', async (context) => {
             artistName: null,
             artistGenre: null,
             members: [],
+            highlights: [],
         }), 201);
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
@@ -382,6 +438,180 @@ app.patch('/:id', async (context) => {
             keywords: uniqueKeywords,
             ...(body.positionSeconds === undefined ? {} : { positionSeconds: updatedLink.positionSeconds }),
         });
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
+app.post('/:id/highlights', async (context) => {
+    const linkId = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(linkId) || linkId < 1) {
+        return context.json({ error: 'Link not found.' }, 404);
+    }
+
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        return context.json({ error: 'Please provide valid highlight details.' }, 400);
+    }
+    if (!isHighlightInput(body)) {
+        return context.json({ error: 'Please provide valid highlight details.' }, 400);
+    }
+
+    try {
+        const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);
+        if (!link) return context.json({ error: 'Link not found.' }, 404);
+
+        const uniqueMemberIds = [...new Set(body.memberIds)];
+        const linkedMemberRows = uniqueMemberIds.length > 0
+            ? await db.select().from(linkMembersTable).where(eq(linkMembersTable.linkId, linkId))
+            : [];
+        if (uniqueMemberIds.some((memberId) =>
+            !linkedMemberRows.some((linkMember) => linkMember.memberId === memberId),
+        )) {
+            return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
+        }
+
+        const uniqueKeywords = [...new Set(body.keywords)];
+        const result = await db.transaction(async (transaction) => {
+            await transaction.select({ id: linksTable.id })
+                .from(linksTable)
+                .where(eq(linksTable.id, linkId))
+                .for('update');
+            const [{ total }] = await transaction.select({ total: count() })
+                .from(videoHighlightsTable)
+                .where(eq(videoHighlightsTable.linkId, linkId));
+            if (total >= MAX_HIGHLIGHTS_PER_LINK) {
+                return { highlight: null, limitReached: true };
+            }
+            const [savedHighlight] = await transaction.insert(videoHighlightsTable).values({
+                linkId,
+                description: body.description.trim(),
+                positionSeconds: body.positionSeconds,
+                keywords: uniqueKeywords,
+            }).returning();
+            if (uniqueMemberIds.length > 0) {
+                await transaction.insert(videoHighlightMembersTable).values(
+                    uniqueMemberIds.map((memberId) => ({ highlightId: savedHighlight.id, memberId })),
+                );
+            }
+            return { highlight: savedHighlight, limitReached: false };
+        });
+        if (result.limitReached || !result.highlight) {
+            return context.json({ error: `A video can have at most ${MAX_HIGHLIGHTS_PER_LINK} highlights.` }, 400);
+        }
+        const highlight = result.highlight;
+        const selectedMembers = uniqueMemberIds.length > 0
+            ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
+            : [];
+        const artists = selectedMembers.length > 0 ? await db.select().from(artistsTable) : [];
+
+        return context.json({
+            ...highlight,
+            members: selectedMembers.map((member) => ({
+                id: member.id,
+                name: member.name,
+                status: member.status,
+                aliases: member.aliases,
+                artistName: artists.find((artist) => artist.id === member.artistId)?.name ?? null,
+            })),
+        }, 201);
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
+app.patch('/:id/highlights/:highlightId', async (context) => {
+    const linkId = Number(context.req.param('id'));
+    const highlightId = Number(context.req.param('highlightId'));
+    if (!Number.isSafeInteger(linkId) || linkId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
+        return context.json({ error: 'Highlight not found.' }, 404);
+    }
+
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        return context.json({ error: 'Please provide valid highlight details.' }, 400);
+    }
+    if (!isHighlightInput(body)) {
+        return context.json({ error: 'Please provide valid highlight details.' }, 400);
+    }
+
+    try {
+        const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);
+        if (!link) return context.json({ error: 'Link not found.' }, 404);
+        const [existingHighlight] = await db.select().from(videoHighlightsTable).where(and(
+            eq(videoHighlightsTable.id, highlightId),
+            eq(videoHighlightsTable.linkId, linkId),
+        )).limit(1);
+        if (!existingHighlight) return context.json({ error: 'Highlight not found.' }, 404);
+
+        const uniqueMemberIds = [...new Set(body.memberIds)];
+        const linkedMemberRows = uniqueMemberIds.length > 0
+            ? await db.select().from(linkMembersTable).where(eq(linkMembersTable.linkId, linkId))
+            : [];
+        if (uniqueMemberIds.some((memberId) =>
+            !linkedMemberRows.some((linkMember) => linkMember.memberId === memberId),
+        )) {
+            return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
+        }
+
+        const uniqueKeywords = [...new Set(body.keywords)];
+        const savedHighlight = await db.transaction(async (transaction) => {
+            const [updatedHighlight] = await transaction.update(videoHighlightsTable).set({
+                description: body.description.trim(),
+                positionSeconds: body.positionSeconds,
+                keywords: uniqueKeywords,
+            }).where(and(
+                eq(videoHighlightsTable.id, highlightId),
+                eq(videoHighlightsTable.linkId, linkId),
+            )).returning();
+            await transaction.delete(videoHighlightMembersTable)
+                .where(eq(videoHighlightMembersTable.highlightId, highlightId));
+            if (uniqueMemberIds.length > 0) {
+                await transaction.insert(videoHighlightMembersTable).values(
+                    uniqueMemberIds.map((memberId) => ({ highlightId, memberId })),
+                );
+            }
+            return updatedHighlight;
+        });
+        if (!savedHighlight) return context.json({ error: 'Highlight not found.' }, 404);
+        const selectedMembers = uniqueMemberIds.length > 0
+            ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
+            : [];
+        const artists = selectedMembers.length > 0 ? await db.select().from(artistsTable) : [];
+
+        return context.json({
+            ...savedHighlight,
+            members: selectedMembers.map((member) => ({
+                id: member.id,
+                name: member.name,
+                status: member.status,
+                aliases: member.aliases,
+                artistName: artists.find((artist) => artist.id === member.artistId)?.name ?? null,
+            })),
+        });
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
+app.delete('/:id/highlights/:highlightId', async (context) => {
+    const linkId = Number(context.req.param('id'));
+    const highlightId = Number(context.req.param('highlightId'));
+    if (!Number.isSafeInteger(linkId) || linkId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
+        return context.json({ error: 'Highlight not found.' }, 404);
+    }
+
+    try {
+        const deleted = await db.delete(videoHighlightsTable).where(and(
+            eq(videoHighlightsTable.id, highlightId),
+            eq(videoHighlightsTable.linkId, linkId),
+        )).returning({ id: videoHighlightsTable.id });
+        if (deleted.length === 0) return context.json({ error: 'Highlight not found.' }, 404);
+        return context.body(null, 204);
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
     }

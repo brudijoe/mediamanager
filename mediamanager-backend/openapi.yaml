@@ -339,6 +339,110 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /links/{id}/highlights:
+    post:
+      operationId: createVideoHighlight
+      summary: Add a highlight to a saved video
+      parameters:
+        - $ref: "#/components/parameters/LinkId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HighlightInput"
+      responses:
+        "201":
+          description: Highlight created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoHighlight"
+        "400":
+          description: Invalid highlight or video already has 100 highlights
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Link not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /links/{id}/highlights/{highlightId}:
+    patch:
+      operationId: updateVideoHighlight
+      summary: Update a video highlight
+      parameters:
+        - $ref: "#/components/parameters/LinkId"
+        - name: highlightId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HighlightInput"
+      responses:
+        "200":
+          description: Highlight updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoHighlight"
+        "400":
+          description: Invalid highlight details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Link or highlight not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteVideoHighlight
+      summary: Delete a video highlight
+      parameters:
+        - $ref: "#/components/parameters/LinkId"
+        - name: highlightId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "204":
+          description: Highlight deleted
+        "404":
+          description: Highlight not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /health:
     get:
       operationId: getHealth
@@ -505,6 +609,7 @@ components:
         - type: object
           required:
             - members
+            - highlights
             - youtubeChannels
           properties:
             members:
@@ -689,6 +794,7 @@ components:
         - isCollaboration
         - keywords
         - members
+        - highlights
         - createdAt
         - updatedAt
       properties:
@@ -779,6 +885,11 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/LinkMember"
+        highlights:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/VideoHighlight"
         createdAt:
           type: string
           format: date-time
@@ -810,6 +921,92 @@ components:
         artistName:
           type: string
           nullable: true
+    HighlightInput:
+      type: object
+      required:
+        - description
+        - positionSeconds
+        - memberIds
+        - keywords
+      properties:
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        positionSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        memberIds:
+          type: array
+          uniqueItems: true
+          items:
+            type: integer
+        keywords:
+          type: array
+          uniqueItems: true
+          items:
+            type: string
+            enum:
+              - funny
+              - flirting
+              - cute
+              - kissing
+              - sexy
+              - sad
+              - crying
+              - cool
+              - dramatic
+              - teasing
+              - mocking
+    VideoHighlight:
+      type: object
+      required:
+        - id
+        - linkId
+        - description
+        - positionSeconds
+        - keywords
+        - members
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        linkId:
+          type: integer
+        description:
+          type: string
+        positionSeconds:
+          type: integer
+          minimum: 0
+          maximum: 2147483647
+        keywords:
+          type: array
+          items:
+            type: string
+            enum:
+              - funny
+              - flirting
+              - cute
+              - kissing
+              - sexy
+              - sad
+              - crying
+              - cool
+              - dramatic
+              - teasing
+              - mocking
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/LinkMember"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     ApiError:
       type: object
       required:

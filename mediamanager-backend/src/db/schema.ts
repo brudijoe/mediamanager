@@ -73,6 +73,29 @@ export const linkMembersTable = pgTable('link_members', {
     primaryKey({ columns: [table.linkId, table.memberId] }),
 ]);
 
+export const videoHighlightsTable = pgTable('video_highlights', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    linkId: integer()
+        .notNull()
+        .references(() => linksTable.id, { onDelete: 'cascade' }),
+    description: text().notNull(),
+    positionSeconds: integer('position_seconds').notNull(),
+    keywords: text().array().notNull().default(sql`'{}'::text[]`),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+});
+
+export const videoHighlightMembersTable = pgTable('video_highlight_members', {
+    highlightId: integer()
+        .notNull()
+        .references(() => videoHighlightsTable.id, { onDelete: 'cascade' }),
+    memberId: integer()
+        .notNull()
+        .references(() => membersTable.id, { onDelete: 'restrict' }),
+}, (table) => [
+    primaryKey({ columns: [table.highlightId, table.memberId] }),
+]);
+
 // Keep legacy category tables registered so schema pushes preserve existing rows.
 export const mainCategoriesTable = pgTable('main_categories', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),

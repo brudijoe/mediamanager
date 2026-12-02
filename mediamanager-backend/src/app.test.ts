@@ -483,6 +483,7 @@ describe('backend routes', () => {
                 artistName: 'tripleS',
                 artistGenre: 'K-Pop',
                 members: [],
+                highlights: [],
                 thumbnailUrl: 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg',
             }],
         });
