@@ -224,7 +224,7 @@ export function LinkCard({
                                     {channelUrl && link.channelName ? (
                                         <button
                                             type="button"
-                                            className="text-muted-foreground hover:underline"
+                                            className="cursor-pointer text-muted-foreground hover:underline"
                                             onClick={() => openDialog({
                                                 url: channelUrl,
                                             })}

@@ -83,7 +83,7 @@ describe("LinkCard", () => {
         const { container } = renderCard();
         const card = screen.getByTestId("link-card-1");
 
-        expect(within(card).getByRole("button", { name: "Example Channel" })).toBeInTheDocument();
+        expect(within(card).getByRole("button", { name: "Example Channel" })).toHaveClass("cursor-pointer");
         expect(within(card).getByText("First video")).toBeInTheDocument();
         expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "Thumbnail for First video" })).toHaveAttribute(
