@@ -165,6 +165,8 @@ export interface components {
             /** @description Must contain at least one member when status is watched. */
             memberIds: number[];
             keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            /** @description Saved playback position in seconds. */
+            positionSeconds?: number | null;
         };
         LinkDetails: components["schemas"]["LinkDetailsInput"];
         ArtistInput: {
@@ -216,6 +218,7 @@ export interface components {
             /** Format: date-time */
             subtitleCheckedAt: string | null;
             subtitleCheckFailed: boolean;
+            durationSeconds: number | null;
         };
         Link: {
             id: number;
@@ -230,6 +233,8 @@ export interface components {
             /** Format: date-time */
             subtitleCheckedAt: string | null;
             subtitleCheckFailed: boolean;
+            positionSeconds: number | null;
+            durationSeconds: number | null;
             rating: number | null;
             /** @enum {string} */
             status: "to-watch" | "watching" | "watched";
