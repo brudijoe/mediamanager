@@ -607,7 +607,7 @@ function ArtistVideosTable({
                                         size="icon-sm"
                                         aria-label={`Open ${link.title || "video"} on YouTube`}
                                         title="Open on YouTube"
-                                        onClick={openDialog}
+                                        onClick={() => openDialog()}
                                     >
                                         <ExternalLink aria-hidden="true" />
                                     </Button>
