@@ -466,7 +466,7 @@ function YouTubeChannelFormDialog({
                         <DialogHeader>
                             <DialogTitle>{channel ? `Edit ${channel.name}` : "Add a YouTube channel"}</DialogTitle>
                             <DialogDescription>
-                                Add its YouTube channel URL. The channel name will be retrieved from YouTube.
+                                Add its YouTube channel URL. The name comes from YouTube when available; otherwise, the channel handle or ID from the URL is used.
                             </DialogDescription>
                         </DialogHeader>
                         <Field>

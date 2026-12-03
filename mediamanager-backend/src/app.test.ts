@@ -434,6 +434,46 @@ describe('backend routes', () => {
         assert.equal(channel.url, 'https://www.youtube.com/@triplescosmos/videos');
     });
 
+    it('adds a YouTube channel using its URL identifier when the Data API fails', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+        t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [{ id: 1 }] }),
+            }),
+        }));
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => ({
+                returning: async () => [{
+                    id: 2,
+                    ...values,
+                    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                }],
+            }),
+        }));
+
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: 'https://www.youtube.com/@triplescosmos' }),
+        });
+
+        assert.equal(response.status, 201);
+        const channel = await response.json();
+        assert.equal(channel.name, '@triplescosmos');
+        assert.equal(channel.url, 'https://www.youtube.com/@triplescosmos/videos');
+    });
+
     it('adds a YouTube channel with a percent-encoded Korean handle', async (t) => {
         t.mock.method(db, 'select', () => ({
             from: () => ({

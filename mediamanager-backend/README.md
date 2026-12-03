@@ -29,10 +29,11 @@ videos are assigned to a main artist. Artist members have searchable aliases
 and an active/former roster status. For title, channel name, and publication
 date, and duration, the backend uses the YouTube Data API when
 `YOUTUBE_API_KEY` is configured, then falls back to YouTube page metadata.
-Adding a YouTube channel also retrieves its display name through the Data API,
-so `YOUTUBE_API_KEY` must be configured for that action. Channel handles,
-channel IDs, and legacy usernames are supported; custom `/c/` URLs are not
-resolvable through this API.
+Adding a YouTube channel retrieves its display name through the Data API when
+available. If the API key is missing or the lookup fails, the channel handle or
+ID from the URL is used as its name instead. Channel handles, channel IDs, and
+legacy usernames are supported; custom `/c/` URLs are not resolvable through
+this API and use the URL identifier as their name.
 English subtitle availability is read from the same YouTube page. The API
 metadata lookup can succeed even when the page cannot be fetched; in that case
 the subtitle status remains unknown and does not prevent saving the video.

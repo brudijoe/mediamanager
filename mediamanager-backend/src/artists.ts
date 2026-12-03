@@ -139,8 +139,27 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
     }
 }
 
-async function resolveYouTubeChannelName(input: YouTubeChannelInput): Promise<string | null> {
-    return input.name ?? fetchYouTubeDataApiChannelName(input.url);
+function getYouTubeChannelUrlName(url: string): string {
+    const path = new URL(url).pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
+    const segments = decodeURIComponent(path).split('/').filter(Boolean);
+    return segments.at(-1)!;
+}
+
+async function resolveYouTubeChannelName(input: YouTubeChannelInput): Promise<string> {
+    if (input.name) {
+        return input.name;
+    }
+
+    try {
+        const name = await fetchYouTubeDataApiChannelName(input.url);
+        if (name) {
+            return name;
+        }
+    } catch (error) {
+        console.error('Could not retrieve YouTube channel name through the Data API; using the URL identifier:', error);
+    }
+
+    return getYouTubeChannelUrlName(input.url);
 }
 
 function databaseError(context: Context, error: unknown) {
@@ -270,15 +289,7 @@ app.post('/:artistId/youtube-channels', async (context) => {
             return context.json({ error: 'Artist not found.' }, 404);
         }
 
-        let name: string | null;
-        try {
-            name = await resolveYouTubeChannelName(input);
-        } catch {
-            return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
-        }
-        if (!name) {
-            return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
-        }
+        const name = await resolveYouTubeChannelName(input);
 
         const [channel] = await db
             .insert(youtubeChannelsTable)
@@ -308,15 +319,7 @@ app.patch('/youtube-channels/:id', async (context) => {
         return context.json({ error: 'Please provide a valid YouTube channel URL and an optional channel name.' }, 400);
     }
 
-    let name: string | null;
-    try {
-        name = await resolveYouTubeChannelName(input);
-    } catch {
-        return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
-    }
-    if (!name) {
-        return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
-    }
+    const name = await resolveYouTubeChannelName(input);
 
     try {
         const [channel] = await db
