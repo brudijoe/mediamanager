@@ -121,7 +121,8 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
         }
 
         const path = url.pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
-        if (!/^\/(?:@[A-Za-z0-9._-]+|(?:channel|c|user)\/[A-Za-z0-9._-]+)$/i.test(path)) {
+        const decodedPath = decodeURIComponent(path);
+        if (!/^\/(?:@[\p{L}\p{M}\p{N}._-]+|(?:channel|c|user)\/[\p{L}\p{M}\p{N}._-]+)$/iu.test(decodedPath)) {
             return null;
         }
 

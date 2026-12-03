@@ -351,6 +351,40 @@ describe('backend routes', () => {
         assert.equal(channel.artistId, 1);
     });
 
+    it('adds a YouTube channel with a percent-encoded Korean handle', async (t) => {
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [{ id: 1 }] }),
+            }),
+        }));
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => ({
+                returning: async () => [{
+                    id: 2,
+                    ...values,
+                    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                }],
+            }),
+        }));
+
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                name: '13년 차 신인 김채연 KimChaeYeon',
+                url: 'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0',
+            }),
+        });
+
+        assert.equal(response.status, 201);
+        const channel = await response.json();
+        assert.equal(
+            channel.url,
+            'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0/videos',
+        );
+    });
+
     it('rejects non-YouTube URLs for artist channels', async () => {
         const response = await app.request('/artists/1/youtube-channels', {
             method: 'POST',
