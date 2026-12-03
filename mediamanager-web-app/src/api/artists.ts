@@ -176,7 +176,7 @@ export async function createYouTubeChannel(input: YouTubeChannelInput & { artist
 
 export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: number }): Promise<YouTubeChannelDto> {
     const { id, ...body } = input;
-    const response = await fetch(`/youtube-channels/${id}`, {
+    const response = await fetch(`/artists/youtube-channels/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -193,7 +193,7 @@ export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: nu
 }
 
 export async function deleteYouTubeChannel(id: number): Promise<void> {
-    const response = await fetch(`/youtube-channels/${id}`, { method: "DELETE" });
+    const response = await fetch(`/artists/youtube-channels/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
         throw new Error(await getYouTubeChannelError(

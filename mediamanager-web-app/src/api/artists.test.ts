@@ -90,12 +90,12 @@ describe("artists API", () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url: channel.url }),
         })
-        expect(fetchMock).toHaveBeenNthCalledWith(2, "/youtube-channels/8", {
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "/artists/youtube-channels/8", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url: channel.url }),
         })
-        expect(fetchMock).toHaveBeenNthCalledWith(3, "/youtube-channels/8", { method: "DELETE" })
+        expect(fetchMock).toHaveBeenNthCalledWith(3, "/artists/youtube-channels/8", { method: "DELETE" })
     })
 
     it("surfaces the backend error when adding a channel returns 502", async () => {

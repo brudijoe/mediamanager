@@ -18,10 +18,6 @@ export default defineConfig({
         target: "http://localhost:3000",
         changeOrigin: true,
       },
-      "/youtube-channels": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-      },
       "/links": {
         target: "http://localhost:3000",
         changeOrigin: true,

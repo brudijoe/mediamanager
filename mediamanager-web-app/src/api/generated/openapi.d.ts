@@ -74,7 +74,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/youtube-channels/{id}": {
+    "/artists/youtube-channels/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -278,6 +278,7 @@ export interface components {
             updatedAt: string;
         };
         YouTubeChannelInput: {
+            /** @description Optional display name override; defaults to the name retrieved from YouTube. */
             name?: string;
             /** @description YouTube channel URL; stored with a /videos suffix. */
             url: string;
@@ -630,6 +631,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description YouTube channel name could not be retrieved */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Database is unavailable */
             503: {
                 headers: {
@@ -713,6 +721,13 @@ export interface operations {
             };
             /** @description YouTube channel already exists for this artist */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel name could not be retrieved */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };
