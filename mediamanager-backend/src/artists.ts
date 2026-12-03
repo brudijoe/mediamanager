@@ -24,7 +24,6 @@ type MemberInput = {
 };
 
 type YouTubeChannelInput = {
-    name?: string;
     url: string;
 };
 
@@ -101,14 +100,8 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
         return null;
     }
 
-    const rawName = 'name' in body ? body.name : undefined;
-    if (rawName !== undefined && typeof rawName !== 'string') {
-        return null;
-    }
-
-    const name = typeof rawName === 'string' ? rawName.trim() : undefined;
     const rawUrl = body.url.trim();
-    if ((name !== undefined && (!name || name.length > 100)) || rawUrl.length > 2048) {
+    if (rawUrl.length > 2048) {
         return null;
     }
 
@@ -130,10 +123,7 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
             return null;
         }
 
-        return {
-            ...(name ? { name } : {}),
-            url: `https://www.youtube.com${path}/videos`,
-        };
+        return { url: `https://www.youtube.com${path}/videos` };
     } catch {
         return null;
     }
@@ -146,10 +136,6 @@ function getYouTubeChannelUrlName(url: string): string {
 }
 
 async function resolveYouTubeChannelName(input: YouTubeChannelInput): Promise<string> {
-    if (input.name) {
-        return input.name;
-    }
-
     try {
         const name = await fetchYouTubeDataApiChannelName(input.url);
         if (name) {
@@ -276,7 +262,7 @@ app.post('/:artistId/youtube-channels', async (context) => {
 
     const input = getYouTubeChannelInput(body);
     if (!input) {
-        return context.json({ error: 'Please provide a valid YouTube channel URL and an optional channel name.' }, 400);
+        return context.json({ error: 'Please provide a valid YouTube channel URL.' }, 400);
     }
 
     try {
@@ -316,7 +302,7 @@ app.patch('/youtube-channels/:id', async (context) => {
 
     const input = getYouTubeChannelInput(body);
     if (!input) {
-        return context.json({ error: 'Please provide a valid YouTube channel URL and an optional channel name.' }, 400);
+        return context.json({ error: 'Please provide a valid YouTube channel URL.' }, 400);
     }
 
     const name = await resolveYouTubeChannelName(input);

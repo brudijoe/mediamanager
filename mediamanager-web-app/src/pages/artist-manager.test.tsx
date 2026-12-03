@@ -310,6 +310,7 @@ describe("ArtistManager", () => {
         const channelRow = screen.getByText("@RESCENE_official").closest("li")
         expect(channelRow).not.toBeNull()
         await user.click(within(channelRow!).getByRole("button", { name: "Edit" }))
+        expect(screen.queryByLabelText("Channel name")).not.toBeInTheDocument()
         await user.click(screen.getByRole("button", { name: "Save" }))
         expect(mocks.updateYouTubeChannel).toHaveBeenCalledWith(
             { id: channel.id, url: channel.url },

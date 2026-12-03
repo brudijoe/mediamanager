@@ -474,7 +474,16 @@ describe('backend routes', () => {
         assert.equal(channel.url, 'https://www.youtube.com/@triplescosmos/videos');
     });
 
-    it('adds a YouTube channel with a percent-encoded Korean handle', async (t) => {
+    it('uses the URL identifier instead of a provided YouTube channel name', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        delete process.env.YOUTUBE_API_KEY;
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
         t.mock.method(db, 'select', () => ({
             from: () => ({
                 where: () => ({ limit: async () => [{ id: 1 }] }),
@@ -502,6 +511,7 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 201);
         const channel = await response.json();
+        assert.equal(channel.name, '@13년차신인김채연');
         assert.equal(
             channel.url,
             'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0/videos',
@@ -517,7 +527,7 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), {
-            error: 'Please provide a valid YouTube channel URL and an optional channel name.',
+            error: 'Please provide a valid YouTube channel URL.',
         });
     });
 

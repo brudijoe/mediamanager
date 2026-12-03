@@ -278,8 +278,6 @@ export interface components {
             updatedAt: string;
         };
         YouTubeChannelInput: {
-            /** @description Optional display name override; defaults to the name retrieved from YouTube. */
-            name?: string;
             /** @description YouTube channel URL; stored with a /videos suffix. */
             url: string;
         };

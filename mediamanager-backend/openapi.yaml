@@ -690,11 +690,6 @@ components:
       required:
         - url
       properties:
-        name:
-          type: string
-          minLength: 1
-          maxLength: 100
-          description: Optional display name override; defaults to the name retrieved from YouTube.
         url:
           type: string
           minLength: 1
