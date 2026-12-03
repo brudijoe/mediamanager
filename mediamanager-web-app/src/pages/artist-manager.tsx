@@ -64,6 +64,7 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
 import {
     Select,
@@ -435,18 +436,15 @@ function YouTubeChannelFormDialog({
     onSave: (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
 }) {
     const [open, setOpen] = useState(false);
-    const [name, setName] = useState(channel?.name ?? "");
     const [url, setUrl] = useState(channel?.url ?? "");
-    const nameId = `youtube-channel-name-${artistId}-${channel?.id ?? "new"}`;
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        const trimmedName = name.trim();
         const trimmedUrl = url.trim();
-        if (!trimmedName || !trimmedUrl) return;
+        if (!trimmedUrl) return;
 
-        onSave(artistId, { name: trimmedName, url: trimmedUrl }, () => setOpen(false));
+        onSave(artistId, { url: trimmedUrl }, () => setOpen(false));
     }
 
     return (
@@ -456,7 +454,6 @@ function YouTubeChannelFormDialog({
                 variant={channel ? "ghost" : "outline"}
                 size={channel ? "sm" : undefined}
                 onClick={() => {
-                    setName(channel?.name ?? "");
                     setUrl(channel?.url ?? "");
                     setOpen(true);
                 }}
@@ -469,19 +466,9 @@ function YouTubeChannelFormDialog({
                         <DialogHeader>
                             <DialogTitle>{channel ? `Edit ${channel.name}` : "Add a YouTube channel"}</DialogTitle>
                             <DialogDescription>
-                                Add the channel name and its YouTube channel URL. It will open on the videos page.
+                                Add its YouTube channel URL. The channel name will be retrieved from YouTube.
                             </DialogDescription>
                         </DialogHeader>
-                        <Field>
-                            <FieldLabel htmlFor={nameId}>Channel name</FieldLabel>
-                            <Input
-                                id={nameId}
-                                required
-                                maxLength={100}
-                                value={name}
-                                onChange={(event) => setName(event.target.value)}
-                            />
-                        </Field>
                         <Field>
                             <FieldLabel htmlFor={urlId}>YouTube channel URL</FieldLabel>
                             <Input
@@ -498,7 +485,7 @@ function YouTubeChannelFormDialog({
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                                 Cancel
                             </Button>
-                            <Button type="submit" disabled={isPending || !name.trim() || !url.trim()}>
+                            <Button type="submit" disabled={isPending || !url.trim()}>
                                 {isPending ? "Saving…" : "Save"}
                             </Button>
                         </DialogFooter>
@@ -1585,8 +1572,9 @@ export function ArtistManager() {
                                 />
                             </div>
                         </div>
-                        <div className="border-t pt-3">
-                            <div className="mb-3 space-y-2">
+                        <div>
+                            <Separator className="mb-3" />
+                            <div className="space-y-2">
                                 <div className="flex items-center justify-between gap-2">
                                     <h4 className="text-sm font-medium">YouTube channels</h4>
                                     <YouTubeChannelFormDialog
@@ -1643,6 +1631,7 @@ export function ArtistManager() {
                                     <p className="text-sm text-muted-foreground">No YouTube channels added yet.</p>
                                 )}
                             </div>
+                            <Separator className="my-3" />
                             <div className="mb-3 space-y-2">
                                 <h4 className="text-sm font-medium">Videos by year</h4>
                                 {videosByYearContent}

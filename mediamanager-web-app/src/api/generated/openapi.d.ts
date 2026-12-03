@@ -278,7 +278,7 @@ export interface components {
             updatedAt: string;
         };
         YouTubeChannelInput: {
-            name: string;
+            name?: string;
             /** @description YouTube channel URL; stored with a /videos suffix. */
             url: string;
         };

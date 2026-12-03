@@ -278,34 +278,45 @@ describe("ArtistManager", () => {
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }
+        const secondChannel = {
+            ...channel,
+            id: 9,
+            name: "Channel B",
+            url: "https://www.youtube.com/@ChannelB/videos",
+        }
         configureHooks([{
             id: 1,
             name: "Rescene",
             genre: "K-Pop",
             members: [],
-            youtubeChannels: [channel],
+            youtubeChannels: [channel, secondChannel],
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
         }])
         render(<ArtistManager />)
 
         await user.click(screen.getByRole("button", { name: "Open Rescene" }))
+        const channelList = screen.getByText("@RESCENE_official").closest("ul")
+        expect(channelList?.querySelectorAll('[data-slot="separator"]')).toHaveLength(0)
+        expect(screen.getAllByRole("separator")).toHaveLength(2)
+        const channelHeader = screen.getByRole("heading", { name: "YouTube channels" }).parentElement
+        expect(channelHeader).not.toBeNull()
+        expect(within(channelHeader!).queryByRole("separator")).not.toBeInTheDocument()
         await user.click(screen.getByRole("button", { name: "@RESCENE_official/videos" }))
         expect(screen.getByRole("heading", { name: "Open @RESCENE_official on YouTube?" })).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", channel.url)
         await user.click(screen.getByRole("button", { name: "Cancel" }))
 
-        const channelRow = screen.getByRole("listitem")
-        await user.click(within(channelRow).getByRole("button", { name: "Edit" }))
-        await user.clear(screen.getByLabelText("Channel name"))
-        await user.type(screen.getByLabelText("Channel name"), "Rescene Official")
+        const channelRow = screen.getByText("@RESCENE_official").closest("li")
+        expect(channelRow).not.toBeNull()
+        await user.click(within(channelRow!).getByRole("button", { name: "Edit" }))
         await user.click(screen.getByRole("button", { name: "Save" }))
         expect(mocks.updateYouTubeChannel).toHaveBeenCalledWith(
-            { id: channel.id, name: "Rescene Official", url: channel.url },
+            { id: channel.id, url: channel.url },
             expect.objectContaining({ onSuccess: expect.any(Function) }),
         )
 
-        await user.click(within(channelRow).getByRole("button", { name: "Delete" }))
+        await user.click(within(channelRow!).getByRole("button", { name: "Delete" }))
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }))
         expect(mocks.deleteYouTubeChannel).toHaveBeenCalledWith(
             channel.id,
@@ -313,11 +324,11 @@ describe("ArtistManager", () => {
         )
 
         await user.click(screen.getByRole("button", { name: "Add YouTube channel" }))
-        await user.type(screen.getByLabelText("Channel name"), "PandanimRS")
+        expect(screen.queryByLabelText("Channel name")).not.toBeInTheDocument()
         await user.type(screen.getByLabelText("YouTube channel URL"), "https://www.youtube.com/@PandanimRS")
         await user.click(screen.getByRole("button", { name: "Save" }))
         expect(mocks.createYouTubeChannel).toHaveBeenCalledWith(
-            { artistId: 1, name: "PandanimRS", url: "https://www.youtube.com/@PandanimRS" },
+            { artistId: 1, url: "https://www.youtube.com/@PandanimRS" },
             expect.objectContaining({ onSuccess: expect.any(Function) }),
         )
     })

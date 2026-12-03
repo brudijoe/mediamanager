@@ -12,7 +12,6 @@ export type ArtistInput = {
 };
 
 export type YouTubeChannelInput = {
-    name: string;
     url: string;
 };
 

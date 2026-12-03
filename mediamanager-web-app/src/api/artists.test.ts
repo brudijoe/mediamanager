@@ -81,19 +81,19 @@ describe("artists API", () => {
             .mockResolvedValueOnce(new Response(null, { status: 204 }))
         vi.stubGlobal("fetch", fetchMock)
 
-        await createYouTubeChannel({ artistId: 1, name: channel.name, url: channel.url })
-        await updateYouTubeChannel({ id: channel.id, name: channel.name, url: channel.url })
+        await createYouTubeChannel({ artistId: 1, url: channel.url })
+        await updateYouTubeChannel({ id: channel.id, url: channel.url })
         await deleteYouTubeChannel(channel.id)
 
         expect(fetchMock).toHaveBeenNthCalledWith(1, "/artists/1/youtube-channels", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: channel.name, url: channel.url }),
+            body: JSON.stringify({ url: channel.url }),
         })
         expect(fetchMock).toHaveBeenNthCalledWith(2, "/youtube-channels/8", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: channel.name, url: channel.url }),
+            body: JSON.stringify({ url: channel.url }),
         })
         expect(fetchMock).toHaveBeenNthCalledWith(3, "/youtube-channels/8", { method: "DELETE" })
     })
