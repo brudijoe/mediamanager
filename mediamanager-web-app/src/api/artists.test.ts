@@ -97,4 +97,20 @@ describe("artists API", () => {
         })
         expect(fetchMock).toHaveBeenNthCalledWith(3, "/youtube-channels/8", { method: "DELETE" })
     })
+
+    it("surfaces the backend error when adding a channel returns 502", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+            Response.json({ error: "Could not retrieve the YouTube channel name." }, { status: 502 }),
+        ))
+
+        await expect(createYouTubeChannel({ artistId: 1, url: "https://www.youtube.com/@example" }))
+            .rejects.toThrow("Could not retrieve the YouTube channel name.")
+    })
+
+    it("uses a status-based error when deleting a channel gets an empty error response", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })))
+
+        await expect(deleteYouTubeChannel(8))
+            .rejects.toThrow("Failed to delete YouTube channel (503)")
+    })
 })
