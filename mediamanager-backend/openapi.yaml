@@ -126,6 +126,8 @@ paths:
           description: Artist not found
         "409":
           description: YouTube channel already exists for this artist
+        "502":
+          description: YouTube channel name could not be retrieved
         "503":
           description: Database is unavailable
   /youtube-channels/{id}:
@@ -153,6 +155,8 @@ paths:
           description: YouTube channel not found
         "409":
           description: YouTube channel already exists for this artist
+        "502":
+          description: YouTube channel name could not be retrieved
         "503":
           description: Database is unavailable
     delete:
@@ -684,13 +688,13 @@ components:
     YouTubeChannelInput:
       type: object
       required:
-        - name
         - url
       properties:
         name:
           type: string
           minLength: 1
           maxLength: 100
+          description: Optional display name override; defaults to the name retrieved from YouTube.
         url:
           type: string
           minLength: 1
