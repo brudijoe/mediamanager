@@ -46,48 +46,23 @@ PostgreSQL services. Keep `.env` private; only commit `.env.example`.
 
 ## Local PostgreSQL backups
 
-The local backup scripts create a PostgreSQL custom-format dump on the Pi,
-transfer it over SSH, and store it in a local Restic repository under the
-backup root configured in `.env`. Temporary dumps are removed after a
-successful backup; failed dumps are kept in the `staging` subdirectory for
-investigation. The dedicated SSH key is restricted to the database dump
-command, which expects the remote container to be named `mediamanager-db`.
+The scripts are grouped by task: `scripts/backup/create` contains setup and
+backup commands; `scripts/backup/restore` contains export and restore-test
+commands. See [the backup guide](./scripts/backup/README.md) for setup, manual
+runs, scheduled backups, and the safe restore procedure.
 
-The job keeps 7 daily, 4 weekly, and 12 monthly snapshots. After setup, it can
-run daily at 03:00 and at Windows logon, so a run missed while the PC is off is
-retried when you next sign in. Backups run at most once per calendar day; use
-`-Force` for an additional manual backup. The Pi must be reachable for the dump
-to succeed.
-
-On Windows, install Restic and initialize the local repository from the
-repository root in PowerShell 7.4 or later. This version is required to preserve
-the binary PostgreSQL dump when redirecting SSH output:
-
+On Windows, run these setup commands from the repository root in PowerShell
+7.4 or later:
 ```powershell
 Copy-Item .\.env.example .\.env
 notepad .\.env
 winget install --id restic.restic --exact
-pwsh -File .\scripts\backup\register-mediamanager-backup-key.ps1
-pwsh -File .\scripts\backup\initialize-mediamanager-backup.ps1
-pwsh -File .\scripts\backup\backup-mediamanager.ps1
-pwsh -File .\scripts\backup\test-mediamanager-restore.ps1
-pwsh -File .\scripts\backup\register-mediamanager-backup-task.ps1
+pwsh -File .\scripts\backup\create\register-mediamanager-backup-key.ps1
+pwsh -File .\scripts\backup\create\initialize-mediamanager-backup.ps1
 ```
 
-Set `MEDIAMANAGER_SSH_TARGET`, `MEDIAMANAGER_SSH_KEY_PATH`, and
-`MEDIAMANAGER_BACKUP_ROOT` in `.env` to the Pi's SSH target, dedicated private
-key path, and the local directory where the Restic repository should live. The
-example key path expands `%USERPROFILE%` to the current Windows profile. The
-`.env` file is ignored by Git; commit `.env.example` only. Initialization saves
-the settings under `%LOCALAPPDATA%\MediamanagerBackup` for scheduled runs and
-creates a dedicated ntfy topic. Subscribe to that topic in the ntfy app to
-receive backup results.
-
-Save the Restic password in a separate password manager; its DPAPI-protected
-local copy is tied to the current Windows account. Run a real restore test
-after the first successful backup and periodically afterward. To force an
-additional snapshot on a day with an earlier successful run, use
-`pwsh -File .\scripts\backup\backup-mediamanager.ps1 -Force`.
+The helper scripts, configuration values, and restore steps are described in
+the backup guide. The Pi must be reachable for a backup to succeed.
 
 ## Tests and generated API types
 
