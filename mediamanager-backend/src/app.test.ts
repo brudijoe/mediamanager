@@ -4,7 +4,7 @@ import { db } from './db/index.js';
 import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
-import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
+import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 describe('YouTube helpers', () => {
@@ -68,6 +68,33 @@ describe('YouTube helpers', () => {
             await fetchYouTubeDataApiVideoInfo('https://www.youtube.com/watch?v=wfaL-baiNUo'),
             null,
         );
+    });
+
+    it('fetches a channel name by YouTube handle through the Data API', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+
+        let endpoint: URL | undefined;
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            endpoint = new URL(String(input));
+            return Response.json({ items: [{ snippet: { title: 'tripleS official' } }] });
+        });
+
+        assert.equal(
+            await fetchYouTubeDataApiChannelName('https://www.youtube.com/@triplescosmos/videos'),
+            'tripleS official',
+        );
+        assert.equal(endpoint?.pathname, '/youtube/v3/channels');
+        assert.equal(endpoint?.searchParams.get('part'), 'snippet');
+        assert.equal(endpoint?.searchParams.get('forHandle'), '@triplescosmos');
+        assert.equal(endpoint?.searchParams.get('key'), 'test-api-key');
     });
 
     it('recognizes common YouTube video URLs', () => {
@@ -351,6 +378,50 @@ describe('backend routes', () => {
         assert.equal(channel.artistId, 1);
     });
 
+    it('retrieves the YouTube channel name when only a URL is provided', async (t) => {
+        const previousApiKey = process.env.YOUTUBE_API_KEY;
+        process.env.YOUTUBE_API_KEY = 'test-api-key';
+        t.after(() => {
+            if (previousApiKey === undefined) {
+                delete process.env.YOUTUBE_API_KEY;
+            } else {
+                process.env.YOUTUBE_API_KEY = previousApiKey;
+            }
+        });
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            const endpoint = new URL(String(input));
+            assert.equal(endpoint.hostname, 'www.googleapis.com');
+            assert.equal(endpoint.searchParams.get('forHandle'), '@triplescosmos');
+            return Response.json({ items: [{ snippet: { title: 'tripleS official' } }] });
+        });
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [{ id: 1 }] }),
+            }),
+        }));
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => ({
+                returning: async () => [{
+                    id: 2,
+                    ...values,
+                    createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                    updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                }],
+            }),
+        }));
+
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: 'https://www.youtube.com/@triplescosmos/videos' }),
+        });
+
+        assert.equal(response.status, 201);
+        const channel = await response.json();
+        assert.equal(channel.name, 'tripleS official');
+        assert.equal(channel.url, 'https://www.youtube.com/@triplescosmos/videos');
+    });
+
     it('adds a YouTube channel with a percent-encoded Korean handle', async (t) => {
         t.mock.method(db, 'select', () => ({
             from: () => ({
@@ -394,7 +465,7 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), {
-            error: 'Please provide a channel name and a valid YouTube channel URL.',
+            error: 'Please provide a valid YouTube channel URL and an optional channel name.',
         });
     });
 
