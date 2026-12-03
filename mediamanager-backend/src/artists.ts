@@ -8,6 +8,7 @@ import {
     membersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
+import { fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 
 const app = new Hono();
 
@@ -23,7 +24,7 @@ type MemberInput = {
 };
 
 type YouTubeChannelInput = {
-    name: string;
+    name?: string;
     url: string;
 };
 
@@ -94,17 +95,20 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
     if (
         !body ||
         typeof body !== 'object' ||
-        !('name' in body) ||
-        typeof body.name !== 'string' ||
         !('url' in body) ||
         typeof body.url !== 'string'
     ) {
         return null;
     }
 
-    const name = body.name.trim();
+    const rawName = 'name' in body ? body.name : undefined;
+    if (rawName !== undefined && typeof rawName !== 'string') {
+        return null;
+    }
+
+    const name = typeof rawName === 'string' ? rawName.trim() : undefined;
     const rawUrl = body.url.trim();
-    if (!name || name.length > 100 || rawUrl.length > 2048) {
+    if ((name !== undefined && (!name || name.length > 100)) || rawUrl.length > 2048) {
         return null;
     }
 
@@ -127,12 +131,16 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
         }
 
         return {
-            name,
+            ...(name ? { name } : {}),
             url: `https://www.youtube.com${path}/videos`,
         };
     } catch {
         return null;
     }
+}
+
+async function resolveYouTubeChannelName(input: YouTubeChannelInput): Promise<string | null> {
+    return input.name ?? fetchYouTubeDataApiChannelName(input.url);
 }
 
 function databaseError(context: Context, error: unknown) {
@@ -249,7 +257,7 @@ app.post('/:artistId/youtube-channels', async (context) => {
 
     const input = getYouTubeChannelInput(body);
     if (!input) {
-        return context.json({ error: 'Please provide a channel name and a valid YouTube channel URL.' }, 400);
+        return context.json({ error: 'Please provide a valid YouTube channel URL and an optional channel name.' }, 400);
     }
 
     try {
@@ -262,9 +270,19 @@ app.post('/:artistId/youtube-channels', async (context) => {
             return context.json({ error: 'Artist not found.' }, 404);
         }
 
+        let name: string | null;
+        try {
+            name = await resolveYouTubeChannelName(input);
+        } catch {
+            return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
+        }
+        if (!name) {
+            return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
+        }
+
         const [channel] = await db
             .insert(youtubeChannelsTable)
-            .values({ artistId, ...input })
+            .values({ artistId, name, url: input.url })
             .returning();
         return context.json(channel, 201);
     } catch (error) {
@@ -287,13 +305,23 @@ app.patch('/youtube-channels/:id', async (context) => {
 
     const input = getYouTubeChannelInput(body);
     if (!input) {
-        return context.json({ error: 'Please provide a channel name and a valid YouTube channel URL.' }, 400);
+        return context.json({ error: 'Please provide a valid YouTube channel URL and an optional channel name.' }, 400);
+    }
+
+    let name: string | null;
+    try {
+        name = await resolveYouTubeChannelName(input);
+    } catch {
+        return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
+    }
+    if (!name) {
+        return context.json({ error: 'Could not retrieve the YouTube channel name.' }, 502);
     }
 
     try {
         const [channel] = await db
             .update(youtubeChannelsTable)
-            .set(input)
+            .set({ name, url: input.url })
             .where(eq(youtubeChannelsTable.id, id))
             .returning();
         if (!channel) {
