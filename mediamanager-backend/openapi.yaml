@@ -130,7 +130,7 @@ paths:
           description: YouTube channel name could not be retrieved
         "503":
           description: Database is unavailable
-  /youtube-channels/{id}:
+  /artists/youtube-channels/{id}:
     patch:
       operationId: updateYouTubeChannel
       summary: Update a YouTube channel

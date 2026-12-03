@@ -378,6 +378,18 @@ describe('backend routes', () => {
         assert.equal(channel.artistId, 1);
     });
 
+    it('deletes a YouTube channel through the mounted artists route', async (t) => {
+        t.mock.method(db, 'delete', () => ({
+            where: () => ({
+                returning: async () => [{ id: 8 }],
+            }),
+        }));
+
+        const response = await app.request('/artists/youtube-channels/8', { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+    });
+
     it('retrieves the YouTube channel name when only a URL is provided', async (t) => {
         const previousApiKey = process.env.YOUTUBE_API_KEY;
         process.env.YOUTUBE_API_KEY = 'test-api-key';
