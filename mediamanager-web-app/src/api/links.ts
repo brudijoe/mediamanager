@@ -7,7 +7,7 @@ import type {
 } from "@/types/types";
 
 export async function fetchLinks(): Promise<LinkDto[]> {
-    const response = await fetch("/links");
+    const response = await fetch("/api/links");
 
     if (!response.ok) {
         throw new Error(`Failed to load links (${response.status})`);
@@ -18,7 +18,7 @@ export async function fetchLinks(): Promise<LinkDto[]> {
 }
 
 export async function createLink(input: { url: string }): Promise<LinkDto> {
-    const response = await fetch("/links", {
+    const response = await fetch("/api/links", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -41,7 +41,7 @@ export async function updateLinkDetails(input: {
     details: LinkDetailsInput;
 }): Promise<void> {
     const { id, details } = input;
-    const response = await fetch(`/links/${id}`, {
+    const response = await fetch(`/api/links/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(details),
@@ -58,7 +58,7 @@ export async function updateLinkDetails(input: {
 }
 
 export async function deleteLink(id: number): Promise<void> {
-    const response = await fetch(`/links/${id}`, {
+    const response = await fetch(`/api/links/${id}`, {
         method: "DELETE",
     });
 
@@ -68,7 +68,7 @@ export async function deleteLink(id: number): Promise<void> {
 }
 
 export async function refreshLinkMetadata(id: number): Promise<void> {
-    const response = await fetch(`/links/${id}/refresh`, {
+    const response = await fetch(`/api/links/${id}/refresh`, {
         method: "POST",
     });
 
@@ -90,8 +90,8 @@ export async function saveVideoHighlight(input: {
     const { linkId, highlightId, highlight } = input;
     const response = await fetch(
         highlightId === undefined
-            ? `/links/${linkId}/highlights`
-            : `/links/${linkId}/highlights/${highlightId}`,
+            ? `/api/links/${linkId}/highlights`
+            : `/api/links/${linkId}/highlights/${highlightId}`,
         {
             method: highlightId === undefined ? "POST" : "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -115,7 +115,7 @@ export async function deleteVideoHighlight(input: {
     linkId: number;
     highlightId: number;
 }): Promise<void> {
-    const response = await fetch(`/links/${input.linkId}/highlights/${input.highlightId}`, {
+    const response = await fetch(`/api/links/${input.linkId}/highlights/${input.highlightId}`, {
         method: "DELETE",
     });
 

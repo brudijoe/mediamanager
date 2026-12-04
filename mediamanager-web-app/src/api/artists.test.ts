@@ -26,7 +26,7 @@ describe("artists API", () => {
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(fetchArtists()).resolves.toEqual(artists)
-        expect(fetchMock).toHaveBeenCalledWith("/artists")
+        expect(fetchMock).toHaveBeenCalledWith("/api/artists")
     })
 
     it("creates an artist with a genre", async () => {
@@ -36,7 +36,7 @@ describe("artists API", () => {
 
         await createArtist(input)
 
-        expect(fetchMock).toHaveBeenCalledWith("/artists", {
+        expect(fetchMock).toHaveBeenCalledWith("/api/artists", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(input),
@@ -50,7 +50,7 @@ describe("artists API", () => {
 
         await updateArtist(input)
 
-        expect(fetchMock).toHaveBeenCalledWith("/artists/1", {
+        expect(fetchMock).toHaveBeenCalledWith("/api/artists/1", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: "tripleS", genre: "K-Pop" }),
@@ -85,17 +85,17 @@ describe("artists API", () => {
         await updateYouTubeChannel({ id: channel.id, url: channel.url })
         await deleteYouTubeChannel(channel.id)
 
-        expect(fetchMock).toHaveBeenNthCalledWith(1, "/artists/1/youtube-channels", {
+        expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/artists/1/youtube-channels", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url: channel.url }),
         })
-        expect(fetchMock).toHaveBeenNthCalledWith(2, "/artists/youtube-channels/8", {
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/artists/youtube-channels/8", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ url: channel.url }),
         })
-        expect(fetchMock).toHaveBeenNthCalledWith(3, "/artists/youtube-channels/8", { method: "DELETE" })
+        expect(fetchMock).toHaveBeenNthCalledWith(3, "/api/artists/youtube-channels/8", { method: "DELETE" })
     })
 
     it("surfaces the backend error when adding a channel returns 502", async () => {

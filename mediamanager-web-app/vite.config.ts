@@ -14,14 +14,13 @@ export default defineConfig({
   },
   server: {
     proxy: {
-      "/artists": {
+      // Proxy all /api/* requests to the backend, stripping /api prefix
+      "^/api/": {
         target: "http://localhost:3000",
         changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api/, ""),
       },
-      "/links": {
-        target: "http://localhost:3000",
-        changeOrigin: true,
-      },
+      // Health check endpoint
       "/health": {
         target: "http://localhost:3000",
         changeOrigin: true,

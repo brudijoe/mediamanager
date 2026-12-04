@@ -45,7 +45,7 @@ describe("links API", () => {
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(fetchLinks()).resolves.toEqual(links)
-        expect(fetchMock).toHaveBeenCalledWith("/links")
+        expect(fetchMock).toHaveBeenCalledWith("/api/links")
     })
 
     it("sends a link as JSON when creating a link", async () => {
@@ -79,7 +79,7 @@ describe("links API", () => {
 
         const input = { url: "https://youtube.com/watch?v=abc" }
         await expect(createLink(input)).resolves.toEqual(createdLink)
-        expect(fetchMock).toHaveBeenCalledWith("/links", {
+        expect(fetchMock).toHaveBeenCalledWith("/api/links", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(input),
@@ -124,7 +124,7 @@ describe("links API", () => {
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(deleteLink(3)).resolves.toBeUndefined()
-        expect(fetchMock).toHaveBeenCalledWith("/links/3", { method: "DELETE" })
+        expect(fetchMock).toHaveBeenCalledWith("/api/links/3", { method: "DELETE" })
     })
 
     it("refreshes metadata for a saved link", async () => {
@@ -132,7 +132,7 @@ describe("links API", () => {
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(refreshLinkMetadata(3)).resolves.toBeUndefined()
-        expect(fetchMock).toHaveBeenCalledWith("/links/3/refresh", { method: "POST" })
+        expect(fetchMock).toHaveBeenCalledWith("/api/links/3/refresh", { method: "POST" })
     })
 
     it("updates description, date, rating, and status", async () => {
@@ -155,7 +155,7 @@ describe("links API", () => {
             keywords: ["funny"],
         }
         await expect(updateLinkDetails({ id: 3, details })).resolves.toBeUndefined()
-        expect(fetchMock).toHaveBeenCalledWith("/links/3", {
+        expect(fetchMock).toHaveBeenCalledWith("/api/links/3", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(details),
@@ -185,12 +185,12 @@ describe("links API", () => {
         await expect(saveVideoHighlight({ linkId: 11, highlight })).resolves.toEqual(savedHighlight)
         await expect(saveVideoHighlight({ linkId: 11, highlightId: 101, highlight }))
             .resolves.toEqual(savedHighlight)
-        expect(fetchMock).toHaveBeenNthCalledWith(1, "/links/11/highlights", {
+        expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/links/11/highlights", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(highlight),
         })
-        expect(fetchMock).toHaveBeenNthCalledWith(2, "/links/11/highlights/101", {
+        expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/links/11/highlights/101", {
             method: "PATCH",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify(highlight),
@@ -202,7 +202,7 @@ describe("links API", () => {
         vi.stubGlobal("fetch", fetchMock)
 
         await expect(deleteVideoHighlight({ linkId: 11, highlightId: 101 })).resolves.toBeUndefined()
-        expect(fetchMock).toHaveBeenCalledWith("/links/11/highlights/101", { method: "DELETE" })
+        expect(fetchMock).toHaveBeenCalledWith("/api/links/11/highlights/101", { method: "DELETE" })
     })
 
     it("shows a clear error when metadata refresh fails", async () => {

@@ -39,7 +39,7 @@ async function getYouTubeChannelError(response: Response, fallback: string): Pro
 }
 
 export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
-    const response = await fetch("/artists");
+    const response = await fetch("/api/artists");
     if (!response.ok) {
         throw new Error(`Failed to load artists (${response.status})`);
     }
@@ -49,7 +49,7 @@ export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
 }
 
 export async function createArtist(input: ArtistInput): Promise<ArtistDto> {
-    const response = await fetch("/artists", {
+    const response = await fetch("/api/artists", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -67,7 +67,7 @@ export async function createArtist(input: ArtistInput): Promise<ArtistDto> {
 }
 
 export async function updateArtist({ id, ...input }: ArtistInput & { id: number }): Promise<ArtistDto> {
-    const response = await fetch(`/artists/${id}`, {
+    const response = await fetch(`/api/artists/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -85,7 +85,7 @@ export async function updateArtist({ id, ...input }: ArtistInput & { id: number 
 }
 
 export async function deleteArtist(id: number): Promise<void> {
-    const response = await fetch(`/artists/${id}`, { method: "DELETE" });
+    const response = await fetch(`/api/artists/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
         if (response.status === 404 || response.status === 409 || response.status === 503) {
@@ -103,7 +103,7 @@ export async function createMember(input: {
     aliases: string[];
 }): Promise<MemberDto> {
     const { artistId, ...body } = input;
-    const response = await fetch(`/artists/${artistId}/members`, {
+    const response = await fetch(`/api/artists/${artistId}/members`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -127,7 +127,7 @@ export async function updateMember(input: {
     aliases: string[];
 }): Promise<MemberDto> {
     const { id, ...body } = input;
-    const response = await fetch(`/members/${id}`, {
+    const response = await fetch(`/api/members/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -145,7 +145,7 @@ export async function updateMember(input: {
 }
 
 export async function deleteMember(id: number): Promise<void> {
-    const response = await fetch(`/members/${id}`, { method: "DELETE" });
+    const response = await fetch(`/api/members/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
         if (response.status === 404 || response.status === 409 || response.status === 503) {
@@ -158,7 +158,7 @@ export async function deleteMember(id: number): Promise<void> {
 
 export async function createYouTubeChannel(input: YouTubeChannelInput & { artistId: number }): Promise<YouTubeChannelDto> {
     const { artistId, ...body } = input;
-    const response = await fetch(`/artists/${artistId}/youtube-channels`, {
+    const response = await fetch(`/api/artists/${artistId}/youtube-channels`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -176,7 +176,7 @@ export async function createYouTubeChannel(input: YouTubeChannelInput & { artist
 
 export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: number }): Promise<YouTubeChannelDto> {
     const { id, ...body } = input;
-    const response = await fetch(`/artists/youtube-channels/${id}`, {
+    const response = await fetch(`/api/artists/youtube-channels/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
@@ -193,7 +193,7 @@ export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: nu
 }
 
 export async function deleteYouTubeChannel(id: number): Promise<void> {
-    const response = await fetch(`/artists/youtube-channels/${id}`, { method: "DELETE" });
+    const response = await fetch(`/api/artists/youtube-channels/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
         throw new Error(await getYouTubeChannelError(
