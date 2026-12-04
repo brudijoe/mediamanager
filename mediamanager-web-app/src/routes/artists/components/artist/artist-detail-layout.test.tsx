@@ -7,11 +7,11 @@ import { ArtistDetailPage } from "./artist-detail-page";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { ArtistMusicPage } from "../music/artist-music-page";
 
-const mocks = vi.hoisted(() => ({ useArtists: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn() }));
 
 vi.mock("@/hooks/useArtists", () => ({ useArtists: mocks.useArtists }));
 vi.mock("@/hooks/useLinks", () => ({
-    useLinks: () => ({ data: [], isPending: false, isError: false }),
+    useLinks: mocks.useLinks,
     useDeleteLink: () => ({}),
     useUpdateLinkDetails: () => ({}),
     useSaveVideoHighlight: () => ({}),
@@ -33,6 +33,7 @@ function renderRoute(path: string) {
 }
 
 beforeEach(() => {
+    mocks.useLinks.mockReturnValue({ data: [], isPending: false, isError: false });
     mocks.useArtists.mockReturnValue({
         data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [], youtubeChannels: [] }],
         isPending: false,
@@ -52,6 +53,43 @@ describe("ArtistDetailLayout", () => {
         const { unmount } = renderRoute("/artists/triples/videos");
         expect(screen.getByText("No watched videos found for tripleS")).toBeInTheDocument();
         unmount();
+    });
+
+    it("shows the video table when a year is expanded in the Videos tab", async () => {
+        mocks.useLinks.mockReturnValue({ data: [{
+            id: 21,
+            url: "https://youtube.com/watch?v=example",
+            thumbnailUrl: null,
+            refreshRemainingMs: 0,
+            title: "Video",
+            description: "Video description",
+            channelName: "tripleS",
+            channelId: null,
+            publishedAt: "2026-01-01T00:00:00.000Z",
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            positionSeconds: null,
+            durationSeconds: null,
+            rating: 8,
+            status: "watched",
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            keywords: [],
+            members: [],
+            highlights: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        }], isPending: false, isError: false });
+        const user = userEvent.setup();
+        renderRoute("/artists/triples");
+
+        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
+        expect(screen.getByRole("table", { name: "tripleS videos from 2026" })).toBeInTheDocument();
+        expect(screen.getByText("Video description")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Show details for Video" })).toBeInTheDocument();
     });
 
     it("shows music in its tab without an extra navigation button", async () => {
