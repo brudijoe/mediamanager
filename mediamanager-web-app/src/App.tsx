@@ -9,6 +9,8 @@ import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-deta
 import { VideosGroupedByYearPage } from "@/routes/artists/components/videos/videos-grouped-by-year-page";
 import { YearVideosPage } from "@/routes/artists/components/videos/year-videos-page";
 import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
+import { YouTubeChannelDetailPage } from "@/routes/artists/components/youtube-channels/youtube-channel-detail-page";
+import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 
 function App() {
   return (
@@ -24,6 +26,8 @@ function App() {
           <Route path="videos_by_year" element={<VideosGroupedByYearPage />} />
           <Route path="videos_by_year/:year" element={<YearVideosPage />} />
           <Route path="videos_by_year/:year/:videoId" element={<VideoDetailPage />} />
+          <Route path="youtube_channels/:channelId" element={<YouTubeChannelDetailPage />} />
+          <Route path="members/:memberId" element={<MemberDetailPage />} />
         </Route>
         
         <Route path="music" element={<MusicPage />} />
