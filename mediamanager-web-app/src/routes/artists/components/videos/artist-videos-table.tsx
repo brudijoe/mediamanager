@@ -40,7 +40,6 @@ import { DeleteVideoButton } from "./delete-video-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
 import { VideoInfoDialog } from "./video-info-dialog";
-import { VideoHighlightsDialog } from "./video-highlights-dialog";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
@@ -210,21 +209,6 @@ export function ArtistVideosTable({
                     return (
                         <div className="flex items-center justify-end gap-1">
                             <VideoInfoDialog link={link} />
-                            <VideoHighlightsDialog
-                                link={link}
-                                saveHighlightPendingLinkId={saveHighlightPendingLinkId}
-                                saveHighlightPendingId={saveHighlightPendingId}
-                                saveHighlightErrorLinkId={saveHighlightErrorLinkId}
-                                saveHighlightErrorId={saveHighlightErrorId}
-                                saveHighlightError={saveHighlightError}
-                                deleteHighlightPendingLinkId={deleteHighlightPendingLinkId}
-                                deleteHighlightPendingId={deleteHighlightPendingId}
-                                deleteHighlightErrorLinkId={deleteHighlightErrorLinkId}
-                                deleteHighlightErrorId={deleteHighlightErrorId}
-                                deleteHighlightError={deleteHighlightError}
-                                onSaveHighlight={onSaveHighlight}
-                                onDeleteHighlight={onDeleteHighlight}
-                            />
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -394,18 +378,6 @@ export function ArtistVideosTable({
                                             className="block whitespace-normal p-0 sm:table-cell sm:p-2"
                                         >
                                             <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
-                                                <div>
-                                                    <dt className="text-xs font-medium text-muted-foreground">Channel</dt>
-                                                    <dd>{link.channelName || "Channel unavailable"}</dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-xs font-medium text-muted-foreground">Title</dt>
-                                                    <dd className="break-words">{link.title || link.url}</dd>
-                                                </div>
-                                                <div>
-                                                    <dt className="text-xs font-medium text-muted-foreground">Published</dt>
-                                                    <dd>{link.publishedAt ?? "Unknown"}</dd>
-                                                </div>
                                                 <div className="sm:hidden">
                                                     <dt className="text-xs font-medium text-muted-foreground">Members</dt>
                                                     <dd className="break-words">{link.members.map((member) => member.name).join(", ") || "—"}</dd>
