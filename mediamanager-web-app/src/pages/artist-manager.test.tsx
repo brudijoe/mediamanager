@@ -225,6 +225,10 @@ describe("ArtistManager", () => {
         await user.click(toggle)
         expect(toggle).toHaveAttribute("aria-expanded", "true")
         expect(screen.getByText("SooMin")).toBeVisible()
+        expect(screen.getByText("SooMin").closest("li")).toHaveClass(
+            "grid",
+            "grid-cols-[minmax(0,1fr)_auto]",
+        )
 
         await user.click(toggle)
         expect(toggle).toHaveAttribute("aria-expanded", "false")
@@ -296,12 +300,16 @@ describe("ArtistManager", () => {
         render(<ArtistManager />)
 
         await user.click(screen.getByRole("button", { name: "Open Rescene" }))
+        const channelsToggle = screen.getByRole("button", { name: "YouTube channels (2)" })
+        expect(channelsToggle).toHaveAttribute("aria-expanded", "false")
+        expect(screen.getByText("@RESCENE_official")).not.toBeVisible()
+        await user.click(channelsToggle)
+        expect(channelsToggle).toHaveAttribute("aria-expanded", "true")
         const channelList = screen.getByText("@RESCENE_official").closest("ul")
+        expect(screen.getByText("@RESCENE_official")).toHaveClass("break-words")
         expect(channelList?.querySelectorAll('[data-slot="separator"]')).toHaveLength(0)
         expect(screen.getAllByRole("separator")).toHaveLength(2)
-        const channelHeader = screen.getByRole("heading", { name: "YouTube channels" }).parentElement
-        expect(channelHeader).not.toBeNull()
-        expect(within(channelHeader!).queryByRole("separator")).not.toBeInTheDocument()
+        expect(within(channelsToggle.parentElement!).queryByRole("separator")).not.toBeInTheDocument()
         await user.click(screen.getByRole("button", { name: "@RESCENE_official/videos" }))
         expect(screen.getByRole("heading", { name: "Open @RESCENE_official on YouTube?" })).toBeInTheDocument()
         expect(screen.getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", channel.url)
@@ -431,13 +439,15 @@ describe("ArtistManager", () => {
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }))
 
         const yearPanel = screen.getByRole("button", { name: "2026 videos (1)" }).parentElement
-        expect(yearPanel?.parentElement).toHaveClass("grid", "w-full")
+        expect(yearPanel?.parentElement).toHaveClass("grid", "w-full", "min-w-0")
         expect(yearPanel?.parentElement).not.toHaveClass("sm:grid-cols-2")
 
         const table = screen.getByRole("table", { name: "tripleS videos from 2026" })
         expect(within(table).getByRole("columnheader", { name: "Description" })).toBeInTheDocument()
         expect(within(table).getByRole("columnheader", { name: "Members" })).toBeInTheDocument()
         expect(within(table).getByRole("columnheader", { name: "Keywords" })).toBeInTheDocument()
+        expect(within(table).getByRole("columnheader", { name: "Members" })).toHaveClass("hidden", "sm:table-cell")
+        expect(within(table).getByRole("columnheader", { name: "Keywords" })).toHaveClass("hidden", "sm:table-cell")
         expect(within(table).queryByRole("columnheader", { name: "Channel" })).not.toBeInTheDocument()
         expect(within(table).queryByRole("columnheader", { name: "Title" })).not.toBeInTheDocument()
         expect(within(table).getByText("Doing each others make up")).toBeInTheDocument()
