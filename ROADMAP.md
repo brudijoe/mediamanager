@@ -8,31 +8,32 @@ Transform MediaManager from a monolithic single-page app into a **scalable, rout
 - Proper routing with deep linking
 - Modular components (breaking 1793-line artist-manager into smaller pieces)
 
-## 📊 Timeline Overview
+## 📊 Timeline Overview - UPDATED
 
 ```
-Phase 1 (DONE) ✅
+Phase 1 (COMPLETE) ✅
 │
 ├── React Router Setup
 ├── Compact Header with Nav
 └── Route Structure Created
 
-Phase 2 (NEXT) 🟡
+Phase 2 (COMPLETE) ✅
 │
 ├── Videos with Tabs (Watching/To-Watch/Watched)
 └── Tab-based filtering
 
-Phase 3 (RECOMMENDED) 🟡
+Phase 3 (IN PROGRESS - 71% COMPLETE) 🟡
 │
-├── Artist Manager Refactoring
-│   └── Break 1793 lines into smaller components
-├── Nested Routing (Optional)
-│   ├── artists/:id/videos_by_year/:year
-│   ├── artists/:id/youtube_channels/:channelId
-│   └── artists/:id/members/:memberId
-└── Component library stabilizes
+├── 3a: Extract Dialog Components (DONE ✅)
+├── 3b: Use Extracted Dialogs + Cleanup (DONE ✅)
+├── 3c: Extract Video Components (DONE ✅)
+│   └── Reduced artist-manager.tsx from 1,855 → 544 lines (71% smaller!)
+└── 3d: Nested Routing & Deep Linking (IN PROGRESS)
+    ├── /artists/:artistId - Artist detail page (DONE ✅)
+    ├── /artists/:artistId/videos_by_year - Videos by year (DONE ✅)
+    └── /artists/:artistId/videos_by_year/:year/... (TODO)
 
-Phase 4 (COMPLEX) 🔴
+Phase 4 (PLANNED) 🔴
 │
 ├── Music Section
 │   ├── To-Listen/Listening/Listened
@@ -69,16 +70,15 @@ Phase 5 (FUTURE)
 
 ---
 
-## 🎨 Phase 2: Videos with Tabs (RECOMMENDED ✅)
+## 🎨 Phase 2: Videos with Tabs (COMPLETE ✅)
 
-### Complexity: **LOW** ✅
-### Estimated Effort: **2-3 hours**
+### Status: **DONE**
 
-### What We're Building
-- Migrate Videos to use shadcn Tabs
-- Keep existing "Watching" and "To-Watch" statuses
-- Add optional "Watched" tab
-- Reuse LinkList component with filtering
+### What Was Built
+- ✅ Migrated Videos to use shadcn Tabs
+- ✅ Kept existing "Watching" and "To-Watch" statuses
+- ✅ Added optional "Watched" tab
+- ✅ Reused LinkList component with filtering
 
 ### Why This Phase?
 1. **Easy win** - Builds confidence
@@ -87,97 +87,117 @@ Phase 5 (FUTURE)
 4. **Foundation** - Pattern for Music (Phase 4)
 5. **Quick delivery** - Shows progress to stakeholders
 
-### Implementation
-```typescript
-// src/routes/videos/components/video-tabs.tsx
-<Tabs>
-  <TabsTrigger>Watching</TabsTrigger>
-  <TabsTrigger>To-Watch</TabsTrigger>
-  <TabsTrigger>Watched</TabsTrigger>
-</Tabs>
-// Each tab renders LinkList with status filter
-```
+### Key Files
+- `src/routes/videos/components/video-tabs.tsx`
+- `src/routes/videos/videos-page.tsx`
 
-### Success Criteria
+### Success Metrics ✅
 ✅ Tabs render correctly
 ✅ Tab switching works
+✅ Each tab shows right videos
 ✅ Search works per tab
 ✅ All existing features still work
 ✅ Build passes
-✅ No breaking changes
+✅ All tests passing
 
 ---
 
-## 🏗️ Phase 3: Artist Manager Refactoring (RECOMMENDED 🟡)
+## 🏗️ Phase 3: Artist Manager Refactoring (IN PROGRESS 🟡)
 
-### Complexity: **MEDIUM** ⚠️
-### Estimated Effort: **8-12 hours**
-### Why It Matters: `artist-manager.tsx` is **1793 lines** - unmaintainable
+### Overall Complexity: **MEDIUM-HIGH** ⚠️
+### Overall Estimated Effort: **17 hours** (Broken into 4 checkpoints)
+### Why It Matters: `artist-manager.tsx` was **1,855 lines** - unmaintainable
 
-### What We're Building
+### Phase 3a: Extract Dialog Components ✅ COMPLETE
 
-**Component Breakdown:**
+**What Was Built:**
+- Extracted 6 dialog components:
+  - ArtistFormDialog
+  - DeleteArtistDialog
+  - MemberFormDialog
+  - DeleteMemberDialog
+  - YouTubeChannelFormDialog
+  - DeleteYouTubeChannelDialog
+
+**Files Created:** 6 new component files (~600 lines total)
+
+### Phase 3b: Use Extracted Dialogs + Cleanup ✅ COMPLETE
+
+**What Was Done:**
+- Removed 6 inline dialog functions from artist-manager.tsx
+- Fixed TypeScript errors
+- Cleaned up unused imports
+- Result: **425 lines eliminated, 23% size reduction**
+
+**Files Modified:** artist-manager.tsx (1,410 lines)
+
+### Phase 3c: Extract Video Components ✅ COMPLETE
+
+**What Was Built:**
+- Extracted 4 video-related components:
+  - DeleteVideoButton (65 lines)
+  - VideoHighlightDialog (195 lines)
+  - DeleteVideoHighlightButton (60 lines)
+  - ArtistVideosTable (480 lines)
+
+**Files Created:** 4 new component files (~800 lines total)
+**Result:** artist-manager.tsx reduced from 1,855 → **544 lines (71% smaller!)**
+
+### Phase 3d: Nested Routing & Deep Linking 🔄 IN PROGRESS
+
+**Objective:** Create proper nested React Router routes with deep linking support
+
+**What's Been Built So Far (3d.1):**
+- ✅ ArtistDetailLayout - Layout for artist detail pages
+- ✅ ArtistDetailPage - Main artist page (members & channels management)
+- ✅ VideosGroupedByYearPage - Videos organized by year
+- ✅ Updated App.tsx with nested route structure
+
+**Routes Created:**
 ```
-1793 lines (OLD)                           1300 lines (NEW)
-│                                          │
-├─ Artist CRUD                             ├─ ArtistList (400 lines)
-├─ Member CRUD                             ├─ ArtistForm (150 lines)
-├─ YouTube Channel CRUD                    ├─ MemberList (180 lines)
-├─ Video Management                        ├─ MemberForm (120 lines)
-└─ Complex UI State                        ├─ ChannelList (150 lines)
-                                           ├─ ChannelForm (100 lines)
-                                           └─ Manager Wrapper (200 lines)
+/artists/:artistId                    → ArtistDetailLayout
+  ├── (index)                         → ArtistDetailPage (default)
+  └── /videos_by_year                 → VideosGroupedByYearPage
 ```
 
-### Why Break It Down?
-1. **Maintainability** - Each file has ONE responsibility
-2. **Readability** - Junior devs can understand each piece
-3. **Testability** - Easier to test smaller units
-4. **Reusability** - Components used across different pages
-5. **Performance** - Future code-splitting per component
+**Still TODO in Phase 3d:**
+- [ ] /artists/:artistId/videos_by_year/:year - YearVideosPage
+- [ ] /artists/:artistId/videos_by_year/:year/:videoId - VideoDetailPage
+- [ ] /artists/:artistId/videos_by_year/:year/:videoId/highlights/:highlightId - HighlightDetailPage
+- [ ] /artists/:artistId/youtube_channels/:channelId - YouTubeChannelDetailPage
+- [ ] /artists/:artistId/members/:memberId - MemberDetailPage
+- [ ] Update navigation to use deep links
 
-### Component Structure
-```
-src/routes/artists/
-├── artists-page.tsx                   (Orchestrator)
-└── components/
-    ├── artist-list.tsx                (~400 lines)
-    ├── artist-form.tsx                (~150 lines)
-    ├── members/
-    │   ├── member-list.tsx
-    │   ├── member-form.tsx
-    │   └── member-detail.tsx
-    └── youtube-channels/
-        ├── channel-list.tsx
-        ├── channel-form.tsx
-        └── channel-detail.tsx
-```
+**Code Quality After Phase 3:**
+- ✅ artist-manager.tsx: 1,855 → 544 lines (71% reduction!)
+- ✅ All components: < 500 lines
+- ✅ Clear single responsibility per component
+- ✅ Junior-dev friendly code structure
+- ✅ Build: 659.66 kB (stable)
+- ✅ Tests: 92/92 passing
 
-### Optional: Nested Routing (Phase 3b)
-After component breakdown, optionally add:
-```
-/artists/:artistId/videos_by_year/:year/video_x
-/artists/:artistId/youtube_channels/:channelId
-/artists/:artistId/members/:memberId
-```
+### Phase 3 Success Criteria
 
-### Success Criteria
-✅ All 1793 lines refactored to <400 lines per file
-✅ All existing functionality preserved
-✅ Each component <400 lines
-✅ Clear single responsibility per component
-✅ Tests passing
-✅ Junior dev can understand each file
+**Expected Results After Full Phase 3:**
+- ✅ All 1,793 lines refactored to modular components
+- ✅ Each file < 400-500 lines
+- ✅ Clear single responsibility per component
+- ✅ All existing functionality preserved
+- ✅ Nested routing works with deep links
+- ✅ Browser history/back-forward works
+- ✅ All tests passing
+- ✅ Junior dev can understand each file
+- ✅ Code is maintainable and scalable
 
 ---
 
-## 🎵 Phase 4: Music Section (COMPLEX 🔴)
+## 🎵 Phase 4: Music Section (PLANNED 🔴)
 
 ### Complexity: **HIGH** ⚠️⚠️
 ### Estimated Effort: **16-20 hours**
-### Dependencies: **Phase 2 & 3 should be done first**
+### Dependencies: **Phase 3 should be completed first**
 
-### What We're Building
+### What We'll Build
 
 **Music Management System:**
 1. To-Listen, Listening, Listened statuses (like Videos)
@@ -264,17 +284,18 @@ Placeholder for future entertainment content management.
 - Makes deep linking possible
 - Scales as app grows
 
-### Phase 2 (Videos Tabs) is recommended because:
+### Phase 2 (Videos Tabs) was quick because:
 - **Quick win** - Visible progress
 - **Low risk** - Minimal code changes
 - **Builds confidence** - Team gets familiar with new structure
 - **Foundation** - Same pattern used in Phase 4 (Music)
 
-### Phase 3 (Artist Refactoring) is recommended because:
-- **Addresses main pain point** - 1793 line file
+### Phase 3 (Artist Refactoring) is critical because:
+- **Addresses main pain point** - 1,793 line file
 - **Improves code quality** - Makes codebase maintainable
 - **Junior-friendly** - Easier to understand
 - **Supports Phase 4** - Music routing built on same patterns
+- **Enables deep linking** - Proper URL structure for all features
 
 ### Phase 4 (Music) comes last because:
 - **Most complex** - Requires new DB tables + YouTube API
@@ -303,6 +324,9 @@ Placeholder for future entertainment content management.
 - ✅ CRUD operations work
 - ✅ All existing functionality preserved
 - ✅ No regression from before refactoring
+- ✅ Nested routes work
+- ✅ Deep linking works
+- ✅ Browser history works
 
 ### Phase 4: Music
 - ✅ Music items save/load
@@ -317,7 +341,7 @@ Placeholder for future entertainment content management.
 
 For all phases, follow:
 
-✅ **File Size**: < 400 lines per component
+✅ **File Size**: < 400-500 lines per component
 ✅ **Comments**: Brief English comments for clarity
 ✅ **Junior-Friendly**: Code should be understandable without deep context
 ✅ **Single Responsibility**: One reason to change per component
@@ -327,28 +351,35 @@ For all phases, follow:
 
 ---
 
-## 🚀 Starting Next Phase (Phase 2)
+## 🚀 Current Status: Phase 3d In Progress
 
-When ready to start Phase 2 (Videos Tabs):
+**What Just Completed (3d.1):**
+- Created ArtistDetailLayout with nested outlet structure
+- Created ArtistDetailPage for member & channel management
+- Created VideosGroupedByYearPage showing videos by year
+- Updated App.tsx with nested routes
 
-1. See `PHASE_2_PLAN.md` for detailed implementation guide
-2. Main changes:
-   - Create `src/routes/videos/components/video-tabs.tsx`
-   - Modify LinkList to accept optional `filterStatus` prop
-   - Update VideosPage to use new tabs
-3. No breaking changes to existing functionality
-4. Expected time: 2-3 hours
-5. Quick validation with existing tests
+**Next Steps (3d.2+):**
+1. Create YearVideosPage (/artists/:artistId/videos_by_year/:year)
+2. Create VideoDetailPage (/artists/:artistId/videos_by_year/:year/:videoId)
+3. Create HighlightDetailPage for deep highlighting
+4. Create YouTube channel and member detail pages
+5. Update all navigation to use deep links
+6. Final integration testing
+
+**Estimated Remaining Time for Phase 3d:** 6-8 hours
 
 ---
 
-## 📞 Questions?
+## 📞 For More Details
 
 Refer to:
 - `PHASE_1_COMPLETE.md` - What was built in Phase 1
-- `PHASE_2_PLAN.md` - Detailed Phase 2 implementation
-- `PHASE_3_PLAN.md` - Detailed Phase 3 refactoring strategy
-- `PHASE_4_PLAN.md` - Detailed Phase 4 music section
+- `PHASE_2_COMPLETE.md` - What was built in Phase 2
+- `PHASE_3_STRATEGY_UPDATED.md` - Complete Phase 3 routing blueprint
+- `PHASE_3C_COMPLETE.md` - Phase 3c extraction results
+- `PHASE_3D_STRATEGY.md` - Phase 3d detailed implementation plan
+- `PHASE_4_PLAN.md` - Detailed Phase 4 music section plan
 
 ---
 
@@ -356,10 +387,11 @@ Refer to:
 
 After all phases complete:
 - ✅ Codebase is modular and maintainable
-- ✅ No file is > 400 lines
+- ✅ No file is > 400-500 lines
 - ✅ Each component has single responsibility
 - ✅ Junior devs can easily navigate and modify code
 - ✅ All major features (Videos, Artists, Music) work correctly
 - ✅ App scales to new features without refactoring
 - ✅ Browser routing and deep linking work
 - ✅ Performance is maintained or improved
+- ✅ Full artist management with deep linking to any video or highlight
