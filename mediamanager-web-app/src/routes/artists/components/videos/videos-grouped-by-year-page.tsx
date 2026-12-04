@@ -1,29 +1,24 @@
-import { useParams, useOutletContext, Link } from "react-router";
+import { useOutletContext, Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Videos grouped by year page.
  * Shows all years that have videos for this artist, with video count per year.
  */
 export function VideosGroupedByYearPage() {
-    const { artistId } = useParams<{ artistId: string }>();
-    const { artist } = useOutletContext<{ artist: ArtistWithMembersDto }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-
-    if (!artistId) {
-        return <div className="text-center py-8">Invalid artist ID</div>;
-    }
-
-    const artistIdNum = Number(artistId);
+    const artistSlug = getArtistSlug(artist.name);
 
     // Get all videos for this artist, group by year
     const videosByYear = new Map<number, typeof links>();
 
     links
-        .filter((link) => link.artistId === artistIdNum)
+        .filter((link) => link.artistId === artist.id)
         .forEach((link) => {
             // Parse year from updatedAt timestamp
             const year = new Date(link.updatedAt).getFullYear();
@@ -52,7 +47,7 @@ export function VideosGroupedByYearPage() {
                         return (
                             <Card key={year} className="p-4">
                                 <Link
-                                    to={`/artists/${artistIdNum}/videos_by_year/${year}`}
+                                    to={`/artists/${artistSlug}/videos_by_year/${year}`}
                                     className="group cursor-pointer"
                                 >
                                     <div className="flex flex-col h-full">

@@ -1,26 +1,29 @@
-import { useParams, Link } from "react-router";
+import { useParams, Link, useOutletContext } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useLinks } from "@/hooks/useLinks";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import type { ArtistWithMembersDto } from "@/api/artists";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Video detail page - shows a single video and its highlights.
- * This is for /artists/:artistId/videos_by_year/:year/:videoId
+ * This is for /artists/:artistSlug/videos_by_year/:year/:videoId
  */
 export function VideoDetailPage() {
-    const { artistId, year, videoId } = useParams<{
-        artistId: string;
+    const { year, videoId } = useParams<{
         year: string;
         videoId: string;
     }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
+    const artistSlug = getArtistSlug(artist.name);
 
     const [expandedHighlights, setExpandedHighlights] = useState(false);
 
-    if (!artistId || !year || !videoId) {
+    if (!year || !videoId) {
         return <div className="text-center py-8">Invalid parameters</div>;
     }
 
@@ -93,7 +96,7 @@ export function VideoDetailPage() {
                             highlights.map((highlight) => (
                                 <Link
                                     key={highlight.id}
-                                    to={`/artists/${artistId}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
+                                    to={`/artists/${artistSlug}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
                                     className="block"
                                 >
                                     <Card className="p-3 bg-muted/50 hover:bg-muted transition-colors cursor-pointer">

@@ -115,7 +115,7 @@ describe("ArtistManager", () => {
         renderArtistManager()
 
         const link = screen.getByRole("link", { name: "Open tripleS" })
-        expect(link).toHaveAttribute("href", "/artists/1")
+        expect(link).toHaveAttribute("href", "/artists/triples")
     })
 
     it("filters artists by name and genre", async () => {

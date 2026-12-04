@@ -4,22 +4,23 @@ import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Member detail page - shows a single member and their highlights across all videos.
- * This is for /artists/:artistId/members/:memberId
+ * This is for /artists/:artistSlug/members/:memberId
  */
 export function MemberDetailPage() {
-    const { artistId, memberId } = useParams<{
-        artistId: string;
+    const { memberId } = useParams<{
         memberId: string;
     }>();
-    const { artist } = useOutletContext<{ artist: ArtistWithMembersDto }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
+    const artistSlug = getArtistSlug(artist.name);
 
     const [expandedYears, setExpandedYears] = useState<Record<number, boolean>>({});
 
-    if (!artistId || !memberId) {
+    if (!memberId) {
         return <div className="text-center py-8">Invalid parameters</div>;
     }
 
@@ -141,7 +142,7 @@ export function MemberDetailPage() {
                                         {yearHighlights.map((item) => (
                                             <Link
                                                 key={item.highlight.id}
-                                                to={`/artists/${artistId}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
+                                                to={`/artists/${artistSlug}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
                                                 className="text-sm p-3 bg-muted/50 rounded space-y-2 hover:bg-muted transition-colors block"
                                             >
                                                 <div className="font-medium">{item.video.title}</div>

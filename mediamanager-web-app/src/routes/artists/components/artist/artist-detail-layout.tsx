@@ -2,16 +2,18 @@ import { useParams, Outlet } from "react-router";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useArtists } from "@/hooks/useArtists";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Layout component for artist detail pages.
- * Displays artist info at the top and renders nested route outlets below.
+ * Uses slug-based routing (e.g., /artists/tripleS instead of /artists/1)
  */
 export function ArtistDetailLayout() {
-    const { artistId } = useParams<{ artistId: string }>();
+    const { artistSlug } = useParams<{ artistSlug: string }>();
     const { data: artists = [] } = useArtists();
 
-    const artist = artists.find((a) => a.id === Number(artistId));
+    // Find artist by matching slug with their name
+    const artist = artists.find((a) => getArtistSlug(a.name) === artistSlug);
 
     if (!artist) {
         return (

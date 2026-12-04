@@ -6,6 +6,8 @@ import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { ArtistDetailLayout } from "@/routes/artists/components/artist/artist-detail-layout";
 import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-detail-page";
+import { ArtistVideosPage } from "@/routes/artists/components/videos/artist-videos-page";
+import { ArtistMusicPage } from "@/routes/artists/components/music/artist-music-page";
 import { VideosGroupedByYearPage } from "@/routes/artists/components/videos/videos-grouped-by-year-page";
 import { YearVideosPage } from "@/routes/artists/components/videos/year-videos-page";
 import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
@@ -20,10 +22,14 @@ function App() {
         <Route index element={<VideosPage />} />
         <Route path="videos" element={<VideosPage />} />
         
-        {/* Artists routes with nested structure */}
+        {/* Artists routes with slug-based routing */}
         <Route path="artists" element={<ArtistsPage />} />
-        <Route path="artists/:artistId" element={<ArtistDetailLayout />}>
+        <Route path="artists/:artistSlug" element={<ArtistDetailLayout />}>
           <Route index element={<ArtistDetailPage />} />
+          <Route path="videos" element={<ArtistVideosPage />} />
+          <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+          <Route path="videos/:year/:videoId/highlights/:highlightId" element={<HighlightDetailPage />} />
+          <Route path="music" element={<ArtistMusicPage />} />
           <Route path="videos_by_year" element={<VideosGroupedByYearPage />} />
           <Route path="videos_by_year/:year" element={<YearVideosPage />} />
           <Route path="videos_by_year/:year/:videoId" element={<VideoDetailPage />} />

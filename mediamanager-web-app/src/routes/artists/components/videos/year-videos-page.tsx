@@ -3,26 +3,27 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Videos for a specific year page.
  * Shows all videos for an artist in a given year.
  */
 export function YearVideosPage() {
-    const { artistId, year } = useParams<{ artistId: string; year: string }>();
-    const { artist } = useOutletContext<{ artist: ArtistWithMembersDto }>();
+    const { year } = useParams<{ year: string }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
+    const artistSlug = getArtistSlug(artist.name);
 
-    if (!artistId || !year) {
-        return <div className="text-center py-8">Invalid artist ID or year</div>;
+    if (!year) {
+        return <div className="text-center py-8">Invalid year</div>;
     }
 
-    const artistIdNum = Number(artistId);
     const yearNum = Number(year);
 
     // Filter videos for this artist and year
     const videosInYear = links.filter((link) => {
-        if (link.artistId !== artistIdNum) return false;
+        if (link.artistId !== artist.id) return false;
         const linkYear = new Date(link.updatedAt).getFullYear();
         return linkYear === yearNum;
     });
@@ -59,7 +60,7 @@ export function YearVideosPage() {
                     {videosInYear.map((link) => (
                         <Card key={link.id} className="p-4">
                             <Link
-                                to={`/artists/${artistIdNum}/videos_by_year/${yearNum}/${link.id}`}
+                                to={`/artists/${artistSlug}/videos_by_year/${yearNum}/${link.id}`}
                                 className="group cursor-pointer block"
                             >
                                 <div className="flex items-start justify-between gap-4">

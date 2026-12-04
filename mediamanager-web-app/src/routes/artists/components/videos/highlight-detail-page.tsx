@@ -1,23 +1,26 @@
-import { useParams, Link } from "react-router";
+import { useParams, Link, useOutletContext } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import { ChevronLeft } from "lucide-react";
+import type { ArtistWithMembersDto } from "@/api/artists";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * Highlight detail page - shows a single highlight with full context.
- * This is for /artists/:artistId/videos_by_year/:year/:videoId/highlights/:highlightId
+ * This is for /artists/:artistSlug/videos_by_year/:year/:videoId/highlights/:highlightId
  */
 export function HighlightDetailPage() {
-    const { artistId, year, videoId, highlightId } = useParams<{
-        artistId: string;
+    const { year, videoId, highlightId } = useParams<{
         year: string;
         videoId: string;
         highlightId: string;
     }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
+    const artistSlug = getArtistSlug(artist.name);
 
-    if (!artistId || !year || !videoId || !highlightId) {
+    if (!year || !videoId || !highlightId) {
         return <div className="text-center py-8">Invalid parameters</div>;
     }
 
@@ -44,7 +47,7 @@ export function HighlightDetailPage() {
         <div className="space-y-6">
             {/* Back Navigation */}
             <Link
-                to={`/artists/${artistId}/videos_by_year/${year}/${videoId}`}
+                to={`/artists/${artistSlug}/videos_by_year/${year}/${videoId}`}
                 className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
                 <ChevronLeft className="h-4 w-4" />
@@ -105,7 +108,7 @@ export function HighlightDetailPage() {
                                 {highlight.members.map((member) => (
                                     <Link
                                         key={member.id}
-                                        to={`/artists/${artistId}/members/${member.id}`}
+                                        to={`/artists/${artistSlug}/members/${member.id}`}
                                         className="inline-flex items-center px-3 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors text-sm"
                                     >
                                         {member.name}
@@ -159,7 +162,7 @@ export function HighlightDetailPage() {
                             .map((relatedHighlight) => (
                                 <Link
                                     key={relatedHighlight.id}
-                                    to={`/artists/${artistId}/videos_by_year/${year}/${videoId}/highlights/${relatedHighlight.id}`}
+                                    to={`/artists/${artistSlug}/videos_by_year/${year}/${videoId}/highlights/${relatedHighlight.id}`}
                                     className="block p-3 rounded-lg hover:bg-muted transition-colors"
                                 >
                                     <div className="text-sm font-medium">

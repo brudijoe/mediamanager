@@ -1,220 +1,99 @@
-import { useParams, useOutletContext, Link } from "react-router";
-import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { useState } from "react";
-import {
-    useCreateMember,
-    useUpdateMember,
-    useDeleteMember,
-    useCreateYouTubeChannel,
-    useUpdateYouTubeChannel,
-    useDeleteYouTubeChannel,
-} from "@/hooks/useArtists";
-import { MemberFormDialog } from "@/routes/artists/components/member/member-form-dialog";
-import { DeleteMemberDialog } from "@/routes/artists/components/member/delete-member-dialog";
-import { YouTubeChannelFormDialog } from "@/routes/artists/components/youtube-channel/channel-form-dialog";
-import { DeleteYouTubeChannelDialog } from "@/routes/artists/components/youtube-channel/delete-channel-dialog";
-import type { ArtistWithMembersDto, MemberDto, YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { useOutletContext } from "react-router";
+import type { ArtistWithMembersDto } from "@/api/artists";
+import { getArtistSlug } from "@/lib/slug";
+import { Link } from "react-router";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 
-type MemberSave = (
-    input: { name: string; status: "active" | "former"; aliases: string[] },
-    onSuccess: () => void,
-) => void;
-type YouTubeChannelSave = (input: YouTubeChannelInput, onSuccess: () => void) => void;
-
-/**
- * Artist detail page - displays members and YouTube channels for a specific artist.
- * This is the default view when visiting /artists/:artistId
- */
 export function ArtistDetailPage() {
-    const { artistId } = useParams<{ artistId: string }>();
-    const { artist } = useOutletContext<{ artist: ArtistWithMembersDto }>();
-    const [expandedMembersId, setExpandedMembersId] = useState<boolean>(false);
-    const [expandedChannelsId, setExpandedChannelsId] = useState<boolean>(false);
+  const artist = useOutletContext<ArtistWithMembersDto>();
 
-    const createMemberMutation = useCreateMember();
-    const updateMemberMutation = useUpdateMember();
-    const deleteMemberMutation = useDeleteMember();
-    const createChannelMutation = useCreateYouTubeChannel();
-    const updateChannelMutation = useUpdateYouTubeChannel();
-    const deleteChannelMutation = useDeleteYouTubeChannel();
+  if (!artist) {
+    return <div>Artist not found</div>;
+  }
 
-    if (!artistId) {
-        return <div className="text-center py-8">Invalid artist ID</div>;
-    }
+  const artistSlug = getArtistSlug(artist.name);
 
-    const artistIdNum = Number(artistId);
+  return (
+    <div className="p-6">
+      {/* Tabs for Videos and Music */}
+      <Tabs defaultValue="videos" orientation="horizontal">
+        <TabsList>
+          <TabsTrigger value="videos">Videos</TabsTrigger>
+          <TabsTrigger value="music">Music</TabsTrigger>
+          <TabsTrigger value="youtube">YouTube Channels</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+        </TabsList>
 
-    function editMember(member: MemberDto): MemberSave {
-        return (input, onSuccess) =>
-            updateMemberMutation.mutate({ id: member.id, ...input }, { onSuccess });
-    }
+        {/* Videos Tab */}
+        <TabsContent value="videos" className="mt-6">
+          <div>
+            <p className="text-muted-foreground mb-6">
+              View your watched videos organized by year
+            </p>
+            <Link
+              to={`/artists/${artistSlug}/videos`}
+              className="inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            >
+              View All Videos
+            </Link>
+          </div>
+        </TabsContent>
 
-    function removeMember(id: number, onSuccess: () => void) {
-        deleteMemberMutation.mutate(id, { onSuccess });
-    }
+        {/* Music Tab */}
+        <TabsContent value="music" className="mt-6">
+          <div>
+            <p className="text-muted-foreground mb-6">
+              View your listened music organized by year
+            </p>
+            <Link
+              to={`/artists/${artistSlug}/music`}
+              className="inline-block px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+            >
+              View All Music
+            </Link>
+          </div>
+        </TabsContent>
 
-    function editYouTubeChannel(channel: YouTubeChannelDto): YouTubeChannelSave {
-        return (input, onSuccess) =>
-            updateChannelMutation.mutate({ ...input, id: channel.id }, { onSuccess });
-    }
+        {/* YouTube Channels Tab */}
+        <TabsContent value="youtube" className="mt-6">
+          <div className="space-y-4">
+            {artist.youtubeChannels?.length ? (
+              artist.youtubeChannels.map((channel) => (
+                <Link
+                  key={channel.id}
+                  to={`/artists/${artistSlug}/youtube_channels/${channel.id}`}
+                  className="block p-4 border rounded hover:bg-gray-50"
+                >
+                  <p className="font-semibold">{channel.name}</p>
+                  <p className="text-sm text-gray-600">{channel.url}</p>
+                </Link>
+              ))
+            ) : (
+              <p className="text-gray-600">No YouTube channels found</p>
+            )}
+          </div>
+        </TabsContent>
 
-    function removeYouTubeChannel(id: number, onSuccess: () => void) {
-        deleteChannelMutation.mutate(id, { onSuccess });
-    }
-
-    return (
-        <div className="space-y-6">
-            {/* Members Section */}
-            <Card className="p-4">
-                <Collapsible open={expandedMembersId} onOpenChange={setExpandedMembersId}>
-                    <div className="flex items-center justify-between">
-                        <CollapsibleTrigger className="flex-1 text-left">
-                            <Button variant="ghost" className="h-auto p-0 font-semibold w-full justify-start">
-                                <span className="text-lg">Members ({artist.members.length})</span>
-                                {expandedMembersId ? (
-                                    <ChevronUp className="ml-2 h-4 w-4" />
-                                ) : (
-                                    <ChevronDown className="ml-2 h-4 w-4" />
-                                )}
-                            </Button>
-                        </CollapsibleTrigger>
-                        <MemberFormDialog
-                            artistId={artistIdNum}
-                            isPending={createMemberMutation.isPending}
-                            error={createMemberMutation.error?.message}
-                            onSave={(_, input, onSuccess) => {
-                                createMemberMutation.mutate(
-                                    { artistId: artistIdNum, ...input },
-                                    { onSuccess }
-                                );
-                            }}
-                        />
-                    </div>
-
-                    <CollapsibleContent className="pt-4 space-y-2">
-                        {artist.members.length > 0 ? (
-                            <ul className="space-y-2">
-                                {artist.members.map((member: MemberDto) => (
-                                    <li
-                                        key={member.id}
-                                        className="flex items-center justify-between p-2 border rounded-md hover:bg-muted/50 transition-colors"
-                                    >
-                                        <Link
-                                            to={`/artists/${artistIdNum}/members/${member.id}`}
-                                            className="flex-1"
-                                        >
-                                            <div>
-                                                <p className="font-medium text-blue-600 hover:underline">{member.name}</p>
-                                                <p className="text-xs text-muted-foreground">
-                                                    {member.status === "active" ? "Active" : "Former"}
-                                                </p>
-                                            </div>
-                                        </Link>
-                                        <div className="flex gap-1">
-                                            <MemberFormDialog
-                                                artistId={artistIdNum}
-                                                member={member}
-                                                isPending={updateMemberMutation.isPending}
-                                                error={updateMemberMutation.error?.message}
-                                                onSave={(_, input, onSuccess) => {
-                                                    editMember(member)(input, onSuccess);
-                                                }}
-                                            />
-                                            <DeleteMemberDialog
-                                                member={member}
-                                                isPending={deleteMemberMutation.isPending}
-                                                error={deleteMemberMutation.error?.message}
-                                                onDelete={removeMember}
-                                            />
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">No members added yet.</p>
-                        )}
-                    </CollapsibleContent>
-                </Collapsible>
-            </Card>
-
-            {/* YouTube Channels Section */}
-            <Card className="p-4">
-                <Collapsible open={expandedChannelsId} onOpenChange={setExpandedChannelsId}>
-                    <div className="flex items-center justify-between">
-                        <CollapsibleTrigger className="flex-1 text-left">
-                            <Button variant="ghost" className="h-auto p-0 font-semibold w-full justify-start">
-                                <span className="text-lg">
-                                    YouTube Channels ({artist.youtubeChannels.length})
-                                </span>
-                                {expandedChannelsId ? (
-                                    <ChevronUp className="ml-2 h-4 w-4" />
-                                ) : (
-                                    <ChevronDown className="ml-2 h-4 w-4" />
-                                )}
-                            </Button>
-                        </CollapsibleTrigger>
-                        <YouTubeChannelFormDialog
-                            artistId={artistIdNum}
-                            isPending={createChannelMutation.isPending}
-                            error={createChannelMutation.error?.message}
-                            onSave={(_, input, onSuccess) => {
-                                createChannelMutation.mutate(
-                                    { artistId: artistIdNum, ...input },
-                                    { onSuccess }
-                                );
-                            }}
-                        />
-                    </div>
-
-                    <CollapsibleContent className="pt-4 space-y-2">
-                        {artist.youtubeChannels.length > 0 ? (
-                            <ul className="space-y-2">
-                                {artist.youtubeChannels.map((channel: YouTubeChannelDto) => (
-                                    <li
-                                        key={channel.id}
-                                        className="flex items-center justify-between p-2 border rounded-md hover:bg-muted/50 transition-colors"
-                                    >
-                                        <Link
-                                            to={`/artists/${artistIdNum}/youtube_channels/${channel.id}`}
-                                            className="flex-1"
-                                        >
-                                            <div className="font-medium text-blue-600 hover:underline">
-                                                {channel.name}
-                                            </div>
-                                        </Link>
-                                        <div className="flex gap-1">
-                                            <YouTubeChannelFormDialog
-                                                artistId={artistIdNum}
-                                                channel={channel}
-                                                isPending={updateChannelMutation.isPending}
-                                                error={updateChannelMutation.error?.message}
-                                                onSave={(channelArtistId, input, onSuccess) => {
-                                                    if (channelArtistId === artistIdNum) {
-                                                        editYouTubeChannel(channel)(input, onSuccess);
-                                                    }
-                                                }}
-                                            />
-                                            <DeleteYouTubeChannelDialog
-                                                channel={channel}
-                                                isPending={deleteChannelMutation.isPending}
-                                                error={deleteChannelMutation.error?.message}
-                                                onDelete={removeYouTubeChannel}
-                                            />
-                                        </div>
-                                    </li>
-                                ))}
-                            </ul>
-                        ) : (
-                            <p className="text-sm text-muted-foreground">
-                                No YouTube channels added yet.
-                            </p>
-                        )}
-                    </CollapsibleContent>
-                </Collapsible>
-            </Card>
-        </div>
-    );
+        {/* Members Tab */}
+        <TabsContent value="members" className="mt-6">
+          <div className="space-y-4">
+            {artist.members?.length ? (
+              artist.members.map((member) => (
+                <Link
+                  key={member.id}
+                  to={`/artists/${artistSlug}/members/${member.id}`}
+                  className="block p-4 border rounded hover:bg-gray-50"
+                >
+                  <p className="font-semibold">{member.name}</p>
+                  <p className="text-sm text-gray-600">{member.status}</p>
+                </Link>
+              ))
+            ) : (
+              <p className="text-gray-600">No members found</p>
+            )}
+          </div>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
 }

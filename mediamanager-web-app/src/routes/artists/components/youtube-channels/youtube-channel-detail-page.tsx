@@ -4,22 +4,23 @@ import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
+import { getArtistSlug } from "@/lib/slug";
 
 /**
  * YouTube channel detail page - shows a single YouTube channel and its videos.
- * This is for /artists/:artistId/youtube_channels/:channelId
+ * This is for /artists/:artistSlug/youtube_channels/:channelId
  */
 export function YouTubeChannelDetailPage() {
-    const { artistId, channelId } = useParams<{
-        artistId: string;
+    const { channelId } = useParams<{
         channelId: string;
     }>();
-    const { artist } = useOutletContext<{ artist: ArtistWithMembersDto }>();
+    const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
+    const artistSlug = getArtistSlug(artist.name);
 
     const [expandedYears, setExpandedYears] = useState<Record<number, boolean>>({});
 
-    if (!artistId || !channelId) {
+    if (!channelId) {
         return <div className="text-center py-8">Invalid parameters</div>;
     }
 
@@ -110,7 +111,7 @@ export function YouTubeChannelDetailPage() {
                                         {yearVideos.map((video) => (
                                             <Link
                                                 key={video.id}
-                                                to={`/artists/${artistId}/videos_by_year/${year}/${video.id}`}
+                                                to={`/artists/${artistSlug}/videos_by_year/${year}/${video.id}`}
                                                 className="text-sm p-2 bg-muted/50 rounded flex items-center justify-between hover:bg-muted transition-colors"
                                             >
                                                 <div className="flex-1">
