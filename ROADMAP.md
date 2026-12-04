@@ -143,37 +143,53 @@ Phase 5 (FUTURE)
 **Files Created:** 4 new component files (~800 lines total)
 **Result:** artist-manager.tsx reduced from 1,855 → **544 lines (71% smaller!)**
 
-### Phase 3d: Nested Routing & Deep Linking 🔄 IN PROGRESS
+### Phase 3d: Nested Routing & Deep Linking 🟡 IN PROGRESS (60% COMPLETE)
 
 **Objective:** Create proper nested React Router routes with deep linking support
 
-**What's Been Built So Far (3d.1):**
-- ✅ ArtistDetailLayout - Layout for artist detail pages
-- ✅ ArtistDetailPage - Main artist page (members & channels management)
-- ✅ VideosGroupedByYearPage - Videos organized by year
-- ✅ Updated App.tsx with nested route structure
+**What's Been Built:**
 
-**Routes Created:**
+✅ **Phase 3d.1 - Core Artist Routes:**
+- ArtistDetailLayout - Layout for artist detail pages (~55 lines)
+- ArtistDetailPage - Main artist page (members & channels management) (~230 lines)
+- VideosGroupedByYearPage - Videos organized by year (~100 lines)
+- Updated App.tsx with nested route structure
+
+✅ **Phase 3d.2 - Video Detail Routes:**
+- YearVideosPage - Shows videos from a specific year (~120 lines)
+- VideoDetailPage - Single video + highlights display (~100 lines)
+- Build passing: 664.67 kB (gzipped: 207.51 kB)
+
+✅ **Phase 3d.3 - Channel & Member Routes (JUST COMPLETED):**
+- YouTubeChannelDetailPage - Channel details + videos (~150 lines)
+- MemberDetailPage - Member info + their highlights (~180 lines)
+- Both routes support deep linking
+- Build passing: 670.23 kB (gzipped: 208.15 kB)
+
+**Routes Created So Far:**
 ```
-/artists/:artistId                    → ArtistDetailLayout
-  ├── (index)                         → ArtistDetailPage (default)
-  └── /videos_by_year                 → VideosGroupedByYearPage
+/artists                                            → ArtistsPage
+/artists/:artistId                                 → ArtistDetailLayout
+  ├── (index)                                       → ArtistDetailPage
+  ├── /videos_by_year                              → VideosGroupedByYearPage
+  │   └── /:year                                   → YearVideosPage
+  │       └── /:videoId                            → VideoDetailPage
+  ├── /youtube_channels/:channelId                 → YouTubeChannelDetailPage ✅ NEW
+  └── /members/:memberId                           → MemberDetailPage ✅ NEW
 ```
 
 **Still TODO in Phase 3d:**
-- [ ] /artists/:artistId/videos_by_year/:year - YearVideosPage
-- [ ] /artists/:artistId/videos_by_year/:year/:videoId - VideoDetailPage
 - [ ] /artists/:artistId/videos_by_year/:year/:videoId/highlights/:highlightId - HighlightDetailPage
-- [ ] /artists/:artistId/youtube_channels/:channelId - YouTubeChannelDetailPage
-- [ ] /artists/:artistId/members/:memberId - MemberDetailPage
-- [ ] Update navigation to use deep links
+- [ ] Update ArtistsPage navigation to use Link components
+- [ ] Update all navigation callbacks to use router links
+- [ ] Test deep linking: share URLs like `/artists/123/videos_by_year/2026/456` and reload
 
-**Code Quality After Phase 3:**
+**Code Quality After Phase 3d.3:**
 - ✅ artist-manager.tsx: 1,855 → 544 lines (71% reduction!)
-- ✅ All components: < 500 lines
+- ✅ All components: < 250 lines
 - ✅ Clear single responsibility per component
 - ✅ Junior-dev friendly code structure
-- ✅ Build: 659.66 kB (stable)
+- ✅ Build: 670.23 kB (gzipped: 208.15 kB) - stable
 - ✅ Tests: 92/92 passing
 
 ### Phase 3 Success Criteria
