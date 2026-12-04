@@ -289,7 +289,6 @@ export function LinkCard({
                             ))}
                         </div>
                         <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <span>Published: {link.publishedAt ?? "Unknown"}</span>
                             <span>Rating: {link.rating === null ? "Not rated" : `${link.rating}/10`}</span>
                             <span>Status: {statusLabels[link.status]}</span>
                         </div>
