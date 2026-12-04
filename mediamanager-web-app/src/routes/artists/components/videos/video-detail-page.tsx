@@ -1,4 +1,4 @@
-import { useParams } from "react-router";
+import { useParams, Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -91,40 +91,46 @@ export function VideoDetailPage() {
                     <CollapsibleContent className="pt-4 space-y-3">
                         {highlights.length > 0 ? (
                             highlights.map((highlight) => (
-                                <Card key={highlight.id} className="p-3 bg-muted/50">
-                                    <div className="space-y-2">
-                                        <p className="font-medium text-sm">
-                                            {highlight.description || "Highlight"}
-                                        </p>
-                                        <p className="text-xs text-muted-foreground">
-                                            Position: {highlight.positionSeconds}s
-                                        </p>
-                                        {highlight.members && highlight.members.length > 0 && (
-                                            <div className="flex flex-wrap gap-1 pt-2">
-                                                {highlight.members.map((member) => (
-                                                    <span
-                                                        key={member.id}
-                                                        className="text-xs bg-primary/10 text-primary rounded px-2 py-1"
-                                                    >
-                                                        {member.name}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                        {highlight.keywords && highlight.keywords.length > 0 && (
-                                            <div className="flex flex-wrap gap-1 pt-2">
-                                                {highlight.keywords.map((keyword) => (
-                                                    <span
-                                                        key={keyword}
-                                                        className="text-xs bg-secondary/50 text-secondary-foreground rounded px-2 py-1"
-                                                    >
-                                                        {keyword}
-                                                    </span>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </div>
-                                </Card>
+                                <Link
+                                    key={highlight.id}
+                                    to={`/artists/${artistId}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
+                                    className="block"
+                                >
+                                    <Card className="p-3 bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
+                                        <div className="space-y-2">
+                                            <p className="font-medium text-sm">
+                                                {highlight.description || "Highlight"}
+                                            </p>
+                                            <p className="text-xs text-muted-foreground">
+                                                Position: {highlight.positionSeconds}s
+                                            </p>
+                                            {highlight.members && highlight.members.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 pt-2">
+                                                    {highlight.members.map((member) => (
+                                                        <span
+                                                            key={member.id}
+                                                            className="text-xs bg-primary/10 text-primary rounded px-2 py-1"
+                                                        >
+                                                            {member.name}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                            {highlight.keywords && highlight.keywords.length > 0 && (
+                                                <div className="flex flex-wrap gap-1 pt-2">
+                                                    {highlight.keywords.map((keyword) => (
+                                                        <span
+                                                            key={keyword}
+                                                            className="text-xs bg-secondary/50 text-secondary-foreground rounded px-2 py-1"
+                                                        >
+                                                            {keyword}
+                                                        </span>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    </Card>
+                                </Link>
                             ))
                         ) : (
                             <p className="text-sm text-muted-foreground">

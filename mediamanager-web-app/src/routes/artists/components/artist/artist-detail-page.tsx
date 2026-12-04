@@ -1,4 +1,4 @@
-import { useParams, useOutletContext } from "react-router";
+import { useParams, useOutletContext, Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useState } from "react";
@@ -15,7 +15,6 @@ import { DeleteMemberDialog } from "@/routes/artists/components/member/delete-me
 import { YouTubeChannelFormDialog } from "@/routes/artists/components/youtube-channel/channel-form-dialog";
 import { DeleteYouTubeChannelDialog } from "@/routes/artists/components/youtube-channel/delete-channel-dialog";
 import type { ArtistWithMembersDto, MemberDto, YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
-import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { ChevronDown, ChevronUp } from "lucide-react";
 
@@ -101,14 +100,19 @@ export function ArtistDetailPage() {
                                 {artist.members.map((member: MemberDto) => (
                                     <li
                                         key={member.id}
-                                        className="flex items-center justify-between p-2 border rounded-md"
+                                        className="flex items-center justify-between p-2 border rounded-md hover:bg-muted/50 transition-colors"
                                     >
-                                        <div>
-                                            <p className="font-medium">{member.name}</p>
-                                            <p className="text-xs text-muted-foreground">
-                                                {member.status === "active" ? "Active" : "Former"}
-                                            </p>
-                                        </div>
+                                        <Link
+                                            to={`/artists/${artistIdNum}/members/${member.id}`}
+                                            className="flex-1"
+                                        >
+                                            <div>
+                                                <p className="font-medium text-blue-600 hover:underline">{member.name}</p>
+                                                <p className="text-xs text-muted-foreground">
+                                                    {member.status === "active" ? "Active" : "Former"}
+                                                </p>
+                                            </div>
+                                        </Link>
                                         <div className="flex gap-1">
                                             <MemberFormDialog
                                                 artistId={artistIdNum}
@@ -171,24 +175,16 @@ export function ArtistDetailPage() {
                                 {artist.youtubeChannels.map((channel: YouTubeChannelDto) => (
                                     <li
                                         key={channel.id}
-                                        className="flex items-center justify-between p-2 border rounded-md"
+                                        className="flex items-center justify-between p-2 border rounded-md hover:bg-muted/50 transition-colors"
                                     >
-                                        <DialogOpenYouTubeLink
-                                            url={channel.url}
-                                            dialogTitle={`Open ${channel.name} on YouTube?`}
-                                            dialogDescription="You are about to leave Mediamanager and open this channel on YouTube."
+                                        <Link
+                                            to={`/artists/${artistIdNum}/youtube_channels/${channel.id}`}
+                                            className="flex-1"
                                         >
-                                            {(openDialog) => (
-                                                <Button
-                                                    type="button"
-                                                    variant="link"
-                                                    className="justify-start p-0"
-                                                    onClick={() => openDialog()}
-                                                >
-                                                    {channel.name}
-                                                </Button>
-                                            )}
-                                        </DialogOpenYouTubeLink>
+                                            <div className="font-medium text-blue-600 hover:underline">
+                                                {channel.name}
+                                            </div>
+                                        </Link>
                                         <div className="flex gap-1">
                                             <YouTubeChannelFormDialog
                                                 artistId={artistIdNum}

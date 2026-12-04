@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { ChevronDown, ChevronUp, Search, ArrowLeft } from "lucide-react";
+import { Link } from "react-router";
 import type { ArtistDto, ArtistInput, ArtistWithMembersDto, MemberDto, YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -156,11 +157,9 @@ export function ArtistManager() {
                             link.artistId === artist.id && link.status === "watched").length;
                         return (
                             <Card key={artist.id} className="p-0">
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="h-auto w-full justify-start rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-                                    onClick={() => setSelectedArtistId(artist.id)}
+                                <Link
+                                    to={`/artists/${artist.id}`}
+                                    className="block h-auto w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                                     aria-label={`Open ${artist.name}`}
                                 >
                                     <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
@@ -169,7 +168,7 @@ export function ArtistManager() {
                                             {artist.genre ?? "Genre not set"} · {videoCount} {videoCount === 1 ? "video" : "videos"}
                                         </span>
                                     </span>
-                                </Button>
+                                </Link>
                             </Card>
                         );
                     })}

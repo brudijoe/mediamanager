@@ -1,4 +1,4 @@
-import { useParams, useOutletContext } from "react-router";
+import { useParams, useOutletContext, Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -108,9 +108,10 @@ export function YouTubeChannelDetailPage() {
                                 {isExpanded && (
                                     <div className="pt-4 space-y-2">
                                         {yearVideos.map((video) => (
-                                            <div
+                                            <Link
                                                 key={video.id}
-                                                className="text-sm p-2 bg-muted/50 rounded flex items-center justify-between"
+                                                to={`/artists/${artistId}/videos_by_year/${year}/${video.id}`}
+                                                className="text-sm p-2 bg-muted/50 rounded flex items-center justify-between hover:bg-muted transition-colors"
                                             >
                                                 <div className="flex-1">
                                                     <p className="font-medium">{video.title}</p>
@@ -120,15 +121,8 @@ export function YouTubeChannelDetailPage() {
                                                         </p>
                                                     )}
                                                 </div>
-                                                <a
-                                                    href={video.url}
-                                                    target="_blank"
-                                                    rel="noopener noreferrer"
-                                                    className="ml-2 text-xs text-blue-600 hover:underline"
-                                                >
-                                                    Watch
-                                                </a>
-                                            </div>
+                                                <span className="ml-2 text-xs text-blue-600">View</span>
+                                            </Link>
                                         ))}
                                     </div>
                                 )}

@@ -1,4 +1,4 @@
-import { useParams, useOutletContext } from "react-router";
+import { useParams, useOutletContext, Link } from "react-router";
 import { Card } from "@/components/ui/card";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -139,9 +139,10 @@ export function MemberDetailPage() {
                                 {isExpanded && (
                                     <div className="pt-4 space-y-3">
                                         {yearHighlights.map((item) => (
-                                            <div
+                                            <Link
                                                 key={item.highlight.id}
-                                                className="text-sm p-3 bg-muted/50 rounded space-y-2"
+                                                to={`/artists/${artistId}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
+                                                className="text-sm p-3 bg-muted/50 rounded space-y-2 hover:bg-muted transition-colors block"
                                             >
                                                 <div className="font-medium">{item.video.title}</div>
                                                 {item.highlight.description && (
@@ -153,16 +154,9 @@ export function MemberDetailPage() {
                                                     <span className="text-xs text-muted-foreground">
                                                         Position: {item.highlight.positionSeconds}s
                                                     </span>
-                                                    <a
-                                                        href={item.video.url}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="text-xs text-blue-600 hover:underline"
-                                                    >
-                                                        Watch
-                                                    </a>
+                                                    <span className="text-xs text-blue-600">View</span>
                                                 </div>
-                                            </div>
+                                            </Link>
                                         ))}
                                     </div>
                                 )}
