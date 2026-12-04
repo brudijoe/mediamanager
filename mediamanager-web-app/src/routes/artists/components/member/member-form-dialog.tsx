@@ -1,0 +1,152 @@
+import { useState, type FormEvent } from "react";
+import type { MemberDto } from "@/api/artists";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+
+type MemberSave = (
+    artistId: number,
+    input: { name: string; status: "active" | "former"; aliases: string[] },
+    onSuccess: () => void,
+) => void;
+
+interface MemberFormDialogProps {
+    artistId: number;
+    member?: MemberDto;
+    isPending: boolean;
+    error?: string;
+    onSave: MemberSave;
+}
+
+const MEMBER_STATUS_ITEMS = [
+    { label: "Active member", value: "active" },
+    { label: "Former member", value: "former" },
+] as const;
+
+/**
+ * Dialog for creating or editing a band member.
+ * Collects member name, aliases (for search), and membership status.
+ */
+export function MemberFormDialog({ artistId, member, isPending, error, onSave }: MemberFormDialogProps) {
+    const [open, setOpen] = useState(false);
+    const [name, setName] = useState(member?.name ?? "");
+    const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
+    const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const trimmedName = name.trim();
+        if (!trimmedName) return;
+
+        onSave(
+            artistId,
+            {
+                name: trimmedName,
+                status,
+                aliases: [...new Set(aliases.split(",").map((alias) => alias.trim()).filter(Boolean))],
+            },
+            () => setOpen(false),
+        );
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant={member ? "ghost" : "outline"}
+                size="sm"
+                onClick={() => {
+                    setName(member?.name ?? "");
+                    setStatus(member?.status ?? "active");
+                    setAliases(member?.aliases.join(", ") ?? "");
+                    setOpen(true);
+                }}
+            >
+                {member ? "Edit" : "Add member"}
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>{member ? `Edit ${member.name}` : "Add a member"}</DialogTitle>
+                            <DialogDescription>
+                                Add the member name and searchable spellings such as Korean or romanized names.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Field>
+                            <FieldLabel htmlFor="member-name">Display name</FieldLabel>
+                            <Input
+                                id="member-name"
+                                required
+                                maxLength={100}
+                                value={name}
+                                onChange={(event) => setName(event.target.value)}
+                            />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="member-aliases">Search aliases (comma-separated)</FieldLabel>
+                            <Input
+                                id="member-aliases"
+                                maxLength={1000}
+                                placeholder="Soomin, 수민, Kim Soo-min"
+                                value={aliases}
+                                onChange={(event) => setAliases(event.target.value)}
+                            />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor="member-status">Membership status</FieldLabel>
+                            <Select
+                                items={MEMBER_STATUS_ITEMS}
+                                value={status}
+                                onValueChange={(value) => {
+                                    const selectedStatus = MEMBER_STATUS_ITEMS.find((item) => item.value === value);
+                                    if (selectedStatus) setStatus(selectedStatus.value);
+                                }}
+                            >
+                                <SelectTrigger id="member-status" className="h-10 w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                    <SelectGroup>
+                                        <SelectLabel>Membership</SelectLabel>
+                                        {MEMBER_STATUS_ITEMS.map((item) => (
+                                            <SelectItem key={item.value} value={item.value}>
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
+                        </Field>
+                        <FieldError>{error}</FieldError>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={isPending || !name.trim()}>
+                                {isPending ? "Saving…" : "Save"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}

@@ -1,0 +1,95 @@
+import { useState, type FormEvent } from "react";
+import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+
+type YouTubeChannelSave = (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
+
+interface YouTubeChannelFormDialogProps {
+    artistId: number;
+    channel?: YouTubeChannelDto;
+    isPending: boolean;
+    error?: string;
+    onSave: YouTubeChannelSave;
+}
+
+/**
+ * Dialog for creating or editing a YouTube channel link.
+ * Collects the channel URL and validates it.
+ */
+export function YouTubeChannelFormDialog({
+    artistId,
+    channel,
+    isPending,
+    error,
+    onSave,
+}: YouTubeChannelFormDialogProps) {
+    const [open, setOpen] = useState(false);
+    const [url, setUrl] = useState(channel?.url ?? "");
+    const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        const trimmedUrl = url.trim();
+        if (!trimmedUrl) return;
+
+        onSave(artistId, { url: trimmedUrl }, () => setOpen(false));
+    }
+
+    return (
+        <>
+            <Button
+                type="button"
+                variant={channel ? "ghost" : "outline"}
+                size={channel ? "sm" : undefined}
+                onClick={() => {
+                    setUrl(channel?.url ?? "");
+                    setOpen(true);
+                }}
+            >
+                {channel ? "Edit" : "Add YouTube channel"}
+            </Button>
+            <Dialog open={open} onOpenChange={setOpen}>
+                <DialogContent>
+                    <form onSubmit={handleSubmit} className="grid gap-4">
+                        <DialogHeader>
+                            <DialogTitle>{channel ? `Edit ${channel.name}` : "Add a YouTube channel"}</DialogTitle>
+                            <DialogDescription>
+                                Add its YouTube channel URL. The name comes from YouTube when available; otherwise, the channel handle or ID from the URL is used.
+                            </DialogDescription>
+                        </DialogHeader>
+                        <Field>
+                            <FieldLabel htmlFor={urlId}>YouTube channel URL</FieldLabel>
+                            <Input
+                                id={urlId}
+                                required
+                                maxLength={2048}
+                                placeholder="https://www.youtube.com/@channel"
+                                value={url}
+                                onChange={(event) => setUrl(event.target.value)}
+                            />
+                        </Field>
+                        <FieldError>{error}</FieldError>
+                        <DialogFooter>
+                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                                Cancel
+                            </Button>
+                            <Button type="submit" disabled={isPending || !url.trim()}>
+                                {isPending ? "Saving…" : "Save"}
+                            </Button>
+                        </DialogFooter>
+                    </form>
+                </DialogContent>
+            </Dialog>
+        </>
+    );
+}

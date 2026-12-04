@@ -8,7 +8,15 @@ import {
 } from "@/hooks/useLinks";
 import { LinkCard, LinkCardSkeleton } from "@/pages/link-card";
 
-export function LinkList() {
+interface LinkListProps {
+    /**
+     * Optional filter to show only links with this status.
+     * If not provided, shows all statuses (excluding "watched").
+     */
+    filterStatus?: "watching" | "to-watch" | "watched";
+}
+
+export function LinkList({ filterStatus }: LinkListProps) {
     const [search, setSearch] = useState("");
     const { data: links = [], isPending, isError } = useLinks();
     const deleteMutation = useDeleteLink();
@@ -30,7 +38,12 @@ export function LinkList() {
     }
 
     const normalizedSearch = search.trim().toLocaleLowerCase();
-    const filteredLinks = links.filter((link) => link.status !== "watched").filter((link) => {
+    
+    // If filterStatus is provided, only show that status. Otherwise, exclude "watched".
+    const baseFilter = (link: typeof links[0]) =>
+        filterStatus ? link.status === filterStatus : link.status !== "watched";
+    
+    const filteredLinks = links.filter(baseFilter).filter((link) => {
         const searchableText = [
             link.title,
             link.description,
@@ -49,6 +62,51 @@ export function LinkList() {
         return searchableText.includes(normalizedSearch);
     });
 
+    // When filterStatus is set, we don't show status sections - just the videos
+    if (filterStatus) {
+        return (
+            <section className="space-y-6">
+                <Input
+                    type="search"
+                    aria-label="Search videos"
+                    placeholder="Search title, artist, channel, or member"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                />
+                {filteredLinks.length === 0 ? (
+                    <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                        No videos match your search.
+                    </p>
+                ) : (
+                    <div className="grid gap-3 md:grid-cols-2">
+                        {filteredLinks.map((link) => (
+                            <LinkCard
+                                key={link.id}
+                                link={link}
+                                isDeleting={deleteMutation.isPending}
+                                isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
+                                refreshError={refreshMutation.variables === link.id
+                                    ? refreshMutation.error?.message ?? null
+                                    : null}
+                                isSavingDetails={updateDetailsMutation.isPending && updateDetailsMutation.variables?.id === link.id}
+                                detailsError={updateDetailsMutation.variables?.id === link.id
+                                    ? updateDetailsMutation.error?.message ?? null
+                                    : null}
+                                onDelete={() => deleteMutation.mutate(link.id)}
+                                onRefresh={() => refreshMutation.mutate(link.id)}
+                                onSaveDetails={(details, onSuccess) => updateDetailsMutation.mutate(
+                                    { id: link.id, details },
+                                    { onSuccess },
+                                )}
+                            />
+                        ))}
+                    </div>
+                )}
+            </section>
+        );
+    }
+
+    // Original behavior: show all statuses with sections
     const statuses = [
         { value: "watching", label: "Watching" },
         { value: "to-watch", label: "To-Watch" },
