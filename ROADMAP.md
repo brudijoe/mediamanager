@@ -160,37 +160,56 @@ Phase 5 (FUTURE)
 - VideoDetailPage - Single video + highlights display (~100 lines)
 - Build passing: 664.67 kB (gzipped: 207.51 kB)
 
-✅ **Phase 3d.3 - Channel & Member Routes (JUST COMPLETED):**
-- YouTubeChannelDetailPage - Channel details + videos (~150 lines)
-- MemberDetailPage - Member info + their highlights (~180 lines)
-- Both routes support deep linking
-- Build passing: 670.23 kB (gzipped: 208.15 kB)
+✅ **Phase 3d.4 - Highlight Deep Linking (JUST COMPLETED):**
+- HighlightDetailPage - Full highlight display (~180 lines)
+- Deepest nested route: `/artists/:artistId/videos_by_year/:year/:videoId/highlights/:highlightId`
+- Build passing: 674.44 kB (gzipped: 208.76 kB)
 
-**Routes Created So Far:**
+**Complete Route Structure (All 7 Levels):**
 ```
-/artists                                            → ArtistsPage
-/artists/:artistId                                 → ArtistDetailLayout
-  ├── (index)                                       → ArtistDetailPage
-  ├── /videos_by_year                              → VideosGroupedByYearPage
-  │   └── /:year                                   → YearVideosPage
-  │       └── /:videoId                            → VideoDetailPage
-  ├── /youtube_channels/:channelId                 → YouTubeChannelDetailPage ✅ NEW
-  └── /members/:memberId                           → MemberDetailPage ✅ NEW
+/artists                                                   → ArtistsPage
+/artists/:artistId                                        → ArtistDetailLayout
+  ├── (index)                                             → ArtistDetailPage
+  ├── /videos_by_year                                    → VideosGroupedByYearPage
+  │   └── /:year                                         → YearVideosPage
+  │       └── /:videoId                                 → VideoDetailPage
+  │           └── /highlights/:highlightId              → HighlightDetailPage ✅ NEW
+  ├── /youtube_channels/:channelId                       → YouTubeChannelDetailPage ✅
+  └── /members/:memberId                                 → MemberDetailPage ✅
 ```
 
-**Still TODO in Phase 3d:**
-- [ ] /artists/:artistId/videos_by_year/:year/:videoId/highlights/:highlightId - HighlightDetailPage
-- [ ] Update ArtistsPage navigation to use Link components
-- [ ] Update all navigation callbacks to use router links
-- [ ] Test deep linking: share URLs like `/artists/123/videos_by_year/2026/456` and reload
+**Still TODO in Phase 3d.4:**
+- [ ] Part 2: Navigation Migration
+  - [ ] Update ArtistsPage to use Link components
+  - [ ] Update all page components to use Link instead of callbacks
+  - [ ] Remove onClick handlers and replace with router navigation
+- [ ] Manual testing of all deep links
+- [ ] Browser back button testing
 
-**Code Quality After Phase 3d.3:**
+**Code Quality After Phase 3d.4 (Highlight Page):**
 - ✅ artist-manager.tsx: 1,855 → 544 lines (71% reduction!)
-- ✅ All components: < 250 lines
+- ✅ All route components: < 250 lines
 - ✅ Clear single responsibility per component
 - ✅ Junior-dev friendly code structure
-- ✅ Build: 670.23 kB (gzipped: 208.15 kB) - stable
+- ✅ Build: 674.44 kB (gzipped: 208.76 kB) - stable
 - ✅ Tests: 92/92 passing
+- ⏳ Navigation migration: Next step
+
+### Phase 3 Completion Status: **75% COMPLETE** 🟡
+
+All 7 nested route pages are now created:
+1. ✅ ArtistDetailLayout
+2. ✅ ArtistDetailPage
+3. ✅ VideosGroupedByYearPage
+4. ✅ YearVideosPage
+5. ✅ VideoDetailPage
+6. ✅ YouTubeChannelDetailPage
+7. ✅ MemberDetailPage
+8. ✅ HighlightDetailPage
+
+**Remaining Work:**
+- Navigation migration from callbacks to `<Link>` components
+- Deep link testing and validation
 
 ### Phase 3 Success Criteria
 
