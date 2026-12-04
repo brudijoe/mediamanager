@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 
 type YouTubeChannelSave = (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
 
@@ -34,7 +35,7 @@ export function YouTubeChannelFormDialog({
     onSave,
 }: YouTubeChannelFormDialogProps) {
     const [open, setOpen] = useState(false);
-    const [url, setUrl] = useState(channel?.url ?? "");
+    const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -52,7 +53,7 @@ export function YouTubeChannelFormDialog({
                 variant={channel ? "ghost" : "outline"}
                 size={channel ? "sm" : undefined}
                 onClick={() => {
-                    setUrl(channel?.url ?? "");
+                    setUrl(channel ? displayYouTubeChannelUrl(channel.url) : "");
                     setOpen(true);
                 }}
             >

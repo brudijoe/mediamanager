@@ -10,10 +10,18 @@ import { getArtistSlug } from "@/lib/slug";
  */
 export function ArtistDetailLayout() {
     const { artistSlug } = useParams<{ artistSlug: string }>();
-    const { data: artists = [] } = useArtists();
+    const { data: artists = [], isPending, isError } = useArtists();
+
+    if (isPending) {
+        return <p role="status">Loading artists…</p>;
+    }
+
+    if (isError) {
+        return <p role="alert">Artists could not be loaded.</p>;
+    }
 
     // Find artist by matching slug with their name
-    const artist = artists.find((a) => getArtistSlug(a.name) === artistSlug);
+    const artist = artists.find((a) => getArtistSlug(a.name) === artistSlug?.toLowerCase());
 
     if (!artist) {
         return (
@@ -46,7 +54,7 @@ export function ArtistDetailLayout() {
             </div>
 
             {/* Nested route outlet for sub-pages */}
-            <Outlet context={{ artist }} />
+            <Outlet context={artist} />
         </div>
     );
 }

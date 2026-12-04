@@ -39,6 +39,8 @@ import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { DeleteVideoButton } from "./delete-video-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
+import { VideoInfoDialog } from "./video-info-dialog";
+import { VideoHighlightsDialog } from "./video-highlights-dialog";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
@@ -207,6 +209,22 @@ export function ArtistVideosTable({
                     const link = row.original;
                     return (
                         <div className="flex items-center justify-end gap-1">
+                            <VideoInfoDialog link={link} />
+                            <VideoHighlightsDialog
+                                link={link}
+                                saveHighlightPendingLinkId={saveHighlightPendingLinkId}
+                                saveHighlightPendingId={saveHighlightPendingId}
+                                saveHighlightErrorLinkId={saveHighlightErrorLinkId}
+                                saveHighlightErrorId={saveHighlightErrorId}
+                                saveHighlightError={saveHighlightError}
+                                deleteHighlightPendingLinkId={deleteHighlightPendingLinkId}
+                                deleteHighlightPendingId={deleteHighlightPendingId}
+                                deleteHighlightErrorLinkId={deleteHighlightErrorLinkId}
+                                deleteHighlightErrorId={deleteHighlightErrorId}
+                                deleteHighlightError={deleteHighlightError}
+                                onSaveHighlight={onSaveHighlight}
+                                onDeleteHighlight={onDeleteHighlight}
+                            />
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -262,10 +280,22 @@ export function ArtistVideosTable({
         editingLinkId,
         onDelete,
         onUpdate,
+        onSaveHighlight,
+        onDeleteHighlight,
         pendingLinkId,
         updateError,
         updateErrorLinkId,
         updatePendingLinkId,
+        saveHighlightPendingLinkId,
+        saveHighlightPendingId,
+        saveHighlightErrorLinkId,
+        saveHighlightErrorId,
+        saveHighlightError,
+        deleteHighlightPendingLinkId,
+        deleteHighlightPendingId,
+        deleteHighlightErrorLinkId,
+        deleteHighlightErrorId,
+        deleteHighlightError,
     ]);
     const table = useTable({
         features: artistVideoTableFeatures,
