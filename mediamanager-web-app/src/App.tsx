@@ -7,6 +7,8 @@ import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { ArtistDetailLayout } from "@/routes/artists/components/artist/artist-detail-layout";
 import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-detail-page";
 import { VideosGroupedByYearPage } from "@/routes/artists/components/videos/videos-grouped-by-year-page";
+import { YearVideosPage } from "@/routes/artists/components/videos/year-videos-page";
+import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
 
 function App() {
   return (
@@ -20,6 +22,8 @@ function App() {
         <Route path="artists/:artistId" element={<ArtistDetailLayout />}>
           <Route index element={<ArtistDetailPage />} />
           <Route path="videos_by_year" element={<VideosGroupedByYearPage />} />
+          <Route path="videos_by_year/:year" element={<YearVideosPage />} />
+          <Route path="videos_by_year/:year/:videoId" element={<VideoDetailPage />} />
         </Route>
         
         <Route path="music" element={<MusicPage />} />
