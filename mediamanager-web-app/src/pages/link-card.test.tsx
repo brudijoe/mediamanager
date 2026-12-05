@@ -230,6 +230,27 @@ describe("LinkCard", () => {
         }, expect.any(Function));
     });
 
+    it("requires a publication date when YouTube did not provide one", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, publishedAt: null } });
+
+        await user.click(screen.getByRole("button", { name: "Edit video details" }));
+        const dateInput = screen.getByLabelText("Published on");
+        expect(dateInput).toBeRequired();
+        expect(dateInput).toHaveValue("");
+
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        expect(props.onSaveDetails).not.toHaveBeenCalled();
+
+        fireEvent.change(dateInput, { target: { value: "2025-12-01" } });
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ publishedAt: "2025-12-01" }),
+            expect.any(Function),
+        );
+    });
+
     it("changes to watching immediately without asking for details", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });

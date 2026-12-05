@@ -4,6 +4,7 @@ import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Input } from "@/components/ui/input";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import {
     Dialog,
@@ -74,6 +75,7 @@ export function DialogVideoDetails({
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists();
     const [description, setDescription] = useState(link.description ?? "");
+    const [publishedAt, setPublishedAt] = useState(link.publishedAt ?? "");
     const [rating, setRating] = useState(link.rating?.toString() ?? "");
     const [status, setStatus] = useState<LinkDto["status"]>(initialStatus ?? link.status);
     const [artistId, setArtistId] = useState(link.artistId?.toString() ?? "");
@@ -108,6 +110,11 @@ export function DialogVideoDetails({
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
         const numericRating = rating === "" ? null : Number(rating);
+        // YouTube does not always return a date; without it the video ends up under "Unknown year".
+        if (!publishedAt) {
+            setValidationError("A publication date is required.");
+            return;
+        }
         if (status === "watched" && numericRating === null) {
             setValidationError("A rating is required when a video is marked as watched.");
             return;
@@ -127,7 +134,7 @@ export function DialogVideoDetails({
 
         onSave({
             description: description.trim() || null,
-            publishedAt: link.publishedAt,
+            publishedAt,
             rating: numericRating,
             status,
             artistId: artistId ? Number(artistId) : null,
@@ -184,6 +191,20 @@ export function DialogVideoDetails({
                                     </Select>
                                 </Field>
                             )}
+                            <Field>
+                                <FieldLabel htmlFor={`video-published-at-${link.id}`}>Published on</FieldLabel>
+                                <Input
+                                    id={`video-published-at-${link.id}`}
+                                    type="date"
+                                    required
+                                    value={publishedAt}
+                                    onChange={(event) => {
+                                        setPublishedAt(event.target.value);
+                                        setValidationError("");
+                                    }}
+                                    className="h-10"
+                                />
+                            </Field>
                             <Field>
                                 <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist</FieldLabel>
                                 <Select

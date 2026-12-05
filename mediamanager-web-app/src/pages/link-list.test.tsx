@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkDto } from "@/types/types";
@@ -147,6 +147,7 @@ describe("LinkList", () => {
 
         await user.click(screen.getByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watched" }));
+        fireEvent.change(screen.getByLabelText("Published on"), { target: { value: "2025-12-01" } });
         await user.type(screen.getByLabelText("Description"), "Funny moment");
         await user.click(screen.getByRole("radio", { name: "8/10 Sehr gut" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
@@ -155,7 +156,7 @@ describe("LinkList", () => {
             id: link.id,
             details: {
                 description: "Funny moment",
-                publishedAt: null,
+                publishedAt: "2025-12-01",
                 rating: 8,
                 status: "watched",
                 artistId: 1,
