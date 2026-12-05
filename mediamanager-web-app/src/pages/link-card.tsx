@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, Trash2 } from "lucide-react";
+import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -352,6 +352,7 @@ export function LinkCard({
                             setDetailsDialogOpen(true);
                         }}
                     >
+                        <Pencil className="size-4" />
                         Edit details
                     </Button>
                 )}
