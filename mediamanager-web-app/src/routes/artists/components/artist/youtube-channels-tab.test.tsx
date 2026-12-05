@@ -17,6 +17,7 @@ const artist: ArtistWithMembersDto = {
   id: 1,
   name: "tripleS",
   genre: null,
+  gender: "female",
   createdAt: "2026-01-01T00:00:00.000Z",
   updatedAt: "2026-01-01T00:00:00.000Z",
   members: [],

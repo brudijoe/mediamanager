@@ -242,11 +242,21 @@ export interface components {
         ArtistInput: {
             name: string;
             genre?: string | null;
+            /**
+             * @default mixed
+             * @enum {string}
+             */
+            gender: "female" | "male" | "mixed";
         };
         Artist: {
             id: number;
             name: string;
             genre: string | null;
+            /**
+             * @default mixed
+             * @enum {string}
+             */
+            gender: "female" | "male" | "mixed";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
