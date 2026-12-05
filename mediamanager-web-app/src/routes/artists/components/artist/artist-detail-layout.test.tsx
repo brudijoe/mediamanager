@@ -178,8 +178,8 @@ describe("ArtistDetailLayout", () => {
         expect(within(highlight).getByText("YeonJi, Other")).toBeInTheDocument();
         expect(within(highlight).getByText("funny")).toBeInTheDocument();
         expect(within(highlight).getByText("08:52")).toBeInTheDocument();
-        expect(within(highlight).getByRole("link", { name: "Video" }))
-            .toHaveAttribute("href", "/artists/triples/videos_by_year/2026/21/highlights/10");
+        expect(within(highlight).queryByText("Video")).not.toBeInTheDocument();
+        expect(within(highlight).queryByRole("link")).not.toBeInTheDocument();
         expect(screen.queryByText("Other highlight")).not.toBeInTheDocument();
         expect(within(highlight).queryByRole("button", { name: /edit|delete/i })).not.toBeInTheDocument();
 

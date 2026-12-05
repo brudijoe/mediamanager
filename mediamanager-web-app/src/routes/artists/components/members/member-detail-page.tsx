@@ -1,4 +1,4 @@
-import { useParams, useOutletContext, Link } from "react-router";
+import { useParams, useOutletContext } from "react-router";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
@@ -6,7 +6,6 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import type { LinkDto, VideoHighlightDto } from "@/types/types";
 import { ChevronDown, ChevronUp, CirclePlay } from "lucide-react";
 import { useState } from "react";
-import { getArtistSlug } from "@/lib/slug";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { HighlightDetails } from "../videos/highlight-details";
@@ -21,8 +20,6 @@ export function MemberDetailPage() {
     }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const artistSlug = getArtistSlug(artist.name);
-
     const [expandedYears, setExpandedYears] = useState<Record<number, boolean>>({});
 
     if (!memberId) {
@@ -152,20 +149,7 @@ export function MemberDetailPage() {
                                                 className="rounded-lg border p-3"
                                             >
                                                 <div className="flex flex-wrap items-start justify-between gap-3">
-                                                    <HighlightDetails
-                                                        highlight={item.highlight}
-                                                        description={(
-                                                            <>
-                                                                <span>{item.highlight.description}</span>
-                                                                <Link
-                                                                    to={`/artists/${artistSlug}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
-                                                                    className="block text-xs text-muted-foreground hover:underline"
-                                                                >
-                                                                    {item.video.title || "View highlight"}
-                                                                </Link>
-                                                            </>
-                                                        )}
-                                                    />
+                                                    <HighlightDetails highlight={item.highlight} />
                                                     <DialogOpenYouTubeLink
                                                         url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
                                                     >

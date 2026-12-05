@@ -1,20 +1,13 @@
-import type { ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import type { VideoHighlightDto } from "@/types/types";
 
-export function HighlightDetails({
-    highlight,
-    description = highlight.description,
-}: {
-    highlight: VideoHighlightDto;
-    description?: ReactNode;
-}) {
+export function HighlightDetails({ highlight }: { highlight: VideoHighlightDto }) {
     return (
         <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-5">
             <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted-foreground">Description</dt>
-                <dd className="break-words">{description}</dd>
+                <dd className="break-words">{highlight.description}</dd>
             </div>
             <div>
                 <dt className="text-xs font-medium text-muted-foreground">Members</dt>
