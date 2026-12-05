@@ -35,12 +35,14 @@ export function DialogLinkInline() {
 
     return (
         <Dialog open={open} onOpenChange={setOpen}>
-            <DialogTrigger>
-                <Button size="sm">
-                    <Plus aria-hidden="true" />
-                    Add link
-                </Button>
-            </DialogTrigger>
+            <DialogTrigger
+                render={
+                    <Button size="sm">
+                        <Plus aria-hidden="true" />
+                        Add link
+                    </Button>
+                }
+            />
             <DialogContent className="sm:max-w-xl">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
@@ -71,9 +73,7 @@ export function DialogLinkInline() {
                     </Field>
                     <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
                     <DialogFooter>
-                        <DialogClose>
-                            <Button type="button" variant="outline">Cancel</Button>
-                        </DialogClose>
+                        <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button
                             type="submit"
                             className="gap-2 font-semibold"

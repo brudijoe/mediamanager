@@ -9,6 +9,7 @@ import { useState } from "react";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { HighlightDetails } from "../videos/highlight-details";
+import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 
 /**
  * Member detail page - shows a single member and their highlights across all videos.
@@ -20,7 +21,7 @@ export function MemberDetailPage() {
     }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const [expandedYears, setExpandedYears] = useState<Record<number, boolean>>({});
+    const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
 
     if (!memberId) {
         return <div className="text-center py-8">Invalid parameters</div>;
@@ -40,14 +41,14 @@ export function MemberDetailPage() {
     const memberHighlights: Array<{
         highlight: VideoHighlightDto;
         video: LinkDto;
-        year: number;
+        year: string;
     }> = [];
 
     links.forEach((link) => {
         const highlights = link.highlights || [];
         highlights.forEach((highlight) => {
             if (highlight.members.some((m) => m.id === member.id)) {
-                const year = new Date(link.updatedAt).getFullYear();
+                const year = getPublishedYear(link.publishedAt);
                 memberHighlights.push({
                     highlight,
                     video: link,
@@ -58,7 +59,7 @@ export function MemberDetailPage() {
     });
 
     // Group highlights by year
-    const highlightsByYear = new Map<number, typeof memberHighlights>();
+    const highlightsByYear = new Map<string, typeof memberHighlights>();
     memberHighlights.forEach((item) => {
         if (!highlightsByYear.has(item.year)) {
             highlightsByYear.set(item.year, []);
@@ -66,7 +67,7 @@ export function MemberDetailPage() {
         highlightsByYear.get(item.year)!.push(item);
     });
 
-    const sortedYears = Array.from(highlightsByYear.keys()).sort((a, b) => b - a);
+    const sortedYears = Array.from(highlightsByYear.keys()).sort(compareYearsNewestFirst);
 
     return (
         <div className="space-y-6">

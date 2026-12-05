@@ -44,16 +44,13 @@ export function Header() {
           <SystemStatus />
           
           <HoverCard>
-            <HoverCardTrigger>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-9 w-9"
-                aria-label="Info"
-              >
-                <Info className="h-4 w-4" aria-hidden="true" />
-              </Button>
-            </HoverCardTrigger>
+            <HoverCardTrigger
+              render={
+                <Button variant="ghost" size="icon-lg" aria-label="Info">
+                  <Info aria-hidden="true" />
+                </Button>
+              }
+            />
             <HoverCardContent side="bottom" align="end">
               Organize your media collection: save videos, build playlists, and track artists.
             </HoverCardContent>

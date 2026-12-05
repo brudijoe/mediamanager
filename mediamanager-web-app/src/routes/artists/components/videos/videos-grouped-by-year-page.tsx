@@ -1,9 +1,10 @@
 import { useOutletContext, Link } from "react-router";
+import { ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
+import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 
 /**
  * Videos grouped by year page.
@@ -14,65 +15,56 @@ export function VideosGroupedByYearPage() {
     const { data: links = [] } = useLinks();
     const artistSlug = getArtistSlug(artist.name);
 
-    // Get all videos for this artist, group by year
-    const videosByYear = new Map<number, typeof links>();
+    const videosByYear = new Map<string, typeof links>();
 
     links
         .filter((link) => link.artistId === artist.id)
         .forEach((link) => {
-            // Parse year from updatedAt timestamp
-            const year = new Date(link.updatedAt).getFullYear();
+            const year = getPublishedYear(link.publishedAt);
             if (!videosByYear.has(year)) {
                 videosByYear.set(year, []);
             }
             videosByYear.get(year)!.push(link);
         });
 
-    // Sort years in descending order
-    const years = Array.from(videosByYear.keys()).sort((a, b) => b - a);
+    const years = Array.from(videosByYear.keys()).sort(compareYearsNewestFirst);
 
     return (
         <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl font-bold mb-4">Videos by Year</h2>
-                <p className="text-muted-foreground mb-6">
+            <div className="space-y-1">
+                <h2 className="text-xl font-semibold">Videos by Year</h2>
+                <p className="text-sm text-muted-foreground">
                     Browse {artist.name}'s videos organized by year
                 </p>
             </div>
 
             {years.length > 0 ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
                     {years.map((year) => {
-                        const videosInYear = videosByYear.get(year) || [];
+                        const videoCount = videosByYear.get(year)?.length ?? 0;
                         return (
-                            <Card key={year} className="p-4">
+                            <Card key={year} className="p-0">
+                                {/* The whole card is the link, so there is no extra button inside it. */}
                                 <Link
-                                    to={`/artists/${artistSlug}/videos_by_year/${year}`}
-                                    className="group cursor-pointer"
+                                    to={`/artists/${artistSlug}/videos_by_year/${encodeURIComponent(year)}`}
+                                    className="flex items-center justify-between gap-4 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                                 >
-                                    <div className="flex flex-col h-full">
-                                        <h3 className="text-xl font-semibold mb-2 group-hover:text-blue-600 transition-colors">
-                                            {year}
-                                        </h3>
-                                        <p className="text-sm text-muted-foreground mb-4 flex-grow">
-                                            {videosInYear.length} video
-                                            {videosInYear.length !== 1 ? "s" : ""}
-                                        </p>
-                                        <Button variant="outline" size="sm">
-                                            View Videos
-                                        </Button>
-                                    </div>
+                                    <span className="space-y-1">
+                                        <span className="block text-lg font-semibold">{year}</span>
+                                        <span className="block text-sm text-muted-foreground">
+                                            {videoCount} {videoCount === 1 ? "video" : "videos"}
+                                        </span>
+                                    </span>
+                                    <ChevronRight className="size-4 text-muted-foreground" aria-hidden="true" />
                                 </Link>
                             </Card>
                         );
                     })}
                 </div>
             ) : (
-                <Card className="p-8 text-center">
-                    <p className="text-muted-foreground">
-                        No videos found for {artist.name}
-                    </p>
-                </Card>
+                <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+                    No videos found for {artist.name}
+                </p>
             )}
         </div>
     );

@@ -37,7 +37,8 @@ export function DialogMusic({ open: controlledOpen, onOpenChange, renderTrigger 
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={renderTrigger ? () => renderTrigger({}) : () => <Button>Add music</Button>} />
+      {/* Forward the trigger props, otherwise Base UI's click handler is lost and the dialog never opens. */}
+      <DialogTrigger render={renderTrigger ?? <Button>Add music</Button>} />
       <DialogContent className="sm:max-w-xl">
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>

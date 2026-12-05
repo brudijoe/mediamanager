@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 import { ArtistVideosTable } from "./artist-videos-table";
 import { useDeleteLink, useUpdateLinkDetails, useSaveVideoHighlight, useDeleteVideoHighlight } from "@/hooks/useLinks";
 
@@ -30,19 +31,14 @@ export function ArtistVideosPage() {
     links
         .filter((link) => link.artistId === artist.id && link.status === "watched")
         .forEach((link) => {
-            const year = link.publishedAt?.slice(0, 4) ?? "Unknown year";
+            const year = getPublishedYear(link.publishedAt);
             if (!videosByYear.has(year)) {
                 videosByYear.set(year, []);
             }
             videosByYear.get(year)!.push(link);
         });
 
-    // Sort years in descending order
-    const years = Array.from(videosByYear.keys()).sort((first, second) => {
-        if (first === "Unknown year") return 1;
-        if (second === "Unknown year") return -1;
-        return second.localeCompare(first);
-    });
+    const years = Array.from(videosByYear.keys()).sort(compareYearsNewestFirst);
 
     // Filter videos based on search text
     const filteredVideosByYear = new Map<string, typeof links>();

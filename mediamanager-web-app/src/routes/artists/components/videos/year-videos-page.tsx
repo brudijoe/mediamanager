@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
+import { getPublishedYear } from "@/lib/published-year";
 
 /**
  * Videos for a specific year page.
@@ -19,19 +20,13 @@ export function YearVideosPage() {
         return <div className="text-center py-8">Invalid year</div>;
     }
 
-    const yearNum = Number(year);
-
-    // Filter videos for this artist and year
     const videosInYear = links.filter((link) => {
         if (link.artistId !== artist.id) return false;
-        const linkYear = new Date(link.updatedAt).getFullYear();
-        return linkYear === yearNum;
+        return getPublishedYear(link.publishedAt) === year;
     });
 
-    // Sort by date descending
-    videosInYear.sort((a, b) => {
-        return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
-    });
+    // Newest first. "YYYY-MM-DD" strings sort correctly as plain text.
+    videosInYear.sort((a, b) => (b.publishedAt ?? "").localeCompare(a.publishedAt ?? ""));
 
     const getStatusBadge = (status: string) => {
         switch (status) {
@@ -60,17 +55,20 @@ export function YearVideosPage() {
                     {videosInYear.map((link) => (
                         <Card key={link.id} className="p-4">
                             <Link
-                                to={`/artists/${artistSlug}/videos_by_year/${yearNum}/${link.id}`}
+                                to={`/artists/${artistSlug}/videos_by_year/${encodeURIComponent(year)}/${link.id}`}
                                 className="group cursor-pointer block"
                             >
                                 <div className="flex items-start justify-between gap-4">
                                     <div className="flex-1 min-w-0">
-                                        <h3 className="font-semibold group-hover:text-blue-600 transition-colors line-clamp-2">
+                                        <h3 className="font-semibold group-hover:underline line-clamp-2">
                                             {link.title || "Untitled Video"}
                                         </h3>
                                         <p className="text-sm text-muted-foreground mt-1">
                                             {link.channelName && `${link.channelName} • `}
-                                            {new Date(link.updatedAt).toLocaleDateString()}
+                                            {/* Add a time so the date is read as local time, not UTC (which can shift the day). */}
+                                            {link.publishedAt
+                                                ? new Date(`${link.publishedAt}T00:00:00`).toLocaleDateString()
+                                                : "Publication date unknown"}
                                         </p>
                                         {link.description && (
                                             <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
