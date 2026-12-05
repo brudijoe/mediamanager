@@ -1,33 +1,25 @@
-import { ArtistTabs } from "./components/artist-tabs";
-import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
-import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { ArtistTabs } from "./components/artist-tabs";
 import { DialogArtist } from "./components/dialog-artist";
 
 export function ArtistsPage() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Artists</h1>
-          <p className="text-muted-foreground">Manage and organize your favorite artists</p>
-        </div>
-
-        <DialogArtist
-          open={dialogOpen}
-          onOpenChange={setDialogOpen}
-          renderTrigger={(props) => (
-            <Button {...props} size="sm">
-              <Plus aria-hidden="true" />
-              Add artist
-            </Button>
-          )}
-        />
-      </div>
-
-      <ArtistTabs />
+      {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
+      <h1 className="sr-only">Artists</h1>
+      <ArtistTabs
+        action={
+          <DialogArtist
+            trigger={
+              <Button size="sm">
+                <Plus aria-hidden="true" />
+                Add artist
+              </Button>
+            }
+          />
+        }
+      />
     </section>
   );
 }

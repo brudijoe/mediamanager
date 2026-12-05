@@ -16,7 +16,7 @@ export function ArtistDetailPage() {
   const artistSlug = getArtistSlug(artist.name);
 
   return (
-    <div className="p-6">
+    <div>
       <Tabs defaultValue="videos" orientation="horizontal">
         <TabsList>
           <TabsTrigger value="videos">Videos</TabsTrigger>

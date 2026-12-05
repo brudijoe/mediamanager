@@ -1,6 +1,6 @@
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ArtistDetailLayout } from "./artist-detail-layout";
 import { ArtistDetailPage } from "./artist-detail-page";
@@ -9,9 +9,13 @@ import { ArtistMusicPage } from "../music/artist-music-page";
 import { MemberDetailPage } from "../members/member-detail-page";
 import type { LinkDto } from "@/types/types";
 
-const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn() }));
 
-vi.mock("@/hooks/useArtists", () => ({ useArtists: mocks.useArtists }));
+vi.mock("@/hooks/useArtists", () => ({
+    useArtists: mocks.useArtists,
+    useCreateArtist: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+    useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
+}));
 vi.mock("@/hooks/useLinks", () => ({
     useLinks: mocks.useLinks,
     useDeleteLink: () => ({}),
@@ -20,9 +24,14 @@ vi.mock("@/hooks/useLinks", () => ({
     useDeleteVideoHighlight: () => ({}),
 }));
 
+function CurrentPath() {
+    return <p data-testid="current-path">{useLocation().pathname}</p>;
+}
+
 function renderRoute(path: string) {
     return render(
         <MemoryRouter initialEntries={[path]}>
+            <CurrentPath />
             <Routes>
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                     <Route index element={<ArtistDetailPage />} />
@@ -50,6 +59,39 @@ describe("ArtistDetailLayout", () => {
 
         expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument();
         expect(screen.getByRole("tablist")).toBeInTheDocument();
+    });
+
+    it("shows an edit button instead of back or delete buttons", () => {
+        renderRoute("/artists/triples");
+
+        expect(screen.getByRole("button", { name: "Edit artist" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+    });
+
+    it("edits the artist with a prefilled form and follows the new name in the URL", async () => {
+        mocks.updateArtist.mockImplementation((_input, options) => {
+            options.onSuccess({ id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "female" });
+        });
+        const user = userEvent.setup();
+        renderRoute("/artists/triples/videos");
+
+        await user.click(screen.getByRole("button", { name: "Edit artist" }));
+        const dialog = await screen.findByRole("dialog");
+        const nameInput = within(dialog).getByLabelText("Artist name *");
+        expect(nameInput).toHaveValue("tripleS");
+        expect(within(dialog).getByLabelText("Genre")).toHaveValue("K-Pop");
+
+        await user.clear(nameInput);
+        await user.type(nameInput, "tripleS Renamed");
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+        expect(mocks.updateArtist).toHaveBeenCalledWith(
+            // The test artist has no gender, so the form falls back to "mixed".
+            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "mixed" },
+            expect.anything(),
+        );
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/videos");
     });
 
     it("navigates to the videos route", () => {
@@ -203,7 +245,7 @@ describe("ArtistDetailLayout", () => {
 
     it("keeps the existing music route available", () => {
         renderRoute("/artists/triples/music");
-        expect(screen.getByText("Browse tripleS's music organized by year")).toBeInTheDocument();
+        expect(screen.getByText("Music management coming soon...")).toBeInTheDocument();
     });
 
     it("shows loading and errors instead of claiming the artist is missing", () => {

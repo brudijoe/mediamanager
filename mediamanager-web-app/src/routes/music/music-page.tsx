@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Construction, Plus } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { useState } from "react";
@@ -9,23 +10,22 @@ export function MusicPage() {
 
   return (
     <section className="space-y-6">
-      <div className="flex items-center justify-between gap-4">
-        <div className="space-y-1">
-          <h1 className="text-3xl font-bold tracking-tight">Music</h1>
-          <p className="text-muted-foreground">Track your music releases and playlists</p>
-        </div>
-
-        <DialogMusic 
-          open={dialogOpen} 
-          onOpenChange={setDialogOpen}
-          renderTrigger={(props) => (
-            <Button {...props} size="sm">
-              <Plus aria-hidden="true" />
-              Add music
-            </Button>
-          )}
-        />
-      </div>
+      {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
+      <h1 className="sr-only">Music</h1>
+      <Toolbar
+        action={
+          <DialogMusic
+            open={dialogOpen}
+            onOpenChange={setDialogOpen}
+            renderTrigger={(props) => (
+              <Button {...props} size="sm">
+                <Plus aria-hidden="true" />
+                Add music
+              </Button>
+            )}
+          />
+        }
+      />
 
       <EmptyState icon={Construction} title="Coming soon..." />
     </section>

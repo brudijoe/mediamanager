@@ -1,9 +1,12 @@
-import { useParams, Outlet } from "react-router";
+import { useParams, Outlet, useLocation, useNavigate } from "react-router";
+import { CircleAlert, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, CircleAlert } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { PageHeader } from "@/components/layout/page-header";
 import { useArtists } from "@/hooks/useArtists";
 import { getArtistSlug } from "@/lib/slug";
+import type { ArtistDto } from "@/api/artists";
+import { DialogArtist } from "../dialog-artist";
 
 /**
  * Layout component for artist detail pages.
@@ -12,6 +15,8 @@ import { getArtistSlug } from "@/lib/slug";
 export function ArtistDetailLayout() {
     const { artistSlug } = useParams<{ artistSlug: string }>();
     const { data: artists = [], isPending, isError } = useArtists();
+    const location = useLocation();
+    const navigate = useNavigate();
 
     if (isPending) {
         return <p role="status">Loading artists…</p>;
@@ -25,32 +30,34 @@ export function ArtistDetailLayout() {
     const artist = artists.find((a) => getArtistSlug(a.name) === artistSlug?.toLowerCase());
 
     if (!artist) {
-        return (
-            <div className="space-y-6">
-                <Button variant="ghost" onClick={() => window.history.back()}>
-                    <ArrowLeft className="h-4 w-4 mr-2" />
-                    Back
-                </Button>
-                <EmptyState icon={CircleAlert} title="Artist not found" />
-            </div>
-        );
+        return <EmptyState icon={CircleAlert} title="Artist not found" />;
+    }
+
+    // The URL is built from the name, so a rename would otherwise lead to "Artist not found".
+    function followRenamedArtist(saved: ArtistDto) {
+        const segments = location.pathname.split("/");
+        segments[2] = getArtistSlug(saved.name); // ["", "artists", slug, ...rest]
+        navigate(segments.join("/"), { replace: true });
     }
 
     return (
         <div className="space-y-6">
-            {/* Back button and artist header */}
-            <div className="flex items-center justify-between">
-                <div className="flex items-center gap-4">
-                    <Button variant="ghost" onClick={() => window.history.back()}>
-                        <ArrowLeft className="h-4 w-4 mr-2" />
-                        Back to Artists
-                    </Button>
-                    <div>
-                        <h1 className="text-3xl font-bold">{artist.name}</h1>
-                        {artist.genre && <p className="text-muted-foreground">{artist.genre}</p>}
-                    </div>
-                </div>
-            </div>
+            <PageHeader
+                title={artist.name}
+                description={artist.genre}
+                action={
+                    <DialogArtist
+                        artist={artist}
+                        onSaved={followRenamedArtist}
+                        trigger={
+                            <Button size="sm">
+                                <Pencil aria-hidden="true" />
+                                Edit artist
+                            </Button>
+                        }
+                    />
+                }
+            />
 
             {/* Nested route outlet for sub-pages */}
             <Outlet context={artist} />

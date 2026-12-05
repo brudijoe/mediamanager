@@ -8,7 +8,11 @@ import type { LinkDto } from "@/types/types";
 
 const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn() }));
 
-vi.mock("@/hooks/useArtists", () => ({ useArtists: mocks.useArtists }));
+vi.mock("@/hooks/useArtists", () => ({
+    useArtists: mocks.useArtists,
+    useCreateArtist: () => ({ mutate: vi.fn(), reset: vi.fn() }),
+    useUpdateArtist: () => ({ mutate: vi.fn(), reset: vi.fn() }),
+}));
 vi.mock("@/hooks/useLinks", () => ({ useLinks: mocks.useLinks }));
 
 function video(id: number, title: string, publishedAt: string | null): LinkDto {

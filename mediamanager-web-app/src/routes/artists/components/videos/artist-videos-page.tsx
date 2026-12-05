@@ -61,13 +61,6 @@ export function ArtistVideosPage() {
 
     return (
         <div className="space-y-6">
-            <div>
-                <h2 className="text-2xl font-bold mb-2">Videos</h2>
-                <p className="text-muted-foreground mb-4">
-                    Browse {artist.name}'s watched videos organized by year
-                </p>
-            </div>
-
             {/* Filter input */}
             <div className="relative">
                 <Search

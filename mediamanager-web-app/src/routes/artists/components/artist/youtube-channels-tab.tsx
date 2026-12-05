@@ -1,5 +1,7 @@
 import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
+import { Video } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/common/empty-state";
 import { useCreateYouTubeChannel, useDeleteYouTubeChannel, useUpdateYouTubeChannel } from "@/hooks/useArtists";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { YouTubeChannelFormDialog } from "../youtube-channel/channel-form-dialog";
@@ -55,9 +57,7 @@ export function YouTubeChannelsTab({ artist }: { artist: ArtistWithMembersDto })
       {artist.youtubeChannels.length ? (
         artist.youtubeChannels.map((channel) => <YouTubeChannelRow key={channel.id} channel={channel} />)
       ) : (
-        <Card className="p-6 text-center">
-          <p className="text-muted-foreground">No YouTube channels found</p>
-        </Card>
+        <EmptyState icon={Video} title="No YouTube channels found" />
       )}
     </div>
   );

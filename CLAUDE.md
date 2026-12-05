@@ -48,6 +48,10 @@ Mediamanager saves YouTube videos and organizes them by artist. See
    (scopes: `auth`, `api`, `ui`, `navigation`). Only commit when asked.
 6. When the backend API changes, update `openapi.yaml`, regenerate the types,
    and keep frontend and backend in sync.
+7. It is important to consider a simple mobile design. Build mobile-first
+   (base classes for small screens, `sm:`/`md:` for larger ones), let long
+   text wrap (`min-w-0`, `break-words`), and avoid layouts that need
+   horizontal scrolling.
 
 ## Frontend design conventions
 
@@ -59,11 +63,21 @@ old code.
   `text-blue-600` or `bg-green-100` – they ignore dark mode and the theme.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
-- **Headings:** `h1` = page title (`text-3xl font-bold tracking-tight`),
-  `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
-  (`text-lg font-semibold`). One `h1` per page.
-- **Page header:** title + muted description on the left, primary action
-  (`Button size="sm"` with icon) on the right – see `routes/videos/videos-page.tsx`.
+- **Keep it minimal:** the app is self-explanatory. No page descriptions
+  ("Save and organize …") and no headings that repeat what the header
+  navigation or the active tab already says.
+- **Headings:** one `h1` per page. Main pages (Videos, Artists, Music,
+  Entertainment) use `<h1 className="sr-only">` because the navigation shows
+  the name. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
+  (`text-lg font-semibold`).
+- **Main action:** put tabs and the main action in one row with `Toolbar`
+  from `@/components/layout/toolbar` (tabs left, action right; the action
+  wraps below on small screens). Action = `Button size="sm"` with a lucide
+  icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
+- **Detail pages** (e.g. one artist) show their name with `PageHeader` from
+  `@/components/layout/page-header`, the main action on the right.
+- **Navigation:** no "Back" buttons – the header navigation already leads
+  back to every main page.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.
