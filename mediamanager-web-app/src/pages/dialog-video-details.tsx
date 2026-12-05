@@ -185,7 +185,7 @@ export function DialogVideoDetails({
                                 </Field>
                             )}
                             <Field>
-                                <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist / Group</FieldLabel>
+                                <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist</FieldLabel>
                                 <Select
                                     items={artistItems}
                                     value={artistId || null}
@@ -205,7 +205,7 @@ export function DialogVideoDetails({
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false}>
                                         <SelectGroup>
-                                            <SelectLabel>Artists / groups</SelectLabel>
+                                            <SelectLabel>Artists</SelectLabel>
                                             {artistItems.map((item) => (
                                                 <SelectItem key={item.value ?? "empty"} value={item.value}>
                                                     {item.label}
