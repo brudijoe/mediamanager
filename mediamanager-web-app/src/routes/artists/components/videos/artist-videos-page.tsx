@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { ChevronDown, ChevronUp, Search } from "lucide-react";
-import { Card } from "@/components/ui/card";
+import { ChevronDown, ChevronUp, Search, SearchX, Video } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -184,13 +184,11 @@ export function ArtistVideosPage() {
                     })}
                 </div>
             ) : (
-                <Card className="p-8 text-center">
-                    <p className="text-muted-foreground">
-                        {filterText
-                            ? "No videos match your filter"
-                            : `No watched videos found for ${artist.name}`}
-                    </p>
-                </Card>
+                filterText ? (
+                    <EmptyState icon={SearchX} title="No videos match your filter" />
+                ) : (
+                    <EmptyState icon={Video} title={`No watched videos found for ${artist.name}`} />
+                )
             )}
         </div>
     );

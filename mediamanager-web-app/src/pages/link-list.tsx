@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Search } from "lucide-react";
+import { Search, SearchX, Video } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import { Input } from "@/components/ui/input";
 import {
     useDeleteLink,
@@ -82,9 +83,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
                     />
                 </div>
                 {filteredLinks.length === 0 ? (
-                    <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-                        No videos match your search.
-                    </p>
+                    <EmptyState icon={SearchX} title="No videos match your search." />
                 ) : (
                     <div className="grid gap-3 md:grid-cols-2">
                         {filteredLinks.map((link) => (
@@ -145,7 +144,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
                 />
             </div>
             {filteredLinks.length === 0 ? (
-                <p className="rounded-xl border p-4 text-sm text-muted-foreground">{emptyMessage}</p>
+                <EmptyState icon={links.length === 0 ? Video : SearchX} title={emptyMessage} />
             ) : (
                 <div className="space-y-6">
                     {statuses.map(({ value, label }) => {
@@ -180,9 +179,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
                                         ))}
                                     </div>
                                 ) : (
-                                    <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-                                        No videos in {label.toLocaleLowerCase()}.
-                                    </p>
+                                    <EmptyState icon={Video} title={`No videos in ${label.toLocaleLowerCase()}.`} />
                                 )}
                             </section>
                         );

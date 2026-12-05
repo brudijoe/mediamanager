@@ -3,18 +3,17 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
 import { Link } from "react-router";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/common/empty-state";
 import { ArtistMusicPage } from "../music/artist-music-page";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { YouTubeChannelsTab } from "./youtube-channels-tab";
 
+// ArtistDetailLayout already handles a missing artist, so `artist` is always set here.
 export function ArtistDetailPage() {
   const artist = useOutletContext<ArtistWithMembersDto>();
   const artistSlug = getArtistSlug(artist.name);
-
-  if (!artist) {
-    return <div>Artist not found</div>;
-  }
 
   return (
     <div className="p-6">
@@ -61,9 +60,7 @@ export function ArtistDetailPage() {
                 </Card>
               ))
             ) : (
-              <Card className="p-6 text-center">
-                <p className="text-muted-foreground">No members found</p>
-              </Card>
+              <EmptyState icon={Users} title="No members found" />
             )}
           </div>
         </TabsContent>

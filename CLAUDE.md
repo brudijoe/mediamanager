@@ -67,9 +67,15 @@ old code.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.
-- **Empty, loading, error states:** use one pattern everywhere – loading with
-  `Skeleton`, empty/error text as `text-sm text-muted-foreground` inside a
-  bordered box. Always set `role="status"` / `role="alert"`.
+- **Empty states:** use `EmptyState` from `@/components/common/empty-state`
+  (built on shadcn's `Empty`) for pages and sections, e.g.
+  `<EmptyState icon={Video} title="No videos yet" />`. Icons: `Video` /
+  `Users` / `Sparkles` for missing content, `SearchX` for "no search results",
+  `CircleAlert` for "not found", `Construction` for placeholders. Small hints
+  inside an already bordered box (table row, dialog) stay plain
+  `text-sm text-muted-foreground` text.
+- **Loading and error states:** loading with `Skeleton`, errors as
+  `text-sm text-destructive`. Always set `role="status"` / `role="alert"`.
 - **Base UI triggers:** `DialogTrigger`, `DialogClose`, `HoverCardTrigger`, …
   already render a `<button>`. Never nest a `<Button>` inside them; pass it via
   the `render` prop instead:

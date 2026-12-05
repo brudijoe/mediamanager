@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import type { LinkDto, VideoHighlightDto } from "@/types/types";
-import { ChevronDown, ChevronUp, CirclePlay } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleAlert, CirclePlay, Sparkles } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import { useState } from "react";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
@@ -24,17 +25,13 @@ export function MemberDetailPage() {
     const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
 
     if (!memberId) {
-        return <div className="text-center py-8">Invalid parameters</div>;
+        return <EmptyState icon={CircleAlert} title="Invalid parameters" />;
     }
 
     const member = artist.members.find((m) => m.id === Number(memberId));
 
     if (!member) {
-        return (
-            <Card className="p-8 text-center">
-                <p className="text-muted-foreground">Member not found</p>
-            </Card>
-        );
+        return <EmptyState icon={CircleAlert} title="Member not found" />;
     }
 
     // Find all highlights featuring this member
@@ -177,11 +174,7 @@ export function MemberDetailPage() {
                     })}
                 </div>
             ) : (
-                <Card className="p-6 text-center">
-                    <p className="text-muted-foreground">
-                        No highlights featuring this member yet
-                    </p>
-                </Card>
+                <EmptyState icon={Sparkles} title="No highlights featuring this member yet" />
             )}
         </div>
     );

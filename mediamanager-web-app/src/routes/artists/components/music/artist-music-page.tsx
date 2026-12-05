@@ -1,6 +1,7 @@
 import { useOutletContext } from "react-router";
-import { Card } from "@/components/ui/card";
+import { Construction } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { EmptyState } from "@/components/common/empty-state";
 
 /**
  * Artist Music Page.
@@ -8,11 +9,8 @@ import type { ArtistWithMembersDto } from "@/api/artists";
  * This is a placeholder for future implementation.
  */
 export function ArtistMusicPage() {
+    // ArtistDetailLayout already handles a missing artist, so `artist` is always set here.
     const artist = useOutletContext<ArtistWithMembersDto>();
-
-    if (!artist) {
-        return <div>Artist not found</div>;
-    }
 
     return (
         <div className="space-y-6">
@@ -23,11 +21,7 @@ export function ArtistMusicPage() {
                 </p>
             </div>
 
-            <Card className="p-8 text-center">
-                <p className="text-muted-foreground">
-                    Music management coming soon...
-                </p>
-            </Card>
+            <EmptyState icon={Construction} title="Music management coming soon..." />
         </div>
     );
 }

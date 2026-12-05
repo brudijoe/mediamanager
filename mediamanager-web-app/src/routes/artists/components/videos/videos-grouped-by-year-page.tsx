@@ -1,5 +1,6 @@
 import { useOutletContext, Link } from "react-router";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Video } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import { Card } from "@/components/ui/card";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -62,9 +63,7 @@ export function VideosGroupedByYearPage() {
                     })}
                 </div>
             ) : (
-                <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-                    No videos found for {artist.name}
-                </p>
+                <EmptyState icon={Video} title={`No videos found for ${artist.name}`} />
             )}
         </div>
     );

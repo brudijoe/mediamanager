@@ -1,6 +1,7 @@
 import { useParams, Outlet } from "react-router";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, CircleAlert } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import { useArtists } from "@/hooks/useArtists";
 import { getArtistSlug } from "@/lib/slug";
 
@@ -30,9 +31,7 @@ export function ArtistDetailLayout() {
                     <ArrowLeft className="h-4 w-4 mr-2" />
                     Back
                 </Button>
-                <div className="text-center py-8">
-                    <p className="text-muted-foreground">Artist not found</p>
-                </div>
+                <EmptyState icon={CircleAlert} title="Artist not found" />
             </div>
         );
     }

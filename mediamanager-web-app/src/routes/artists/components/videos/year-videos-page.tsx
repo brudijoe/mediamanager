@@ -5,6 +5,8 @@ import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
 import { getPublishedYear } from "@/lib/published-year";
+import { CircleAlert, Video } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 
 /**
  * Videos for a specific year page.
@@ -17,7 +19,7 @@ export function YearVideosPage() {
     const artistSlug = getArtistSlug(artist.name);
 
     if (!year) {
-        return <div className="text-center py-8">Invalid year</div>;
+        return <EmptyState icon={CircleAlert} title="Invalid year" />;
     }
 
     const videosInYear = links.filter((link) => {
@@ -85,11 +87,7 @@ export function YearVideosPage() {
                     ))}
                 </div>
             ) : (
-                <Card className="p-8 text-center">
-                    <p className="text-muted-foreground">
-                        No videos found for {year}
-                    </p>
-                </Card>
+                <EmptyState icon={Video} title={`No videos found for ${year}`} />
             )}
 
             {/* Navigation hint */}

@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { useState } from "react";
 import { useLinks } from "@/hooks/useLinks";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleAlert } from "lucide-react";
+import { EmptyState } from "@/components/common/empty-state";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
 
@@ -24,17 +25,13 @@ export function VideoDetailPage() {
     const [expandedHighlights, setExpandedHighlights] = useState(false);
 
     if (!year || !videoId) {
-        return <div className="text-center py-8">Invalid parameters</div>;
+        return <EmptyState icon={CircleAlert} title="Invalid parameters" />;
     }
 
     const video = links.find((l) => l.id === Number(videoId));
 
     if (!video) {
-        return (
-            <Card className="p-8 text-center">
-                <p className="text-muted-foreground">Video not found</p>
-            </Card>
-        );
+        return <EmptyState icon={CircleAlert} title="Video not found" />;
     }
 
     const highlights = video.highlights || [];

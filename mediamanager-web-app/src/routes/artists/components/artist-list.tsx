@@ -1,4 +1,6 @@
+import { Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
+import { EmptyState } from "@/components/common/empty-state";
 import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { getArtistSlug } from "@/lib/slug";
@@ -12,11 +14,7 @@ export function ArtistList({ artists }: ArtistListProps) {
   const { data: links = [] } = useLinks();
 
   if (artists.length === 0) {
-    return (
-      <p className="rounded-xl border p-4 text-sm text-muted-foreground">
-        No artists in this category yet.
-      </p>
-    );
+    return <EmptyState icon={Users} title="No artists in this category yet." />;
   }
 
   return (
