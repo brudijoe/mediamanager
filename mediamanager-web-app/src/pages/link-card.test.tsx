@@ -251,6 +251,15 @@ describe("LinkCard", () => {
         );
     });
 
+    it("hides the publication date when YouTube already provided one", async () => {
+        const user = userEvent.setup();
+        renderCard();
+
+        await user.click(screen.getByRole("button", { name: "Edit video details" }));
+
+        expect(screen.queryByLabelText("Published on")).not.toBeInTheDocument();
+    });
+
     it("changes to watching immediately without asking for details", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
