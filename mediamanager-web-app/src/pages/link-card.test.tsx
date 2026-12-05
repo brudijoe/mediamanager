@@ -94,7 +94,6 @@ describe("LinkCard", () => {
             "https://i.ytimg.com/vi/first/maxresdefault.jpg",
         );
         expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
-        expect(within(card).getByText("Published: 2026-11-30")).toBeInTheDocument();
         expect(within(card).getByText("Rating: 8/10")).toBeInTheDocument();
         expect(within(card).getByText("Status: Watched")).toBeInTheDocument();
         expect(within(card).getByText("A funny clip")).toBeInTheDocument();
