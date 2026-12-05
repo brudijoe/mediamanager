@@ -15,6 +15,7 @@ const app = new Hono();
 type ArtistInput = {
     name: string;
     genre: string | null;
+    gender?: 'female' | 'male' | 'mixed';
 };
 
 type MemberInput = {
@@ -37,11 +38,24 @@ function getArtistInput(body: unknown): ArtistInput | null {
         ? body.genre.trim() || null
         : null;
 
+    let gender: 'female' | 'male' | 'mixed' | undefined = undefined;
+    if ('gender' in body) {
+        if (body.gender === 'female' || body.gender === 'male' || body.gender === 'mixed') {
+            gender = body.gender;
+        } else {
+            return null;
+        }
+    }
+
     if (name.length === 0 || name.length > 100 || (genre?.length ?? 0) > 100) {
         return null;
     }
 
-    return { name, genre };
+    return { 
+        name, 
+        genre,
+        ...(gender ? { gender } : {})
+    };
 }
 
 function isUniqueViolation(error: unknown): boolean {

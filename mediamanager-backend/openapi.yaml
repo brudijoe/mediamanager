@@ -585,12 +585,17 @@ components:
           type: string
           nullable: true
           maxLength: 100
+        gender:
+          type: string
+          enum: [female, male, mixed]
+          default: mixed
     Artist:
       type: object
       required:
         - id
         - name
         - genre
+        - gender
         - createdAt
         - updatedAt
       properties:
@@ -601,6 +606,10 @@ components:
         genre:
           type: string
           nullable: true
+        gender:
+          type: string
+          enum: [female, male, mixed]
+          default: mixed
         createdAt:
           type: string
           format: date-time

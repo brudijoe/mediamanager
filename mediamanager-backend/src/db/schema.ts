@@ -6,6 +6,7 @@ export const artistsTable = pgTable('artists', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
     genre: text(),
+    gender: text().notNull().default('mixed'),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

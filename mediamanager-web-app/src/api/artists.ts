@@ -9,6 +9,7 @@ export type YouTubeChannelDto = components["schemas"]["YouTubeChannel"];
 export type ArtistInput = {
     name: string;
     genre: string | null;
+    gender?: 'female' | 'male' | 'mixed';
 };
 
 export type YouTubeChannelInput = {
