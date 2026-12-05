@@ -1,4 +1,4 @@
-import { Routes, Route } from "react-router";
+import { Routes, Route, Navigate } from "react-router";
 import { RootLayout } from "@/components/layout/root-layout";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
@@ -18,9 +18,9 @@ function App() {
   return (
     <Routes>
       <Route element={<RootLayout />}>
-        <Route index element={<VideosPage />} />
+        <Route index element={<Navigate to="/videos" replace />} />
         <Route path="videos" element={<VideosPage />} />
-        
+
         {/* Artists routes with slug-based routing */}
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:artistSlug" element={<ArtistDetailLayout />}>
@@ -35,7 +35,7 @@ function App() {
           <Route path="videos_by_year/:year/:videoId/highlights/:highlightId" element={<HighlightDetailPage />} />
           <Route path="members/:memberId" element={<MemberDetailPage />} />
         </Route>
-        
+
         <Route path="music" element={<MusicPage />} />
         <Route path="entertainment" element={<EntertainmentPage />} />
       </Route>
