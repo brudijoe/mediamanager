@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
     useDeleteLink,
@@ -66,13 +67,20 @@ export function LinkList({ filterStatus }: LinkListProps) {
     if (filterStatus) {
         return (
             <section className="space-y-6">
-                <Input
-                    type="search"
-                    aria-label="Search videos"
-                    placeholder="Search title, artist, channel, or member"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                />
+                <div className="relative">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        type="search"
+                        aria-label="Search videos"
+                        placeholder="Search title, artist, channel, or member"
+                        value={search}
+                        onChange={(event) => setSearch(event.target.value)}
+                        className="pl-9"
+                    />
+                </div>
                 {filteredLinks.length === 0 ? (
                     <p className="rounded-xl border p-4 text-sm text-muted-foreground">
                         No videos match your search.
@@ -122,13 +130,20 @@ export function LinkList({ filterStatus }: LinkListProps) {
                 <h2 id="videos-heading" className="text-xl font-semibold">Videos</h2>
                 <p className="text-sm text-muted-foreground">Links stay here until you mark them as watched.</p>
             </div>
-            <Input
-                type="search"
-                aria-label="Search videos"
-                placeholder="Search title, artist, channel, or member"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-            />
+            <div className="relative">
+                <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                    type="search"
+                    aria-label="Search videos"
+                    placeholder="Search title, artist, channel, or member"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    className="pl-9"
+                />
+            </div>
             {filteredLinks.length === 0 ? (
                 <p className="rounded-xl border p-4 text-sm text-muted-foreground">{emptyMessage}</p>
             ) : (

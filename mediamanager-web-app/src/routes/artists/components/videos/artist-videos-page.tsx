@@ -74,12 +74,17 @@ export function ArtistVideosPage() {
 
             {/* Filter input */}
             <div className="relative">
-                <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
                 <Input
+                    type="search"
+                    aria-label="Filter videos"
                     placeholder="Filter videos by title, channel, or description..."
                     value={filterText}
                     onChange={(e) => setFilterText(e.target.value)}
-                    className="pl-10"
+                    className="pl-9"
                 />
             </div>
 

@@ -7,6 +7,7 @@ import {
     Minus,
     Pencil,
     Plus,
+    Search,
 } from "lucide-react";
 import {
     columnFilteringFeature,
@@ -296,22 +297,34 @@ export function ArtistVideosTable({
     return (
         <div className="mt-3 min-w-0 max-w-full space-y-3">
             <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-                <Input
-                    type="search"
-                    aria-label="Filter by member"
-                    placeholder="Filter members"
-                    value={memberFilter}
-                    onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
-                    className="w-full min-w-0 max-w-sm"
-                />
-                <Input
-                    type="search"
-                    aria-label="Filter by keyword"
-                    placeholder="Filter keywords"
-                    value={keywordFilter}
-                    onChange={(event) => table.getColumn("keywords")?.setFilterValue(event.target.value)}
-                    className="w-full min-w-0 max-w-sm"
-                />
+                <div className="relative w-full min-w-0 max-w-sm">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        type="search"
+                        aria-label="Filter by member"
+                        placeholder="Filter members"
+                        value={memberFilter}
+                        onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
+                        className="w-full min-w-0 pl-9"
+                    />
+                </div>
+                <div className="relative w-full min-w-0 max-w-sm">
+                    <Search
+                        aria-hidden="true"
+                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        type="search"
+                        aria-label="Filter by keyword"
+                        placeholder="Filter keywords"
+                        value={keywordFilter}
+                        onChange={(event) => table.getColumn("keywords")?.setFilterValue(event.target.value)}
+                        className="w-full min-w-0 pl-9"
+                    />
+                </div>
             </div>
             <Table aria-label={`${artistName} videos from ${year}`}>
                 <TableHeader className="hidden sm:table-header-group">
