@@ -11,9 +11,10 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useCreateArtist } from "@/hooks/useArtists";
+import type { ArtistInput } from "@/api/artists";
 
 interface DialogArtistProps {
   open?: boolean;
@@ -29,7 +30,7 @@ export function DialogArtist({ open: controlledOpen, onOpenChange, renderTrigger
 
   const [name, setName] = useState("");
   const [genre, setGenre] = useState("");
-  const [gender, setGender] = useState<"female" | "male" | "mixed">("mixed");
+  const [gender, setGender] = useState<ArtistInput['gender']>("mixed");
   const createMutation = useCreateArtist();
 
   const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
@@ -52,80 +53,9 @@ export function DialogArtist({ open: controlledOpen, onOpenChange, renderTrigger
     );
   };
 
-  if (renderTrigger) {
-    return (
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogTrigger>
-          {renderTrigger({})}
-        </DialogTrigger>
-        <DialogContent className="sm:max-w-xl">
-          <form onSubmit={handleSubmit} className="grid gap-4">
-            <DialogHeader>
-              <DialogTitle>Add a new artist</DialogTitle>
-              <DialogDescription>Create a new artist profile to organize videos.</DialogDescription>
-            </DialogHeader>
-            <Field>
-              <FieldLabel htmlFor="artist-name">Artist name *</FieldLabel>
-              <Input
-                id="artist-name"
-                name="name"
-                type="text"
-                placeholder="e.g., Taylor Swift"
-                required
-                value={name}
-                onChange={(event) => setName(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="artist-genre">Genre</FieldLabel>
-              <Input
-                id="artist-genre"
-                name="genre"
-                type="text"
-                placeholder="e.g., Pop, Rock"
-                value={genre}
-                onChange={(event) => setGenre(event.target.value)}
-              />
-            </Field>
-            <Field>
-              <FieldLabel htmlFor="artist-gender">Gender/Type</FieldLabel>
-              <Select value={gender} onValueChange={(value) => setGender(value as "female" | "male" | "mixed")}>
-                <SelectTrigger id="artist-gender">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="mixed">Mixed</SelectItem>
-                </SelectContent>
-              </Select>
-            </Field>
-            <FieldError>
-              {createMutation.isError ? createMutation.error.message : undefined}
-            </FieldError>
-            <DialogFooter>
-              <DialogClose>
-                <Button type="button" variant="outline">Cancel</Button>
-              </DialogClose>
-              <Button
-                type="submit"
-                className="font-semibold"
-                disabled={createMutation.isPending || !name.trim()}
-              >
-                {createMutation.isPending ? "Creating…" : "Create artist"}
-              </Button>
-            </DialogFooter>
-          </form>
-        </DialogContent>
-      </Dialog>
-    );
-  }
-
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger>
-        <Button>Add artist</Button>
-      </DialogTrigger>
+      {renderTrigger && <DialogTrigger render={renderTrigger({})} />}
       <DialogContent className="sm:max-w-xl">
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
@@ -138,7 +68,7 @@ export function DialogArtist({ open: controlledOpen, onOpenChange, renderTrigger
               id="artist-name"
               name="name"
               type="text"
-              placeholder="e.g., Taylor Swift"
+              placeholder="e.g., fromis_9"
               required
               value={name}
               onChange={(event) => setName(event.target.value)}
@@ -150,28 +80,32 @@ export function DialogArtist({ open: controlledOpen, onOpenChange, renderTrigger
               id="artist-genre"
               name="genre"
               type="text"
-              placeholder="e.g., Pop, Rock"
+              placeholder="e.g., K-Pop, K-Rap"
               value={genre}
               onChange={(event) => setGenre(event.target.value)}
             />
           </Field>
           <Field>
             <FieldLabel htmlFor="artist-gender">Gender/Type</FieldLabel>
-            <Select value={gender} onValueChange={(value) => setGender(value as "female" | "male" | "mixed")}>
-              <SelectTrigger id="artist-gender">
+            <Select value={gender} onValueChange={(value) => setGender(value as ArtistInput["gender"])}>
+              <SelectTrigger id="artist-gender" className="h-10 w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="female">Female</SelectItem>
-                <SelectItem value="male">Male</SelectItem>
-                <SelectItem value="mixed">Mixed</SelectItem>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  <SelectLabel>Gender</SelectLabel>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="mixed">Mixed</SelectItem>
+                </SelectGroup>
               </SelectContent>
             </Select>
           </Field>
+          <FieldError>
+            {createMutation.isError ? createMutation.error.message : undefined}
+          </FieldError>
           <DialogFooter>
-            <DialogClose>
-              <Button type="button" variant="outline">Cancel</Button>
-            </DialogClose>
+            <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
             <Button
               type="submit"
               className="font-semibold"

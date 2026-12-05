@@ -151,7 +151,7 @@ describe("LinkCard", () => {
         expect(ratingOptions).toHaveLength(4);
         expect(ratingOptions[0]).toHaveAccessibleName("7/10 Gut");
         expect(screen.getByRole("radiogroup", { name: "Rating" })).toHaveAttribute("aria-required", "true");
-        expect(screen.getByLabelText("Artist / group")).toHaveAttribute("aria-required", "true");
+        expect(screen.getByLabelText("Artist / Group")).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Description")).toBeRequired();
         expect(props.onSaveDetails).not.toHaveBeenCalled();
     });

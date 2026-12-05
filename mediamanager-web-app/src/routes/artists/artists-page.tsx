@@ -15,8 +15,8 @@ export function ArtistsPage() {
           <p className="text-muted-foreground">Manage and organize your favorite artists</p>
         </div>
 
-        <DialogArtist 
-          open={dialogOpen} 
+        <DialogArtist
+          open={dialogOpen}
           onOpenChange={setDialogOpen}
           renderTrigger={(props) => (
             <Button {...props} size="sm">

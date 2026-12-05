@@ -185,7 +185,7 @@ export function DialogVideoDetails({
                                 </Field>
                             )}
                             <Field>
-                                <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist / group</FieldLabel>
+                                <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist / Group</FieldLabel>
                                 <Select
                                     items={artistItems}
                                     value={artistId || null}
