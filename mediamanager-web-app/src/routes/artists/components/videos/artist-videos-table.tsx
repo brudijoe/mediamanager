@@ -4,7 +4,6 @@ import {
     ArrowUp,
     ArrowUpDown,
     CirclePlay,
-    ExternalLink,
     Minus,
     Pencil,
     Plus,
@@ -209,20 +208,6 @@ export function ArtistVideosTable({
                     return (
                         <div className="flex items-center justify-end gap-1">
                             <VideoInfoDialog link={link} />
-                            <DialogOpenYouTubeLink url={link.url}>
-                                {(openDialog) => (
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon-sm"
-                                        aria-label={`Play ${link.title || "video"}`}
-                                        title="Play on YouTube"
-                                        onClick={() => openDialog()}
-                                    >
-                                        <CirclePlay aria-hidden="true" />
-                                    </Button>
-                                )}
-                            </DialogOpenYouTubeLink>
                             <Button
                                 type="button"
                                 variant="ghost"
@@ -256,7 +241,7 @@ export function ArtistVideosTable({
                                         title="Open on YouTube"
                                         onClick={() => openDialog()}
                                     >
-                                        <ExternalLink aria-hidden="true" />
+                                        <CirclePlay aria-hidden="true" />
                                     </Button>
                                 )}
                             </DialogOpenYouTubeLink>

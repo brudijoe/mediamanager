@@ -91,7 +91,10 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("Video description")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Show details for Video" })).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Play Video" }));
+        const openVideo = screen.getByRole("button", { name: "Open Video on YouTube" });
+        expect(openVideo.querySelector("svg")).toHaveClass("lucide-circle-play");
+        expect(screen.queryByRole("button", { name: "Play Video" })).not.toBeInTheDocument();
+        await user.click(openVideo);
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
             .toHaveAttribute("href", "https://youtube.com/watch?v=example");
