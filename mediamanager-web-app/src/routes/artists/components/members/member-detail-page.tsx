@@ -1,10 +1,15 @@
 import { useParams, useOutletContext, Link } from "react-router";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import type { LinkDto, VideoHighlightDto } from "@/types/types";
+import { ChevronDown, ChevronUp, CirclePlay } from "lucide-react";
 import { useState } from "react";
 import { getArtistSlug } from "@/lib/slug";
+import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
+import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { HighlightDetails } from "../videos/highlight-details";
 
 /**
  * Member detail page - shows a single member and their highlights across all videos.
@@ -36,15 +41,15 @@ export function MemberDetailPage() {
 
     // Find all highlights featuring this member
     const memberHighlights: Array<{
-        highlight: any;
-        video: any;
+        highlight: VideoHighlightDto;
+        video: LinkDto;
         year: number;
     }> = [];
 
     links.forEach((link) => {
         const highlights = link.highlights || [];
         highlights.forEach((highlight) => {
-            if (highlight.members?.some((m: any) => m.id === member.id)) {
+            if (highlight.members.some((m) => m.id === member.id)) {
                 const year = new Date(link.updatedAt).getFullYear();
                 memberHighlights.push({
                     highlight,
@@ -118,8 +123,10 @@ export function MemberDetailPage() {
 
                         return (
                             <Card key={year} className="p-4">
-                                <div
-                                    className="cursor-pointer flex items-center justify-between"
+                                <button
+                                    type="button"
+                                    className="flex w-full cursor-pointer items-center justify-between text-left"
+                                    aria-expanded={isExpanded ?? false}
                                     onClick={() =>
                                         setExpandedYears((prev) => ({
                                             ...prev,
@@ -127,39 +134,58 @@ export function MemberDetailPage() {
                                         }))
                                     }
                                 >
-                                    <h4 className="font-semibold">
+                                    <span className="font-semibold">
                                         {year} ({yearHighlights.length} highlights)
-                                    </h4>
+                                    </span>
                                     {isExpanded ? (
                                         <ChevronUp className="h-4 w-4" />
                                     ) : (
                                         <ChevronDown className="h-4 w-4" />
                                     )}
-                                </div>
+                                </button>
 
                                 {isExpanded && (
-                                    <div className="pt-4 space-y-3">
+                                    <ul className="grid gap-2 pt-4">
                                         {yearHighlights.map((item) => (
-                                            <Link
+                                            <li
                                                 key={item.highlight.id}
-                                                to={`/artists/${artistSlug}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
-                                                className="text-sm p-3 bg-muted/50 rounded space-y-2 hover:bg-muted transition-colors block"
+                                                className="rounded-lg border p-3"
                                             >
-                                                <div className="font-medium">{item.video.title}</div>
-                                                {item.highlight.description && (
-                                                    <p className="text-xs text-muted-foreground">
-                                                        {item.highlight.description}
-                                                    </p>
-                                                )}
-                                                <div className="flex items-center justify-between">
-                                                    <span className="text-xs text-muted-foreground">
-                                                        Position: {item.highlight.positionSeconds}s
-                                                    </span>
-                                                    <span className="text-xs text-blue-600">View</span>
+                                                <div className="flex flex-wrap items-start justify-between gap-3">
+                                                    <HighlightDetails
+                                                        highlight={item.highlight}
+                                                        description={(
+                                                            <>
+                                                                <span>{item.highlight.description}</span>
+                                                                <Link
+                                                                    to={`/artists/${artistSlug}/videos_by_year/${item.year}/${item.video.id}/highlights/${item.highlight.id}`}
+                                                                    className="block text-xs text-muted-foreground hover:underline"
+                                                                >
+                                                                    {item.video.title || "View highlight"}
+                                                                </Link>
+                                                            </>
+                                                        )}
+                                                    />
+                                                    <DialogOpenYouTubeLink
+                                                        url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
+                                                    >
+                                                        {(openDialog) => (
+                                                            <Button
+                                                                type="button"
+                                                                variant="ghost"
+                                                                size="icon-sm"
+                                                                aria-label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
+                                                                title="Play on YouTube"
+                                                                onClick={() => openDialog()}
+                                                            >
+                                                                <CirclePlay aria-hidden="true" />
+                                                            </Button>
+                                                        )}
+                                                    </DialogOpenYouTubeLink>
                                                 </div>
-                                            </Link>
+                                            </li>
                                         ))}
-                                    </div>
+                                    </ul>
                                 )}
                             </Card>
                         );
