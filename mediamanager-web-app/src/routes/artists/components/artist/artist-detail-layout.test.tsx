@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -90,6 +90,13 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("table", { name: "tripleS videos from 2026" })).toBeInTheDocument();
         expect(screen.getByText("Video description")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Show details for Video" })).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Play Video" }));
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
+            .toHaveAttribute("href", "https://youtube.com/watch?v=example");
+        expect(screen.getByRole("button", { name: "Show details for Video", hidden: true }))
+            .toHaveAttribute("aria-expanded", "false");
     });
 
     it("shows music in its tab without an extra navigation button", async () => {
