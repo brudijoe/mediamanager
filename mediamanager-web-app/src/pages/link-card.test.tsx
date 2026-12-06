@@ -230,6 +230,57 @@ describe("LinkCard", () => {
         }, expect.any(Function));
     });
 
+    it("uses the channel and title as description and restores the previous text", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({
+            link: { ...link, description: "My note", rating: null, status: "watching" },
+        });
+
+        await chooseOption(user, "Change status", "Watched");
+        const useTitle = screen.getByRole("checkbox", { name: "Use channel and title as description" });
+        expect(useTitle).not.toBeChecked();
+
+        await user.click(useTitle);
+        expect(screen.getByLabelText("Description")).toHaveValue("Example Channel - First video");
+        expect(useTitle).toBeChecked();
+
+        await user.click(useTitle);
+        expect(screen.getByLabelText("Description")).toHaveValue("My note");
+
+        await user.click(useTitle);
+        await user.click(screen.getByRole("radio", { name: "7/10 Gut" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ description: "Example Channel - First video" }),
+            expect.any(Function),
+        );
+    });
+
+    it("unchecks the title option once the description is edited", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, description: null, rating: null, status: "watching" } });
+
+        await chooseOption(user, "Change status", "Watched");
+        const useTitle = screen.getByRole("checkbox", { name: "Use channel and title as description" });
+        await user.click(useTitle);
+        await user.type(screen.getByLabelText("Description"), " (part 1)");
+
+        expect(useTitle).not.toBeChecked();
+        expect(screen.getByLabelText("Description")).toHaveValue("Example Channel - First video (part 1)");
+    });
+
+    it("disables the title option when the video has no title", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, title: null, rating: null, status: "watching" } });
+
+        await chooseOption(user, "Change status", "Watched");
+
+        // Base UI renders the checkbox as a span, so it marks disabled with aria-disabled.
+        expect(screen.getByRole("checkbox", { name: "Use channel and title as description" }))
+            .toHaveAttribute("aria-disabled", "true");
+    });
+
     it("requires a publication date when YouTube did not provide one", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, publishedAt: null } });

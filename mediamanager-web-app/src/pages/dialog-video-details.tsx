@@ -54,6 +54,20 @@ const videoKeywords: LinkDto["keywords"] = [
     "mocking",
 ];
 
+// Same "Channel - Title" text the user sees on the card, so many imported
+// videos can be completed without typing a description by hand.
+function getTitleDescription(link: LinkDto): string {
+    const title = link.title?.trim();
+    if (!title) {
+        return "";
+    }
+    const channelName = link.channelName?.trim();
+    if (!channelName) {
+        return title;
+    }
+    return `${channelName} - ${title}`;
+}
+
 export function DialogVideoDetails({
     link,
     open,
@@ -75,6 +89,10 @@ export function DialogVideoDetails({
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists();
     const [description, setDescription] = useState(link.description ?? "");
+    // Restored when the user unchecks "use title" again.
+    const [descriptionBeforeTitle, setDescriptionBeforeTitle] = useState("");
+    const titleDescription = getTitleDescription(link);
+    const usesTitleDescription = titleDescription !== "" && description === titleDescription;
     const [publishedAt, setPublishedAt] = useState(link.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
     const needsPublishedAt = !link.publishedAt;
@@ -391,6 +409,28 @@ export function DialogVideoDetails({
                                     }}
                                     className="resize-y"
                                 />
+                            </Field>
+                            <Field orientation="horizontal" className="items-start gap-2">
+                                <Checkbox
+                                    id={`video-use-title-${link.id}`}
+                                    checked={usesTitleDescription}
+                                    disabled={titleDescription === ""}
+                                    onCheckedChange={(checked) => {
+                                        if (checked) {
+                                            setDescriptionBeforeTitle(description);
+                                            setDescription(titleDescription);
+                                        } else {
+                                            setDescription(descriptionBeforeTitle);
+                                        }
+                                        setValidationError("");
+                                    }}
+                                />
+                                <FieldLabel
+                                    htmlFor={`video-use-title-${link.id}`}
+                                    className="min-w-0 font-normal break-words"
+                                >
+                                    Use channel and title as description
+                                </FieldLabel>
                             </Field>
                             <FieldError>{validationError || error}</FieldError>
                         </div>
