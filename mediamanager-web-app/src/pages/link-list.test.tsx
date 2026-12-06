@@ -78,19 +78,12 @@ beforeEach(() => {
 });
 
 describe("LinkList", () => {
-    it("finds videos by a case-insensitive member name or an alias", async () => {
-        const user = userEvent.setup();
+    it("shows the videos of a tab without a search field", () => {
         configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList />);
-
-        const search = screen.getByRole("searchbox", { name: "Search videos" });
-        await user.type(search, "Soomin");
-        expect(screen.getByTestId("link-card-1")).toBeInTheDocument();
-
-        await user.clear(search);
-        await user.type(search, "Kim Soo-min");
+        render(<LinkList filterStatus="to-watch" />);
 
         expect(screen.getByTestId("link-card-1")).toBeInTheDocument();
+        expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     });
 
     it("shows loading cards while links are pending", () => {

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { Search, SearchX, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Input } from "@/components/ui/input";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -12,7 +11,7 @@ import { useDeleteLink, useUpdateLinkDetails, useSaveVideoHighlight, useDeleteVi
 
 /**
  * Artist Videos Page.
- * Shows all "watched" videos for this artist, organized by year with filtering.
+ * Shows all "watched" videos for this artist, organized by year.
  * URL: /artists/:artistSlug/videos
  */
 function videoCountLabel(count: number) {
@@ -25,7 +24,6 @@ function videoCountLabel(count: number) {
 export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const [filterText, setFilterText] = useState("");
     const [expandedYears, setExpandedYears] = useState<Set<string>>(() => new Set());
     
     const deleteLinkMutation = useDeleteLink();
@@ -46,47 +44,12 @@ export function ArtistVideosPage() {
 
     const years = Array.from(videosByYear.keys()).sort(compareYearsNewestFirst);
 
-    // Filter videos based on search text
-    const filteredVideosByYear = new Map<string, typeof links>();
-    years.forEach((year) => {
-        const videosInYear = videosByYear.get(year) || [];
-        const filtered = videosInYear.filter((link) => {
-            const searchLower = filterText.toLowerCase();
-            return (
-                (link.title?.toLowerCase() ?? "").includes(searchLower) ||
-                (link.channelName?.toLowerCase() ?? "").includes(searchLower) ||
-                (link.description?.toLowerCase() ?? "").includes(searchLower)
-            );
-        });
-        if (filtered.length > 0) {
-            filteredVideosByYear.set(year, filtered);
-        }
-    });
-
-    const filteredYears = Array.from(filteredVideosByYear.keys());
-
     return (
         <div className="space-y-6">
-            {/* Filter input */}
-            <div className="relative">
-                <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                    type="search"
-                    aria-label="Filter videos"
-                    placeholder="Filter videos by title, channel, or description..."
-                    value={filterText}
-                    onChange={(e) => setFilterText(e.target.value)}
-                    className="pl-9"
-                />
-            </div>
-
-            {filteredYears.length > 0 ? (
+            {years.length > 0 ? (
                 <div className="space-y-3">
-                    {filteredYears.map((year) => {
-                        const videosInYear = filteredVideosByYear.get(year) || [];
+                    {years.map((year) => {
+                        const videosInYear = videosByYear.get(year) || [];
                         const yearId = `${artist.id}-${year}`;
                         const isExpanded = expandedYears.has(yearId);
 
@@ -161,11 +124,7 @@ export function ArtistVideosPage() {
                     })}
                 </div>
             ) : (
-                filterText ? (
-                    <EmptyState icon={SearchX} title="No videos match your filter" />
-                ) : (
-                    <EmptyState icon={Video} title={`No watched videos found for ${artist.name}`} />
-                )
+                <EmptyState icon={Video} title={`No watched videos found for ${artist.name}`} />
             )}
         </div>
     );

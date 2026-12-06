@@ -1,7 +1,5 @@
-import { useState } from "react";
-import { Search, SearchX, Video } from "lucide-react";
+import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Input } from "@/components/ui/input";
 import {
     useDeleteLink,
     useLinks,
@@ -19,7 +17,6 @@ interface LinkListProps {
 }
 
 export function LinkList({ filterStatus }: LinkListProps) {
-    const [search, setSearch] = useState("");
     const { data: links = [], isPending, isError } = useLinks();
     const deleteMutation = useDeleteLink();
     const refreshMutation = useRefreshLinkMetadata();
@@ -39,51 +36,20 @@ export function LinkList({ filterStatus }: LinkListProps) {
         return <div className="rounded-xl border p-4 text-sm">{message}</div>;
     }
 
-    const normalizedSearch = search.trim().toLocaleLowerCase();
-    
     // If filterStatus is provided, only show that status. Otherwise, exclude "watched".
-    const baseFilter = (link: typeof links[0]) =>
-        filterStatus ? link.status === filterStatus : link.status !== "watched";
-    
-    const filteredLinks = links.filter(baseFilter).filter((link) => {
-        const searchableText = [
-            link.title,
-            link.description,
-            link.url,
-            link.publishedAt,
-            link.rating?.toString(),
-            link.status,
-            link.channelName,
-            link.artistName,
-            link.artistGenre,
-            ...link.members.flatMap((member) => [member.name, ...member.aliases, member.artistName]),
-        ]
-            .filter(Boolean)
-            .join(" ")
-            .toLocaleLowerCase();
-        return searchableText.includes(normalizedSearch);
+    const filteredLinks = links.filter((link) => {
+        if (filterStatus) {
+            return link.status === filterStatus;
+        }
+        return link.status !== "watched";
     });
 
     // When filterStatus is set, we don't show status sections - just the videos
     if (filterStatus) {
         return (
             <section className="space-y-6">
-                <div className="relative">
-                    <Search
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        type="search"
-                        aria-label="Search videos"
-                        placeholder="Search title, artist, channel, or member"
-                        value={search}
-                        onChange={(event) => setSearch(event.target.value)}
-                        className="pl-9"
-                    />
-                </div>
                 {filteredLinks.length === 0 ? (
-                    <EmptyState icon={SearchX} title="No videos match your search." />
+                    <EmptyState icon={Video} title="No videos yet" />
                 ) : (
                     <div className="grid gap-3 md:grid-cols-2">
                         {filteredLinks.map((link) => (
@@ -118,10 +84,10 @@ export function LinkList({ filterStatus }: LinkListProps) {
         { value: "watching", label: "Watching" },
         { value: "to-watch", label: "To-Watch" },
     ] as const;
-    let emptyMessage = "";
-    if (links.length === 0) emptyMessage = "No links added yet.";
-    else if (links.some((link) => link.status !== "watched")) emptyMessage = "No videos match your search.";
-    else emptyMessage = "No videos to watch. Add a link to get started.";
+    let emptyMessage = "No videos to watch. Add a link to get started.";
+    if (links.length === 0) {
+        emptyMessage = "No links added yet.";
+    }
 
     return (
         <section className="space-y-6" aria-labelledby="videos-heading">
@@ -129,22 +95,8 @@ export function LinkList({ filterStatus }: LinkListProps) {
                 <h2 id="videos-heading" className="text-xl font-semibold">Videos</h2>
                 <p className="text-sm text-muted-foreground">Links stay here until you mark them as watched.</p>
             </div>
-            <div className="relative">
-                <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
-                    type="search"
-                    aria-label="Search videos"
-                    placeholder="Search title, artist, channel, or member"
-                    value={search}
-                    onChange={(event) => setSearch(event.target.value)}
-                    className="pl-9"
-                />
-            </div>
             {filteredLinks.length === 0 ? (
-                <EmptyState icon={links.length === 0 ? Video : SearchX} title={emptyMessage} />
+                <EmptyState icon={Video} title={emptyMessage} />
             ) : (
                 <div className="space-y-6">
                     {statuses.map(({ value, label }) => {

@@ -69,4 +69,33 @@ describe("ArtistTabs", () => {
 
         expect(tabNames()).toEqual(["Female 1", "Male 0", "Mixed 0"]);
     });
+
+    it("finds a group by a case-insensitive name and shows the matches per tab", async () => {
+        const user = userEvent.setup();
+        render(
+            <MemoryRouter>
+                <ArtistTabs />
+            </MemoryRouter>,
+        );
+
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "triples");
+
+        expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open ARTMS" })).not.toBeInTheDocument();
+        const tabNames = screen.getAllByRole("tab").map((tab) => tab.textContent);
+        expect(tabNames).toEqual(["Female 1", "Male 0", "Mixed 0"]);
+    });
+
+    it("shows a hint when no group matches the search", async () => {
+        const user = userEvent.setup();
+        render(
+            <MemoryRouter>
+                <ArtistTabs />
+            </MemoryRouter>,
+        );
+
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "unknown");
+
+        expect(screen.getByText("No artists match your search.")).toBeInTheDocument();
+    });
 });
