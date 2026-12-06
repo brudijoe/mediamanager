@@ -55,6 +55,32 @@ describe("SystemStatus", () => {
         expect(within(dialog).getByText("Offline")).toBeInTheDocument()
     })
 
+    it("shows green when all systems are operational", () => {
+        render(<SystemStatus />)
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")
+    })
+
+    it("shows amber when the system is only partially unavailable", () => {
+        configureHealth({
+            isOperational: false,
+            checks: { api: "ok", database: "error" },
+        })
+        render(<SystemStatus />)
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-warning")
+    })
+
+    it("shows red when the backend cannot be reached", async () => {
+        configureHealth({ isOperational: false, isError: true, checks: undefined })
+        const user = userEvent.setup()
+        render(<SystemStatus />)
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
+        await user.click(screen.getByRole("button", { name: "Open system status" }))
+        expect(within(screen.getByRole("dialog")).getByText("Connection unavailable")).toBeInTheDocument()
+    })
+
     it("requests a refresh when the refresh control is activated", async () => {
         const user = userEvent.setup()
         render(<SystemStatus />)

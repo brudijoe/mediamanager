@@ -20,11 +20,14 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { useHealth } from "@/hooks/useHealth"
+import { cn } from "@/lib/utils"
 
-function getIndicatorColor(isChecking: boolean, isOperational: boolean) {
+// Traffic light: green = all online, amber = API reachable but a system is down, red = no connection.
+function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
     if (isChecking) return "bg-muted-foreground"
-    if (isOperational) return "bg-emerald-500"
-    return "bg-destructive"
+    if (isOperational) return "bg-success"
+    if (isError) return "bg-destructive"
+    return "bg-warning"
 }
 
 function getStatusTitle(isChecking: boolean, isOperational: boolean, isError: boolean) {
@@ -45,10 +48,11 @@ function getStatusDescription(
     return "One or more systems are unavailable. Please try again."
 }
 
-function getSummaryColor(isChecking: boolean, isOperational: boolean) {
+function getSummaryColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
     if (isChecking) return "text-muted-foreground"
-    if (isOperational) return "text-emerald-600 dark:text-emerald-400"
-    return "text-destructive"
+    if (isOperational) return "text-success"
+    if (isError) return "text-destructive"
+    return "text-warning"
 }
 
 function getSummaryIcon(isChecking: boolean, isOperational: boolean) {
@@ -70,7 +74,7 @@ function getApiStatus(health: ReturnType<typeof useHealth>, isChecking: boolean)
     if (health.checks?.api === "ok") {
         return (
             <>
-                <CheckCircle2 className="size-3.5 text-emerald-500" />
+                <CheckCircle2 className="size-3.5 text-success" />
                 Online
             </>
         )
@@ -90,7 +94,7 @@ function getDatabaseStatus(health: ReturnType<typeof useHealth>, isChecking: boo
     if (health.checks?.database === "ok" && !health.isError) {
         return (
             <>
-                <CheckCircle2 className="size-3.5 text-emerald-500" />
+                <CheckCircle2 className="size-3.5 text-success" />
                 Online
             </>
         )
@@ -124,7 +128,7 @@ export function SystemStatus() {
 
     const isOperational = health.isOperational
 
-    const indicatorColor = getIndicatorColor(isChecking, isOperational)
+    const indicatorColor = getIndicatorColor(isChecking, isOperational, health.isError)
     const statusTitle = getStatusTitle(isChecking, isOperational, health.isError)
     const statusDescription = getStatusDescription(
         isChecking,
@@ -145,10 +149,11 @@ export function SystemStatus() {
             >
                 <span className="relative flex size-3">
                     <span
-                        className={`relative inline-flex size-3 rounded-full ${indicatorColor}`}
+                        data-testid="system-status-dot"
+                        className={cn("relative inline-flex size-3 rounded-full", indicatorColor)}
                     />
                     {isOperational && (
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-40" />
+                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
                     )}
                 </span>
             </Button>
@@ -171,7 +176,10 @@ export function SystemStatus() {
                 >
                     <div className="flex items-start gap-3 p-4">
                         <div
-                            className={`flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted ${getSummaryColor(isChecking, isOperational)}`}
+                            className={cn(
+                                "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted",
+                                getSummaryColor(isChecking, isOperational, health.isError),
+                            )}
                         >
                             {getSummaryIcon(isChecking, isOperational)}
                         </div>
@@ -195,8 +203,7 @@ export function SystemStatus() {
                             title="Refresh status"
                         >
                             <Activity
-                                className={`size-4 ${health.isFetching ? "animate-pulse" : ""
-                                    }`}
+                                className={cn("size-4", health.isFetching && "animate-pulse")}
                             />
                         </Button>
                     </div>
