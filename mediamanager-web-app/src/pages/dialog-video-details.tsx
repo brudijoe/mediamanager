@@ -26,6 +26,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { ArtistSelectGroups, type ArtistSelectItem } from "@/routes/videos/components/artist-select-groups";
 import { VideoMemberGroup } from "./video-member-group";
 
 const ratingOptions = [
@@ -109,11 +110,12 @@ export function DialogVideoDetails({
     const [validationError, setValidationError] = useState("");
 
     const selectedArtist = artists.find((artist) => artist.id === Number(artistId));
-    const artistItems = [
-        { label: "Select an artist", value: null },
+    const artistItems: ArtistSelectItem[] = [
+        { label: "Select an artist", value: null, disbanded: false },
         ...artists.map((artist) => ({
             label: `${artist.name}${artist.genre ? ` · ${artist.genre}` : ""}`,
             value: String(artist.id),
+            disbanded: artist.status === "disbanded",
         })),
     ];
 
@@ -125,12 +127,16 @@ export function DialogVideoDetails({
         const hasSelectedMember = artist.members.some((member) => memberIds.includes(member.id));
         return wasAdded || hasSelectedMember;
     });
-    const addArtistItems = [
-        { label: "Add artist", value: null },
+    const addArtistItems: ArtistSelectItem[] = [
+        { label: "Add artist", value: null, disbanded: false },
         ...artists
             .filter((artist) => artist.id !== selectedArtist?.id
                 && !collaborationArtists.some((added) => added.id === artist.id))
-            .map((artist) => ({ label: artist.name, value: String(artist.id) })),
+            .map((artist) => ({
+                label: artist.name,
+                value: String(artist.id),
+                disbanded: artist.status === "disbanded",
+            })),
     ];
 
     function removeCollaborationArtist(artistToRemove: (typeof artists)[number]) {
@@ -262,14 +268,7 @@ export function DialogVideoDetails({
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false}>
-                                        <SelectGroup>
-                                            <SelectLabel>Artists</SelectLabel>
-                                            {artistItems.map((item) => (
-                                                <SelectItem key={item.value ?? "empty"} value={item.value}>
-                                                    {item.label}
-                                                </SelectItem>
-                                            ))}
-                                        </SelectGroup>
+                                        <ArtistSelectGroups items={artistItems} />
                                     </SelectContent>
                                 </Select>
                             </Field>
@@ -343,14 +342,7 @@ export function DialogVideoDetails({
                                                     <SelectValue />
                                                 </SelectTrigger>
                                                 <SelectContent alignItemWithTrigger={false}>
-                                                    <SelectGroup>
-                                                        <SelectLabel>Artists</SelectLabel>
-                                                        {addArtistItems.map((item) => (
-                                                            <SelectItem key={item.value ?? "empty"} value={item.value}>
-                                                                {item.label}
-                                                            </SelectItem>
-                                                        ))}
-                                                    </SelectGroup>
+                                                    <ArtistSelectGroups items={addArtistItems} />
                                                 </SelectContent>
                                             </Select>
                                         </Field>

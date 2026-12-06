@@ -10,6 +10,7 @@ export type ArtistInput = {
     name: string;
     genre: string | null;
     gender?: 'female' | 'male' | 'mixed';
+    status?: 'active' | 'disbanded';
 };
 
 export type YouTubeChannelInput = {

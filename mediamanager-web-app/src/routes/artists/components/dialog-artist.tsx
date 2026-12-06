@@ -17,6 +17,7 @@ import { useCreateArtist, useUpdateArtist } from "@/hooks/useArtists";
 import type { ArtistDto, ArtistInput } from "@/api/artists";
 
 type Gender = NonNullable<ArtistInput["gender"]>;
+type Status = NonNullable<ArtistInput["status"]>;
 
 interface DialogArtistProps {
   /** When set, the dialog edits this artist instead of creating a new one. */
@@ -32,6 +33,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   const [name, setName] = useState("");
   const [genre, setGenre] = useState("");
   const [gender, setGender] = useState<Gender>("mixed");
+  const [status, setStatus] = useState<Status>("active");
   const createMutation = useCreateArtist();
   const updateMutation = useUpdateArtist();
   const mutation = isEditing ? updateMutation : createMutation;
@@ -42,6 +44,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
       setName(artist?.name ?? "");
       setGenre(artist?.genre ?? "");
       setGender(artist?.gender ?? "mixed");
+      setStatus(artist?.status ?? "active");
       mutation.reset();
     }
     setOpen(nextOpen);
@@ -49,7 +52,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input: ArtistInput = { name: name.trim(), genre: genre.trim() || null, gender };
+    const input: ArtistInput = { name: name.trim(), genre: genre.trim() || null, gender, status };
     const onSuccess = (saved: ArtistDto) => {
       setOpen(false);
       onSaved?.(saved);
@@ -76,7 +79,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
             <DialogTitle>{isEditing ? `Edit ${artist.name}` : "Add a new artist"}</DialogTitle>
             <DialogDescription>
               {isEditing
-                ? "Change the name, genre, or type of this artist."
+                ? "Change the name, genre, type, or status of this artist."
                 : "Create a new artist profile to organize videos."}
             </DialogDescription>
           </DialogHeader>
@@ -115,6 +118,21 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
                   <SelectItem value="female">Female</SelectItem>
                   <SelectItem value="male">Male</SelectItem>
                   <SelectItem value="mixed">Mixed</SelectItem>
+                </SelectGroup>
+              </SelectContent>
+            </Select>
+          </Field>
+          <Field>
+            <FieldLabel htmlFor="artist-status">Status</FieldLabel>
+            <Select value={status} onValueChange={(value) => setStatus(value as Status)}>
+              <SelectTrigger id="artist-status" className="h-10 w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  <SelectLabel>Status</SelectLabel>
+                  <SelectItem value="active">Active</SelectItem>
+                  <SelectItem value="disbanded">Disbanded</SelectItem>
                 </SelectGroup>
               </SelectContent>
             </Select>

@@ -88,8 +88,8 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
         expect(mocks.updateArtist).toHaveBeenCalledWith(
-            // The test artist has no gender, so the form falls back to "mixed".
-            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "mixed" },
+            // The test artist has no gender or status, so the form falls back to the defaults.
+            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "mixed", status: "active" },
             expect.anything(),
         );
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/videos");
