@@ -89,7 +89,7 @@ release count, years on the artist music page.
   `artist-select-groups.tsx`).
 - `src/lib/format-date.ts`, `src/lib/format-duration.ts` with tests.
 
-## Phase 4 – Album page and "Edit album"
+## Phase 4 – Album page and "Edit album" (done)
 
 - Route `artists/:artistSlug/music/:year/:albumId`.
 - `PageHeader` with album name and "Edit album" (`Pencil`); cover, info, track

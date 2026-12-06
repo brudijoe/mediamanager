@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { artistPath, memberPath, slugify } from "./slug";
+import { albumPath, artistPath, memberPath, slugify } from "./slug";
 
 describe("slugify", () => {
     it.each([
@@ -22,6 +22,10 @@ describe("paths", () => {
     it("builds artist and member URLs from their names", () => {
         expect(artistPath("tripleS")).toBe("/artists/triples");
         expect(memberPath("tripleS", "Chae Won")).toBe("/artists/triples/members/chae-won");
+    });
+
+    it("builds album URLs from artist, year and album id", () => {
+        expect(albumPath("tripleS", 2026, 12)).toBe("/artists/triples/music/2026/12");
     });
 
     it("encodes non-Latin slugs so the URL stays valid", () => {

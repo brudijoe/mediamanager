@@ -24,3 +24,8 @@ export function artistPath(artistName: string): string {
 export function memberPath(artistName: string, memberName: string): string {
     return `${artistPath(artistName)}/members/${encodeURIComponent(slugify(memberName))}`;
 }
+
+/** URL of an album page, e.g. "/artists/triples/music/2026/12". */
+export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
+    return `${artistPath(artistName)}/music/${releaseYear}/${albumId}`;
+}

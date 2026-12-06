@@ -17,8 +17,9 @@ export function ArtistDetailLayout() {
     const { data: artists = [], isPending, isError } = useArtists();
     const location = useLocation();
     const navigate = useNavigate();
-    // A member page is about the member, so it shows its own header instead of the artist's.
+    // Member and album pages are about the member/album, so they show their own header instead of the artist's.
     const isMemberPage = useMatch("/artists/:artistSlug/members/:memberSlug") !== null;
+    const isAlbumPage = useMatch("/artists/:artistSlug/music/:year/:albumId") !== null;
 
     if (isPending) {
         return <p role="status">Loading artists…</p>;
@@ -44,7 +45,7 @@ export function ArtistDetailLayout() {
 
     return (
         <div className="space-y-6">
-            {!isMemberPage && (
+            {!isMemberPage && !isAlbumPage && (
                 <PageHeader
                     title={artist.name}
                     description={artist.genre}
