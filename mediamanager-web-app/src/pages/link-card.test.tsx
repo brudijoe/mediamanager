@@ -108,6 +108,24 @@ describe("LinkCard", () => {
         expect(container.querySelector("img")).toHaveClass("w-full");
     });
 
+    it.each([
+        { englishSubtitles: true, subtitleCheckFailed: false, name: "English subtitles available", color: "text-success" },
+        { englishSubtitles: null, subtitleCheckFailed: true, name: "Subtitle check unavailable", color: "text-warning" },
+        { englishSubtitles: false, subtitleCheckFailed: false, name: "No English subtitles found", color: "text-destructive" },
+    ])("colors the subtitle status like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, name, color }) => {
+        renderCard({ link: { ...link, englishSubtitles, subtitleCheckFailed } });
+
+        expect(screen.getByRole("img", { name })).toHaveClass(color);
+    });
+
+    it("uses the YouTube red for the watch progress bar", () => {
+        renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+
+        const progress = screen.getByRole("progressbar", { name: "Watch progress" });
+        // Tests run without the app stylesheet, so check the class instead of the computed color.
+        expect(progress).toHaveClass("[&_[data-slot=progress-indicator]]:bg-youtube");
+    });
+
     it("hides the subtitle refresh button when English subtitles are available", () => {
         renderCard({ link: { ...link, englishSubtitles: true } });
 
@@ -535,11 +553,8 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
         rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 2283 }} />);
-        const position = screen.getByText("38:03 / 26:33");
-        expect(position.parentElement).toHaveClass("items-center");
-        expect(within(position.parentElement as HTMLElement).getByRole("button", {
-            name: "Continue watching from timestamp",
-        })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Continue watching from timestamp" }))
+            .toHaveTextContent("38:03 / 26:33");
         await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
         expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
             "href",
@@ -580,6 +595,39 @@ describe("LinkCard", () => {
         renderCard();
 
         expect(screen.queryByRole("button", { name: "Continue watching from timestamp" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
+    });
+
+    it("keeps status, resume button, and subtitle status together in one row", () => {
+        renderCard({ link: { ...link, status: "watching", englishSubtitles: true } });
+        const actions = screen.getByTestId("link-card-actions");
+
+        expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
+        expect(within(actions).getByRole("button", { name: "Continue watching from timestamp" }))
+            .toHaveTextContent("00:00 / 26:33");
+        expect(within(actions).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+        expect(screen.queryByText("Change status")).not.toBeInTheDocument();
+    });
+
+    it("shows the watch progress as a bar on the thumbnail", () => {
+        renderCard({ link: { ...link, status: "watching", positionSeconds: 796 } });
+
+        // 796 of 1593 seconds watched ≈ 50%.
+        const progress = screen.getByRole("progressbar", { name: "Watch progress" });
+        expect(Number(progress.getAttribute("aria-valuenow"))).toBeCloseTo(49.97, 1);
+    });
+
+    it("caps the watch progress at 100% when the position is past the end", () => {
+        renderCard({ link: { ...link, status: "watching", positionSeconds: 5000 } });
+
+        expect(screen.getByRole("progressbar", { name: "Watch progress" })).toHaveAttribute("aria-valuenow", "100");
+    });
+
+    it("hides the watch progress bar while the duration is unknown", () => {
+        renderCard({ link: { ...link, status: "watching", durationSeconds: null, positionSeconds: 60 } });
+
+        expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Continue watching from timestamp" })).toHaveTextContent("01:00");
     });
 
     it("omits the thumbnail when no thumbnail URL is available", () => {

@@ -3,7 +3,7 @@ import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, 
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     Select,
@@ -27,6 +27,7 @@ import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { cn } from "@/lib/utils";
 import { RefreshButton } from "@/components/common/refresh-button";
 
 const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
@@ -93,7 +94,7 @@ function SubtitleIndicator({
                 role="img"
                 aria-label="English subtitles available"
                 title="English subtitles available"
-                className="text-emerald-600"
+                className="text-success"
             >
                 <CircleCheck className="size-4" />
             </span>
@@ -119,7 +120,7 @@ function SubtitleIndicator({
                 role="img"
                 aria-label="Subtitle check unavailable"
                 title="Subtitle check unavailable"
-                className="text-amber-600"
+                className="text-warning"
             >
                 <CircleAlert className="size-4" />
             </span>
@@ -127,6 +128,82 @@ function SubtitleIndicator({
     }
 
     return <span role="img" aria-label="Subtitle status not checked yet" title="Subtitle status not checked yet">-</span>;
+}
+
+type LinkStatus = LinkRowProps["link"]["status"];
+
+function StatusSelect({
+    linkId,
+    status,
+    disabled,
+    onChange,
+}: {
+    linkId: number;
+    status: LinkStatus;
+    disabled: boolean;
+    onChange: (status: LinkStatus) => void;
+}) {
+    return (
+        <Select
+            items={statusItems}
+            value={status}
+            disabled={disabled}
+            onValueChange={(value) => {
+                const selectedStatus = statusItems.find((item) => item.value === value);
+                if (selectedStatus) onChange(selectedStatus.value);
+            }}
+        >
+            {/* No visible label: the selected value ("Watching") already explains the control. */}
+            <SelectTrigger id={`quick-status-${linkId}`} size="sm" aria-label="Change status">
+                <SelectValue />
+            </SelectTrigger>
+            <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                    <SelectLabel>Status</SelectLabel>
+                    {statusItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
+            </SelectContent>
+        </Select>
+    );
+}
+
+type WatchPosition = Pick<LinkRowProps["link"], "positionSeconds" | "durationSeconds">;
+
+function formatWatchPosition({ positionSeconds, durationSeconds }: WatchPosition) {
+    const position = formatYouTubeTimestamp(positionSeconds ?? 0);
+    if (durationSeconds === null) return position;
+
+    return `${position} / ${formatYouTubeTimestamp(durationSeconds)}`;
+}
+
+function getWatchProgressPercent({ positionSeconds, durationSeconds }: WatchPosition) {
+    if (!durationSeconds) return null;
+
+    const percent = ((positionSeconds ?? 0) / durationSeconds) * 100;
+    // A saved position can be later than the duration (e.g. typo), so keep the bar inside 0–100.
+    return Math.min(100, Math.max(0, percent));
+}
+
+function WatchProgressBar({ link }: { link: WatchPosition }) {
+    const percent = getWatchProgressPercent(link);
+    if (percent === null) return null;
+
+    return (
+        <Progress
+            value={percent}
+            aria-label="Watch progress"
+            // Progress does not forward classes to its track/indicator, so style them via data-slot.
+            className={cn(
+                "absolute inset-x-0 bottom-0 gap-0",
+                "[&_[data-slot=progress-track]]:rounded-none [&_[data-slot=progress-track]]:bg-background/60",
+                "[&_[data-slot=progress-indicator]]:bg-youtube",
+            )}
+        />
+    );
 }
 
 export function LinkCard({
@@ -162,7 +239,7 @@ export function LinkCard({
         if (!isRefreshing) onRefresh();
     }, [isRefreshing, link.durationSeconds, link.id, link.status, onRefresh]);
 
-    function changeStatus(status: LinkRowProps["link"]["status"]) {
+    function changeStatus(status: LinkStatus) {
         if (status === "watched") {
             setDetailsDialogStatus("watched");
             setDetailsDialogOpen(true);
@@ -185,15 +262,6 @@ export function LinkCard({
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
             <div className="space-y-2 p-3">
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <Captions aria-hidden="true" className="size-4 shrink-0" />
-                    <span>Subtitles</span>
-                    <SubtitleIndicator
-                        englishSubtitles={link.englishSubtitles}
-                        subtitleCheckFailed={link.subtitleCheckFailed}
-                        isRefreshing={isRefreshing}
-                    />
-                </div>
                 <div className="space-y-2">
                     <DialogOpenYouTubeLink
                         url={link.url}
@@ -240,26 +308,36 @@ export function LinkCard({
                                         {title || "Video title unavailable"}
                                     </span>
                                 </p>
-                                {link.status === "watching" && (
-                                    <div className="flex min-h-7 items-center justify-between gap-2">
-                                        <p className="text-xs text-muted-foreground">
-                                            {formatYouTubeTimestamp(link.positionSeconds ?? 0)}
-                                            {link.durationSeconds !== null
-                                                && ` / ${formatYouTubeTimestamp(link.durationSeconds)}`}
-                                        </p>
+                                <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
+                                    <StatusSelect
+                                        linkId={link.id}
+                                        status={link.status}
+                                        disabled={isSavingDetails}
+                                        onChange={changeStatus}
+                                    />
+                                    {link.status === "watching" && (
                                         <Button
                                             type="button"
-                                            variant="ghost"
-                                            size="icon-sm"
-                                            className="shrink-0"
+                                            variant="outline"
+                                            size="sm"
+                                            className="tabular-nums"
                                             aria-label="Continue watching from timestamp"
                                             title="Continue watching from timestamp"
                                             onClick={() => openDialog({ withTimestamp: true })}
                                         >
                                             <CirclePlay className="size-4" />
+                                            <span>{formatWatchPosition(link)}</span>
                                         </Button>
+                                    )}
+                                    <div className="ml-auto flex items-center gap-1 text-muted-foreground">
+                                        <Captions aria-hidden="true" className="size-4 shrink-0" />
+                                        <SubtitleIndicator
+                                            englishSubtitles={link.englishSubtitles}
+                                            subtitleCheckFailed={link.subtitleCheckFailed}
+                                            isRefreshing={isRefreshing}
+                                        />
                                     </div>
-                                )}
+                                </div>
                             </div>
                         )}
                     </DialogOpenYouTubeLink>
@@ -294,34 +372,6 @@ export function LinkCard({
                         </div>
                     </>
                 )}
-                <Field orientation="horizontal" className="items-center gap-2">
-                    <FieldLabel htmlFor={`quick-status-${link.id}`} className="font-normal">
-                        Change status
-                    </FieldLabel>
-                    <Select
-                        items={statusItems}
-                        value={link.status}
-                        disabled={isSavingDetails}
-                        onValueChange={(value) => {
-                            const selectedStatus = statusItems.find((item) => item.value === value);
-                            if (selectedStatus) changeStatus(selectedStatus.value);
-                        }}
-                    >
-                        <SelectTrigger id={`quick-status-${link.id}`} className="h-9">
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                            <SelectGroup>
-                                <SelectLabel>Status</SelectLabel>
-                                {statusItems.map((item) => (
-                                    <SelectItem key={item.value} value={item.value}>
-                                        {item.label}
-                                    </SelectItem>
-                                ))}
-                            </SelectGroup>
-                        </SelectContent>
-                    </Select>
-                </Field>
                 {link.status === "watched" && link.description && (
                     <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
                         {link.description}
@@ -330,12 +380,13 @@ export function LinkCard({
             </div>
 
             {link.thumbnailUrl && (
-                <div className="mx-3 overflow-hidden rounded-xl">
+                <div className="relative mx-3 overflow-hidden rounded-xl">
                     <HighQualityThumbnail
                         key={link.thumbnailUrl}
                         url={link.thumbnailUrl}
                         title={title ?? "Video title unavailable"}
                     />
+                    {link.status === "watching" && <WatchProgressBar link={link} />}
                 </div>
             )}
 
