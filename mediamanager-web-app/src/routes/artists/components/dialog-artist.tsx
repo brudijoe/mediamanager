@@ -70,7 +70,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={trigger} />
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>{isEditing ? `Edit ${artist.name}` : "Add a new artist"}</DialogTitle>

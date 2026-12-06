@@ -97,6 +97,12 @@ old code.
   If you use a render *function*, forward its props
   (`render={(props) => <Button {...props} />}`), otherwise click handlers are
   lost.
+- **Dialog sizes:** shadcn's `DialogContent` defaults to `sm:max-w-sm`
+  (384px), which looks like a phone on desktop. Pick one of these widths
+  (always with the `sm:` prefix, otherwise the default overrides it):
+  confirmations ("Delete …?") keep the default; simple forms use
+  `sm:max-w-lg`; large forms (e.g. video details) use `sm:max-w-2xl`;
+  dialogs with tables or lists use `sm:max-w-4xl`.
 - **Links:** do not put a `Button` inside a `Link` (nested interactive
   elements). Style the link, or use `<Button render={<Link to="…" />}>`.
 - Use `cn()` from `@/lib/utils` to combine class names instead of template

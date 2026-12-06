@@ -43,7 +43,7 @@ export function DialogLinkInline() {
                     </Button>
                 }
             />
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
                         <DialogTitle>Add a YouTube video</DialogTitle>

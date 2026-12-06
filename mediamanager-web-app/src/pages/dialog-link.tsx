@@ -40,7 +40,7 @@ export function DialogLink() {
                     <Plus aria-hidden="true" />
                     Add link
                 </Button>} />
-            <DialogContent className="sm:max-w-xl">
+            <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
                         <DialogTitle>Add a YouTube video</DialogTitle>
