@@ -601,6 +601,41 @@ describe('backend routes', () => {
         assert.equal(artist.genre, 'K-Pop');
     });
 
+    it('updates the status of an artist to disbanded', async (t) => {
+        let savedValues: Record<string, unknown> = {};
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    where: () => ({
+                        returning: async () => [{ id: 4, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/artists/4', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'IZ*ONE', genre: 'K-Pop', status: 'disbanded' }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal(savedValues.status, 'disbanded');
+        const artist = await response.json();
+        assert.equal(artist.status, 'disbanded');
+    });
+
+    it('rejects an unknown artist status', async () => {
+        const response = await app.request('/artists/4', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'IZ*ONE', status: 'hiatus' }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
     it('does not delete an artist assigned to a link', async (t) => {
         t.mock.method(db, 'select', () => ({
             from: () => ({

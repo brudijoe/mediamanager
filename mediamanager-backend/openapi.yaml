@@ -589,6 +589,11 @@ components:
           type: string
           enum: [female, male, mixed]
           default: mixed
+        status:
+          type: string
+          enum: [active, disbanded]
+          default: active
+          description: Disbanded artists are hidden on the artists page by default.
     Artist:
       type: object
       required:
@@ -596,6 +601,7 @@ components:
         - name
         - genre
         - gender
+        - status
         - createdAt
         - updatedAt
       properties:
@@ -610,6 +616,11 @@ components:
           type: string
           enum: [female, male, mixed]
           default: mixed
+        status:
+          type: string
+          enum: [active, disbanded]
+          default: active
+          description: Disbanded artists are hidden on the artists page by default.
         createdAt:
           type: string
           format: date-time

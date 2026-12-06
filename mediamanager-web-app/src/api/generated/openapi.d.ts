@@ -247,6 +247,12 @@ export interface components {
              * @enum {string}
              */
             gender: "female" | "male" | "mixed";
+            /**
+             * @description Disbanded artists are hidden on the artists page by default.
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "disbanded";
         };
         Artist: {
             id: number;
@@ -257,6 +263,12 @@ export interface components {
              * @enum {string}
              */
             gender: "female" | "male" | "mixed";
+            /**
+             * @description Disbanded artists are hidden on the artists page by default.
+             * @default active
+             * @enum {string}
+             */
+            status: "active" | "disbanded";
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

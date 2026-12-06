@@ -19,6 +19,7 @@ type ArtistInput = {
     name: string;
     genre: string | null;
     gender?: 'female' | 'male' | 'mixed';
+    status?: 'active' | 'disbanded';
 };
 
 type MemberInput = {
@@ -50,6 +51,15 @@ function getArtistInput(body: unknown): ArtistInput | null {
         }
     }
 
+    let status: 'active' | 'disbanded' | undefined = undefined;
+    if ('status' in body) {
+        if (body.status === 'active' || body.status === 'disbanded') {
+            status = body.status;
+        } else {
+            return null;
+        }
+    }
+
     if (name.length === 0 || name.length > 100 || (genre?.length ?? 0) > 100) {
         return null;
     }
@@ -57,7 +67,8 @@ function getArtistInput(body: unknown): ArtistInput | null {
     return { 
         name, 
         genre,
-        ...(gender ? { gender } : {})
+        ...(gender ? { gender } : {}),
+        ...(status ? { status } : {}),
     };
 }
 
