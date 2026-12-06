@@ -241,6 +241,7 @@ export function ArtistManager() {
                                                 <CollapsibleContent className="min-w-0 pt-2">
                                                     <ArtistVideosTable
                                                         artistName={artist.name}
+                                                        artistMembers={artist.members}
                                                         year={year}
                                                         links={yearLinks}
                                                         pendingLinkId={deleteLinkMutation.isPending

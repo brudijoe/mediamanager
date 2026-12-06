@@ -106,6 +106,7 @@ export function ArtistVideosPage() {
                             >
                                 <ArtistVideosTable
                                     artistName={artist.name}
+                                    artistMembers={artist.members}
                                     year={year}
                                     links={videosInYear}
                                     pendingLinkId={deleteLinkMutation.isPending

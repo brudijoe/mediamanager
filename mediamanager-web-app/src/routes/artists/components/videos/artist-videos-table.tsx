@@ -22,6 +22,7 @@ import {
     type SortingState,
 } from "@tanstack/react-table";
 import type { LinkDetailsInput, LinkDto, HighlightInput } from "@/types/types";
+import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -41,6 +42,7 @@ import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
 import { VideoInfoDialog } from "./video-info-dialog";
 import { HighlightDetails } from "./highlight-details";
+import { MemberBadges } from "./member-badges";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
@@ -54,6 +56,7 @@ type ArtistVideoTableFeatures = typeof artistVideoTableFeatures;
 
 interface ArtistVideosTableProps {
     artistName: string;
+    artistMembers: MemberDto[];
     year: string;
     links: LinkDto[];
     pendingLinkId?: number;
@@ -89,6 +92,7 @@ interface ArtistVideosTableProps {
  */
 export function ArtistVideosTable({
     artistName,
+    artistMembers,
     year,
     links,
     pendingLinkId,
@@ -132,7 +136,7 @@ export function ArtistVideosTable({
                 id: "members",
                 header: "Members",
                 filterFn: "includesString",
-                cell: ({ getValue }) => getValue() || "—",
+                cell: ({ row }) => <MemberBadges link={row.original} artistMembers={artistMembers} />,
             }),
             columnHelper.accessor((link) => link.keywords.join(" "), {
                 id: "keywords",
@@ -259,6 +263,7 @@ export function ArtistVideosTable({
             }),
         ]);
     }, [
+        artistMembers,
         deleteError,
         errorLinkId,
         expandedLinkIds,
@@ -393,7 +398,9 @@ export function ArtistVideosTable({
                                             <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
                                                 <div className="sm:hidden">
                                                     <dt className="text-xs font-medium text-muted-foreground">Members</dt>
-                                                    <dd className="break-words">{link.members.map((member) => member.name).join(", ") || "—"}</dd>
+                                                    <dd className="mt-1 min-w-0">
+                                                        <MemberBadges link={link} artistMembers={artistMembers} />
+                                                    </dd>
                                                 </div>
                                                 <div className="sm:hidden">
                                                     <dt className="text-xs font-medium text-muted-foreground">Keywords</dt>

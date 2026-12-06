@@ -1,0 +1,101 @@
+import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import type { MemberDto } from "@/api/artists";
+import type { LinkDto } from "@/types/types";
+import { MemberBadges } from "./member-badges";
+
+function artistMember(id: number, status: MemberDto["status"] = "active"): MemberDto {
+    return {
+        id,
+        artistId: 1,
+        name: `Member ${id}`,
+        status,
+        aliases: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+}
+
+function videoMember(id: number, artistName = "tripleS"): LinkDto["members"][number] {
+    return { id, name: `Member ${id}`, status: "active", aliases: [], artistName };
+}
+
+function link(members: LinkDto["members"]): LinkDto {
+    return {
+        id: 1,
+        url: "https://youtube.com/watch?v=1",
+        thumbnailUrl: null,
+        refreshRemainingMs: 0,
+        title: "Badge War",
+        description: null,
+        channelName: null,
+        channelId: null,
+        publishedAt: null,
+        englishSubtitles: null,
+        subtitleCheckedAt: null,
+        subtitleCheckFailed: false,
+        positionSeconds: null,
+        durationSeconds: null,
+        rating: null,
+        status: "watched",
+        artistId: 1,
+        artistName: "tripleS",
+        artistGenre: "K-Pop",
+        isCollaboration: false,
+        keywords: [],
+        members,
+        highlights: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+    };
+}
+
+const groupOfFive = [1, 2, 3, 4, 5].map((id) => artistMember(id));
+
+describe("MemberBadges", () => {
+    it("shows a dash when the video has no members", () => {
+        render(<MemberBadges link={link([])} artistMembers={groupOfFive} />);
+
+        expect(screen.getByText("—")).toBeInTheDocument();
+    });
+
+    it("shows every member when there are only a few", () => {
+        render(<MemberBadges link={link([videoMember(1), videoMember(2)])} artistMembers={groupOfFive} />);
+
+        expect(screen.getByText("Member 1")).toBeInTheDocument();
+        expect(screen.getByText("Member 2")).toBeInTheDocument();
+        expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    });
+
+    it("hides members after the third and expands them on click", async () => {
+        const members = [1, 2, 3, 4].map((id) => videoMember(id));
+        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+
+        expect(screen.getByText("Member 3")).toBeInTheDocument();
+        expect(screen.queryByText("Member 4")).not.toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "Show 1 more members" }));
+        expect(screen.getByText("Member 4")).toBeInTheDocument();
+
+        await userEvent.click(screen.getByRole("button", { name: "Show fewer members" }));
+        expect(screen.queryByText("Member 4")).not.toBeInTheDocument();
+    });
+
+    it("summarizes a video with every active member as All members", () => {
+        const members = [1, 2, 3, 4, 5].map((id) => videoMember(id));
+        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+
+        expect(screen.getByText("All members (5)")).toBeInTheDocument();
+        expect(screen.queryByText("Member 1")).not.toBeInTheDocument();
+    });
+
+    it("ignores former members for All members and still lists guests", () => {
+        const artistMembers = [...groupOfFive, artistMember(6, "former")];
+        const members = [...[1, 2, 3, 4, 5].map((id) => videoMember(id)), videoMember(9, "ARTMS")];
+        render(<MemberBadges link={link(members)} artistMembers={artistMembers} />);
+
+        expect(screen.getByText("All members (5)")).toBeInTheDocument();
+        expect(screen.getByText("Member 9 · ARTMS")).toBeInTheDocument();
+    });
+});
