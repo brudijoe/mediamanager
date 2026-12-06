@@ -3,6 +3,7 @@ import type {
     AlbumTrackDto,
     AlbumUpdateInput,
     CreateAlbumRequest,
+    ReleaseDto,
 } from "@/types/types";
 
 // The backend answers errors with { error: "…" }; show that message if there is one.
@@ -80,4 +81,14 @@ export async function deleteTrack(input: { albumId: number; trackId: number }): 
     if (!response.ok) {
         throw await readError(response, "Failed to delete track");
     }
+}
+
+/** The artist's releases on YouTube Music, each marked if it is already saved. */
+export async function fetchDiscography(artistId: number): Promise<ReleaseDto[]> {
+    const response = await fetch(`/api/artists/${artistId}/discography`);
+    if (!response.ok) {
+        throw await readError(response, "Failed to load releases");
+    }
+    const result = await response.json() as { releases: ReleaseDto[] };
+    return result.releases;
 }

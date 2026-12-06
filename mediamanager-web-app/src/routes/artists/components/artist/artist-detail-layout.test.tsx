@@ -13,6 +13,8 @@ const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), update
 
 vi.mock("@/hooks/useAlbums", () => ({
     useAlbums: () => ({ data: [], isPending: false, isError: false }),
+    useDiscography: () => ({ data: [], isPending: false, isError: false }),
+    useCreateAlbum: () => ({ mutateAsync: vi.fn() }),
 }));
 
 vi.mock("@/hooks/useArtists", () => ({

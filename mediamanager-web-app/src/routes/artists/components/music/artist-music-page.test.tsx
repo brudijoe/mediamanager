@@ -12,6 +12,8 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useAlbums", () => ({
     useAlbums: () => mocks.albums,
+    useDiscography: () => ({ data: [], isPending: false, isError: false }),
+    useCreateAlbum: () => ({ mutateAsync: vi.fn() }),
 }));
 
 const artist = { id: 4, name: "tripleS", genre: "K-Pop", members: [], youtubeChannels: [] };
@@ -104,13 +106,16 @@ describe("ArtistMusicPage", () => {
         expect(screen.getByRole("list", { name: "tripleS releases from 2024" })).toBeVisible();
     });
 
-    it("only shows the song filter on the Songs tab", async () => {
+    it("shows the import on Releases and the song filter on Songs", async () => {
         const user = userEvent.setup();
         renderMusicPage();
 
+        expect(screen.getByRole("button", { name: "Import releases" })).toBeInTheDocument();
         expect(screen.queryByRole("combobox", { name: "Minimum rating" })).not.toBeInTheDocument();
+
         await user.click(screen.getByRole("tab", { name: "Songs" }));
         expect(screen.getByRole("combobox", { name: "Minimum rating" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Import releases" })).not.toBeInTheDocument();
     });
 
     it("shows empty states without listened releases", async () => {

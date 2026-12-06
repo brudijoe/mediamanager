@@ -108,10 +108,13 @@ release count, years on the artist music page.
 - The artist page keeps its tab in the URL (`?tab=music`), so the links back
   from album and member pages open the right tab.
 
-## Phase 6 – Import from discography
+## Phase 6 – Import from discography (done)
 
 - "Import releases" button on the artist music page opens a dialog
   (`sm:max-w-4xl`) with albums and singles/EPs; already imported ones are
   marked and disabled; multi-select.
 - Channel ID from the artist's saved YouTube channels (handles resolved via the
   Data API). Without a channel the dialog shows a hint.
+- Imported releases start as "To-Listen", already assigned to the artist.
+  Releases are imported one after another; failed ones stay selected with
+  their error message, so they can be tried again.

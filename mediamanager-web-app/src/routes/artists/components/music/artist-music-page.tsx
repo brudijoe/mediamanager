@@ -8,6 +8,7 @@ import { useAlbums } from "@/hooks/useAlbums";
 import { listenedAlbumsOf } from "@/lib/album";
 import { ArtistReleases } from "./artist-releases";
 import { ArtistSongs, SongFilterSelect } from "./artist-songs";
+import { ImportReleasesDialog } from "./import-releases-dialog";
 
 type MusicTab = "releases" | "songs";
 
@@ -40,8 +41,8 @@ export function ArtistMusicPage() {
 
     const artistAlbums = listenedAlbumsOf(albums, artist.id);
 
-    // The filter only applies to songs, so it is only shown on that tab.
-    let action = null;
+    // The filter only applies to songs; on Releases the main action is the import.
+    let action = <ImportReleasesDialog artistId={artist.id} artistName={artist.name} />;
     if (selectedTab === "songs") {
         action = <SongFilterSelect minRating={minRating} onChange={setMinRating} />;
     }
