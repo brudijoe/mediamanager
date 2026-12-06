@@ -9,7 +9,7 @@ import { artistPath, memberPath } from "@/lib/slug";
 
 /**
  * Highlight detail page - shows a single highlight with full context.
- * This is for /artists/:artistSlug/videos_by_year/:year/:videoId/highlights/:highlightId
+ * This is for /artists/:artistSlug/videos/:year/:videoId/highlights/:highlightId
  */
 export function HighlightDetailPage() {
     const { year, videoId, highlightId } = useParams<{
@@ -40,7 +40,7 @@ export function HighlightDetailPage() {
         <div className="space-y-6">
             {/* Back Navigation */}
             <Link
-                to={`${artistUrl}/videos_by_year/${year}/${videoId}`}
+                to={`${artistUrl}/videos/${encodeURIComponent(year)}/${videoId}`}
                 className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
                 <ChevronLeft className="h-4 w-4" />
@@ -155,7 +155,7 @@ export function HighlightDetailPage() {
                             .map((relatedHighlight) => (
                                 <Link
                                     key={relatedHighlight.id}
-                                    to={`${artistUrl}/videos_by_year/${year}/${videoId}/highlights/${relatedHighlight.id}`}
+                                    to={`${artistUrl}/videos/${encodeURIComponent(year)}/${videoId}/highlights/${relatedHighlight.id}`}
                                     className="block p-3 rounded-lg hover:bg-muted transition-colors"
                                 >
                                     <div className="text-sm font-medium">

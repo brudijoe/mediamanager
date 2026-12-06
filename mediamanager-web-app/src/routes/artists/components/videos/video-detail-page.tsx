@@ -11,7 +11,7 @@ import { artistPath } from "@/lib/slug";
 
 /**
  * Video detail page - shows a single video and its highlights.
- * This is for /artists/:artistSlug/videos_by_year/:year/:videoId
+ * This is for /artists/:artistSlug/videos/:year/:videoId
  */
 export function VideoDetailPage() {
     const { year, videoId } = useParams<{
@@ -93,7 +93,7 @@ export function VideoDetailPage() {
                             highlights.map((highlight) => (
                                 <Link
                                     key={highlight.id}
-                                    to={`${artistUrl}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
+                                    to={`${artistUrl}/videos/${encodeURIComponent(year)}/${videoId}/highlights/${highlight.id}`}
                                     className="block"
                                 >
                                     <Card className="p-3 bg-muted/50 hover:bg-muted transition-colors cursor-pointer">
