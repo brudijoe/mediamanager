@@ -1,33 +1,12 @@
-import { Button } from "@/components/ui/button";
-import { Toolbar } from "@/components/layout/toolbar";
-import { Construction, Plus } from "lucide-react";
-import { EmptyState } from "@/components/common/empty-state";
-import { useState } from "react";
 import { DialogMusic } from "./components/dialog-music";
+import { MusicTabs } from "./components/music-tabs";
 
 export function MusicPage() {
-  const [dialogOpen, setDialogOpen] = useState(false);
-
   return (
     <section className="space-y-6">
       {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
       <h1 className="sr-only">Music</h1>
-      <Toolbar
-        action={
-          <DialogMusic
-            open={dialogOpen}
-            onOpenChange={setDialogOpen}
-            renderTrigger={(props) => (
-              <Button {...props} size="sm">
-                <Plus aria-hidden="true" />
-                Add music
-              </Button>
-            )}
-          />
-        }
-      />
-
-      <EmptyState icon={Construction} title="Coming soon..." />
+      <MusicTabs action={<DialogMusic />} />
     </section>
   );
 }

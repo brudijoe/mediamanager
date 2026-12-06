@@ -77,7 +77,7 @@ release count, years on the artist music page.
   (`409`). Extend the check to albums, otherwise `onDelete: 'set null'` would
   silently unassign listened albums.
 
-## Phase 3 – `/music` page
+## Phase 3 – `/music` page (done)
 
 - `src/api/albums.ts`, `src/hooks/useAlbums.ts`.
 - Tabs "Listening" / "To-Listen" in `Toolbar`; "Add music" dialog calls

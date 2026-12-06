@@ -1,0 +1,74 @@
+import { useState } from "react";
+import {
+    Select,
+    SelectContent,
+    SelectGroup,
+    SelectItem,
+    SelectLabel,
+    SelectTrigger,
+    SelectValue,
+} from "@/components/ui/select";
+import { useUpdateAlbum } from "@/hooks/useAlbums";
+import { albumStatusLabels } from "@/lib/album";
+import type { AlbumDto, AlbumStatus } from "@/types/types";
+import { MarkListenedDialog } from "./mark-listened-dialog";
+
+const statusItems: Array<{ label: string; value: AlbumStatus }> = [
+    { label: albumStatusLabels["to-listen"], value: "to-listen" },
+    { label: albumStatusLabels.listening, value: "listening" },
+    { label: albumStatusLabels.listened, value: "listened" },
+];
+
+type AlbumStatusSelectProps = {
+    album: Pick<AlbumDto, "id" | "title" | "status" | "artistId" | "artistName">;
+};
+
+/** Changes the status right away; asks for the artist first when needed. */
+export function AlbumStatusSelect({ album }: AlbumStatusSelectProps) {
+    const updateMutation = useUpdateAlbum();
+    const [listenedDialogOpen, setListenedDialogOpen] = useState(false);
+
+    function changeStatus(status: AlbumStatus) {
+        if (status === "listened" && album.artistId === null) {
+            setListenedDialogOpen(true);
+            return;
+        }
+        updateMutation.mutate({ id: album.id, changes: { status } });
+    }
+
+    return (
+        <>
+            <Select
+                items={statusItems}
+                value={album.status}
+                disabled={updateMutation.isPending}
+                onValueChange={(value) => {
+                    const selected = statusItems.find((item) => item.value === value);
+                    if (selected) changeStatus(selected.value);
+                }}
+            >
+                {/* No visible label: the selected value ("Listening") already explains the control. */}
+                <SelectTrigger size="sm" aria-label={`Change status of ${album.title}`}>
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                    <SelectGroup>
+                        <SelectLabel>Status</SelectLabel>
+                        {statusItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        ))}
+                    </SelectGroup>
+                </SelectContent>
+            </Select>
+            {updateMutation.isError && (
+                <p role="alert" className="text-sm text-destructive">{updateMutation.error.message}</p>
+            )}
+            {/* Only mounted while open, so the preselected artist is fresh each time. */}
+            {listenedDialogOpen && (
+                <MarkListenedDialog album={album} open onOpenChange={setListenedDialogOpen} />
+            )}
+        </>
+    );
+}

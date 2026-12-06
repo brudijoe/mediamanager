@@ -1,0 +1,83 @@
+import type {
+    AlbumDto,
+    AlbumTrackDto,
+    AlbumUpdateInput,
+    CreateAlbumRequest,
+} from "@/types/types";
+
+// The backend answers errors with { error: "…" }; show that message if there is one.
+async function readError(response: Response, fallback: string): Promise<Error> {
+    try {
+        const result = await response.json() as { error?: string };
+        if (result.error) {
+            return new Error(result.error);
+        }
+    } catch {
+        // No JSON body, use the fallback below.
+    }
+    return new Error(`${fallback} (${response.status})`);
+}
+
+function jsonRequest(method: string, body: unknown): RequestInit {
+    return {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+    };
+}
+
+export async function fetchAlbums(): Promise<AlbumDto[]> {
+    const response = await fetch("/api/albums");
+    if (!response.ok) {
+        throw await readError(response, "Failed to load albums");
+    }
+    const result = await response.json() as { albums: AlbumDto[] };
+    return result.albums;
+}
+
+export async function createAlbum(input: CreateAlbumRequest): Promise<AlbumDto> {
+    const response = await fetch("/api/albums", jsonRequest("POST", input));
+    if (!response.ok) {
+        throw await readError(response, "Failed to add album");
+    }
+    return response.json() as Promise<AlbumDto>;
+}
+
+export async function updateAlbum(input: { id: number; changes: AlbumUpdateInput }): Promise<AlbumDto> {
+    const response = await fetch(`/api/albums/${input.id}`, jsonRequest("PATCH", input.changes));
+    if (!response.ok) {
+        throw await readError(response, "Failed to update album");
+    }
+    return response.json() as Promise<AlbumDto>;
+}
+
+export async function deleteAlbum(id: number): Promise<void> {
+    const response = await fetch(`/api/albums/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+        throw await readError(response, "Failed to delete album");
+    }
+}
+
+export async function rateTrack(input: {
+    albumId: number;
+    trackId: number;
+    rating: number | null;
+}): Promise<AlbumTrackDto> {
+    const response = await fetch(
+        `/api/albums/${input.albumId}/tracks/${input.trackId}`,
+        jsonRequest("PATCH", { rating: input.rating }),
+    );
+    if (!response.ok) {
+        throw await readError(response, "Failed to rate track");
+    }
+    return response.json() as Promise<AlbumTrackDto>;
+}
+
+export async function deleteTrack(input: { albumId: number; trackId: number }): Promise<void> {
+    const response = await fetch(`/api/albums/${input.albumId}/tracks/${input.trackId}`, {
+        method: "DELETE",
+    });
+    if (!response.ok) {
+        throw await readError(response, "Failed to delete track");
+    }
+}

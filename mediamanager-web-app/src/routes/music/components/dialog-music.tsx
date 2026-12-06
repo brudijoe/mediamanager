@@ -1,3 +1,5 @@
+import { useState } from "react";
+import { Link2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,44 +13,50 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Link2 } from "lucide-react";
-import { useState } from "react";
+import { useCreateAlbum } from "@/hooks/useAlbums";
 
-interface DialogMusicProps {
-  open?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  renderTrigger?: (props: any) => React.ReactElement;
-}
-
-export function DialogMusic({ open: controlledOpen, onOpenChange, renderTrigger }: DialogMusicProps) {
-  const [internalOpen, setInternalOpen] = useState(false);
-  const isControlled = controlledOpen !== undefined;
-  const open = isControlled ? controlledOpen : internalOpen;
-  const setOpen = isControlled ? onOpenChange! : setInternalOpen;
-
+export function DialogMusic() {
+  const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
+  const createMutation = useCreateAlbum();
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    // TODO: Implement music creation logic
-    setLink("");
-    setOpen(false);
+    createMutation.mutate({ url: link.trim() }, {
+      onSuccess: () => {
+        setLink("");
+        setOpen(false);
+      },
+    });
   };
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      {/* Forward the trigger props, otherwise Base UI's click handler is lost and the dialog never opens. */}
-      <DialogTrigger render={renderTrigger ?? <Button>Add music</Button>} />
+    <Dialog
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        // An old error should not greet the next attempt.
+        if (!nextOpen) createMutation.reset();
+      }}
+    >
+      <DialogTrigger
+        render={
+          <Button size="sm">
+            <Plus aria-hidden="true" />
+            Add music
+          </Button>
+        }
+      />
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>Add music</DialogTitle>
+            <DialogTitle>Add an album</DialogTitle>
             <DialogDescription>
-              Add a music link or resource.
+              Paste a YouTube Music album link. Albums, EPs and singles work.
             </DialogDescription>
           </DialogHeader>
           <Field>
-            <FieldLabel htmlFor="music-link">URL or Link</FieldLabel>
+            <FieldLabel htmlFor="music-link">Album link</FieldLabel>
             <div className="relative">
               <Link2
                 className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -60,22 +68,22 @@ export function DialogMusic({ open: controlledOpen, onOpenChange, renderTrigger 
                 type="text"
                 inputMode="url"
                 className="h-11 bg-background/60 pl-10"
-                placeholder="https://..."
+                placeholder="https://music.youtube.com/playlist?list=..."
                 required
                 value={link}
                 onChange={(event) => setLink(event.target.value)}
               />
             </div>
           </Field>
-          <FieldError></FieldError>
+          <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
             <Button
               type="submit"
               className="font-semibold"
-              disabled={!link.trim()}
+              disabled={createMutation.isPending || !link.trim()}
             >
-              Add music
+              {createMutation.isPending ? "Loading album…" : "Add album"}
             </Button>
           </DialogFooter>
         </form>

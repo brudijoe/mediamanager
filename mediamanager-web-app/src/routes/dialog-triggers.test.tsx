@@ -10,6 +10,10 @@ import { DialogLinkInline } from "./videos/components/dialog-link-inline";
 vi.mock("@/hooks/useLinks", () => ({
     useCreateLink: () => ({ mutate: vi.fn(), isPending: false, isError: false }),
 }));
+vi.mock("@/hooks/useAlbums", () => ({
+    useAlbums: () => ({ data: [], isPending: false, isError: false }),
+    useCreateAlbum: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
+}));
 vi.mock("@/components/system-status", () => ({ SystemStatus: () => null }));
 
 // Base UI triggers already render a <button>. A nested <button> is invalid HTML,

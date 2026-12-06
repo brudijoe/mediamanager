@@ -20,3 +20,11 @@ export type LinkRowProps = LinkProps & {
     onRefresh: () => void;
     onSaveDetails: (details: LinkDetailsInput, onSuccess: () => void) => void;
 };
+
+export type AlbumDto = components["schemas"]["Album"];
+export type AlbumTrackDto = components["schemas"]["AlbumTrack"];
+export type AlbumStatus = components["schemas"]["AlbumStatus"];
+export type ReleaseType = components["schemas"]["ReleaseType"];
+export type CreateAlbumRequest = components["schemas"]["CreateAlbumRequest"];
+export type AlbumUpdateInput = components["schemas"]["AlbumUpdateInput"];
+export type ReleaseDto = components["schemas"]["Release"];
