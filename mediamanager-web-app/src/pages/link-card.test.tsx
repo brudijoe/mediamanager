@@ -17,6 +17,14 @@ vi.mock("@/hooks/useArtists", () => ({
                 { id: 4, artistId: 1, name: "Member 4", status: "active", aliases: [] },
                 { id: 5, artistId: 1, name: "Member 5", status: "active", aliases: [] },
             ],
+        }, {
+            id: 2,
+            name: "IVE",
+            genre: "K-Pop",
+            members: [
+                { id: 10, artistId: 2, name: "Gaeul", status: "active", aliases: [] },
+                { id: 11, artistId: 2, name: "Rei", status: "active", aliases: [] },
+            ],
         }],
         isPending: false,
         isError: false,
@@ -206,6 +214,62 @@ describe("LinkCard", () => {
             expect.objectContaining({ memberIds: [1, 2, 3, 4, 5] }),
             expect.any(Function),
         );
+    });
+
+    it("shows only the members of artists added to a collaboration", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, status: "to-watch" } });
+
+        await chooseOption(user, "Change status", "Watched");
+        expect(screen.queryByRole("checkbox", { name: "Gaeul" })).not.toBeInTheDocument();
+
+        await chooseOption(user, "Add artist to the collaboration", "IVE");
+        expect(screen.getByRole("checkbox", { name: "Select all members (2)" })).toBeInTheDocument();
+
+        await user.click(screen.getByRole("checkbox", { name: "Gaeul" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ isCollaboration: true, memberIds: [1, 10] }),
+            expect.any(Function),
+        );
+    });
+
+    it("removes a collaboration artist together with its selected members", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({
+            link: {
+                ...link,
+                status: "to-watch",
+                members: [
+                    link.members[0],
+                    { id: 10, name: "Gaeul", status: "active", aliases: [], artistName: "IVE" },
+                ],
+            },
+        });
+
+        await chooseOption(user, "Change status", "Watched");
+        // The IVE group appears on its own because one of its members is already selected.
+        expect(screen.getByRole("checkbox", { name: "Gaeul" })).toBeChecked();
+
+        await user.click(screen.getByRole("button", { name: "Remove IVE" }));
+        expect(screen.queryByRole("checkbox", { name: "Gaeul" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ memberIds: [1] }),
+            expect.any(Function),
+        );
+    });
+
+    it("hides the collaboration artist picker for a single-artist video", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, isCollaboration: false, status: "to-watch" } });
+
+        await chooseOption(user, "Change status", "Watched");
+
+        expect(screen.queryByLabelText("Add artist to the collaboration")).not.toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: "Select all members (5)" })).toBeInTheDocument();
     });
 
     it("saves editable details and closes after success", async () => {

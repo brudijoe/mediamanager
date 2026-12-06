@@ -26,6 +26,7 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { VideoMemberGroup } from "./video-member-group";
 
 const ratingOptions = [
     { value: 7, label: "Gut" },
@@ -102,6 +103,9 @@ export function DialogVideoDetails({
     const [isCollaboration, setIsCollaboration] = useState(link.isCollaboration);
     const [memberIds, setMemberIds] = useState(link.members.map((member) => member.id));
     const [keywords, setKeywords] = useState(link.keywords);
+    // Artists added to a collaboration in this dialog. Only members are saved,
+    // so artists of already selected members are shown automatically as well.
+    const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
     const [validationError, setValidationError] = useState("");
 
     const selectedArtist = artists.find((artist) => artist.id === Number(artistId));
@@ -112,20 +116,30 @@ export function DialogVideoDetails({
             value: String(artist.id),
         })),
     ];
-    const availableMembers = isCollaboration
-        ? artists.flatMap((artist) => artist.members.map((member) => ({
-            ...member,
-            artistName: artist.name,
-        })))
-        : selectedArtist?.members.map((member) => ({
-            ...member,
-            artistName: selectedArtist.name,
-        })) ?? [];
-    const availableMemberIds = availableMembers.map((member) => member.id);
-    const selectedAvailableMemberCount = availableMemberIds.filter((id) => memberIds.includes(id)).length;
-    const allMembersSelected = availableMemberIds.length > 0
-        && selectedAvailableMemberCount === availableMemberIds.length;
-    const someMembersSelected = selectedAvailableMemberCount > 0 && !allMembersSelected;
+
+    const collaborationArtists = artists.filter((artist) => {
+        if (!isCollaboration || artist.id === selectedArtist?.id) {
+            return false;
+        }
+        const wasAdded = addedArtistIds.includes(artist.id);
+        const hasSelectedMember = artist.members.some((member) => memberIds.includes(member.id));
+        return wasAdded || hasSelectedMember;
+    });
+    const addArtistItems = [
+        { label: "Add artist", value: null },
+        ...artists
+            .filter((artist) => artist.id !== selectedArtist?.id
+                && !collaborationArtists.some((added) => added.id === artist.id))
+            .map((artist) => ({ label: artist.name, value: String(artist.id) })),
+    ];
+
+    function removeCollaborationArtist(artistToRemove: (typeof artists)[number]) {
+        setAddedArtistIds((current) => current.filter((id) => id !== artistToRemove.id));
+        setMemberIds((current) => current.filter((id) =>
+            !artistToRemove.members.some((member) => member.id === id),
+        ));
+        setValidationError("");
+    }
 
     function handleSubmit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -171,7 +185,7 @@ export function DialogVideoDetails({
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="h-[min(90dvh,40rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden">
+            <DialogContent className="h-[min(90dvh,48rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
                 <form onSubmit={handleSubmit} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0">
                     <DialogHeader className="pb-4">
                         <DialogTitle>{isCompletingWatchedVideo ? "Complete watched video details" : "Edit video details"}</DialogTitle>
@@ -267,6 +281,7 @@ export function DialogVideoDetails({
                                     onCheckedChange={(collaborationEnabled) => {
                                         setIsCollaboration(collaborationEnabled);
                                         if (!collaborationEnabled) {
+                                            setAddedArtistIds([]);
                                             setMemberIds((current) => current.filter((id) =>
                                                 selectedArtist?.members.some((member) => member.id === id),
                                             ));
@@ -281,71 +296,70 @@ export function DialogVideoDetails({
                                     Crossover / collaboration
                                 </FieldLabel>
                             </Field>
-                            {artistId && (
-                                <FieldSet className="gap-2">
+                            {selectedArtist && (
+                                <FieldSet className="gap-3">
                                     <FieldLegend variant="label">
                                         Members in the video{status === "watched" ? " (required)" : " (optional)"}
                                     </FieldLegend>
-                                    {availableMembers.length > 0 ? (
-                                        <div className="grid gap-2">
-                                            <Field orientation="horizontal" className="items-center gap-2">
-                                                <Checkbox
-                                                    id={`video-all-members-${link.id}`}
-                                                    checked={allMembersSelected}
-                                                    indeterminate={someMembersSelected}
-                                                    onCheckedChange={(checked) => {
-                                                        setMemberIds((current) => checked
-                                                            ? [...new Set([...current, ...availableMemberIds])]
-                                                            : current.filter((id) => !availableMemberIds.includes(id)));
-                                                        setValidationError("");
-                                                    }}
-                                                />
-                                                <FieldLabel
-                                                    htmlFor={`video-all-members-${link.id}`}
-                                                    className="font-normal"
-                                                >
-                                                    Select all members ({availableMembers.length})
-                                                </FieldLabel>
-                                            </Field>
-                                            <div className="grid max-h-40 gap-2 overflow-y-auto rounded-lg border p-3 sm:grid-cols-2">
-                                                {availableMembers.map((member) => (
-                                                    <Field
-                                                        key={member.id}
-                                                        orientation="horizontal"
-                                                        className="items-start gap-2"
-                                                    >
-                                                        <Checkbox
-                                                            id={`video-member-${link.id}-${member.id}`}
-                                                            checked={memberIds.includes(member.id)}
-                                                            onCheckedChange={(checked) => {
-                                                                setMemberIds((current) => checked
-                                                                    ? [...current, member.id]
-                                                                    : current.filter((id) => id !== member.id));
-                                                                setValidationError("");
-                                                            }}
-                                                        />
-                                                        <FieldLabel
-                                                            htmlFor={`video-member-${link.id}-${member.id}`}
-                                                            className="font-normal"
-                                                        >
-                                                            {member.name}
-                                                            {member.status === "former" && " (former)"}
-                                                            {isCollaboration && ` · ${member.artistName}`}
-                                                        </FieldLabel>
-                                                    </Field>
-                                                ))}
-                                            </div>
-                                        </div>
-                                    ) : (
-                                        <p className="text-sm text-muted-foreground">
-                                            No members have been added to this artist yet. Add a member before marking this video as watched.
-                                        </p>
+                                    <VideoMemberGroup
+                                        linkId={link.id}
+                                        artist={selectedArtist}
+                                        showHeader={isCollaboration}
+                                        memberIds={memberIds}
+                                        onMemberIdsChange={(ids) => {
+                                            setMemberIds(ids);
+                                            setValidationError("");
+                                        }}
+                                    />
+                                    {collaborationArtists.map((artist) => (
+                                        <VideoMemberGroup
+                                            key={artist.id}
+                                            linkId={link.id}
+                                            artist={artist}
+                                            showHeader
+                                            memberIds={memberIds}
+                                            onMemberIdsChange={(ids) => {
+                                                setMemberIds(ids);
+                                                setValidationError("");
+                                            }}
+                                            onRemove={() => removeCollaborationArtist(artist)}
+                                        />
+                                    ))}
+                                    {isCollaboration && (
+                                        <Field>
+                                            <FieldLabel htmlFor={`video-add-artist-${link.id}`}>
+                                                Add artist to the collaboration
+                                            </FieldLabel>
+                                            <Select
+                                                items={addArtistItems}
+                                                value={null}
+                                                onValueChange={(value) => {
+                                                    if (value) {
+                                                        setAddedArtistIds((current) => [...current, Number(value)]);
+                                                    }
+                                                }}
+                                            >
+                                                <SelectTrigger id={`video-add-artist-${link.id}`} className="h-10 w-full">
+                                                    <SelectValue />
+                                                </SelectTrigger>
+                                                <SelectContent alignItemWithTrigger={false}>
+                                                    <SelectGroup>
+                                                        <SelectLabel>Artists</SelectLabel>
+                                                        {addArtistItems.map((item) => (
+                                                            <SelectItem key={item.value ?? "empty"} value={item.value}>
+                                                                {item.label}
+                                                            </SelectItem>
+                                                        ))}
+                                                    </SelectGroup>
+                                                </SelectContent>
+                                            </Select>
+                                        </Field>
                                     )}
                                 </FieldSet>
                             )}
                             <FieldSet className="gap-2">
                                 <FieldLegend variant="label">Keywords</FieldLegend>
-                                <div className="grid gap-2 sm:grid-cols-2">
+                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                                     {videoKeywords.map((keyword) => (
                                         <Field key={keyword} orientation="horizontal" className="items-center gap-2">
                                             <Checkbox
@@ -378,7 +392,7 @@ export function DialogVideoDetails({
                                         setRating(value);
                                         setValidationError("");
                                     }}
-                                    className="grid grid-cols-2 gap-2"
+                                    className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                                 >
                                     {ratingOptions.map((option) => (
                                         <RadioGroupItem
