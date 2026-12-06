@@ -44,7 +44,7 @@ album_tracks
 Derived, not stored: track count, total duration, album rating, the artist's
 release count, years on the artist music page.
 
-## Phase 1 – Backend foundation
+## Phase 1 – Backend foundation (done)
 
 - `albums` and `album_tracks` in `src/db/schema.ts`, then `npm run db:push`.
 - `src/lib/youtube-music.ts`:
@@ -55,7 +55,7 @@ release count, years on the artist music page.
 - Release date via the YouTube Data API (`fetchReleaseDate(videoId)`).
 - Tests against JSON fixtures of real responses (no network).
 
-## Phase 2 – Backend API
+## Phase 2 – Backend API (done)
 
 `src/albums.ts`, `openapi.yaml`, `npm run openapi:types`.
 

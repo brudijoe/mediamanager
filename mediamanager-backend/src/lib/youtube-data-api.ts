@@ -9,6 +9,26 @@ export type YouTubeDataApiVideoInfo = {
 };
 
 export async function fetchYouTubeDataApiChannelName(url: string): Promise<string | null> {
+    const channel = await fetchYouTubeDataApiChannel(url);
+    const snippet = channel?.snippet;
+    return isRecord(snippet) && typeof snippet.title === 'string'
+        ? snippet.title.trim() || null
+        : null;
+}
+
+// YouTube Music needs the channel ID (UC…), but artists are often saved with a
+// handle URL (@triplescosmos). Channel URLs already contain the ID.
+export async function fetchYouTubeDataApiChannelId(url: string): Promise<string | null> {
+    const idFromUrl = new URL(url).pathname.match(/^\/channel\/(UC[\w-]+)/)?.[1];
+    if (idFromUrl) {
+        return idFromUrl;
+    }
+
+    const channel = await fetchYouTubeDataApiChannel(url);
+    return typeof channel?.id === 'string' ? channel.id : null;
+}
+
+async function fetchYouTubeDataApiChannel(url: string): Promise<Record<string, unknown> | null> {
     const apiKey = process.env.YOUTUBE_API_KEY?.trim();
     if (!apiKey) {
         return null;
@@ -44,10 +64,7 @@ export async function fetchYouTubeDataApiChannelName(url: string): Promise<strin
         throw new Error('YouTube Data API returned an invalid response.');
     }
     const channel = result.items[0];
-    const snippet = isRecord(channel) ? channel.snippet : null;
-    return isRecord(snippet) && typeof snippet.title === 'string'
-        ? snippet.title.trim() || null
-        : null;
+    return isRecord(channel) ? channel : null;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {

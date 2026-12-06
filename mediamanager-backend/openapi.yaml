@@ -2,7 +2,7 @@ openapi: 3.0.3
 info:
   title: Mediamanager API
   version: 1.0.0
-  description: API for saved YouTube video links.
+  description: API for saved YouTube video links and music albums.
 paths:
   /artists:
     get:
@@ -68,7 +68,7 @@ paths:
           description: Artist name already exists
     delete:
       operationId: deleteArtist
-      summary: Delete an artist that is not assigned to links
+      summary: Delete an artist that is not assigned to links or albums
       parameters:
         - $ref: "#/components/parameters/ArtistId"
       responses:
@@ -77,7 +77,7 @@ paths:
         "404":
           description: Artist not found
         "409":
-          description: Artist is assigned to saved links
+          description: Artist is assigned to saved links or albums, or still has members
   /artists/{artistId}/members:
     post:
       operationId: createArtistMember
@@ -130,6 +130,46 @@ paths:
           description: YouTube channel name could not be retrieved
         "503":
           description: Database is unavailable
+  /artists/{artistId}/discography:
+    get:
+      operationId: getArtistDiscography
+      summary: Get the artist's releases from YouTube Music
+      description: >
+        Uses the first YouTube channel of the artist that YouTube Music knows
+        as an artist. Handle URLs (@name) need a YouTube Data API key.
+      parameters:
+        - $ref: "#/components/parameters/ArtistPathId"
+      responses:
+        "200":
+          description: Albums first, then singles and EPs
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReleaseList"
+        "400":
+          description: Invalid artist id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Artist not found or artist has no YouTube channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: YouTube Music or the channel ID could not be loaded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/youtube-channels/{id}:
     patch:
       operationId: updateYouTubeChannel
@@ -447,6 +487,209 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /albums:
+    get:
+      operationId: getAlbums
+      summary: Get saved albums with their tracks
+      responses:
+        "200":
+          description: Saved albums
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlbumList"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createAlbum
+      summary: Import an album from YouTube Music
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAlbumRequest"
+      responses:
+        "201":
+          description: Saved album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Album"
+        "400":
+          description: Not a YouTube Music album link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: The selected artist does not exist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The album has already been added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: The album could not be loaded from YouTube Music
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /albums/{id}:
+    get:
+      operationId: getAlbum
+      summary: Get one album with its tracks
+      parameters:
+        - $ref: "#/components/parameters/AlbumId"
+      responses:
+        "200":
+          description: Album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Album"
+        "404":
+          description: Album not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    patch:
+      operationId: updateAlbum
+      summary: Update album details
+      parameters:
+        - $ref: "#/components/parameters/AlbumId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlbumUpdateInput"
+      responses:
+        "200":
+          description: Updated album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Album"
+        "400":
+          description: Invalid album details or listened album without artist
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Album or artist not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAlbum
+      summary: Delete an album and its tracks
+      parameters:
+        - $ref: "#/components/parameters/AlbumId"
+      responses:
+        "204":
+          description: Album deleted
+        "404":
+          description: Album not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /albums/{id}/tracks/{trackId}:
+    patch:
+      operationId: updateAlbumTrack
+      summary: Rate a track
+      parameters:
+        - $ref: "#/components/parameters/AlbumId"
+        - $ref: "#/components/parameters/TrackId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AlbumTrackUpdateInput"
+      responses:
+        "200":
+          description: Updated track
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AlbumTrack"
+        "400":
+          description: Invalid rating
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Track not found in this album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteAlbumTrack
+      summary: Remove a track from an album, e.g. a remix
+      parameters:
+        - $ref: "#/components/parameters/AlbumId"
+        - $ref: "#/components/parameters/TrackId"
+      responses:
+        "204":
+          description: Track deleted
+        "404":
+          description: Track not found in this album
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /health:
     get:
       operationId: getHealth
@@ -492,6 +735,18 @@ components:
         type: integer
     LinkId:
       name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    AlbumId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    TrackId:
+      name: trackId
       in: path
       required: true
       schema:
@@ -1026,6 +1281,213 @@ components:
         updatedAt:
           type: string
           format: date-time
+    ReleaseType:
+      type: string
+      enum: [album, ep, single]
+    AlbumStatus:
+      type: string
+      enum: [to-listen, listening, listened]
+    CreateAlbumRequest:
+      type: object
+      description: Either url or browseId is required.
+      properties:
+        url:
+          type: string
+          description: >
+            Album playlist (list=OLAK5uy_…) on youtube.com or music.youtube.com,
+            or an album page (music.youtube.com/browse/MPREb_…).
+        browseId:
+          type: string
+          description: YouTube Music album ID (MPREb_…), e.g. from the discography.
+        artistId:
+          type: integer
+          nullable: true
+          description: Assigns the album right away, e.g. when importing from an artist page.
+    AlbumUpdateInput:
+      type: object
+      description: Only the sent fields are changed; at least one is required.
+      properties:
+        status:
+          $ref: "#/components/schemas/AlbumStatus"
+        type:
+          $ref: "#/components/schemas/ReleaseType"
+        releaseDate:
+          type: string
+          format: date
+          nullable: true
+          description: Also updates releaseYear.
+        artistId:
+          type: integer
+          nullable: true
+          description: Required (here or already saved) when status is listened.
+    AlbumTrackUpdateInput:
+      type: object
+      required:
+        - rating
+      properties:
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+    AlbumTrack:
+      type: object
+      required:
+        - id
+        - albumId
+        - position
+        - title
+        - videoId
+        - durationSeconds
+        - rating
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        albumId:
+          type: integer
+        position:
+          type: integer
+          description: Original track number; gaps remain after deleting tracks.
+        title:
+          type: string
+        videoId:
+          type: string
+          description: YouTube video ID; works on youtube.com and music.youtube.com.
+        durationSeconds:
+          type: integer
+          nullable: true
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    Album:
+      type: object
+      required:
+        - id
+        - artistId
+        - artistName
+        - youtubeArtistChannelId
+        - title
+        - type
+        - releaseDate
+        - releaseYear
+        - coverUrl
+        - youtubeBrowseId
+        - youtubePlaylistId
+        - status
+        - createdAt
+        - updatedAt
+        - tracks
+        - trackCount
+        - totalDurationSeconds
+        - rating
+      properties:
+        id:
+          type: integer
+        artistId:
+          type: integer
+          nullable: true
+          description: Set on listened, or right away when imported from an artist page.
+        artistName:
+          type: string
+          description: Artist as shown by YouTube Music.
+        youtubeArtistChannelId:
+          type: string
+          nullable: true
+        title:
+          type: string
+        type:
+          $ref: "#/components/schemas/ReleaseType"
+        releaseDate:
+          type: string
+          format: date
+          nullable: true
+          description: YouTube Music only knows the year; the exact date is optional.
+        releaseYear:
+          type: integer
+        coverUrl:
+          type: string
+          nullable: true
+        youtubeBrowseId:
+          type: string
+          description: YouTube Music album ID (MPREb_…).
+        youtubePlaylistId:
+          type: string
+          nullable: true
+          description: Album playlist ID (OLAK5uy_…).
+        status:
+          $ref: "#/components/schemas/AlbumStatus"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        tracks:
+          type: array
+          description: Sorted by position.
+          items:
+            $ref: "#/components/schemas/AlbumTrack"
+        trackCount:
+          type: integer
+        totalDurationSeconds:
+          type: integer
+        rating:
+          type: number
+          nullable: true
+          description: Average of the rated tracks, rounded to one decimal; null if no track is rated.
+    AlbumList:
+      type: object
+      required:
+        - albums
+      properties:
+        albums:
+          type: array
+          items:
+            $ref: "#/components/schemas/Album"
+    Release:
+      type: object
+      required:
+        - browseId
+        - title
+        - type
+        - releaseYear
+        - coverUrl
+        - imported
+      properties:
+        browseId:
+          type: string
+        title:
+          type: string
+        type:
+          $ref: "#/components/schemas/ReleaseType"
+        releaseYear:
+          type: integer
+          nullable: true
+        coverUrl:
+          type: string
+          nullable: true
+        imported:
+          type: boolean
+          description: True if the album is already saved.
+    ReleaseList:
+      type: object
+      required:
+        - releases
+      properties:
+        releases:
+          type: array
+          items:
+            $ref: "#/components/schemas/Release"
     ApiError:
       type: object
       required:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { albumsTable, artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
 import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
@@ -658,6 +658,27 @@ describe('backend routes', () => {
         assert.equal(response.status, 409);
         assert.deepEqual(await response.json(), {
             error: 'This artist is assigned to saved links and cannot be deleted.',
+        });
+    });
+
+    it('does not delete an artist assigned to an album', async (t) => {
+        // Without this check the album would silently lose its artist (onDelete: set null).
+        t.mock.method(db, 'select', () => ({
+            from: (table: unknown) => ({
+                where: () => ({
+                    limit: async () => (table === albumsTable ? [{ id: 3 }] : []),
+                }),
+            }),
+        }));
+        t.mock.method(db, 'delete', () => {
+            throw new Error('Assigned artists must not be deleted');
+        });
+
+        const response = await app.request('/artists/1', { method: 'DELETE' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), {
+            error: 'This artist is assigned to saved albums and cannot be deleted.',
         });
     });
 

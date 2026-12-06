@@ -23,7 +23,12 @@ watching videos now store their playback position in seconds, and notification
 state is stored per link.
 
 The API listens on `http://localhost:3000`. It exposes `/health`, `/artists`,
-and `/links`. Saved links also expose `POST /links/{id}/refresh` to retry the
+`/links`, and `/albums`. Albums (incl. EPs and singles) are imported from the
+unofficial YouTube Music API, which needs no key but may change without notice;
+`GET /artists/{id}/discography` lists an artist's releases for importing. The
+exact release date is read from the track descriptions through the YouTube Data
+API when `YOUTUBE_API_KEY` is configured, otherwise only the year is saved.
+Saved links also expose `POST /links/{id}/refresh` to retry the
 metadata and subtitle lookup. Artists can have an optional genre and saved
 videos are assigned to a main artist. Artist members have searchable aliases
 and an active/former roster status. For title, channel name, and publication

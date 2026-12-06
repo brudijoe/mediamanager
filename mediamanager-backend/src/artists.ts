@@ -1,14 +1,16 @@
 import { Hono, type Context } from 'hono';
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
+    albumsTable,
     artistsTable,
     linkMembersTable,
     linksTable,
     membersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
-import { fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
+import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
+import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 
 const app = new Hono();
 // Mounted at /members (see app.ts) to match openapi.yaml and the frontend.
@@ -471,6 +473,88 @@ members.delete('/:id', async (context) => {
     }
 });
 
+// Releases from YouTube Music, so albums can be imported without copying links.
+app.get('/:id/discography', async (context) => {
+    const id = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(id) || id < 1) {
+        return context.json({ error: 'Please provide a valid artist id.' }, 400);
+    }
+
+    let channels: Array<typeof youtubeChannelsTable.$inferSelect>;
+    try {
+        const [artist] = await db
+            .select({ id: artistsTable.id })
+            .from(artistsTable)
+            .where(eq(artistsTable.id, id))
+            .limit(1);
+        if (!artist) {
+            return context.json({ error: 'Artist not found.' }, 404);
+        }
+
+        channels = await db
+            .select()
+            .from(youtubeChannelsTable)
+            .where(eq(youtubeChannelsTable.artistId, id))
+            .orderBy(asc(youtubeChannelsTable.id));
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+
+    if (channels.length === 0) {
+        return context.json({ error: 'Add a YouTube channel to this artist to load its releases.' }, 404);
+    }
+
+    // An artist can have several channels (e.g. a variety channel); use the
+    // first one that YouTube Music knows as an artist.
+    let releases: YouTubeMusicRelease[] = [];
+    let failed = false;
+    let foundChannelId = false;
+    for (const channel of channels) {
+        try {
+            const channelId = await fetchYouTubeDataApiChannelId(channel.url);
+            if (!channelId) {
+                continue;
+            }
+            foundChannelId = true;
+            releases = await fetchDiscography(channelId);
+            if (releases.length > 0) {
+                break;
+            }
+        } catch (error) {
+            console.error(`Could not load releases for ${channel.url}:`, error);
+            failed = true;
+        }
+    }
+
+    if (releases.length === 0 && failed) {
+        return context.json({ error: 'Could not load releases from YouTube Music.' }, 502);
+    }
+    // Handle URLs (@name) can only be resolved with a YouTube Data API key.
+    if (!foundChannelId) {
+        return context.json({ error: 'Could not find the YouTube channel ID of this artist.' }, 502);
+    }
+
+    try {
+        const browseIds = releases.map((release) => release.browseId);
+        const importedAlbums = browseIds.length > 0
+            ? await db
+                .select({ browseId: albumsTable.youtubeBrowseId })
+                .from(albumsTable)
+                .where(inArray(albumsTable.youtubeBrowseId, browseIds))
+            : [];
+        const importedBrowseIds = new Set(importedAlbums.map((album) => album.browseId));
+
+        return context.json({
+            releases: releases.map((release) => ({
+                ...release,
+                imported: importedBrowseIds.has(release.browseId),
+            })),
+        });
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
+    }
+});
+
 app.delete('/:id', async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
@@ -485,6 +569,15 @@ app.delete('/:id', async (context) => {
             .limit(1);
         if (link) {
             return context.json({ error: 'This artist is assigned to saved links and cannot be deleted.' }, 409);
+        }
+
+        const [album] = await db
+            .select({ id: albumsTable.id })
+            .from(albumsTable)
+            .where(eq(albumsTable.artistId, id))
+            .limit(1);
+        if (album) {
+            return context.json({ error: 'This artist is assigned to saved albums and cannot be deleted.' }, 409);
         }
 
         const [member] = await db

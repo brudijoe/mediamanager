@@ -32,7 +32,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an artist that is not assigned to links */
+        /** Delete an artist that is not assigned to links or albums */
         delete: operations["deleteArtist"];
         options?: never;
         head?: never;
@@ -68,6 +68,26 @@ export interface paths {
         put?: never;
         /** Add a YouTube channel to an artist */
         post: operations["createArtistYouTubeChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/artists/{artistId}/discography": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get the artist's releases from YouTube Music
+         * @description Uses the first YouTube channel of the artist that YouTube Music knows as an artist. Handle URLs (@name) need a YouTube Data API key.
+         */
+        get: operations["getArtistDiscography"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -196,6 +216,61 @@ export interface paths {
         head?: never;
         /** Update a video highlight */
         patch: operations["updateVideoHighlight"];
+        trace?: never;
+    };
+    "/albums": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get saved albums with their tracks */
+        get: operations["getAlbums"];
+        put?: never;
+        /** Import an album from YouTube Music */
+        post: operations["createAlbum"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/albums/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get one album with its tracks */
+        get: operations["getAlbum"];
+        put?: never;
+        post?: never;
+        /** Delete an album and its tracks */
+        delete: operations["deleteAlbum"];
+        options?: never;
+        head?: never;
+        /** Update album details */
+        patch: operations["updateAlbum"];
+        trace?: never;
+    };
+    "/albums/{id}/tracks/{trackId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a track from an album, e.g. a remix */
+        delete: operations["deleteAlbumTrack"];
+        options?: never;
+        head?: never;
+        /** Rate a track */
+        patch: operations["updateAlbumTrack"];
         trace?: never;
     };
     "/health": {
@@ -387,6 +462,96 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @enum {string} */
+        ReleaseType: "album" | "ep" | "single";
+        /** @enum {string} */
+        AlbumStatus: "to-listen" | "listening" | "listened";
+        /** @description Either url or browseId is required. */
+        CreateAlbumRequest: {
+            /** @description Album playlist (list=OLAK5uy_…) on youtube.com or music.youtube.com, or an album page (music.youtube.com/browse/MPREb_…). */
+            url?: string;
+            /** @description YouTube Music album ID (MPREb_…), e.g. from the discography. */
+            browseId?: string;
+            /** @description Assigns the album right away, e.g. when importing from an artist page. */
+            artistId?: number | null;
+        };
+        /** @description Only the sent fields are changed; at least one is required. */
+        AlbumUpdateInput: {
+            status?: components["schemas"]["AlbumStatus"];
+            type?: components["schemas"]["ReleaseType"];
+            /**
+             * Format: date
+             * @description Also updates releaseYear.
+             */
+            releaseDate?: string | null;
+            /** @description Required (here or already saved) when status is listened. */
+            artistId?: number | null;
+        };
+        AlbumTrackUpdateInput: {
+            rating: number | null;
+        };
+        AlbumTrack: {
+            id: number;
+            albumId: number;
+            /** @description Original track number; gaps remain after deleting tracks. */
+            position: number;
+            title: string;
+            /** @description YouTube video ID; works on youtube.com and music.youtube.com. */
+            videoId: string;
+            durationSeconds: number | null;
+            rating: number | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        Album: {
+            id: number;
+            /** @description Set on listened, or right away when imported from an artist page. */
+            artistId: number | null;
+            /** @description Artist as shown by YouTube Music. */
+            artistName: string;
+            youtubeArtistChannelId: string | null;
+            title: string;
+            type: components["schemas"]["ReleaseType"];
+            /**
+             * Format: date
+             * @description YouTube Music only knows the year; the exact date is optional.
+             */
+            releaseDate: string | null;
+            releaseYear: number;
+            coverUrl: string | null;
+            /** @description YouTube Music album ID (MPREb_…). */
+            youtubeBrowseId: string;
+            /** @description Album playlist ID (OLAK5uy_…). */
+            youtubePlaylistId: string | null;
+            status: components["schemas"]["AlbumStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** @description Sorted by position. */
+            tracks: components["schemas"]["AlbumTrack"][];
+            trackCount: number;
+            totalDurationSeconds: number;
+            /** @description Average of the rated tracks, rounded to one decimal; null if no track is rated. */
+            rating: number | null;
+        };
+        AlbumList: {
+            albums: components["schemas"]["Album"][];
+        };
+        Release: {
+            browseId: string;
+            title: string;
+            type: components["schemas"]["ReleaseType"];
+            releaseYear: number | null;
+            coverUrl: string | null;
+            /** @description True if the album is already saved. */
+            imported: boolean;
+        };
+        ReleaseList: {
+            releases: components["schemas"]["Release"][];
+        };
         ApiError: {
             error: string;
             refreshRemainingMs?: number;
@@ -411,6 +576,8 @@ export interface components {
         YouTubeChannelId: number;
         ArtistPathId: number;
         LinkId: number;
+        AlbumId: number;
+        TrackId: number;
     };
     requestBodies: never;
     headers: never;
@@ -510,7 +677,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Artist is assigned to saved links */
+            /** @description Artist is assigned to saved links or albums, or still has members */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -664,6 +831,64 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    getArtistDiscography: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                artistId: components["parameters"]["ArtistPathId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Albums first, then singles and EPs */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseList"];
+                };
+            };
+            /** @description Invalid artist id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Artist not found or artist has no YouTube channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description YouTube Music or the channel ID could not be loaded */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
         };
     };
@@ -1175,6 +1400,328 @@ export interface operations {
                 };
             };
             /** @description Link or highlight not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAlbums: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Saved albums */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumList"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateAlbumRequest"];
+            };
+        };
+        responses: {
+            /** @description Saved album */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Album"];
+                };
+            };
+            /** @description Not a YouTube Music album link */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The selected artist does not exist */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The album has already been added */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The album could not be loaded from YouTube Music */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AlbumId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Album */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Album"];
+                };
+            };
+            /** @description Album not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AlbumId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Album deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Album not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateAlbum: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AlbumId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description Updated album */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Album"];
+                };
+            };
+            /** @description Invalid album details or listened album without artist */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Album or artist not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteAlbumTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AlbumId"];
+                trackId: components["parameters"]["TrackId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Track deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Track not found in this album */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateAlbumTrack: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["AlbumId"];
+                trackId: components["parameters"]["TrackId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AlbumTrackUpdateInput"];
+            };
+        };
+        responses: {
+            /** @description Updated track */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlbumTrack"];
+                };
+            };
+            /** @description Invalid rating */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Track not found in this album */
             404: {
                 headers: {
                     [name: string]: unknown;
