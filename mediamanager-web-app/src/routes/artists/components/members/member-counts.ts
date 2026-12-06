@@ -1,0 +1,31 @@
+import type { LinkDto } from "@/types/types";
+
+export type MemberCounts = {
+    videoCount: number;
+    highlightCount: number;
+};
+
+/**
+ * Counts the videos and highlights of one member.
+ * Used by the member list and the member page, so both show the same numbers.
+ */
+export function countMemberVideosAndHighlights(links: LinkDto[], memberId: number): MemberCounts {
+    let videoCount = 0;
+    let highlightCount = 0;
+
+    links.forEach((link) => {
+        const highlights = link.highlights ?? [];
+        const memberHighlights = highlights.filter((highlight) =>
+            highlight.members.some((m) => m.id === memberId)
+        );
+        highlightCount += memberHighlights.length;
+
+        // A member counts as "in" a video when they are tagged on the video or on one of its highlights.
+        const taggedOnVideo = link.members.some((m) => m.id === memberId);
+        if (taggedOnVideo || memberHighlights.length > 0) {
+            videoCount += 1;
+        }
+    });
+
+    return { videoCount, highlightCount };
+}

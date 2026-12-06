@@ -157,6 +157,41 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("link", { name: "View All Music" })).not.toBeInTheDocument();
     });
 
+    it("shows active members with their counts and only former ones when the switch is on", async () => {
+        const chaeWon = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], artistName: "tripleS" };
+        const former = { ...chaeWon, id: 23, name: "Former One", status: "former" as const };
+        mocks.useArtists.mockReturnValue({
+            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [chaeWon, former], youtubeChannels: [] }],
+            isPending: false,
+            isError: false,
+        });
+        mocks.useLinks.mockReturnValue({
+            data: [{
+                id: 21,
+                members: [chaeWon],
+                highlights: [{ id: 10, linkId: 21, members: [chaeWon] }, { id: 11, linkId: 21, members: [chaeWon] }],
+            }],
+            isPending: false,
+            isError: false,
+        });
+        const user = userEvent.setup();
+        renderRoute("/artists/triples");
+
+        // The switch only belongs to the Members tab.
+        expect(screen.queryByRole("switch", { name: "Only former" })).not.toBeInTheDocument();
+        await user.click(screen.getByRole("tab", { name: "Members" }));
+
+        const chaeWonLink = screen.getByRole("link", { name: "Open ChaeWon" });
+        expect(chaeWonLink).toHaveAttribute("href", "/artists/triples/members/chaewon");
+        expect(within(chaeWonLink).getByText("1 total video · 2 total highlights")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open Former One" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("switch", { name: "Only former" }));
+        const formerLink = screen.getByRole("link", { name: "Open Former One" });
+        expect(within(formerLink).getByText("0 total videos · 0 total highlights")).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open ChaeWon" })).not.toBeInTheDocument();
+    });
+
     it("shows member highlights in the video highlight layout and plays their saved timestamp", async () => {
         const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: [], artistName: "tripleS" };
         const otherMember = { ...member, id: 23, name: "Other" };

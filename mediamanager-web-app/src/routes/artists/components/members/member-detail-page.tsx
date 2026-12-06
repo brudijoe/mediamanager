@@ -11,6 +11,7 @@ import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-tim
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { HighlightDetails } from "../videos/highlight-details";
 import { MemberHeader } from "./member-header";
+import { countMemberVideosAndHighlights } from "./member-counts";
 import { slugify } from "@/lib/slug";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 
@@ -65,12 +66,7 @@ export function MemberDetailPage() {
         });
     });
 
-    // A member counts as "in" a video when they are tagged on the video or on one of its highlights.
-    const memberVideos = links.filter((link) => {
-        const taggedOnVideo = link.members.some((m) => m.id === member.id);
-        const taggedOnHighlight = memberHighlights.some((item) => item.video.id === link.id);
-        return taggedOnVideo || taggedOnHighlight;
-    });
+    const { videoCount, highlightCount } = countMemberVideosAndHighlights(links, member.id);
 
     // Group highlights by year
     const highlightsByYear = new Map<string, typeof memberHighlights>();
@@ -88,8 +84,8 @@ export function MemberDetailPage() {
             <MemberHeader
                 artist={artist}
                 member={member}
-                videoCount={memberVideos.length}
-                highlightCount={memberHighlights.length}
+                videoCount={videoCount}
+                highlightCount={highlightCount}
             />
 
             {/* Highlights by Year */}
