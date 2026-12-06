@@ -99,6 +99,46 @@ export const videoHighlightMembersTable = pgTable('video_highlight_members', {
     primaryKey({ columns: [table.highlightId, table.memberId] }),
 ]);
 
+// Albums also cover EPs and singles (see `type`), imported from YouTube Music.
+export const albumsTable = pgTable('albums', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    // Set when the album moves to "listened" (like links.artistId), or right away
+    // when it is imported from an artist's discography.
+    artistId: integer().references(() => artistsTable.id, { onDelete: 'set null' }),
+    // Artist as shown by YouTube Music, so "to-listen" albums can show it before
+    // they are assigned to an artist.
+    artistName: text().notNull(),
+    youtubeArtistChannelId: text('youtube_artist_channel_id'),
+    title: text().notNull(),
+    type: text().notNull(),
+    // YouTube Music only knows the year; the exact date is optional.
+    releaseDate: date('release_date'),
+    releaseYear: integer('release_year').notNull(),
+    coverUrl: text('cover_url'),
+    youtubeBrowseId: text('youtube_browse_id').notNull().unique(),
+    youtubePlaylistId: text('youtube_playlist_id'),
+    status: text().notNull().default('to-listen'),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+});
+
+export const albumTracksTable = pgTable('album_tracks', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    albumId: integer()
+        .notNull()
+        .references(() => albumsTable.id, { onDelete: 'cascade' }),
+    // Original track number; gaps stay after deleting a track (e.g. a remix).
+    position: integer().notNull(),
+    title: text().notNull(),
+    videoId: text('video_id').notNull(),
+    durationSeconds: integer('duration_seconds'),
+    rating: integer(),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+}, (table) => [
+    uniqueIndex('album_tracks_album_position_unique').on(table.albumId, table.position),
+]);
+
 // Keep legacy category tables registered so schema pushes preserve existing rows.
 export const mainCategoriesTable = pgTable('main_categories', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),

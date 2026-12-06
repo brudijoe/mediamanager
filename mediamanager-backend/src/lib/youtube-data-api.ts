@@ -54,6 +54,62 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null;
 }
 
+// Auto-generated music tracks ("Provided to YouTube by …") contain a line like
+// "Released on: 2026-06-01". YouTube Music itself only returns the year.
+export function parseReleasedOnDate(description: string): string | null {
+    const date = description.match(/^Released on: (\d{4}-\d{2}-\d{2})\s*$/m)?.[1] ?? null;
+    return isDateOnly(date) ? date : null;
+}
+
+// Checks the tracks in album order, because some tracks (e.g. music videos)
+// have no "Released on" line. One request covers up to 50 tracks.
+export async function fetchYouTubeDataApiReleaseDate(videoIds: string[]): Promise<string | null> {
+    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    if (!apiKey || videoIds.length === 0) {
+        return null;
+    }
+
+    const firstVideoIds = videoIds.slice(0, 50);
+    const endpoint = new URL('https://www.googleapis.com/youtube/v3/videos');
+    endpoint.searchParams.set('part', 'snippet');
+    endpoint.searchParams.set('id', firstVideoIds.join(','));
+    endpoint.searchParams.set('key', apiKey);
+
+    let response: Response;
+    try {
+        response = await fetch(endpoint, {
+            signal: AbortSignal.timeout(10_000),
+        });
+    } catch {
+        throw new Error('YouTube Data API request failed.');
+    }
+    if (!response.ok) {
+        throw new Error(`YouTube Data API request failed (${response.status}).`);
+    }
+
+    const result: unknown = await response.json();
+    if (!isRecord(result) || !Array.isArray(result.items)) {
+        throw new Error('YouTube Data API returned an invalid response.');
+    }
+
+    // The API does not promise to keep the requested order.
+    const descriptionsById = new Map<string, string>();
+    for (const item of result.items) {
+        if (isRecord(item) && typeof item.id === 'string' && isRecord(item.snippet)
+            && typeof item.snippet.description === 'string') {
+            descriptionsById.set(item.id, item.snippet.description);
+        }
+    }
+
+    for (const videoId of firstVideoIds) {
+        const releaseDate = parseReleasedOnDate(descriptionsById.get(videoId) ?? '');
+        if (releaseDate) {
+            return releaseDate;
+        }
+    }
+    return null;
+}
+
 export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTubeDataApiVideoInfo | null> {
     const apiKey = process.env.YOUTUBE_API_KEY?.trim();
     if (!apiKey) {
