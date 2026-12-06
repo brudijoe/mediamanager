@@ -37,7 +37,7 @@ function renderRoute(path: string) {
                     <Route index element={<ArtistDetailPage />} />
                     <Route path="videos" element={<ArtistVideosPage />} />
                     <Route path="music" element={<ArtistMusicPage />} />
-                    <Route path="members/:memberId" element={<MemberDetailPage />} />
+                    <Route path="members/:memberSlug" element={<MemberDetailPage />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -211,7 +211,7 @@ describe("ArtistDetailLayout", () => {
         });
         mocks.useLinks.mockReturnValue({ data: [video], isPending: false, isError: false });
         const user = userEvent.setup();
-        const { unmount } = renderRoute("/artists/triples/members/22");
+        const { unmount } = renderRoute("/artists/triples/members/yeonji");
 
         const year = screen.getByRole("button", { name: "2026 (1 highlights)" });
         await user.click(year);
@@ -241,6 +241,30 @@ describe("ArtistDetailLayout", () => {
         expect(within(videoHighlights).getByText("funny")).toBeInTheDocument();
         expect(within(videoHighlights).getByText("08:52")).toBeInTheDocument();
         expect(within(videoHighlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
+    });
+
+    it("links members by name and opens them from that URL", async () => {
+        const member = { id: 22, name: "Chae Won", status: "active" as const, aliases: [], artistName: "tripleS" };
+        mocks.useArtists.mockReturnValue({
+            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
+            isPending: false,
+            isError: false,
+        });
+        const user = userEvent.setup();
+        renderRoute("/artists/triples");
+
+        await user.click(screen.getByRole("tab", { name: "Members" }));
+        const link = screen.getByRole("link", { name: /Chae Won/ });
+        expect(link).toHaveAttribute("href", "/artists/triples/members/chae-won");
+
+        await user.click(link);
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chae-won");
+        expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
+    });
+
+    it("shows not found for an unknown member slug", () => {
+        renderRoute("/artists/triples/members/nobody");
+        expect(screen.getByText("Member not found")).toBeInTheDocument();
     });
 
     it("keeps the existing music route available", () => {

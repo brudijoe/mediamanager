@@ -3,7 +3,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { getArtistSlug } from "@/lib/slug";
+import { artistPath } from "@/lib/slug";
 import { getPublishedYear } from "@/lib/published-year";
 import { CircleAlert, Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
@@ -16,7 +16,7 @@ export function YearVideosPage() {
     const { year } = useParams<{ year: string }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const artistSlug = getArtistSlug(artist.name);
+    const artistUrl = artistPath(artist.name);
 
     if (!year) {
         return <EmptyState icon={CircleAlert} title="Invalid year" />;
@@ -57,7 +57,7 @@ export function YearVideosPage() {
                     {videosInYear.map((link) => (
                         <Card key={link.id} className="p-4">
                             <Link
-                                to={`/artists/${artistSlug}/videos_by_year/${encodeURIComponent(year)}/${link.id}`}
+                                to={`${artistUrl}/videos_by_year/${encodeURIComponent(year)}/${link.id}`}
                                 className="group cursor-pointer block"
                             >
                                 <div className="flex items-start justify-between gap-4">

@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Card } from "@/components/ui/card";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { getArtistSlug } from "@/lib/slug";
+import { artistPath } from "@/lib/slug";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 
 /**
@@ -14,7 +14,7 @@ import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year"
 export function VideosGroupedByYearPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const artistSlug = getArtistSlug(artist.name);
+    const artistUrl = artistPath(artist.name);
 
     const videosByYear = new Map<string, typeof links>();
 
@@ -47,7 +47,7 @@ export function VideosGroupedByYearPage() {
                             <Card key={year} className="p-0">
                                 {/* The whole card is the link, so there is no extra button inside it. */}
                                 <Link
-                                    to={`/artists/${artistSlug}/videos_by_year/${encodeURIComponent(year)}`}
+                                    to={`${artistUrl}/videos_by_year/${encodeURIComponent(year)}`}
                                     className="flex items-center justify-between gap-4 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                                 >
                                     <span className="space-y-1">

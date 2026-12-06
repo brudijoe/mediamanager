@@ -35,7 +35,7 @@ import { DeleteMemberDialog } from "@/routes/artists/components/member/delete-me
 import { YouTubeChannelFormDialog } from "@/routes/artists/components/youtube-channel/channel-form-dialog";
 import { DeleteYouTubeChannelDialog } from "@/routes/artists/components/youtube-channel/delete-channel-dialog";
 import { ArtistVideosTable } from "@/routes/artists/components/videos/artist-videos-table";
-import { getArtistSlug } from "@/lib/slug";
+import { artistPath } from "@/lib/slug";
 
 // Type aliases for save callbacks used in extracted components
 type ArtistSave = (input: ArtistInput, onSuccess: () => void) => void;
@@ -159,7 +159,7 @@ export function ArtistManager() {
                         return (
                             <Card key={artist.id} className="p-0">
                                 <Link
-                                    to={`/artists/${getArtistSlug(artist.name)}`}
+                                    to={artistPath(artist.name)}
                                     className="block h-auto w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                                     aria-label={`Open ${artist.name}`}
                                 >

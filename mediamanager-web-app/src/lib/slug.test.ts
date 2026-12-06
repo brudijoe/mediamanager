@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { artistPath, memberPath, slugify } from "./slug";
+
+describe("slugify", () => {
+    it.each([
+        ["tripleS", "triples"],
+        ["Chae Won", "chae-won"],
+        ["  (G)I-DLE  ", "g-i-dle"],
+        ["Beyoncé", "beyonce"],
+        ["Kep1er", "kep1er"],
+        ["트리플에스", "트리플에스"],
+    ])("turns %j into %j", (name, slug) => {
+        expect(slugify(name)).toBe(slug);
+    });
+
+    it("gives the same slug for different spellings of one name", () => {
+        expect(slugify("tripleS")).toBe(slugify("TRIPLES"));
+    });
+});
+
+describe("paths", () => {
+    it("builds artist and member URLs from their names", () => {
+        expect(artistPath("tripleS")).toBe("/artists/triples");
+        expect(memberPath("tripleS", "Chae Won")).toBe("/artists/triples/members/chae-won");
+    });
+
+    it("encodes non-Latin slugs so the URL stays valid", () => {
+        expect(artistPath("트리플에스")).toBe(`/artists/${encodeURIComponent("트리플에스")}`);
+    });
+});

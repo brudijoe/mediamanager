@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/empty-state";
 import { PageHeader } from "@/components/layout/page-header";
 import { useArtists } from "@/hooks/useArtists";
-import { getArtistSlug } from "@/lib/slug";
+import { slugify } from "@/lib/slug";
 import type { ArtistDto } from "@/api/artists";
 import { DialogArtist } from "../dialog-artist";
 
@@ -26,8 +26,8 @@ export function ArtistDetailLayout() {
         return <p role="alert">Artists could not be loaded.</p>;
     }
 
-    // Find artist by matching slug with their name
-    const artist = artists.find((a) => getArtistSlug(a.name) === artistSlug?.toLowerCase());
+    // Slugify the URL part too, so "/artists/tripleS" still finds the artist.
+    const artist = artists.find((a) => slugify(a.name) === slugify(artistSlug ?? ""));
 
     if (!artist) {
         return <EmptyState icon={CircleAlert} title="Artist not found" />;
@@ -36,7 +36,7 @@ export function ArtistDetailLayout() {
     // The URL is built from the name, so a rename would otherwise lead to "Artist not found".
     function followRenamedArtist(saved: ArtistDto) {
         const segments = location.pathname.split("/");
-        segments[2] = getArtistSlug(saved.name); // ["", "artists", slug, ...rest]
+        segments[2] = encodeURIComponent(slugify(saved.name)); // ["", "artists", slug, ...rest]
         navigate(segments.join("/"), { replace: true });
     }
 

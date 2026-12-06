@@ -7,7 +7,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { ChevronDown, ChevronUp, CircleAlert } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { getArtistSlug } from "@/lib/slug";
+import { artistPath } from "@/lib/slug";
 
 /**
  * Video detail page - shows a single video and its highlights.
@@ -20,7 +20,7 @@ export function VideoDetailPage() {
     }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
-    const artistSlug = getArtistSlug(artist.name);
+    const artistUrl = artistPath(artist.name);
 
     const [expandedHighlights, setExpandedHighlights] = useState(false);
 
@@ -93,7 +93,7 @@ export function VideoDetailPage() {
                             highlights.map((highlight) => (
                                 <Link
                                     key={highlight.id}
-                                    to={`/artists/${artistSlug}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
+                                    to={`${artistUrl}/videos_by_year/${year}/${videoId}/highlights/${highlight.id}`}
                                     className="block"
                                 >
                                     <Card className="p-3 bg-muted/50 hover:bg-muted transition-colors cursor-pointer">

@@ -1,6 +1,6 @@
 import { useOutletContext } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { getArtistSlug } from "@/lib/slug";
+import { memberPath } from "@/lib/slug";
 import { Link } from "react-router";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { Users } from "lucide-react";
@@ -13,7 +13,6 @@ import { YouTubeChannelsTab } from "./youtube-channels-tab";
 // ArtistDetailLayout already handles a missing artist, so `artist` is always set here.
 export function ArtistDetailPage() {
   const artist = useOutletContext<ArtistWithMembersDto>();
-  const artistSlug = getArtistSlug(artist.name);
 
   return (
     <div>
@@ -49,7 +48,7 @@ export function ArtistDetailPage() {
                   className="p-4 hover:bg-accent transition-colors"
                 >
                   <Link
-                    to={`/artists/${artistSlug}/members/${member.id}`}
+                    to={memberPath(artist.name, member.name)}
                     className="block"
                   >
                     <p className="font-semibold">{member.name}</p>

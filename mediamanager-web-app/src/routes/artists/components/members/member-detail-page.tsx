@@ -10,25 +10,27 @@ import { useState } from "react";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { HighlightDetails } from "../videos/highlight-details";
+import { slugify } from "@/lib/slug";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 
 /**
  * Member detail page - shows a single member and their highlights across all videos.
- * This is for /artists/:artistSlug/members/:memberId
+ * This is for /artists/:artistSlug/members/:memberSlug
  */
 export function MemberDetailPage() {
-    const { memberId } = useParams<{
-        memberId: string;
+    const { memberSlug } = useParams<{
+        memberSlug: string;
     }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
     const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
 
-    if (!memberId) {
+    if (!memberSlug) {
         return <EmptyState icon={CircleAlert} title="Invalid parameters" />;
     }
 
-    const member = artist.members.find((m) => m.id === Number(memberId));
+    // Member names are unique per artist, so the slug identifies the member.
+    const member = artist.members.find((m) => slugify(m.name) === slugify(memberSlug));
 
     if (!member) {
         return <EmptyState icon={CircleAlert} title="Member not found" />;

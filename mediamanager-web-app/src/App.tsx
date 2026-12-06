@@ -33,7 +33,7 @@ function App() {
           <Route path="videos_by_year/:year" element={<YearVideosPage />} />
           <Route path="videos_by_year/:year/:videoId" element={<VideoDetailPage />} />
           <Route path="videos_by_year/:year/:videoId/highlights/:highlightId" element={<HighlightDetailPage />} />
-          <Route path="members/:memberId" element={<MemberDetailPage />} />
+          <Route path="members/:memberSlug" element={<MemberDetailPage />} />
         </Route>
 
         <Route path="music" element={<MusicPage />} />

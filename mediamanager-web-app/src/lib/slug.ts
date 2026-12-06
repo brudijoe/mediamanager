@@ -1,18 +1,26 @@
 /**
- * Generate a URL-safe slug from a string.
- * Example: "tripleS" -> "triples"
+ * Turn a name into a readable URL segment.
+ * Example: "tripleS" -> "triples", "Chae Won" -> "chae-won", "Beyoncé" -> "beyonce"
+ *
+ * Letters of every script are kept, so non-Latin names (e.g. Korean)
+ * still get a usable slug instead of an empty string.
  */
-export function generateSlug(text: string): string {
+export function slugify(text: string): string {
     return text
+        .normalize("NFKD") // split "é" into "e" + accent mark
+        .replace(/\p{M}/gu, "") // drop the accent marks
+        .normalize("NFC") // join Hangul and other split characters again
         .toLowerCase()
-        .trim()
-        .replace(/\s+/g, "-")
-        .replace(/[^a-z0-9-]/g, "");
+        .replace(/[^\p{L}\p{N}]+/gu, "-") // everything else becomes a dash
+        .replace(/^-+|-+$/g, "");
 }
 
-/**
- * Generate artist slug from artist name
- */
-export function getArtistSlug(artistName: string): string {
-    return generateSlug(artistName);
+/** URL of an artist's detail page, e.g. "/artists/triples". */
+export function artistPath(artistName: string): string {
+    return `/artists/${encodeURIComponent(slugify(artistName))}`;
+}
+
+/** URL of a member's detail page, e.g. "/artists/triples/members/chae-won". */
+export function memberPath(artistName: string, memberName: string): string {
+    return `${artistPath(artistName)}/members/${encodeURIComponent(slugify(memberName))}`;
 }
