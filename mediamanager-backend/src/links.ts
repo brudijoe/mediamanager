@@ -190,8 +190,7 @@ app.get('/', async (context) => {
             db
                 .select()
                 .from(linksTable)
-                .orderBy(asc(linksTable.id))
-                .limit(100),
+                .orderBy(asc(linksTable.id)),
             db.select().from(artistsTable),
             db.select().from(membersTable),
             db.select().from(linkMembersTable),

@@ -629,7 +629,7 @@ describe('backend routes', () => {
         }];
         t.mock.method(db, 'select', () => ({
             from: (table: unknown) => table === linksTable
-                ? { orderBy: () => ({ limit: async () => links }) }
+                ? { orderBy: async () => links }
                 : Promise.resolve([{ id: 2, name: 'tripleS', genre: 'K-Pop' }]),
         }));
 
@@ -650,6 +650,37 @@ describe('backend routes', () => {
                 thumbnailUrl: 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg',
             }],
         });
+    });
+
+    it('returns all saved links, not only the first 100', async (t) => {
+        const links = Array.from({ length: 101 }, (_, index) => ({
+            id: index + 1,
+            url: `https://www.youtube.com/watch?v=video${index + 1}`,
+            artistId: null,
+            title: null,
+            description: null,
+            channelName: null,
+            publishedAt: null,
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            rating: null,
+            status: 'to-watch',
+            isCollaboration: false,
+            createdAt: '2026-01-01T00:00:00.000Z',
+            updatedAt: '2026-01-01T00:00:00.000Z',
+        }));
+        t.mock.method(db, 'select', () => ({
+            from: (table: unknown) => table === linksTable
+                ? { orderBy: async () => links }
+                : Promise.resolve([]),
+        }));
+
+        const response = await app.request('/links');
+
+        assert.equal(response.status, 200);
+        const body = await response.json();
+        assert.equal(body.links.length, 101);
     });
 
     it('creates a link after trimming and validating its URL', async (t) => {
