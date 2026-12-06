@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import links from './links.js';
-import artists from './artists.js';
+import artists, { members } from './artists.js';
 import health from './health.js';
 
 const app = new Hono();
@@ -15,5 +15,6 @@ app.use('*', cors({
 app.route('/health', health);
 app.route('/links', links);
 app.route('/artists', artists);
+app.route('/members', members);
 
 export default app;

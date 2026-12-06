@@ -302,6 +302,50 @@ describe('backend routes', () => {
         assert.deepEqual(member.aliases, ['수민']);
     });
 
+    it('updates a member through the /members route from openapi.yaml', async (t) => {
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => ({
+                where: () => ({
+                    returning: async () => [{ id: 5, artistId: 1, ...values }],
+                }),
+            }),
+        }));
+
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'SooMin', status: 'former', aliases: ['수민'] }),
+        });
+
+        assert.equal(response.status, 200);
+        const member = await response.json();
+        assert.equal(member.id, 5);
+        assert.equal(member.status, 'former');
+    });
+
+    it('deletes an unassigned member through the /members route', async (t) => {
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [] }),
+            }),
+        }));
+        t.mock.method(db, 'delete', () => ({
+            where: () => ({
+                returning: async () => [{ id: 5 }],
+            }),
+        }));
+
+        const response = await app.request('/members/5', { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+    });
+
+    it('no longer serves members below the artists route', async () => {
+        const response = await app.request('/artists/members/5', { method: 'DELETE' });
+
+        assert.equal(response.status, 404);
+    });
+
     it('returns artists with their genres', async (t) => {
         const artists = [{
             id: 1,

@@ -11,6 +11,9 @@ import {
 import { fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 
 const app = new Hono();
+// Mounted at /members (see app.ts) to match openapi.yaml and the frontend.
+// Inside the artists router these routes ended up at /artists/members/:id.
+export const members = new Hono();
 
 type ArtistInput = {
     name: string;
@@ -394,7 +397,7 @@ app.post('/:artistId/members', async (context) => {
     }
 });
 
-app.patch('/members/:id', async (context) => {
+members.patch('/:id', async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid member id.' }, 400);
@@ -427,7 +430,7 @@ app.patch('/members/:id', async (context) => {
     }
 });
 
-app.delete('/members/:id', async (context) => {
+members.delete('/:id', async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid member id.' }, 400);
