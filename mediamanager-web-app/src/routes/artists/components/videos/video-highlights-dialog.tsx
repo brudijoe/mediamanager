@@ -75,7 +75,7 @@ export function VideoHighlightsDialog({
             </Button>
 
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="max-w-4xl">
+                <DialogContent className="sm:max-w-4xl">
                     <DialogHeader>
                         <DialogTitle>Highlights for {link.title || "Video"}</DialogTitle>
                     </DialogHeader>

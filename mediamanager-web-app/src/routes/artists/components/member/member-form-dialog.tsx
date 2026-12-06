@@ -82,7 +82,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave }:
                 {member ? "Edit" : "Add member"}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-lg">
                     <form onSubmit={handleSubmit} className="grid gap-4">
                         <DialogHeader>
                             <DialogTitle>{member ? `Edit ${member.name}` : "Add a member"}</DialogTitle>

@@ -55,7 +55,7 @@ export function ArtistFormDialog({ artist, isPending, error, onSave }: ArtistFor
                 {artist ? "Edit" : "Add artist"}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-lg">
                     <form onSubmit={handleSubmit} className="grid gap-4">
                         <DialogHeader>
                             <DialogTitle>{artist ? `Edit ${artist.name}` : "Add an artist"}</DialogTitle>

@@ -116,7 +116,7 @@ export function VideoHighlightDialog({
                     ? <Pencil aria-hidden="true" />
                     : <><Plus aria-hidden="true" /> Add highlight</>}
             </Button>
-            <DialogContent className="h-[min(90dvh,40rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden">
+            <DialogContent className="h-[min(90dvh,48rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
                 <form onSubmit={submit} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0">
                     <DialogHeader className="pb-4">
                         <DialogTitle>{highlight ? "Edit highlight" : "Add highlight"}</DialogTitle>

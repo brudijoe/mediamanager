@@ -60,7 +60,7 @@ export function YouTubeChannelFormDialog({
                 {channel ? "Edit" : "Add YouTube channel"}
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent>
+                <DialogContent className="sm:max-w-lg">
                     <form onSubmit={handleSubmit} className="grid gap-4">
                         <DialogHeader>
                             <DialogTitle>{channel ? `Edit ${channel.name}` : "Add a YouTube channel"}</DialogTitle>
