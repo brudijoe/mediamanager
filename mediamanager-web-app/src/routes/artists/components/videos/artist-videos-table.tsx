@@ -43,6 +43,7 @@ import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
 import { VideoInfoDialog } from "./video-info-dialog";
 import { HighlightDetails } from "./highlight-details";
 import { MemberBadges } from "./member-badges";
+import { VideoSummary } from "./video-summary";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
@@ -126,7 +127,7 @@ export function ArtistVideosTable({
             columnHelper.accessor((link) => link.description ?? "", {
                 id: "description",
                 header: "Description",
-                cell: ({ getValue }) => getValue().trim() || "—",
+                cell: ({ row }) => <VideoSummary link={row.original} />,
             }),
             columnHelper.accessor((link) => link.members
                 .map((member) => member.artistName && member.artistName !== link.artistName
@@ -367,7 +368,7 @@ export function ArtistVideosTable({
                                             className={cell.column.id === "members" || cell.column.id === "keywords"
                                                 ? "hidden whitespace-normal sm:table-cell"
                                                 : cell.column.id === "description"
-                                                    ? "col-start-1 row-start-1 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2 sm:whitespace-nowrap"
+                                                    ? "col-start-1 row-start-1 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2"
                                                     : cell.column.id === "rating"
                                                         ? "col-start-2 row-start-1 block whitespace-normal p-0 text-right sm:table-cell sm:p-2 sm:text-left sm:whitespace-nowrap"
                                                         : cell.column.id === "details"
