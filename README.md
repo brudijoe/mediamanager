@@ -26,7 +26,7 @@ npm run dev
 ```
 
 The backend runs on port `3000` and the frontend on port `5173`. Vite proxies
-`/artists`, `/links`, and `/health` to the backend. Run just one development
+`/api/*` (without the `/api` prefix) and `/health` to the backend. Run just one development
 server with `npm run dev:backend` or `npm run dev:frontend`.
 
 ## Database setup
