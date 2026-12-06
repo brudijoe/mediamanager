@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Switch } from "@/components/ui/switch";
 import { Toolbar } from "@/components/layout/toolbar";
@@ -15,23 +16,34 @@ export function ArtistTabs({ action }: { action?: ReactNode }) {
   const [showDisbanded, setShowDisbanded] = useState(false);
   const { data: artists = [] } = useArtists();
 
-  const filteredArtists = artists.filter((artist) => {
-    const gender = (artist.gender || "mixed") as GenderTab;
-    if (gender !== selectedTab) {
-      return false;
-    }
-    const isDisbanded = artist.status === "disbanded";
-    return isDisbanded === showDisbanded;
-  });
+  // Counts follow the switch, so each number matches the list behind its tab.
+  function artistsFor(tab: GenderTab) {
+    return artists.filter((artist) => {
+      const gender = (artist.gender || "mixed") as GenderTab;
+      if (gender !== tab) {
+        return false;
+      }
+      const isDisbanded = artist.status === "disbanded";
+      return isDisbanded === showDisbanded;
+    });
+  }
+
+  const filteredArtists = artistsFor(selectedTab);
 
   return (
     <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as GenderTab)}>
       <Toolbar action={action}>
         <div className="flex flex-wrap items-center gap-3">
           <TabsList aria-label="Artist gender filters">
-            <TabsTrigger value="female">Female</TabsTrigger>
-            <TabsTrigger value="male">Male</TabsTrigger>
-            <TabsTrigger value="mixed">Mixed</TabsTrigger>
+            <TabsTrigger value="female">
+              Female <Badge variant="secondary">{artistsFor("female").length}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="male">
+              Male <Badge variant="secondary">{artistsFor("male").length}</Badge>
+            </TabsTrigger>
+            <TabsTrigger value="mixed">
+              Mixed <Badge variant="secondary">{artistsFor("mixed").length}</Badge>
+            </TabsTrigger>
           </TabsList>
           <Field orientation="horizontal" className="w-auto items-center gap-2">
             <Switch

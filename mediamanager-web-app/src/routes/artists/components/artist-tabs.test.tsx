@@ -5,12 +5,17 @@ import { describe, expect, it, vi } from "vitest";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ArtistTabs } from "./artist-tabs";
 
-function artist(id: number, name: string, status: "active" | "disbanded"): ArtistWithMembersDto {
+function artist(
+    id: number,
+    name: string,
+    status: "active" | "disbanded",
+    gender: "female" | "male" | null = "female",
+): ArtistWithMembersDto {
     return {
         id,
         name,
         genre: "K-Pop",
-        gender: "female",
+        gender,
         status,
         members: [],
         youtubeChannels: [],
@@ -19,7 +24,13 @@ function artist(id: number, name: string, status: "active" | "disbanded"): Artis
 
 vi.mock("@/hooks/useArtists", () => ({
     useArtists: () => ({
-        data: [artist(1, "tripleS", "active"), artist(2, "IZ*ONE", "disbanded")],
+        data: [
+            artist(1, "tripleS", "active"),
+            artist(2, "IZ*ONE", "disbanded"),
+            artist(3, "ARTMS", "active"),
+            artist(4, "BTS", "active", "male"),
+            artist(5, "KARD", "active", null),
+        ],
     }),
 }));
 vi.mock("@/hooks/useLinks", () => ({ useLinks: () => ({ data: [] }) }));
@@ -40,5 +51,22 @@ describe("ArtistTabs", () => {
 
         expect(screen.getByRole("link", { name: "Open IZ*ONE" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
+    });
+
+    it("shows the number of artists on each tab and updates it with the switch", async () => {
+        const user = userEvent.setup();
+        render(
+            <MemoryRouter>
+                <ArtistTabs />
+            </MemoryRouter>,
+        );
+
+        const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
+        // Artists without a gender count as mixed.
+        expect(tabNames()).toEqual(["Female 2", "Male 1", "Mixed 1"]);
+
+        await user.click(screen.getByRole("switch", { name: "Only disbanded" }));
+
+        expect(tabNames()).toEqual(["Female 1", "Male 0", "Mixed 0"]);
     });
 });
