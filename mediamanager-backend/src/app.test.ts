@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
+import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
 import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
@@ -7,17 +7,27 @@ import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js'
 import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
+// Sets or removes the YouTube Data API key for one test, so tests never depend
+// on a key that happens to be exported in the developer's shell.
+function setYouTubeApiKey(t: TestContext, value: string | undefined) {
+    const previousApiKey = process.env.YOUTUBE_API_KEY;
+    if (value === undefined) {
+        delete process.env.YOUTUBE_API_KEY;
+    } else {
+        process.env.YOUTUBE_API_KEY = value;
+    }
+    t.after(() => {
+        if (previousApiKey === undefined) {
+            delete process.env.YOUTUBE_API_KEY;
+        } else {
+            process.env.YOUTUBE_API_KEY = previousApiKey;
+        }
+    });
+}
+
 describe('YouTube helpers', () => {
     it('fetches public video metadata through the YouTube Data API', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
 
         let endpoint: URL | undefined;
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
@@ -53,13 +63,7 @@ describe('YouTube helpers', () => {
     });
 
     it('skips the YouTube Data API when no key is configured', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        delete process.env.YOUTUBE_API_KEY;
-        t.after(() => {
-            if (previousApiKey !== undefined) {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, undefined);
         t.mock.method(globalThis, 'fetch', async () => {
             throw new Error('The API must not be called without a key.');
         });
@@ -71,15 +75,7 @@ describe('YouTube helpers', () => {
     });
 
     it('fetches a channel name by YouTube handle through the Data API', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
 
         let endpoint: URL | undefined;
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
@@ -188,15 +184,7 @@ describe('YouTube helpers', () => {
 
 describe('backend routes', () => {
     it('uses YouTube Data API metadata and checks subtitles from the video page', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
 
         let apiCalled = false;
         let scraperCalled = false;
@@ -346,11 +334,13 @@ describe('backend routes', () => {
         assert.equal(response.status, 404);
     });
 
-    it('returns artists with their genres', async (t) => {
+    it('returns artists with their channels', async (t) => {
         const artists = [{
             id: 1,
             name: 'tripleS',
             genre: 'K-Pop',
+            gender: 'female',
+            status: 'active',
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
             updatedAt: new Date('2026-01-01T00:00:00.000Z'),
         }];
@@ -391,6 +381,8 @@ describe('backend routes', () => {
     });
 
     it('adds a YouTube channel and normalizes its videos URL', async (t) => {
+        // Without a key the name comes from the URL, so no network request is made.
+        setYouTubeApiKey(t, undefined);
         t.mock.method(db, 'select', () => ({
             from: () => ({
                 where: () => ({ limit: async () => [{ id: 1 }] }),
@@ -435,15 +427,7 @@ describe('backend routes', () => {
     });
 
     it('retrieves the YouTube channel name when only a URL is provided', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             const endpoint = new URL(String(input));
             assert.equal(endpoint.hostname, 'www.googleapis.com');
@@ -479,15 +463,7 @@ describe('backend routes', () => {
     });
 
     it('adds a YouTube channel using its URL identifier when the Data API fails', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
         t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
         t.mock.method(console, 'error', () => {});
         t.mock.method(db, 'select', () => ({
@@ -519,15 +495,7 @@ describe('backend routes', () => {
     });
 
     it('uses the URL identifier instead of a provided YouTube channel name', async (t) => {
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        delete process.env.YOUTUBE_API_KEY;
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, undefined);
         t.mock.method(db, 'select', () => ({
             from: () => ({
                 where: () => ({ limit: async () => [{ id: 1 }] }),
@@ -599,6 +567,43 @@ describe('backend routes', () => {
         const artist = await response.json();
         assert.equal(artist.name, 'tripleS');
         assert.equal(artist.genre, 'K-Pop');
+    });
+
+    it('saves the gender of an artist', async (t) => {
+        let savedValues: Record<string, unknown> = {};
+        t.mock.method(db, 'insert', () => ({
+            values: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    onConflictDoNothing: () => ({
+                        returning: async () => [{ id: 1, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/artists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'tripleS', genre: 'K-Pop', gender: 'female' }),
+        });
+
+        assert.equal(response.status, 201);
+        assert.equal(savedValues.gender, 'female');
+    });
+
+    it('rejects an unknown artist gender', async (t) => {
+        t.mock.method(db, 'insert', () => {
+            throw new Error('An invalid artist must not be inserted');
+        });
+
+        const response = await app.request('/artists', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'tripleS', gender: 'group' }),
+        });
+
+        assert.equal(response.status, 400);
     });
 
     it('updates the status of an artist to disbanded', async (t) => {
@@ -674,11 +679,9 @@ describe('backend routes', () => {
         t.mock.method(db, 'execute', async () => {
             throw new Error('database unavailable');
         });
-        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) =>
-            String(input).endsWith('/health')
-                ? Response.json({ status: 'operational' })
-                : Response.json({ error: 'Please provide a valid YouTube video URL.' }, { status: 400 }),
-        );
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('Health checks must not depend on external services.');
+        });
 
         const response = await app.request('/health');
 
@@ -765,11 +768,8 @@ describe('backend routes', () => {
     it('creates a link after trimming and validating its URL', async (t) => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo&t=2283s';
         let insertedUrl: unknown;
-        t.mock.method(db, 'select', () => ({
-            from: (table: unknown) => table === artistsTable
-                ? { where: () => ({ limit: async () => [{ id: 2, name: 'tripleS', genre: 'K-Pop' }] }) }
-                : Promise.resolve([]),
-        }));
+        // Only the video page is used without a key.
+        setYouTubeApiKey(t, undefined);
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             const endpoint = new URL(String(input));
             assert.equal(endpoint.hostname, 'www.youtube.com');
@@ -861,21 +861,8 @@ describe('backend routes', () => {
 
     it('saves available metadata with an unknown subtitle status if the video page cannot be fetched', async (t) => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo';
-        const previousApiKey = process.env.YOUTUBE_API_KEY;
-        process.env.YOUTUBE_API_KEY = 'test-api-key';
-        t.after(() => {
-            if (previousApiKey === undefined) {
-                delete process.env.YOUTUBE_API_KEY;
-            } else {
-                process.env.YOUTUBE_API_KEY = previousApiKey;
-            }
-        });
+        setYouTubeApiKey(t, 'test-api-key');
         let insertedValues: Record<string, unknown> | undefined;
-        t.mock.method(db, 'select', () => ({
-            from: (table: unknown) => table === artistsTable
-                ? { where: () => ({ limit: async () => [{ id: 2, name: 'tripleS', genre: 'K-Pop' }] }) }
-                : Promise.resolve([]),
-        }));
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             if (new URL(String(input)).hostname === 'www.googleapis.com') {
                 return Response.json({
@@ -945,6 +932,8 @@ describe('backend routes', () => {
             subtitleCheckFailed: true,
         };
         let updatedValues: Record<string, unknown> | undefined;
+        // Only the video page is used without a key.
+        setYouTubeApiKey(t, undefined);
         t.mock.method(db, 'select', () => ({
             from: () => ({
                 where: () => ({ limit: async () => [existingLink] }),
@@ -1194,18 +1183,10 @@ describe('backend routes', () => {
     });
 
     it('rejects duplicate URLs', async (t) => {
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({
-                    limit: async () => [{ id: 2, name: 'tripleS', genre: 'K-Pop' }],
-                }),
-            }),
-        }));
-        t.mock.method(globalThis, 'fetch', async () => Response.json({
-            title: 'Video title',
-            channelName: 'Channel name',
-            englishSubtitles: false,
-        }));
+        // Metadata does not matter here; the link is still saved without it.
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube unavailable.');
+        });
         t.mock.method(db, 'insert', () => ({
             values: () => ({
                 onConflictDoNothing: () => ({ returning: async () => [] }),
@@ -1215,7 +1196,7 @@ describe('backend routes', () => {
         const response = await app.request('/links', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ url: 'https://youtu.be/wfaL-baiNUo', artistId: 2 }),
+            body: JSON.stringify({ url: 'https://youtu.be/wfaL-baiNUo' }),
         });
 
         assert.equal(response.status, 409);
