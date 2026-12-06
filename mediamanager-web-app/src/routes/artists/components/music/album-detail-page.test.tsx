@@ -75,7 +75,7 @@ describe("AlbumDetailPage", () => {
         expect(screen.getByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples?tab=music");
         expect(screen.getByRole("button", { name: "Edit album" })).toBeInTheDocument();
     });
 

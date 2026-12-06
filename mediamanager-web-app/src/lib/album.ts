@@ -1,4 +1,4 @@
-import type { AlbumDto, AlbumStatus, ReleaseType } from "@/types/types";
+import type { AlbumDto, AlbumStatus, AlbumTrackDto, ReleaseType } from "@/types/types";
 import { formatGermanDate } from "@/lib/format-date";
 
 export const albumStatusLabels: Record<AlbumStatus, string> = {
@@ -29,4 +29,69 @@ export function youtubeMusicTrackUrl(videoId: string, playlistId: string | null)
         url.searchParams.set("list", playlistId);
     }
     return url.toString();
+}
+
+/** "1 release" / "3 releases". */
+export function releaseCountLabel(count: number): string {
+    if (count === 1) {
+        return "1 release";
+    }
+    return `${count} releases`;
+}
+
+/** Only listened albums belong to an artist's discography; the others are still on the Music page. */
+export function listenedAlbumsOf(albums: AlbumDto[], artistId: number): AlbumDto[] {
+    return albums.filter((album) => album.artistId === artistId && album.status === "listened");
+}
+
+// Albums without an exact date only know their year, so they sort as if released on January 1st.
+function releaseSortKey(album: Pick<AlbumDto, "releaseDate" | "releaseYear">): string {
+    return album.releaseDate ?? `${album.releaseYear}-01-01`;
+}
+
+/** Groups albums by release year: newest year first, and the newest album first inside a year. */
+export function groupAlbumsByYear(albums: AlbumDto[]): Array<{ year: number; albums: AlbumDto[] }> {
+    const albumsByYear = new Map<number, AlbumDto[]>();
+    for (const album of albums) {
+        const albumsInYear = albumsByYear.get(album.releaseYear) ?? [];
+        albumsInYear.push(album);
+        albumsByYear.set(album.releaseYear, albumsInYear);
+    }
+
+    const years = Array.from(albumsByYear.keys()).sort((first, second) => second - first);
+    return years.map((year) => {
+        const albumsInYear = albumsByYear.get(year)!;
+        albumsInYear.sort((first, second) => releaseSortKey(second).localeCompare(releaseSortKey(first)));
+        return { year, albums: albumsInYear };
+    });
+}
+
+export type RatedSong = {
+    track: AlbumTrackDto;
+    album: AlbumDto;
+};
+
+/**
+ * All songs rated at least `minRating`, best first.
+ * Songs with the same rating are shown by album (newest first) and then in album order.
+ */
+export function collectRatedSongs(albums: AlbumDto[], minRating: number): RatedSong[] {
+    const songs: RatedSong[] = [];
+    for (const album of albums) {
+        for (const track of album.tracks) {
+            if (track.rating !== null && track.rating >= minRating) {
+                songs.push({ track, album });
+            }
+        }
+    }
+
+    return songs.sort((first, second) => {
+        if (first.track.rating !== second.track.rating) {
+            return second.track.rating! - first.track.rating!;
+        }
+        if (first.album.id !== second.album.id) {
+            return releaseSortKey(second.album).localeCompare(releaseSortKey(first.album));
+        }
+        return first.track.position - second.track.position;
+    });
 }

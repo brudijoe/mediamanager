@@ -33,7 +33,7 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                 title={member.name}
                 description={
                     <span className="flex flex-wrap items-center gap-2">
-                        <Link to={artistPath(artist.name)} className="hover:text-foreground hover:underline">
+                        <Link to={artistPath(artist.name, "members")} className="hover:text-foreground hover:underline">
                             {artist.name}
                         </Link>
                         <Badge variant={statusVariant}>{statusLabel}</Badge>

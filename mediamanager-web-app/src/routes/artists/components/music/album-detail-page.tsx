@@ -59,7 +59,7 @@ export function AlbumDetailPage() {
                 title={album.title}
                 description={
                     <span className="flex flex-wrap items-center gap-2">
-                        <Link to={artistPath(artist.name)} className="hover:text-foreground hover:underline">
+                        <Link to={artistPath(artist.name, "music")} className="hover:text-foreground hover:underline">
                             {artist.name}
                         </Link>
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
@@ -76,7 +76,7 @@ export function AlbumDetailPage() {
                         }
                         // A new release date can change the year, which is part of the URL.
                         onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
-                        onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
+                        onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
                     />
                 }
             />

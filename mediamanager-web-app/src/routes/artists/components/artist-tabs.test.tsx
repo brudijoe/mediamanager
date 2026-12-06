@@ -34,6 +34,7 @@ vi.mock("@/hooks/useArtists", () => ({
     }),
 }));
 vi.mock("@/hooks/useLinks", () => ({ useLinks: () => ({ data: [] }) }));
+vi.mock("@/hooks/useAlbums", () => ({ useAlbums: () => ({ data: [] }) }));
 
 describe("ArtistTabs", () => {
     it("shows only active artists by default and only disbanded ones when the switch is on", async () => {

@@ -11,6 +11,10 @@ import type { LinkDto } from "@/types/types";
 
 const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn(), updateMember: vi.fn() }));
 
+vi.mock("@/hooks/useAlbums", () => ({
+    useAlbums: () => ({ data: [], isPending: false, isError: false }),
+}));
+
 vi.mock("@/hooks/useArtists", () => ({
     useArtists: mocks.useArtists,
     useCreateArtist: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
@@ -26,7 +30,13 @@ vi.mock("@/hooks/useLinks", () => ({
 }));
 
 function CurrentPath() {
-    return <p data-testid="current-path">{useLocation().pathname}</p>;
+    const location = useLocation();
+    return (
+        <>
+            <p data-testid="current-path">{location.pathname}</p>
+            <p data-testid="current-search">{location.search}</p>
+        </>
+    );
 }
 
 function renderRoute(path: string) {
@@ -153,8 +163,30 @@ describe("ArtistDetailLayout", () => {
         renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("tab", { name: "Music" }));
-        expect(screen.getByText("Music management coming soon...")).toBeInTheDocument();
+        expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "View All Music" })).not.toBeInTheDocument();
+    });
+
+    it("keeps the selected tab in the URL", async () => {
+        const user = userEvent.setup();
+        renderRoute("/artists/triples");
+
+        await user.click(screen.getByRole("tab", { name: "Music" }));
+        expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music");
+
+        // Videos is the default, so it needs no parameter.
+        await user.click(screen.getByRole("tab", { name: "Videos" }));
+        expect(screen.getByTestId("current-search")).toBeEmptyDOMElement();
+    });
+
+    it.each([
+        ["/artists/triples?tab=members", "Members"],
+        ["/artists/triples?tab=music", "Music"],
+        ["/artists/triples?tab=unknown", "Videos"],
+    ])("opens the tab from %s", (path, tabName) => {
+        renderRoute(path);
+
+        expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
     });
 
     it("shows active members with their counts and only former ones when the switch is on", async () => {
@@ -313,7 +345,8 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        // Leads back to the Members tab the member was opened from.
+        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples?tab=members");
         expect(screen.getByText("Active")).toBeInTheDocument();
         const aliases = screen.getByRole("list", { name: "Aliases" });
         expect(within(aliases).getByText("연지")).toBeInTheDocument();
@@ -355,7 +388,7 @@ describe("ArtistDetailLayout", () => {
 
     it("keeps the existing music route available", () => {
         renderRoute("/artists/triples/music");
-        expect(screen.getByText("Music management coming soon...")).toBeInTheDocument();
+        expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
     });
 
     it("shows loading and errors instead of claiming the artist is missing", () => {

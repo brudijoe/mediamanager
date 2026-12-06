@@ -1,12 +1,14 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ArtistList } from "./artist-list";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { makeAlbum } from "@/testing/album-fixtures";
 
-const mocks = vi.hoisted(() => ({ useLinks: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useLinks: vi.fn(), useAlbums: vi.fn() }));
 
 vi.mock("@/hooks/useLinks", () => ({ useLinks: mocks.useLinks }));
+vi.mock("@/hooks/useAlbums", () => ({ useAlbums: mocks.useAlbums }));
 
 function artist(id: number, name: string): ArtistWithMembersDto {
   return { id, name, genre: "K-Pop", members: [], youtubeChannels: [] } as unknown as ArtistWithMembersDto;
@@ -18,6 +20,7 @@ function video(artistId: number, status = "watched") {
 }
 
 beforeEach(() => {
+  mocks.useAlbums.mockReturnValue({ data: [] });
   mocks.useLinks.mockReturnValue({
     data: [
       video(1),
@@ -57,5 +60,26 @@ describe("ArtistList", () => {
       "Open Billlie",
       "Open Kep1er",
     ]);
+  });
+
+  it("shows the number of listened releases", () => {
+    mocks.useAlbums.mockReturnValue({
+      data: [
+        makeAlbum({ id: 1, artistId: 2, status: "listened" }),
+        makeAlbum({ id: 2, artistId: 2, status: "listened" }),
+        // Still being listened to, so it is not part of the discography yet.
+        makeAlbum({ id: 3, artistId: 2, status: "listening" }),
+      ],
+    });
+    render(
+      <MemoryRouter>
+        <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa")]} />
+      </MemoryRouter>
+    );
+
+    const triples = screen.getByRole("link", { name: "Open tripleS" });
+    expect(within(triples).getByText("K-Pop · 3 videos · 2 releases")).toBeInTheDocument();
+    const aespa = screen.getByRole("link", { name: "Open aespa" });
+    expect(within(aespa).getByText("K-Pop · 1 video")).toBeInTheDocument();
   });
 });

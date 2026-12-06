@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { formatReleaseDate, youtubeMusicTrackUrl } from "./album";
+import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
+import {
+    collectRatedSongs,
+    formatReleaseDate,
+    groupAlbumsByYear,
+    listenedAlbumsOf,
+    releaseCountLabel,
+    youtubeMusicTrackUrl,
+} from "./album";
 import { formatGermanDate } from "./format-date";
 
 describe("formatGermanDate", () => {
@@ -27,5 +35,76 @@ describe("youtubeMusicTrackUrl", () => {
 
     it("opens only the track without a playlist", () => {
         expect(youtubeMusicTrackUrl("gFyymeY7-7A", null)).toBe("https://music.youtube.com/watch?v=gFyymeY7-7A");
+    });
+});
+
+describe("releaseCountLabel", () => {
+    it("uses the singular for one release", () => {
+        expect(releaseCountLabel(1)).toBe("1 release");
+        expect(releaseCountLabel(2)).toBe("2 releases");
+    });
+});
+
+describe("listenedAlbumsOf", () => {
+    it("keeps only listened albums of the artist", () => {
+        const albums = [
+            makeAlbum({ id: 1, artistId: 4, status: "listened" }),
+            makeAlbum({ id: 2, artistId: 4, status: "listening" }),
+            makeAlbum({ id: 3, artistId: 9, status: "listened" }),
+        ];
+
+        expect(listenedAlbumsOf(albums, 4).map((album) => album.id)).toEqual([1]);
+    });
+});
+
+describe("groupAlbumsByYear", () => {
+    it("puts the newest year and the newest album first", () => {
+        const groups = groupAlbumsByYear([
+            makeAlbum({ id: 1, releaseDate: "2025-03-01", releaseYear: 2025 }),
+            makeAlbum({ id: 2, releaseDate: "2026-02-01", releaseYear: 2026 }),
+            makeAlbum({ id: 3, releaseDate: "2026-09-01", releaseYear: 2026 }),
+            // Only the year is known, so it counts as January 1st.
+            makeAlbum({ id: 4, releaseDate: null, releaseYear: 2026 }),
+        ]);
+
+        expect(groups.map((group) => [group.year, group.albums.map((album) => album.id)])).toEqual([
+            [2026, [3, 2, 4]],
+            [2025, [1]],
+        ]);
+    });
+});
+
+describe("collectRatedSongs", () => {
+    const older = makeAlbum({
+        id: 1,
+        releaseDate: "2025-01-01",
+        releaseYear: 2025,
+        tracks: [
+            makeTrack({ id: 11, position: 1, rating: 10 }),
+            makeTrack({ id: 12, position: 2, rating: 8 }),
+            makeTrack({ id: 13, position: 3, rating: null }),
+        ],
+    });
+    const newer = makeAlbum({
+        id: 2,
+        releaseDate: "2026-01-01",
+        releaseYear: 2026,
+        tracks: [
+            makeTrack({ id: 22, position: 2, rating: 10 }),
+            makeTrack({ id: 21, position: 1, rating: 10 }),
+            makeTrack({ id: 23, position: 3, rating: 9 }),
+        ],
+    });
+
+    it("sorts by rating, then newest album, then album order", () => {
+        const songs = collectRatedSongs([older, newer], 1);
+
+        expect(songs.map((song) => song.track.id)).toEqual([21, 22, 11, 23, 12]);
+    });
+
+    it("leaves out songs below the minimum and unrated songs", () => {
+        const songs = collectRatedSongs([older, newer], 9);
+
+        expect(songs.map((song) => song.track.id)).toEqual([21, 22, 11, 23]);
     });
 });

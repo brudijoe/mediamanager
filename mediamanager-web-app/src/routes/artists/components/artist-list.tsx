@@ -5,6 +5,8 @@ import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
 import { useLinks } from "@/hooks/useLinks";
+import { useAlbums } from "@/hooks/useAlbums";
+import { listenedAlbumsOf, releaseCountLabel } from "@/lib/album";
 
 type ArtistListProps = {
   artists: ArtistWithMembersDto[];
@@ -13,6 +15,7 @@ type ArtistListProps = {
 type ArtistWithVideoCount = {
   artist: ArtistWithMembersDto;
   videoCount: number;
+  releaseCount: number;
 };
 
 // Favorite artists usually have the most videos, so they come first.
@@ -31,6 +34,7 @@ function sortByVideoCountThenName(
 
 export function ArtistList({ artists }: ArtistListProps) {
   const { data: links = [] } = useLinks();
+  const { data: albums = [] } = useAlbums();
 
   if (artists.length === 0) {
     return <EmptyState icon={Users} title="No artists in this category yet." />;
@@ -41,13 +45,14 @@ export function ArtistList({ artists }: ArtistListProps) {
       const videoCount = links.filter(
         (link) => link.artistId === artist.id && link.status === "watched"
       ).length;
-      return { artist, videoCount };
+      const releaseCount = listenedAlbumsOf(albums, artist.id).length;
+      return { artist, videoCount, releaseCount };
     })
     .sort(sortByVideoCountThenName);
 
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {sortedArtists.map(({ artist, videoCount }) => (
+      {sortedArtists.map(({ artist, videoCount, releaseCount }) => (
         <Card key={artist.id} className="p-0">
           <Link
             to={artistPath(artist.name)}
@@ -59,6 +64,8 @@ export function ArtistList({ artists }: ArtistListProps) {
               <span className="text-sm text-muted-foreground">
                 {artist.genre ?? "Genre not set"} · {videoCount}{" "}
                 {videoCount === 1 ? "video" : "videos"}
+                {/* Most artists have no music yet, so "0 releases" is left out. */}
+                {releaseCount > 0 && ` · ${releaseCountLabel(releaseCount)}`}
               </span>
             </span>
           </Link>

@@ -97,13 +97,16 @@ release count, years on the artist music page.
 - "Edit album" dialog (`sm:max-w-2xl`): status, type, release date, delete
   tracks (with confirmation), delete album.
 
-## Phase 5 – Artist music page
+## Phase 5 – Artist music page (done)
 
 - Tabs "Releases" / "Songs" in `Toolbar`.
 - Releases: years as `CollapsibleBox`, album opens the album page.
 - Songs: all rated tracks of listened albums, sorted by rating, `Select` filter
   "10" (default) / "9+" / "8+" / "all".
-- Artist list: "tripleS K-Pop · 43 videos · 2 releases".
+- Artist list: "tripleS K-Pop · 43 videos · 2 releases" (left out with 0
+  releases).
+- The artist page keeps its tab in the URL (`?tab=music`), so the links back
+  from album and member pages open the right tab.
 
 ## Phase 6 – Import from discography
 

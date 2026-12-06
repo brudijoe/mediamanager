@@ -15,9 +15,21 @@ export function slugify(text: string): string {
         .replace(/^-+|-+$/g, "");
 }
 
-/** URL of an artist's detail page, e.g. "/artists/triples". */
-export function artistPath(artistName: string): string {
-    return `/artists/${encodeURIComponent(slugify(artistName))}`;
+/** Tabs of the artist page. The selected one is kept in the URL (?tab=music). */
+export const artistTabs = ["videos", "music", "youtube", "members"] as const;
+export type ArtistTab = (typeof artistTabs)[number];
+
+/**
+ * URL of an artist's detail page, e.g. "/artists/triples".
+ * With a tab, e.g. "/artists/triples?tab=music", so links back from an album open the right tab.
+ */
+export function artistPath(artistName: string, tab?: ArtistTab): string {
+    const path = `/artists/${encodeURIComponent(slugify(artistName))}`;
+    // "videos" is the default tab, so it needs no parameter.
+    if (tab && tab !== "videos") {
+        return `${path}?tab=${tab}`;
+    }
+    return path;
 }
 
 /** URL of a member's detail page, e.g. "/artists/triples/members/chae-won". */

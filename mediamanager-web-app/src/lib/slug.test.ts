@@ -31,4 +31,9 @@ describe("paths", () => {
     it("encodes non-Latin slugs so the URL stays valid", () => {
         expect(artistPath("트리플에스")).toBe(`/artists/${encodeURIComponent("트리플에스")}`);
     });
+
+    it("adds the artist tab, except for the default videos tab", () => {
+        expect(artistPath("tripleS", "videos")).toBe("/artists/triples");
+        expect(artistPath("tripleS", "music")).toBe("/artists/triples?tab=music");
+    });
 });
