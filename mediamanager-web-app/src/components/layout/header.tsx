@@ -12,13 +12,14 @@ const MAIN_CATEGORIES = [
   { label: "Videos", href: "/videos" },
   { label: "Artists", href: "/artists" },
   { label: "Music", href: "/music" },
-  { label: "Entertainment", href: "/entertainment" },
+  // "Entertainment" is hidden until that page is built: it is still a placeholder,
+  // and without it the header fits on small phones. The /entertainment route still exists.
 ] as const;
 
 export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-4 sm:px-6">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-6">
         
         {/* Left: Main Categories */}
         <nav className="flex items-center gap-1" aria-label="Main categories">
