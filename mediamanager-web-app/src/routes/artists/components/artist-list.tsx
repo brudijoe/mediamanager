@@ -6,8 +6,27 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
 import { useLinks } from "@/hooks/useLinks";
 
-interface ArtistListProps {
+type ArtistListProps = {
   artists: ArtistWithMembersDto[];
+};
+
+type ArtistWithVideoCount = {
+  artist: ArtistWithMembersDto;
+  videoCount: number;
+};
+
+// Favorite artists usually have the most videos, so they come first.
+// Ties (including 0 videos) fall back to alphabetical order.
+function sortByVideoCountThenName(
+  a: ArtistWithVideoCount,
+  b: ArtistWithVideoCount
+): number {
+  if (a.videoCount !== b.videoCount) {
+    return b.videoCount - a.videoCount;
+  }
+  return a.artist.name.localeCompare(b.artist.name, undefined, {
+    sensitivity: "base",
+  });
 }
 
 export function ArtistList({ artists }: ArtistListProps) {
@@ -17,30 +36,34 @@ export function ArtistList({ artists }: ArtistListProps) {
     return <EmptyState icon={Users} title="No artists in this category yet." />;
   }
 
+  const sortedArtists = artists
+    .map((artist) => {
+      const videoCount = links.filter(
+        (link) => link.artistId === artist.id && link.status === "watched"
+      ).length;
+      return { artist, videoCount };
+    })
+    .sort(sortByVideoCountThenName);
+
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {artists.map((artist) => {
-        const videoCount = links.filter(
-          (link) => link.artistId === artist.id && link.status === "watched"
-        ).length;
-        return (
-          <Card key={artist.id} className="p-0">
-            <Link
-              to={artistPath(artist.name)}
-              className="block h-auto w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-              aria-label={`Open ${artist.name}`}
-            >
-              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                <span className="truncate font-semibold">{artist.name}</span>
-                <span className="text-sm text-muted-foreground">
-                  {artist.genre ?? "Genre not set"} · {videoCount}{" "}
-                  {videoCount === 1 ? "video" : "videos"}
-                </span>
+      {sortedArtists.map(({ artist, videoCount }) => (
+        <Card key={artist.id} className="p-0">
+          <Link
+            to={artistPath(artist.name)}
+            className="block h-auto w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+            aria-label={`Open ${artist.name}`}
+          >
+            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+              <span className="truncate font-semibold">{artist.name}</span>
+              <span className="text-sm text-muted-foreground">
+                {artist.genre ?? "Genre not set"} · {videoCount}{" "}
+                {videoCount === 1 ? "video" : "videos"}
               </span>
-            </Link>
-          </Card>
-        );
-      })}
+            </span>
+          </Link>
+        </Card>
+      ))}
     </div>
   );
 }

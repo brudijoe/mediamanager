@@ -9,12 +9,13 @@ import { ArtistMusicPage } from "../music/artist-music-page";
 import { MemberDetailPage } from "../members/member-detail-page";
 import type { LinkDto } from "@/types/types";
 
-const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn() }));
+const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn(), updateMember: vi.fn() }));
 
 vi.mock("@/hooks/useArtists", () => ({
     useArtists: mocks.useArtists,
     useCreateArtist: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
     useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
+    useUpdateMember: () => ({ mutate: mocks.updateMember, isPending: false }),
 }));
 vi.mock("@/hooks/useLinks", () => ({
     useLinks: mocks.useLinks,
@@ -213,7 +214,9 @@ describe("ArtistDetailLayout", () => {
         const user = userEvent.setup();
         const { unmount } = renderRoute("/artists/triples/members/yeonji");
 
-        const year = screen.getByRole("button", { name: "2026 (1 highlights)" });
+        // Video 21 is the only video, with one of its two highlights featuring YeonJi.
+        expect(screen.getByText("Total videos: 1 · Total highlights: 1")).toBeInTheDocument();
+        const year = screen.getByRole("button", { name: "2026 highlights (1)" });
         await user.click(year);
         const highlight = screen.getByRole("listitem");
         expect(within(highlight).getByText("Funny Face")).toBeInTheDocument();
@@ -260,6 +263,54 @@ describe("ArtistDetailLayout", () => {
         await user.click(link);
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chae-won");
         expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
+    });
+
+    it("shows the member instead of the artist in the page header", () => {
+        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지", "Kong Yeonji"], artistName: "tripleS" };
+        mocks.useArtists.mockReturnValue({
+            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
+            isPending: false,
+            isError: false,
+        });
+        renderRoute("/artists/triples/members/yeonji");
+
+        expect(screen.getByRole("heading", { level: 1, name: "YeonJi" })).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(screen.getByText("Active")).toBeInTheDocument();
+        const aliases = screen.getByRole("list", { name: "Aliases" });
+        expect(within(aliases).getByText("연지")).toBeInTheDocument();
+        expect(within(aliases).getByText("Kong Yeonji")).toBeInTheDocument();
+    });
+
+    it("edits the member with a prefilled form and follows the new name in the URL", async () => {
+        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지"], artistName: "tripleS" };
+        mocks.useArtists.mockReturnValue({
+            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
+            isPending: false,
+            isError: false,
+        });
+        mocks.updateMember.mockImplementation((_input, options) => options.onSuccess());
+        const user = userEvent.setup();
+        renderRoute("/artists/triples/members/yeonji");
+
+        await user.click(screen.getByRole("button", { name: "Edit member" }));
+        const dialog = await screen.findByRole("dialog");
+        const nameInput = within(dialog).getByLabelText("Display name");
+        expect(nameInput).toHaveValue("YeonJi");
+        expect(within(dialog).getByLabelText("Search aliases (comma-separated)")).toHaveValue("연지");
+
+        await user.clear(nameInput);
+        await user.type(nameInput, "Kong YeonJi");
+        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+        expect(mocks.updateMember).toHaveBeenCalledWith(
+            { id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] },
+            expect.anything(),
+        );
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji");
     });
 
     it("shows not found for an unknown member slug", () => {

@@ -1,10 +1,9 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { ChevronDown, ChevronUp, Search, SearchX, Video } from "lucide-react";
+import { Search, SearchX, Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
@@ -16,6 +15,13 @@ import { useDeleteLink, useUpdateLinkDetails, useSaveVideoHighlight, useDeleteVi
  * Shows all "watched" videos for this artist, organized by year with filtering.
  * URL: /artists/:artistSlug/videos
  */
+function videoCountLabel(count: number) {
+    if (count === 1) {
+        return "1 video";
+    }
+    return `${count} videos`;
+}
+
 export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
@@ -85,8 +91,11 @@ export function ArtistVideosPage() {
                         const isExpanded = expandedYears.has(yearId);
 
                         return (
-                            <Collapsible
+                            <CollapsibleBox
                                 key={yearId}
+                                title={year}
+                                meta={videoCountLabel(videosInYear.length)}
+                                label={`${year} videos (${videosInYear.length})`}
                                 open={isExpanded}
                                 onOpenChange={(open) => {
                                     const next = new Set(expandedYears);
@@ -94,85 +103,59 @@ export function ArtistVideosPage() {
                                     else next.delete(yearId);
                                     setExpandedYears(next);
                                 }}
-                                className="rounded-lg border p-4"
                             >
-                                <CollapsibleTrigger
-                                    render={
-                                        <Button
-                                            type="button"
-                                            variant="ghost"
-                                            className="w-full justify-between px-2.5"
-                                            aria-label={`${year} videos (${videosInYear.length})`}
-                                        />
-                                    }
-                                >
-                                    <span className="text-lg font-semibold">{year}</span>
-                                    <span className="flex items-center gap-2">
-                                        <span className="text-sm text-muted-foreground">
-                                            {videosInYear.length} {videosInYear.length === 1 ? "video" : "videos"}
-                                        </span>
-                                        {isExpanded ? (
-                                            <ChevronUp className="h-4 w-4" aria-hidden="true" />
-                                        ) : (
-                                            <ChevronDown className="h-4 w-4" aria-hidden="true" />
-                                        )}
-                                    </span>
-                                </CollapsibleTrigger>
-
-                                <CollapsibleContent className="pt-4">
-                                    <ArtistVideosTable
-                                        artistName={artist.name}
-                                        year={year}
-                                        links={videosInYear}
-                                        pendingLinkId={deleteLinkMutation.isPending
-                                            ? deleteLinkMutation.variables
-                                            : undefined}
-                                        errorLinkId={deleteLinkMutation.variables}
-                                        deleteError={deleteLinkMutation.error?.message}
-                                        updatePendingLinkId={updateLinkMutation.isPending
-                                            ? updateLinkMutation.variables?.id
-                                            : undefined}
-                                        updateErrorLinkId={updateLinkMutation.variables?.id}
-                                        updateError={updateLinkMutation.error?.message}
-                                        saveHighlightPendingLinkId={saveHighlightMutation.isPending
-                                            ? saveHighlightMutation.variables?.linkId
-                                            : undefined}
-                                        saveHighlightPendingId={saveHighlightMutation.isPending
-                                            ? saveHighlightMutation.variables?.highlightId
-                                            : undefined}
-                                        saveHighlightErrorLinkId={saveHighlightMutation.variables?.linkId}
-                                        saveHighlightErrorId={saveHighlightMutation.variables?.highlightId}
-                                        saveHighlightError={saveHighlightMutation.error?.message}
-                                        deleteHighlightPendingLinkId={deleteHighlightMutation.isPending
-                                            ? deleteHighlightMutation.variables?.linkId
-                                            : undefined}
-                                        deleteHighlightPendingId={deleteHighlightMutation.isPending
-                                            ? deleteHighlightMutation.variables?.highlightId
-                                            : undefined}
-                                        deleteHighlightErrorLinkId={deleteHighlightMutation.variables?.linkId}
-                                        deleteHighlightErrorId={deleteHighlightMutation.variables?.highlightId}
-                                        deleteHighlightError={deleteHighlightMutation.error?.message}
-                                        onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
-                                            id,
+                                <ArtistVideosTable
+                                    artistName={artist.name}
+                                    year={year}
+                                    links={videosInYear}
+                                    pendingLinkId={deleteLinkMutation.isPending
+                                        ? deleteLinkMutation.variables
+                                        : undefined}
+                                    errorLinkId={deleteLinkMutation.variables}
+                                    deleteError={deleteLinkMutation.error?.message}
+                                    updatePendingLinkId={updateLinkMutation.isPending
+                                        ? updateLinkMutation.variables?.id
+                                        : undefined}
+                                    updateErrorLinkId={updateLinkMutation.variables?.id}
+                                    updateError={updateLinkMutation.error?.message}
+                                    saveHighlightPendingLinkId={saveHighlightMutation.isPending
+                                        ? saveHighlightMutation.variables?.linkId
+                                        : undefined}
+                                    saveHighlightPendingId={saveHighlightMutation.isPending
+                                        ? saveHighlightMutation.variables?.highlightId
+                                        : undefined}
+                                    saveHighlightErrorLinkId={saveHighlightMutation.variables?.linkId}
+                                    saveHighlightErrorId={saveHighlightMutation.variables?.highlightId}
+                                    saveHighlightError={saveHighlightMutation.error?.message}
+                                    deleteHighlightPendingLinkId={deleteHighlightMutation.isPending
+                                        ? deleteHighlightMutation.variables?.linkId
+                                        : undefined}
+                                    deleteHighlightPendingId={deleteHighlightMutation.isPending
+                                        ? deleteHighlightMutation.variables?.highlightId
+                                        : undefined}
+                                    deleteHighlightErrorLinkId={deleteHighlightMutation.variables?.linkId}
+                                    deleteHighlightErrorId={deleteHighlightMutation.variables?.highlightId}
+                                    deleteHighlightError={deleteHighlightMutation.error?.message}
+                                    onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
+                                        id,
+                                        { onSuccess },
+                                    )}
+                                    onUpdate={(id, details, onSuccess) => updateLinkMutation.mutate(
+                                        { id, details },
+                                        { onSuccess },
+                                    )}
+                                    onSaveHighlight={(linkId, highlightId, highlight, onSuccess) =>
+                                        saveHighlightMutation.mutate(
+                                            { linkId, highlightId, highlight },
                                             { onSuccess },
                                         )}
-                                        onUpdate={(id, details, onSuccess) => updateLinkMutation.mutate(
-                                            { id, details },
+                                    onDeleteHighlight={(linkId, highlightId, onSuccess) =>
+                                        deleteHighlightMutation.mutate(
+                                            { linkId, highlightId },
                                             { onSuccess },
                                         )}
-                                        onSaveHighlight={(linkId, highlightId, highlight, onSuccess) =>
-                                            saveHighlightMutation.mutate(
-                                                { linkId, highlightId, highlight },
-                                                { onSuccess },
-                                            )}
-                                        onDeleteHighlight={(linkId, highlightId, onSuccess) =>
-                                            deleteHighlightMutation.mutate(
-                                                { linkId, highlightId },
-                                                { onSuccess },
-                                            )}
-                                    />
-                                </CollapsibleContent>
-                            </Collapsible>
+                                />
+                            </CollapsibleBox>
                         );
                     })}
                 </div>

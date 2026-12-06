@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactElement } from "react";
 import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -8,6 +8,7 @@ import {
     DialogFooter,
     DialogHeader,
     DialogTitle,
+    DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,8 @@ interface MemberFormDialogProps {
     isPending: boolean;
     error?: string;
     onSave: MemberSave;
+    /** Custom open button, e.g. a bigger "Edit member" button on the member page. */
+    trigger?: ReactElement;
 }
 
 const MEMBER_STATUS_ITEMS = [
@@ -44,7 +47,7 @@ const MEMBER_STATUS_ITEMS = [
  * Dialog for creating or editing a band member.
  * Collects member name, aliases (for search), and membership status.
  */
-export function MemberFormDialog({ artistId, member, isPending, error, onSave }: MemberFormDialogProps) {
+export function MemberFormDialog({ artistId, member, isPending, error, onSave, trigger }: MemberFormDialogProps) {
     const [open, setOpen] = useState(false);
     const [name, setName] = useState(member?.name ?? "");
     const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
@@ -66,87 +69,89 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave }:
         );
     }
 
+    function handleOpenChange(nextOpen: boolean) {
+        // Fill the form on every open, so it shows the current member and not old, unsaved input.
+        if (nextOpen) {
+            setName(member?.name ?? "");
+            setStatus(member?.status ?? "active");
+            setAliases(member?.aliases.join(", ") ?? "");
+        }
+        setOpen(nextOpen);
+    }
+
+    const defaultTrigger = (
+        <Button type="button" variant={member ? "ghost" : "outline"} size="sm">
+            {member ? "Edit" : "Add member"}
+        </Button>
+    );
+
     return (
-        <>
-            <Button
-                type="button"
-                variant={member ? "ghost" : "outline"}
-                size="sm"
-                onClick={() => {
-                    setName(member?.name ?? "");
-                    setStatus(member?.status ?? "active");
-                    setAliases(member?.aliases.join(", ") ?? "");
-                    setOpen(true);
-                }}
-            >
-                {member ? "Edit" : "Add member"}
-            </Button>
-            <Dialog open={open} onOpenChange={setOpen}>
-                <DialogContent className="sm:max-w-lg">
-                    <form onSubmit={handleSubmit} className="grid gap-4">
-                        <DialogHeader>
-                            <DialogTitle>{member ? `Edit ${member.name}` : "Add a member"}</DialogTitle>
-                            <DialogDescription>
-                                Add the member name and searchable spellings such as Korean or romanized names.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <Field>
-                            <FieldLabel htmlFor="member-name">Display name</FieldLabel>
-                            <Input
-                                id="member-name"
-                                required
-                                maxLength={100}
-                                value={name}
-                                onChange={(event) => setName(event.target.value)}
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor="member-aliases">Search aliases (comma-separated)</FieldLabel>
-                            <Input
-                                id="member-aliases"
-                                maxLength={1000}
-                                placeholder="Soomin, 수민, Kim Soo-min"
-                                value={aliases}
-                                onChange={(event) => setAliases(event.target.value)}
-                            />
-                        </Field>
-                        <Field>
-                            <FieldLabel htmlFor="member-status">Membership status</FieldLabel>
-                            <Select
-                                items={MEMBER_STATUS_ITEMS}
-                                value={status}
-                                onValueChange={(value) => {
-                                    const selectedStatus = MEMBER_STATUS_ITEMS.find((item) => item.value === value);
-                                    if (selectedStatus) setStatus(selectedStatus.value);
-                                }}
-                            >
-                                <SelectTrigger id="member-status" className="h-10 w-full">
-                                    <SelectValue />
-                                </SelectTrigger>
-                                <SelectContent alignItemWithTrigger={false}>
-                                    <SelectGroup>
-                                        <SelectLabel>Membership</SelectLabel>
-                                        {MEMBER_STATUS_ITEMS.map((item) => (
-                                            <SelectItem key={item.value} value={item.value}>
-                                                {item.label}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectGroup>
-                                </SelectContent>
-                            </Select>
-                        </Field>
-                        <FieldError>{error}</FieldError>
-                        <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                                Cancel
-                            </Button>
-                            <Button type="submit" disabled={isPending || !name.trim()}>
-                                {isPending ? "Saving…" : "Save"}
-                            </Button>
-                        </DialogFooter>
-                    </form>
-                </DialogContent>
-            </Dialog>
-        </>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
+            <DialogTrigger render={trigger ?? defaultTrigger} />
+            <DialogContent className="sm:max-w-lg">
+                <form onSubmit={handleSubmit} className="grid gap-4">
+                    <DialogHeader>
+                        <DialogTitle>{member ? `Edit ${member.name}` : "Add a member"}</DialogTitle>
+                        <DialogDescription>
+                            Add the member name and searchable spellings such as Korean or romanized names.
+                        </DialogDescription>
+                    </DialogHeader>
+                    <Field>
+                        <FieldLabel htmlFor="member-name">Display name</FieldLabel>
+                        <Input
+                            id="member-name"
+                            required
+                            maxLength={100}
+                            value={name}
+                            onChange={(event) => setName(event.target.value)}
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="member-aliases">Search aliases (comma-separated)</FieldLabel>
+                        <Input
+                            id="member-aliases"
+                            maxLength={1000}
+                            placeholder="Soomin, 수민, Kim Soo-min"
+                            value={aliases}
+                            onChange={(event) => setAliases(event.target.value)}
+                        />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="member-status">Membership status</FieldLabel>
+                        <Select
+                            items={MEMBER_STATUS_ITEMS}
+                            value={status}
+                            onValueChange={(value) => {
+                                const selectedStatus = MEMBER_STATUS_ITEMS.find((item) => item.value === value);
+                                if (selectedStatus) setStatus(selectedStatus.value);
+                            }}
+                        >
+                            <SelectTrigger id="member-status" className="h-10 w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                <SelectGroup>
+                                    <SelectLabel>Membership</SelectLabel>
+                                    {MEMBER_STATUS_ITEMS.map((item) => (
+                                        <SelectItem key={item.value} value={item.value}>
+                                            {item.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectGroup>
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <FieldError>{error}</FieldError>
+                    <DialogFooter>
+                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                            Cancel
+                        </Button>
+                        <Button type="submit" disabled={isPending || !name.trim()}>
+                            {isPending ? "Saving…" : "Save"}
+                        </Button>
+                    </DialogFooter>
+                </form>
+            </DialogContent>
+        </Dialog>
     );
 }

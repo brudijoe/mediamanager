@@ -1,4 +1,4 @@
-import { useParams, Outlet, useLocation, useNavigate } from "react-router";
+import { useParams, Outlet, useLocation, useMatch, useNavigate } from "react-router";
 import { CircleAlert, Pencil } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/common/empty-state";
@@ -17,6 +17,8 @@ export function ArtistDetailLayout() {
     const { data: artists = [], isPending, isError } = useArtists();
     const location = useLocation();
     const navigate = useNavigate();
+    // A member page is about the member, so it shows its own header instead of the artist's.
+    const isMemberPage = useMatch("/artists/:artistSlug/members/:memberSlug") !== null;
 
     if (isPending) {
         return <p role="status">Loading artists…</p>;
@@ -42,22 +44,24 @@ export function ArtistDetailLayout() {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title={artist.name}
-                description={artist.genre}
-                action={
-                    <DialogArtist
-                        artist={artist}
-                        onSaved={followRenamedArtist}
-                        trigger={
-                            <Button size="sm">
-                                <Pencil aria-hidden="true" />
-                                Edit artist
-                            </Button>
-                        }
-                    />
-                }
-            />
+            {!isMemberPage && (
+                <PageHeader
+                    title={artist.name}
+                    description={artist.genre}
+                    action={
+                        <DialogArtist
+                            artist={artist}
+                            onSaved={followRenamedArtist}
+                            trigger={
+                                <Button size="sm">
+                                    <Pencil aria-hidden="true" />
+                                    Edit artist
+                                </Button>
+                            }
+                        />
+                    }
+                />
+            )}
 
             {/* Nested route outlet for sub-pages */}
             <Outlet context={artist} />

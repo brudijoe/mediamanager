@@ -1,17 +1,25 @@
 import { useParams, useOutletContext } from "react-router";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import type { LinkDto, VideoHighlightDto } from "@/types/types";
-import { ChevronDown, ChevronUp, CircleAlert, CirclePlay, Sparkles } from "lucide-react";
+import { CircleAlert, CirclePlay, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { useState } from "react";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { HighlightDetails } from "../videos/highlight-details";
+import { MemberHeader } from "./member-header";
 import { slugify } from "@/lib/slug";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
+
+function highlightCountLabel(count: number) {
+    if (count === 1) {
+        return "1 highlight";
+    }
+    return `${count} highlights`;
+}
 
 /**
  * Member detail page - shows a single member and their highlights across all videos.
@@ -57,6 +65,13 @@ export function MemberDetailPage() {
         });
     });
 
+    // A member counts as "in" a video when they are tagged on the video or on one of its highlights.
+    const memberVideos = links.filter((link) => {
+        const taggedOnVideo = link.members.some((m) => m.id === member.id);
+        const taggedOnHighlight = memberHighlights.some((item) => item.video.id === link.id);
+        return taggedOnVideo || taggedOnHighlight;
+    });
+
     // Group highlights by year
     const highlightsByYear = new Map<string, typeof memberHighlights>();
     memberHighlights.forEach((item) => {
@@ -70,108 +85,62 @@ export function MemberDetailPage() {
 
     return (
         <div className="space-y-6">
-            {/* Member Details */}
-            <Card className="p-6">
-                <div className="space-y-4">
-                    <div>
-                        <h2 className="text-2xl font-bold">{member.name}</h2>
-                        {member.status && (
-                            <span
-                                className={`inline-block mt-2 px-3 py-1 rounded text-sm font-medium ${
-                                    member.status === "active"
-                                        ? "bg-green-100 text-green-800"
-                                        : "bg-gray-100 text-gray-800"
-                                }`}
-                            >
-                                {member.status === "active" ? "Active" : "Former"}
-                            </span>
-                        )}
-                    </div>
-
-                    {member.aliases && member.aliases.length > 0 && (
-                        <div>
-                            <p className="text-sm font-semibold text-muted-foreground">Aliases:</p>
-                            <div className="flex flex-wrap gap-2 mt-1">
-                                {member.aliases.map((alias) => (
-                                    <span
-                                        key={alias}
-                                        className="text-xs bg-secondary/50 text-secondary-foreground rounded px-2 py-1"
-                                    >
-                                        {alias}
-                                    </span>
-                                ))}
-                            </div>
-                        </div>
-                    )}
-
-                    <div className="text-sm text-muted-foreground">
-                        <p>Total highlights: {memberHighlights.length}</p>
-                    </div>
-                </div>
-            </Card>
+            <MemberHeader
+                artist={artist}
+                member={member}
+                videoCount={memberVideos.length}
+                highlightCount={memberHighlights.length}
+            />
 
             {/* Highlights by Year */}
             {sortedYears.length > 0 ? (
                 <div className="space-y-3">
-                    <h3 className="text-lg font-semibold">Highlights by Year</h3>
+                    <h2 className="text-xl font-semibold">Highlights by Year</h2>
                     {sortedYears.map((year) => {
-                        const isExpanded = expandedYears[year];
+                        const isExpanded = expandedYears[year] ?? false;
                         const yearHighlights = highlightsByYear.get(year) || [];
 
                         return (
-                            <Card key={year} className="p-4">
-                                <button
-                                    type="button"
-                                    className="flex w-full cursor-pointer items-center justify-between text-left"
-                                    aria-expanded={isExpanded ?? false}
-                                    onClick={() =>
-                                        setExpandedYears((prev) => ({
-                                            ...prev,
-                                            [year]: !prev[year],
-                                        }))
-                                    }
-                                >
-                                    <span className="font-semibold">
-                                        {year} ({yearHighlights.length} highlights)
-                                    </span>
-                                    {isExpanded ? (
-                                        <ChevronUp className="h-4 w-4" />
-                                    ) : (
-                                        <ChevronDown className="h-4 w-4" />
-                                    )}
-                                </button>
-
-                                {isExpanded && (
-                                    <ul className="grid gap-2 pt-4">
-                                        {yearHighlights.map((item) => (
-                                            <li
-                                                key={item.highlight.id}
-                                                className="rounded-lg border p-3"
-                                            >
-                                                <div className="flex flex-wrap items-start justify-between gap-3">
-                                                    <HighlightDetails highlight={item.highlight} />
-                                                    <DialogOpenYouTubeLink
-                                                        url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
-                                                    >
-                                                        {(openDialog) => (
-                                                            <Button
-                                                                type="button"
-                                                                variant="ghost"
-                                                                size="icon-sm"
-                                                                aria-label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
-                                                                title="Play on YouTube"
-                                                                onClick={() => openDialog()}
-                                                            >
-                                                                <CirclePlay aria-hidden="true" />
-                                                            </Button>
-                                                        )}
-                                                    </DialogOpenYouTubeLink>
-                                                </div>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                )}
-                            </Card>
+                            <CollapsibleBox
+                                key={year}
+                                title={year}
+                                meta={highlightCountLabel(yearHighlights.length)}
+                                label={`${year} highlights (${yearHighlights.length})`}
+                                open={isExpanded}
+                                onOpenChange={(open) =>
+                                    setExpandedYears((prev) => ({ ...prev, [year]: open }))
+                                }
+                            >
+                                <ul className="grid gap-2">
+                                    {yearHighlights.map((item) => (
+                                        <li
+                                            key={item.highlight.id}
+                                            className="rounded-lg border p-3"
+                                        >
+                                            {/* items-center: the play button has no label above it, so top alignment looks off. */}
+                                            <div className="flex flex-wrap items-center justify-between gap-3">
+                                                <HighlightDetails highlight={item.highlight} />
+                                                <DialogOpenYouTubeLink
+                                                    url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
+                                                >
+                                                    {(openDialog) => (
+                                                        <Button
+                                                            type="button"
+                                                            variant="ghost"
+                                                            size="icon-sm"
+                                                            aria-label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
+                                                            title="Play on YouTube"
+                                                            onClick={() => openDialog()}
+                                                        >
+                                                            <CirclePlay aria-hidden="true" />
+                                                        </Button>
+                                                    )}
+                                                </DialogOpenYouTubeLink>
+                                            </div>
+                                        </li>
+                                    ))}
+                                </ul>
+                            </CollapsibleBox>
                         );
                     })}
                 </div>
