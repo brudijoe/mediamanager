@@ -64,7 +64,7 @@ const link: LinkDto = {
 };
 
 function configureHooks(linksState: object, deleteState = {}, refreshState = {}) {
-    mocks.useLinks.mockReturnValue(linksState);
+    mocks.useLinks.mockReturnValue({ dataUpdatedAt: Date.now(), ...linksState });
     mocks.useDeleteLink.mockReturnValue({ mutate: mocks.deleteLink, ...deleteState });
     mocks.useRefreshLinkMetadata.mockReturnValue({ mutate: mocks.refreshLink, ...refreshState });
     mocks.useUpdateLinkDetails.mockReturnValue({ mutate: mocks.updateDetails });
@@ -123,12 +123,24 @@ describe("LinkList", () => {
         expect(mocks.deleteLink).toHaveBeenCalledWith(link.id);
     });
 
+    it("keeps the refresh countdown when cached links are shown again", () => {
+        configureHooks({
+            data: [{ ...link, refreshRemainingMs: 300_000 }],
+            dataUpdatedAt: Date.now() - 60_000,
+            isPending: false,
+            isError: false,
+        });
+        render(<LinkList />);
+
+        expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
+    });
+
     it("rechecks metadata for an individual saved link", async () => {
         const user = userEvent.setup();
         configureHooks({ data: [link], isPending: false, isError: false });
         render(<LinkList />);
 
-        await user.click(screen.getByRole("button", { name: "Refresh subtitles" }));
+        await user.click(screen.getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
 
         expect(mocks.refreshLink).toHaveBeenCalledWith(link.id);
     });

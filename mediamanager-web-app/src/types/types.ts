@@ -11,6 +11,8 @@ export type LinkProps = {
 }
 
 export type LinkRowProps = LinkProps & {
+    /** When the link was loaded from the backend (ms). The refresh cooldown counts from here. */
+    fetchedAt: number;
     isDeleting: boolean;
     isRefreshing: boolean;
     refreshError: string | null;

@@ -17,7 +17,7 @@ interface LinkListProps {
 }
 
 export function LinkList({ filterStatus }: LinkListProps) {
-    const { data: links = [], isPending, isError } = useLinks();
+    const { data: links = [], dataUpdatedAt, isPending, isError } = useLinks();
     const deleteMutation = useDeleteLink();
     const refreshMutation = useRefreshLinkMetadata();
     const updateDetailsMutation = useUpdateLinkDetails();
@@ -56,6 +56,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
                             <LinkCard
                                 key={link.id}
                                 link={link}
+                                fetchedAt={dataUpdatedAt}
                                 isDeleting={deleteMutation.isPending}
                                 isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
                                 refreshError={refreshMutation.variables === link.id
@@ -112,6 +113,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
                                             <LinkCard
                                                 key={link.id}
                                                 link={link}
+                                                fetchedAt={dataUpdatedAt}
                                                 isDeleting={deleteMutation.isPending}
                                                 isRefreshing={refreshMutation.isPending && refreshMutation.variables === link.id}
                                                 refreshError={refreshMutation.variables === link.id

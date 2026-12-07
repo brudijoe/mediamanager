@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CirclePlay, CircleX, LoaderCircle, Pencil, Trash2 } from "lucide-react";
+import { CirclePlay, Pencil, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -28,7 +28,7 @@ import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "@/lib/utils";
-import { RefreshButton } from "@/components/common/refresh-button";
+import { SubtitlePill } from "@/components/common/subtitle-pill";
 
 const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
     "to-watch": "To-Watch",
@@ -71,63 +71,6 @@ export function LinkCardSkeleton() {
             </div>
         </Card>
     );
-}
-
-function SubtitleIndicator({
-    englishSubtitles,
-    subtitleCheckFailed,
-    isRefreshing,
-}: Pick<LinkRowProps["link"], "englishSubtitles" | "subtitleCheckFailed"> & {
-    isRefreshing: boolean;
-}) {
-    if (isRefreshing) {
-        return (
-            <span role="img" aria-label="Checking subtitles" title="Checking subtitles">
-                <LoaderCircle className="size-4 animate-spin" />
-            </span>
-        );
-    }
-
-    if (englishSubtitles === true) {
-        return (
-            <span
-                role="img"
-                aria-label="English subtitles available"
-                title="English subtitles available"
-                className="text-success"
-            >
-                <CircleCheck className="size-4" />
-            </span>
-        );
-    }
-
-    if (englishSubtitles === false) {
-        return (
-            <span
-                role="img"
-                aria-label="No English subtitles found"
-                title="No English subtitles found"
-                className="text-destructive"
-            >
-                <CircleX className="size-4" />
-            </span>
-        );
-    }
-
-    if (subtitleCheckFailed) {
-        return (
-            <span
-                role="img"
-                aria-label="Subtitle check unavailable"
-                title="Subtitle check unavailable"
-                className="text-warning"
-            >
-                <CircleAlert className="size-4" />
-            </span>
-        );
-    }
-
-    return <span role="img" aria-label="Subtitle status not checked yet" title="Subtitle status not checked yet">-</span>;
 }
 
 type LinkStatus = LinkRowProps["link"]["status"];
@@ -208,6 +151,7 @@ function WatchProgressBar({ link }: { link: WatchPosition }) {
 
 export function LinkCard({
     link,
+    fetchedAt,
     isDeleting,
     isRefreshing,
     refreshError,
@@ -222,6 +166,9 @@ export function LinkCard({
     const [detailsDialogStatus, setDetailsDialogStatus] = useState<LinkRowProps["link"]["status"] | undefined>();
     const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
+    // The backend sends the remaining cooldown at fetch time. Turning it into a fixed point in
+    // time keeps the countdown correct when the card remounts with cached data (e.g. tab switch).
+    const refreshAvailableAt = fetchedAt + link.refreshRemainingMs;
     const channelUrl = link.channelId
         ? `https://www.youtube.com/channel/${encodeURIComponent(link.channelId)}`
         : null;
@@ -329,12 +276,14 @@ export function LinkCard({
                                             <span>{formatWatchPosition(link)}</span>
                                         </Button>
                                     )}
-                                    <div className="ml-auto flex items-center gap-1 text-muted-foreground">
-                                        <Captions aria-hidden="true" className="size-4 shrink-0" />
-                                        <SubtitleIndicator
+                                    <div className="ml-auto">
+                                        <SubtitlePill
+                                            key={`${link.id}-${refreshAvailableAt}`}
                                             englishSubtitles={link.englishSubtitles}
                                             subtitleCheckFailed={link.subtitleCheckFailed}
                                             isRefreshing={isRefreshing}
+                                            refreshAvailableAt={refreshAvailableAt}
+                                            onRefresh={onRefresh}
                                         />
                                     </div>
                                 </div>
@@ -342,6 +291,11 @@ export function LinkCard({
                         )}
                     </DialogOpenYouTubeLink>
                 </div>
+                {refreshError && (
+                    <p role="alert" className="text-sm text-destructive">
+                        {refreshError}
+                    </p>
+                )}
                 {!title && (
                     <p className="truncate text-xs text-muted-foreground">{link.url}</p>
                 )}
@@ -417,19 +371,6 @@ export function LinkCard({
                         initialStatus={detailsDialogStatus}
                         onSave={onSaveDetails}
                     />
-                )}
-                {link.englishSubtitles !== true && (
-                    <RefreshButton
-                        key={`${link.id}-${link.refreshRemainingMs}`}
-                        isRefreshing={isRefreshing}
-                        refreshRemainingMs={link.refreshRemainingMs}
-                        onRefresh={onRefresh}
-                    />
-                )}
-                {refreshError && (
-                    <p role="alert" className="px-2 text-sm text-destructive">
-                        {refreshError}
-                    </p>
                 )}
                 <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                     <Button

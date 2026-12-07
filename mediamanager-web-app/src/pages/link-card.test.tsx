@@ -68,6 +68,7 @@ const link: LinkDto = {
 function renderCard(overrides: Partial<LinkRowProps> = {}) {
     const props: LinkRowProps = {
         link,
+        fetchedAt: Date.now(),
         isDeleting: false,
         isRefreshing: false,
         refreshError: null,
@@ -115,7 +116,9 @@ describe("LinkCard", () => {
     ])("colors the subtitle status like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, name, color }) => {
         renderCard({ link: { ...link, englishSubtitles, subtitleCheckFailed } });
 
-        expect(screen.getByRole("img", { name })).toHaveClass(color);
+        const pill = screen.getByTestId("link-card-actions").querySelector(`[aria-label^="${name}"]`);
+        // The status icon is the second icon, after the captions icon.
+        expect(pill?.querySelectorAll("svg")[1]).toHaveClass(color);
     });
 
     it("uses the YouTube red for the watch progress bar", () => {
@@ -126,10 +129,27 @@ describe("LinkCard", () => {
         expect(progress).toHaveClass("[&_[data-slot=progress-indicator]]:bg-youtube");
     });
 
-    it("hides the subtitle refresh button when English subtitles are available", () => {
+    it("shows available subtitles as a non-clickable pill", () => {
         renderCard({ link: { ...link, englishSubtitles: true } });
 
-        expect(screen.queryByRole("button", { name: "Refresh subtitles" })).not.toBeInTheDocument();
+        expect(screen.getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /Refresh subtitles/ })).not.toBeInTheDocument();
+    });
+
+    it("no longer shows a separate refresh button below the thumbnail", () => {
+        renderCard();
+
+        expect(screen.getAllByRole("button", { name: /Refresh subtitles/ })).toHaveLength(1);
+        expect(within(screen.getByTestId("link-card-actions"))
+            .getByRole("button", { name: "No English subtitles found. Refresh subtitles" })).toBeInTheDocument();
+    });
+
+    it("lets the user refresh subtitles that were not checked yet", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ link: { ...link, englishSubtitles: null } });
+
+        await user.click(screen.getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
+        expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it("hides artist, publication, rating, and status details until the video is watched", () => {
@@ -421,7 +441,7 @@ describe("LinkCard", () => {
             },
         });
 
-        expect(screen.getByRole("img", { name: "Subtitle check unavailable" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Subtitle check unavailable. Refresh subtitles" })).toBeEnabled();
     });
 
     it("shows missing metadata clearly and lets the user refresh it", async () => {
@@ -435,26 +455,47 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("link", { name: "Video title unavailable" })).not.toBeInTheDocument();
         expect(screen.getByText(link.url)).toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Refresh subtitles" }));
+        await user.click(screen.getByRole("button", { name: "No English subtitles found. Refresh subtitles" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it("disables refresh and shows the remaining cooldown", () => {
         renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
 
-        const button = screen.getByRole("button", { name: "Refresh subtitles. Available in 02:00" });
+        const button = screen.getByRole("button", {
+            name: "No English subtitles found. Refresh subtitles, available in 02:00",
+        });
         expect(button).toBeDisabled();
-        expect(button).toHaveTextContent("Refresh subtitles 02:00");
+        expect(button).toHaveTextContent("02:00");
     });
 
     it("restarts the countdown when the server refresh duration changes", () => {
         const { rerender, props } = renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
 
-        expect(screen.getByRole("button", { name: "Refresh subtitles. Available in 02:00" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /available in 02:00/ })).toBeDisabled();
 
         rerender(<LinkCard {...props} link={{ ...link, refreshRemainingMs: 60_000 }} />);
 
-        expect(screen.getByRole("button", { name: "Refresh subtitles. Available in 01:00" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: /available in 01:00/ })).toBeDisabled();
+    });
+
+    it("counts the cooldown from when the data was loaded, not from when the card mounts", () => {
+        // Cached data loaded a minute ago, e.g. shown again after switching tabs.
+        renderCard({
+            fetchedAt: Date.now() - 60_000,
+            link: { ...link, refreshRemainingMs: 300_000 },
+        });
+
+        expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
+    });
+
+    it("enables refresh again when the cooldown already ended while the data was cached", () => {
+        renderCard({
+            fetchedAt: Date.now() - 600_000,
+            link: { ...link, refreshRemainingMs: 300_000 },
+        });
+
+        expect(screen.getByRole("button", { name: "No English subtitles found. Refresh subtitles" })).toBeEnabled();
     });
 
     it("shows a refresh error and progress state", () => {
@@ -463,8 +504,7 @@ describe("LinkCard", () => {
             refreshError: "Video metadata could not be refreshed. YouTube is unavailable.",
         });
 
-        expect(screen.getByRole("img", { name: "Checking subtitles" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Refresh subtitles" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Checking subtitles" })).toBeDisabled();
         expect(screen.getByRole("alert")).toHaveTextContent("Video metadata could not be refreshed. YouTube is unavailable.");
     });
 
