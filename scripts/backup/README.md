@@ -120,8 +120,8 @@ backup into a temporary database on your PC and counts the videos and artists.
 pwsh -File .\scripts\backup\test-backup-restore.ps1
 ```
 
-Expected result: `Restore test passed: 222 videos and 40 artists.` (with your
-numbers). To test a specific file, add `-DumpPath "D:\…\mediamanager-<date>.dump"`.
+Expected result: `Restore test passed: videos: 222, artists: 40, albums: 1`
+(with your numbers). To test a specific file, add `-DumpPath "D:\…\mediamanager-<date>.dump"`.
 
 Doing this every few months is a good habit.
 
@@ -158,18 +158,22 @@ under `/mnt/`: `D:\Backups\mediamanager` becomes `/mnt/d/Backups/mediamanager`.
 
    ```bash
    ansible-galaxy collection install -r ansible-pi-docker/requirements.yml
-   ansible-playbook ansible-pi-docker/site.yml
+   ansible-playbook ansible-pi-docker/site.yml --ask-become-pass
    ```
+
+   `--ask-become-pass` asks for the Pi password (`BECOME password`), because
+   the playbook needs administrator rights on the Pi.
 
 4. **Load the newest backup.** Replace the file name with your newest backup:
 
    ```bash
-   ansible-playbook ansible-pi-docker/restore-mediamanager.yml \
+   ansible-playbook ansible-pi-docker/restore-mediamanager.yml --ask-become-pass \
      --extra-vars dump_file=/mnt/d/Backups/mediamanager/mediamanager-2026-12-07.dump \
      --extra-vars confirm_mediamanager_restore=true
    ```
 
-   At the end it shows `Restore finished: … videos are in the database.`
+   At the end it shows how much was restored, for example
+   `Restore finished: videos: 222, artists: 40, albums: 1`.
 
 5. **Check the app.** Open <http://192.168.0.9:5174/> and look at a few
    videos and artists.

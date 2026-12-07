@@ -64,16 +64,14 @@ try {
         throw 'The backup could not be restored.'
     }
 
-    $videoCount = & docker exec $containerName psql -U postgres -d mediamanager -Atc 'SELECT COUNT(*) FROM links'
+    # Same summary query as the restore playbook on the Pi.
+    $countQuery = "SELECT 'videos: ' || (SELECT COUNT(*) FROM links) || ', artists: ' || (SELECT COUNT(*) FROM artists) || ', albums: ' || (SELECT COUNT(*) FROM albums)"
+    $summary = & docker exec $containerName psql -U postgres -d mediamanager -Atc $countQuery
     if ($LASTEXITCODE -ne 0) {
-        throw 'The restored database has no videos table.'
-    }
-    $artistCount = & docker exec $containerName psql -U postgres -d mediamanager -Atc 'SELECT COUNT(*) FROM artists'
-    if ($LASTEXITCODE -ne 0) {
-        throw 'The restored database has no artists table.'
+        throw 'The restored database is missing the videos, artists or albums table.'
     }
 
-    Write-Output "Restore test passed: $($videoCount.Trim()) videos and $($artistCount.Trim()) artists."
+    Write-Output "Restore test passed: $("$summary".Trim())"
 }
 finally {
     if ($containerStarted) {
