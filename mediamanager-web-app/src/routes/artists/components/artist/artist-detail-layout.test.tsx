@@ -190,7 +190,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     it("shows active members with their counts and only former ones when the switch is on", async () => {
-        const chaeWon = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], artistName: "tripleS" };
+        const chaeWon = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
         const former = { ...chaeWon, id: 23, name: "Former One", status: "former" as const };
         mocks.useArtists.mockReturnValue({
             data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [chaeWon, former], youtubeChannels: [] }],
@@ -225,7 +225,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     it("shows member highlights in the video highlight layout and plays their saved timestamp", async () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: [], artistName: "tripleS" };
+        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
         const otherMember = { ...member, id: 23, name: "Other" };
         const video: LinkDto = {
             id: 21,
@@ -314,7 +314,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     it("links members by name and opens them from that URL", async () => {
-        const member = { id: 22, name: "Chae Won", status: "active" as const, aliases: [], artistName: "tripleS" };
+        const member = { id: 22, name: "Chae Won", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
         mocks.useArtists.mockReturnValue({
             data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
             isPending: false,
@@ -333,7 +333,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     it("shows the member instead of the artist in the page header", () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지", "Kong Yeonji"], artistName: "tripleS" };
+        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지", "Kong Yeonji"], otherGroups: [], artistName: "tripleS" };
         mocks.useArtists.mockReturnValue({
             data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
             isPending: false,
@@ -354,7 +354,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     it("edits the member with a prefilled form and follows the new name in the URL", async () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지"], artistName: "tripleS" };
+        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지"], otherGroups: [], artistName: "tripleS" };
         mocks.useArtists.mockReturnValue({
             data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
             isPending: false,

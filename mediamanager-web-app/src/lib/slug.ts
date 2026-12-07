@@ -16,7 +16,7 @@ export function slugify(text: string): string {
 }
 
 /** Tabs of the artist page. The selected one is kept in the URL (?tab=music). */
-export const artistTabs = ["videos", "music", "youtube", "members"] as const;
+export const artistTabs = ["videos", "music", "youtube", "members", "related"] as const;
 export type ArtistTab = (typeof artistTabs)[number];
 
 /**

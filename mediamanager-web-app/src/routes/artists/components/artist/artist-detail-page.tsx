@@ -8,6 +8,8 @@ import { ArtistMusicPage } from "../music/artist-music-page";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { YouTubeChannelsTab } from "./youtube-channels-tab";
 import { MemberList } from "../members/member-list";
+import { RelatedArtists } from "../related/related-artists";
+import { useArtists } from "@/hooks/useArtists";
 import { artistTabs, type ArtistTab } from "@/lib/slug";
 
 /** Reads ?tab= from the URL. Unknown or missing values open the videos tab. */
@@ -24,6 +26,8 @@ export function ArtistDetailPage() {
   const selectedTab = readTab(searchParams.get("tab"));
   // Like "Only disbanded" on the artists page: former members stay hidden until asked for.
   const [showFormer, setShowFormer] = useState(false);
+  // Already cached by ArtistDetailLayout, so this does not load the artists again.
+  const { data: allArtists = [] } = useArtists();
 
   function selectTab(tab: ArtistTab) {
     const nextParams = new URLSearchParams(searchParams);
@@ -45,6 +49,7 @@ export function ArtistDetailPage() {
             <TabsTrigger value="music">Music</TabsTrigger>
             <TabsTrigger value="youtube">YouTube</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
+            <TabsTrigger value="related">Related</TabsTrigger>
           </TabsList>
           {/* The switch only filters members, so it is only shown on that tab. */}
           {selectedTab === "members" && (
@@ -74,6 +79,10 @@ export function ArtistDetailPage() {
         {/* Members Tab */}
         <TabsContent value="members" className="mt-6">
           <MemberList artist={artist} showFormer={showFormer} />
+        </TabsContent>
+
+        <TabsContent value="related" className="mt-6">
+          <RelatedArtists artist={artist} allArtists={allArtists} />
         </TabsContent>
       </Tabs>
     </div>

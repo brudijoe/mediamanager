@@ -363,6 +363,155 @@ describe('backend routes', () => {
         });
     });
 
+    it('lists the other artists of a member who is linked to an idol', async (t) => {
+        const createdAt = new Date('2026-01-01T00:00:00.000Z');
+        const artist = (id: number, name: string, status: string) => ({
+            id, name, genre: 'K-Pop', gender: 'female', status, createdAt, updatedAt: createdAt,
+        });
+        const member = (id: number, artistId: number, name: string, status: string, idolId: number | null) => ({
+            id, artistId, idolId, name, status, aliases: [], createdAt, updatedAt: createdAt,
+        });
+        const artists = [artist(1, 'IVE', 'active'), artist(2, 'IZ*ONE', 'disbanded')];
+        const members = [
+            member(10, 1, 'Wonyoung', 'active', 7),
+            member(11, 2, 'Wonyoung', 'active', 7),
+            member(12, 1, 'Gaeul', 'active', null),
+        ];
+        t.mock.method(db, 'select', () => ({
+            from: (table: unknown) => ({
+                orderBy: async () => {
+                    if (table === artistsTable) {
+                        return artists;
+                    }
+                    if (table === membersTable) {
+                        return members;
+                    }
+                    return [];
+                },
+            }),
+        }));
+
+        const response = await app.request('/artists');
+
+        assert.equal(response.status, 200);
+        const result = await response.json();
+        const ive = result.artists.find((item: { name: string }) => item.name === 'IVE');
+        const wonyoung = ive.members.find((item: { id: number }) => item.id === 10);
+        const gaeul = ive.members.find((item: { id: number }) => item.id === 12);
+        assert.deepEqual(wonyoung.otherGroups, [{
+            artistId: 2,
+            artistName: 'IZ*ONE',
+            artistStatus: 'disbanded',
+            memberName: 'Wonyoung',
+            memberStatus: 'active',
+        }]);
+        assert.deepEqual(gaeul.otherGroups, []);
+    });
+
+    it('creates an idol with a trimmed name', async (t) => {
+        t.mock.method(db, 'insert', () => ({
+            values: (values: { name: string }) => ({
+                returning: async () => [{ id: 3, ...values }],
+            }),
+        }));
+
+        const response = await app.request('/idols', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: '  Yena  ' }),
+        });
+
+        assert.equal(response.status, 201);
+        assert.deepEqual(await response.json(), { id: 3, name: 'Yena' });
+    });
+
+    it('rejects an idol without a name', async () => {
+        const response = await app.request('/idols', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: ' ' }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    it('links a member to an idol', async (t) => {
+        let savedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    where: () => ({
+                        returning: async () => [{ id: 5, artistId: 1, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Yena', aliases: [], idolId: 3 }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal(savedValues?.idolId, 3);
+    });
+
+    it('keeps the idol link when a member update leaves out idolId', async (t) => {
+        let savedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    where: () => ({
+                        returning: async () => [{ id: 5, artistId: 1, idolId: 3, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Yena', aliases: [] }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal(savedValues && 'idolId' in savedValues, false);
+    });
+
+    it('rejects an invalid idolId on a member', async () => {
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Yena', aliases: [], idolId: 'abc' }),
+        });
+
+        assert.equal(response.status, 400);
+    });
+
+    it('answers 400 when the idol of a member does not exist', async (t) => {
+        t.mock.method(db, 'update', () => ({
+            set: () => ({
+                where: () => ({
+                    returning: async () => {
+                        throw Object.assign(new Error('foreign key violation'), { code: '23503' });
+                    },
+                }),
+            }),
+        }));
+
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Yena', aliases: [], idolId: 999 }),
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Idol not found.' });
+    });
+
     it('adds a YouTube channel and normalizes its videos URL', async (t) => {
         // Without a key the name comes from the URL, so no network request is made.
         setYouTubeApiKey(t, undefined);
@@ -612,6 +761,62 @@ describe('backend routes', () => {
         assert.equal(savedValues.status, 'disbanded');
         const artist = await response.json();
         assert.equal(artist.status, 'disbanded');
+    });
+
+    it('saves the debut date of an artist', async (t) => {
+        let savedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    where: () => ({
+                        returning: async () => [{ id: 1, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/artists/1', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'ARTMS', debutDate: '2024-05-31' }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal(savedValues?.debutDate, '2024-05-31');
+    });
+
+    it('keeps the debut date when an artist update leaves it out', async (t) => {
+        let savedValues: Record<string, unknown> | undefined;
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return {
+                    where: () => ({
+                        returning: async () => [{ id: 1, ...values }],
+                    }),
+                };
+            },
+        }));
+
+        const response = await app.request('/artists/1', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'ARTMS' }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal(savedValues && 'debutDate' in savedValues, false);
+    });
+
+    it('rejects an invalid debut date', async () => {
+        const response = await app.request('/artists/1', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'ARTMS', debutDate: '2024-02-30' }),
+        });
+
+        assert.equal(response.status, 400);
     });
 
     it('rejects an unknown artist status', async () => {

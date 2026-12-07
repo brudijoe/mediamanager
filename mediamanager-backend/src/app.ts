@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { cors } from 'hono/cors';
 import links from './links.js';
 import albums from './albums.js';
-import artists, { members } from './artists.js';
+import artists, { idols, members } from './artists.js';
 import health from './health.js';
 
 const app = new Hono();
@@ -18,5 +18,6 @@ app.route('/links', links);
 app.route('/albums', albums);
 app.route('/artists', artists);
 app.route('/members', members);
+app.route('/idols', idols);
 
 export default app;

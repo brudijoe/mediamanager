@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { useLinks } from "@/hooks/useLinks";
 import { memberPath } from "@/lib/slug";
 import { countMemberVideosAndHighlights } from "./member-counts";
+import { OtherGroups } from "./other-groups";
 
 type MemberListProps = {
     artist: ArtistWithMembersDto;
@@ -56,6 +57,9 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                                     {pluralize(highlightCount, "total highlight", "total highlights")}
                                 </span>
                             </span>
+                            <div className="mt-2 empty:hidden">
+                                <OtherGroups otherGroups={member.otherGroups} />
+                            </div>
                         </Link>
                     </Card>
                 );

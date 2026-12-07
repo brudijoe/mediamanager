@@ -4,13 +4,17 @@ import { db } from './db/index.js';
 import {
     albumsTable,
     artistsTable,
+    idolsTable,
     membersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
+import { isDateOnly } from './lib/youtube.js';
 
 const app = new Hono();
+// Mounted at /idols (see app.ts).
+export const idols = new Hono();
 // Mounted at /members (see app.ts) to match openapi.yaml and the frontend.
 // Inside the artists router these routes ended up at /artists/members/:id.
 export const members = new Hono();
@@ -20,12 +24,28 @@ type ArtistInput = {
     genre: string | null;
     gender?: 'female' | 'male' | 'mixed';
     status?: 'active' | 'disbanded';
+    // undefined = keep the current date, e.g. when the edit dialog does not send it.
+    debutDate?: string | null;
 };
 
 type MemberInput = {
     name: string;
     status?: 'active' | 'former';
     aliases: string[];
+    // undefined = keep the current link, null = unlink from the idol.
+    idolId?: number | null;
+};
+
+type Member = typeof membersTable.$inferSelect;
+type Artist = typeof artistsTable.$inferSelect;
+
+// Another artist the same idol belongs to, e.g. IVE for Wonyoung of IZ*ONE.
+type OtherGroup = {
+    artistId: number;
+    artistName: string;
+    artistStatus: string;
+    memberName: string;
+    memberStatus: string;
 };
 
 type YouTubeChannelInput = {
@@ -60,6 +80,17 @@ function getArtistInput(body: unknown): ArtistInput | null {
         }
     }
 
+    let debutDate: string | null | undefined = undefined;
+    if ('debutDate' in body && body.debutDate !== undefined) {
+        if (body.debutDate === null) {
+            debutDate = null;
+        } else if (isDateOnly(body.debutDate)) {
+            debutDate = body.debutDate;
+        } else {
+            return null;
+        }
+    }
+
     if (name.length === 0 || name.length > 100 || (genre?.length ?? 0) > 100) {
         return null;
     }
@@ -69,6 +100,7 @@ function getArtistInput(body: unknown): ArtistInput | null {
         genre,
         ...(gender ? { gender } : {}),
         ...(status ? { status } : {}),
+        ...(debutDate !== undefined ? { debutDate } : {}),
     };
 }
 
@@ -111,11 +143,77 @@ function getMemberInput(body: unknown): MemberInput | null {
         return null;
     }
 
+    let idolId: number | null | undefined = undefined;
+    if ('idolId' in body && body.idolId !== undefined) {
+        if (body.idolId === null) {
+            idolId = null;
+        } else if (typeof body.idolId === 'number' && Number.isSafeInteger(body.idolId) && body.idolId >= 1) {
+            idolId = body.idolId;
+        } else {
+            return null;
+        }
+    }
+
     return {
         name,
         ...(status === 'active' || status === 'former' ? { status } : {}),
         aliases: [...new Set(aliases.filter((alias) => alias.toLocaleLowerCase() !== name.toLocaleLowerCase()))],
+        ...(idolId !== undefined ? { idolId } : {}),
     };
+}
+
+function getIdolName(body: unknown): string | null {
+    if (!body || typeof body !== 'object' || !('name' in body) || typeof body.name !== 'string') {
+        return null;
+    }
+
+    const name = body.name.trim();
+    if (name.length === 0 || name.length > 100) {
+        return null;
+    }
+    return name;
+}
+
+function isForeignKeyViolation(error: unknown): boolean {
+    return Boolean(
+        error &&
+        typeof error === 'object' &&
+        'code' in error &&
+        error.code === '23503',
+    );
+}
+
+// Lists the other memberships of the same idol, so the page can show what became of a member.
+function findOtherGroups(member: Member, allMembers: Member[], artists: Artist[]): OtherGroup[] {
+    if (member.idolId === null) {
+        return [];
+    }
+
+    const otherGroups: OtherGroup[] = [];
+    for (const other of allMembers) {
+        if (other.idolId !== member.idolId || other.artistId === member.artistId) {
+            continue;
+        }
+        const artist = artists.find((item) => item.id === other.artistId);
+        if (!artist) {
+            continue;
+        }
+        otherGroups.push({
+            artistId: artist.id,
+            artistName: artist.name,
+            artistStatus: artist.status,
+            memberName: other.name,
+            memberStatus: other.status,
+        });
+    }
+    return otherGroups;
+}
+
+function memberDatabaseError(context: Context, error: unknown) {
+    if (isForeignKeyViolation(error)) {
+        return context.json({ error: 'Idol not found.' }, 400);
+    }
+    return databaseError(context, error);
 }
 
 function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
@@ -202,7 +300,12 @@ app.get('/', async (context) => {
         return context.json({
             artists: artists.map((artist) => ({
                 ...artist,
-                members: members.filter((member) => member.artistId === artist.id),
+                members: members
+                    .filter((member) => member.artistId === artist.id)
+                    .map((member) => ({
+                        ...member,
+                        otherGroups: findOtherGroups(member, members, artists),
+                    })),
                 youtubeChannels: youtubeChannels.filter((channel) => channel.artistId === artist.id),
             })),
         });
@@ -407,7 +510,7 @@ app.post('/:artistId/members', async (context) => {
             .returning();
         return context.json(member, 201);
     } catch (error) {
-        return databaseError(context, error);
+        return memberDatabaseError(context, error);
     }
 });
 
@@ -440,7 +543,30 @@ members.patch('/:id', async (context) => {
         }
         return context.json(member);
     } catch (error) {
-        return databaseError(context, error);
+        return memberDatabaseError(context, error);
+    }
+});
+
+// No UI for this on purpose: Claude links members of the same person (e.g. Yena in
+// IZ*ONE and YENA) by creating an idol and setting `idolId` on each member.
+idols.post('/', async (context) => {
+    let body: unknown;
+    try {
+        body = await context.req.json();
+    } catch {
+        body = null;
+    }
+
+    const name = getIdolName(body);
+    if (!name) {
+        return context.json({ error: 'Please provide an idol name (1 to 100 characters).' }, 400);
+    }
+
+    try {
+        const [idol] = await db.insert(idolsTable).values({ name }).returning();
+        return context.json(idol, 201);
+    } catch {
+        return context.json({ error: 'The database is unavailable.' }, 503);
     }
 });
 

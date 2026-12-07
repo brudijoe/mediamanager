@@ -8,17 +8,30 @@ export const artistsTable = pgTable('artists', {
     genre: text(),
     gender: text().notNull().default('mixed'),
     status: text().notNull().default('active'),
+    // Shown as the year on the "Related" tab; filled from kprofiles profiles.
+    debutDate: date('debut_date'),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [
     uniqueIndex('artists_name_unique').on(table.name),
 ]);
 
+// One real person. A member row is one membership of an idol in an artist, so
+// the same idol can be in several artists (e.g. IZ*ONE and later IVE).
+export const idolsTable = pgTable('idols', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    name: text().notNull(),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+});
+
 export const membersTable = pgTable('members', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     artistId: integer()
         .notNull()
         .references(() => artistsTable.id, { onDelete: 'restrict' }),
+    // Nullable so `db:push` works on existing rows and unlinked members stay valid.
+    idolId: integer().references(() => idolsTable.id, { onDelete: 'set null' }),
     name: text().notNull(),
     status: text().notNull().default('active'),
     aliases: text().array().notNull().default(sql`'{}'::text[]`),

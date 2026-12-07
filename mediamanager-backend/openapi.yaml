@@ -222,6 +222,27 @@ paths:
           description: Invalid member data
         "404":
           description: Member not found
+  /idols:
+    post:
+      operationId: createIdol
+      summary: Create an idol (one person) to link members of several artists
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/IdolInput"
+      responses:
+        "201":
+          description: Idol created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Idol"
+        "400":
+          description: Invalid idol data
+        "503":
+          description: Database is unavailable
   /links:
     get:
       operationId: getLinks
@@ -825,6 +846,11 @@ components:
           enum: [active, disbanded]
           default: active
           description: Disbanded artists are hidden on the artists page by default.
+        debutDate:
+          type: string
+          format: date
+          nullable: true
+          description: Debut date (YYYY-MM-DD). Omit to keep the current date, null to clear it.
     Artist:
       type: object
       required:
@@ -833,6 +859,7 @@ components:
         - genre
         - gender
         - status
+        - debutDate
         - createdAt
         - updatedAt
       properties:
@@ -852,6 +879,10 @@ components:
           enum: [active, disbanded]
           default: active
           description: Disbanded artists are hidden on the artists page by default.
+        debutDate:
+          type: string
+          format: date
+          nullable: true
         createdAt:
           type: string
           format: date-time
@@ -870,7 +901,7 @@ components:
             members:
               type: array
               items:
-                $ref: "#/components/schemas/Member"
+                $ref: "#/components/schemas/MemberWithGroups"
             youtubeChannels:
               type: array
               items:
@@ -904,11 +935,17 @@ components:
           enum:
             - active
             - former
+        idolId:
+          type: integer
+          nullable: true
+          minimum: 1
+          description: Links the member to an idol. Omit to keep the current link, null to unlink.
     Member:
       type: object
       required:
         - id
         - artistId
+        - idolId
         - name
         - status
         - aliases
@@ -919,6 +956,9 @@ components:
           type: integer
         artistId:
           type: integer
+        idolId:
+          type: integer
+          nullable: true
         name:
           type: string
         status:
@@ -930,6 +970,66 @@ components:
           type: array
           items:
             type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+    MemberWithGroups:
+      allOf:
+        - $ref: "#/components/schemas/Member"
+        - type: object
+          required:
+            - otherGroups
+          properties:
+            otherGroups:
+              type: array
+              description: Other artists of the same idol, e.g. IVE for Wonyoung of IZ*ONE.
+              items:
+                $ref: "#/components/schemas/OtherGroup"
+    OtherGroup:
+      type: object
+      required:
+        - artistId
+        - artistName
+        - artistStatus
+        - memberName
+        - memberStatus
+      properties:
+        artistId:
+          type: integer
+        artistName:
+          type: string
+        artistStatus:
+          type: string
+          enum: [active, disbanded]
+        memberName:
+          type: string
+        memberStatus:
+          type: string
+          enum: [active, former]
+    IdolInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+    Idol:
+      type: object
+      required:
+        - id
+        - name
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
         createdAt:
           type: string
           format: date-time

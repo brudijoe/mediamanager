@@ -4,6 +4,8 @@ export type ArtistDto = components["schemas"]["Artist"];
 export type ArtistListDto = components["schemas"]["ArtistList"];
 export type ArtistWithMembersDto = components["schemas"]["ArtistWithMembers"];
 export type MemberDto = components["schemas"]["Member"];
+export type MemberWithGroupsDto = components["schemas"]["MemberWithGroups"];
+export type OtherGroupDto = components["schemas"]["OtherGroup"];
 export type YouTubeChannelDto = components["schemas"]["YouTubeChannel"];
 
 export type ArtistInput = {

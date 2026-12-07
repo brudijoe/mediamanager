@@ -128,6 +128,23 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
+    "/idols": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create an idol (one person) to link members of several artists */
+        post: operations["createIdol"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/links": {
         parameters: {
             query?: never;
@@ -326,6 +343,11 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disbanded";
+            /**
+             * Format: date
+             * @description Debut date (YYYY-MM-DD). Omit to keep the current date, null to clear it.
+             */
+            debutDate?: string | null;
         };
         Artist: {
             id: number;
@@ -342,13 +364,15 @@ export interface components {
              * @enum {string}
              */
             status: "active" | "disbanded";
+            /** Format: date */
+            debutDate: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
         ArtistWithMembers: components["schemas"]["Artist"] & {
-            members: components["schemas"]["Member"][];
+            members: components["schemas"]["MemberWithGroups"][];
             youtubeChannels: components["schemas"]["YouTubeChannel"][];
         };
         ArtistList: {
@@ -359,14 +383,41 @@ export interface components {
             aliases?: string[];
             /** @enum {string} */
             status?: "active" | "former";
+            /** @description Links the member to an idol. Omit to keep the current link, null to unlink. */
+            idolId?: number | null;
         };
         Member: {
             id: number;
             artistId: number;
+            idolId: number | null;
             name: string;
             /** @enum {string} */
             status: "active" | "former";
             aliases: string[];
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        MemberWithGroups: components["schemas"]["Member"] & {
+            /** @description Other artists of the same idol, e.g. IVE for Wonyoung of IZ*ONE. */
+            otherGroups: components["schemas"]["OtherGroup"][];
+        };
+        OtherGroup: {
+            artistId: number;
+            artistName: string;
+            /** @enum {string} */
+            artistStatus: "active" | "disbanded";
+            memberName: string;
+            /** @enum {string} */
+            memberStatus: "active" | "former";
+        };
+        IdolInput: {
+            name: string;
+        };
+        Idol: {
+            id: number;
+            name: string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -984,6 +1035,44 @@ export interface operations {
             };
             /** @description Member not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createIdol: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdolInput"];
+            };
+        };
+        responses: {
+            /** @description Idol created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Idol"];
+                };
+            };
+            /** @description Invalid idol data */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

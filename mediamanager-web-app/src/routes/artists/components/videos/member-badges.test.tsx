@@ -9,6 +9,7 @@ function artistMember(id: number, status: MemberDto["status"] = "active"): Membe
     return {
         id,
         artistId: 1,
+        idolId: null,
         name: `Member ${id}`,
         status,
         aliases: [],

@@ -1,16 +1,17 @@
 import { Link, useNavigate } from "react-router";
 import { Pencil } from "lucide-react";
-import type { ArtistWithMembersDto, MemberDto } from "@/api/artists";
+import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { PageHeader } from "@/components/layout/page-header";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { artistPath, memberPath, slugify } from "@/lib/slug";
 import { MemberFormDialog } from "../member/member-form-dialog";
+import { OtherGroups } from "./other-groups";
 
 type MemberHeaderProps = {
     artist: ArtistWithMembersDto;
-    member: MemberDto;
+    member: MemberWithGroupsDto;
     videoCount: number;
     highlightCount: number;
 };
@@ -72,6 +73,8 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
             <p className="text-sm text-muted-foreground">
                 Total videos: {videoCount} · Total highlights: {highlightCount}
             </p>
+
+            <OtherGroups otherGroups={member.otherGroups} withLinks />
 
             {member.aliases.length > 0 && (
                 <ul aria-label="Aliases" className="flex flex-wrap gap-1">
