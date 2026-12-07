@@ -89,7 +89,7 @@ describe("LinkList", () => {
     it("shows loading cards while links are pending", () => {
         configureHooks({ data: undefined, isPending: true, isError: false });
 
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         const loading = screen.getByRole("status", { name: "Loading links" });
         expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
@@ -97,20 +97,20 @@ describe("LinkList", () => {
 
     it("shows error and empty states", () => {
         configureHooks({ data: undefined, isPending: false, isError: true });
-        const { rerender } = render(<LinkList />);
+        const { rerender } = render(<LinkList filterStatus="to-watch" />);
 
         expect(screen.getByText("The links could not be loaded.")).toBeInTheDocument();
 
         configureHooks({ data: [], isPending: false, isError: false });
-        rerender(<LinkList />);
+        rerender(<LinkList filterStatus="to-watch" />);
 
-        expect(screen.getByText("No links added yet.")).toBeInTheDocument();
+        expect(screen.getByText("No videos yet")).toBeInTheDocument();
     });
 
     it("renders links and deletes only after confirmation", async () => {
         const user = userEvent.setup();
         configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         const card = screen.getByTestId("link-card-1");
         expect(within(card).getByText("First video")).toBeInTheDocument();
@@ -130,7 +130,7 @@ describe("LinkList", () => {
             isPending: false,
             isError: false,
         });
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
     });
@@ -138,7 +138,7 @@ describe("LinkList", () => {
     it("rechecks metadata for an individual saved link", async () => {
         const user = userEvent.setup();
         configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         await user.click(screen.getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
 
@@ -148,7 +148,7 @@ describe("LinkList", () => {
     it("moves a video to watched after collecting its description, rating, and artist", async () => {
         const user = userEvent.setup();
         configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         await user.click(screen.getByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watched" }));
@@ -172,15 +172,15 @@ describe("LinkList", () => {
         }, { onSuccess: expect.any(Function) });
     });
 
-    it("keeps watched videos out of the To-Watch and Watching lists", () => {
+    it("keeps watched videos out of the To-Watch list", () => {
         configureHooks({
             data: [{ ...link, status: "watched" }],
             isPending: false,
             isError: false,
         });
-        render(<LinkList />);
+        render(<LinkList filterStatus="to-watch" />);
 
         expect(screen.queryByTestId("link-card-1")).not.toBeInTheDocument();
-        expect(screen.getByText("No videos to watch. Add a link to get started.")).toBeInTheDocument();
+        expect(screen.getByText("No videos yet")).toBeInTheDocument();
     });
 });

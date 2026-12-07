@@ -47,7 +47,7 @@ const link: LinkDto = {
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,
-    status: "watched",
+    status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
     artistGenre: "K-Pop",
@@ -103,9 +103,6 @@ describe("LinkCard", () => {
             "https://i.ytimg.com/vi/first/maxresdefault.jpg",
         );
         expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
-        expect(within(card).getByText("Rating: 8/10")).toBeInTheDocument();
-        expect(within(card).getByText("Status: Watched")).toBeInTheDocument();
-        expect(within(card).getByText("A funny clip")).toBeInTheDocument();
         expect(container.querySelector("img")).toHaveClass("w-full");
     });
 
@@ -152,24 +149,9 @@ describe("LinkCard", () => {
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
-    it("hides artist, publication, rating, and status details until the video is watched", () => {
-        renderCard({
-            link: {
-                ...link,
-                artistId: null,
-                artistName: null,
-                artistGenre: null,
-                members: [],
-                publishedAt: null,
-                rating: null,
-                status: "watching",
-            },
-        });
+    it("shows the status as a compact select", () => {
+        renderCard({ link: { ...link, status: "watching" } });
 
-        expect(screen.queryByText("Artist not set")).not.toBeInTheDocument();
-        expect(screen.queryByText("Published: Unknown")).not.toBeInTheDocument();
-        expect(screen.queryByText("Rating: Not rated")).not.toBeInTheDocument();
-        expect(screen.queryByText("Status: Watching")).not.toBeInTheDocument();
         expect(screen.getByLabelText("Change status")).toHaveAttribute("role", "combobox");
         expect(screen.getByLabelText("Change status")).toHaveClass("pr-2");
     });
@@ -387,7 +369,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         const { props } = renderCard({ link: { ...link, publishedAt: null } });
 
-        await user.click(screen.getByRole("button", { name: "Edit video details" }));
+        await chooseOption(user, "Change status", "Watched");
         const dateInput = screen.getByLabelText("Published on");
         expect(dateInput).toBeRequired();
         expect(dateInput).toHaveValue("");
@@ -408,7 +390,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard();
 
-        await user.click(screen.getByRole("button", { name: "Edit video details" }));
+        await chooseOption(user, "Change status", "Watched");
 
         expect(screen.queryByLabelText("Published on")).not.toBeInTheDocument();
     });

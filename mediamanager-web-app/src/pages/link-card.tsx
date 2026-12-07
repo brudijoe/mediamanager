@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { CirclePlay, Pencil, Trash2 } from "lucide-react";
+import { CirclePlay, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,15 +30,10 @@ import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "@/lib/utils";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 
-const statusLabels: Record<LinkRowProps["link"]["status"], string> = {
-    "to-watch": "To-Watch",
-    watching: "Watching",
-    watched: "Watched",
-};
 const statusItems = [
-    { label: statusLabels["to-watch"], value: "to-watch" },
-    { label: statusLabels.watching, value: "watching" },
-    { label: statusLabels.watched, value: "watched" },
+    { label: "To-Watch", value: "to-watch" },
+    { label: "Watching", value: "watching" },
+    { label: "Watched", value: "watched" },
 ] as const;
 
 function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
@@ -163,7 +158,6 @@ export function LinkCard({
 }: LinkRowProps) {
     const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-    const [detailsDialogStatus, setDetailsDialogStatus] = useState<LinkRowProps["link"]["status"] | undefined>();
     const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
     // The backend sends the remaining cooldown at fetch time. Turning it into a fixed point in
@@ -187,8 +181,8 @@ export function LinkCard({
     }, [isRefreshing, link.durationSeconds, link.id, link.status, onRefresh]);
 
     function changeStatus(status: LinkStatus) {
+        // Watched videos need artist, rating, and description, so ask for them first.
         if (status === "watched") {
-            setDetailsDialogStatus("watched");
             setDetailsDialogOpen(true);
             return;
         }
@@ -299,38 +293,6 @@ export function LinkCard({
                 {!title && (
                     <p className="truncate text-xs text-muted-foreground">{link.url}</p>
                 )}
-                {link.status === "watched" && (
-                    <>
-                        <div className="flex flex-wrap items-center gap-2">
-                            <p className="text-sm font-medium">{link.artistName}</p>
-                            {link.artistGenre && (
-                                <span className="rounded-full bg-secondary px-2 py-0.5 text-xs text-secondary-foreground">
-                                    {link.artistGenre}
-                                </span>
-                            )}
-                            {link.isCollaboration && (
-                                <span className="rounded-full border px-2 py-0.5 text-xs">
-                                    Crossover / collab
-                                </span>
-                            )}
-                            {link.members.map((member) => (
-                                <span key={member.id} className="rounded-full border px-2 py-0.5 text-xs">
-                                    {member.name}
-                                    {member.artistName && member.artistName !== link.artistName && ` · ${member.artistName}`}
-                                </span>
-                            ))}
-                        </div>
-                        <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                            <span>Rating: {link.rating === null ? "Not rated" : `${link.rating}/10`}</span>
-                            <span>Status: {statusLabels[link.status]}</span>
-                        </div>
-                    </>
-                )}
-                {link.status === "watched" && link.description && (
-                    <p className="whitespace-pre-wrap break-words text-sm text-muted-foreground">
-                        {link.description}
-                    </p>
-                )}
             </div>
 
             {link.thumbnailUrl && (
@@ -345,22 +307,6 @@ export function LinkCard({
             )}
 
             <div className="flex flex-col items-start gap-1 p-3">
-                {link.status === "watched" && (
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        className="justify-start"
-                        aria-label="Edit video details"
-                        onClick={() => {
-                            setDetailsDialogStatus(undefined);
-                            setDetailsDialogOpen(true);
-                        }}
-                    >
-                        <Pencil className="size-4" />
-                        Edit details
-                    </Button>
-                )}
                 {detailsDialogOpen && (
                     <DialogVideoDetails
                         link={link}
@@ -368,7 +314,7 @@ export function LinkCard({
                         onOpenChange={setDetailsDialogOpen}
                         isPending={isSavingDetails}
                         error={detailsError ?? undefined}
-                        initialStatus={detailsDialogStatus}
+                        initialStatus="watched"
                         onSave={onSaveDetails}
                     />
                 )}
