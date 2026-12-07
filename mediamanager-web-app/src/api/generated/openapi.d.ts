@@ -32,8 +32,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete an artist that is not assigned to links or albums */
-        delete: operations["deleteArtist"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Update an artist */
@@ -122,8 +121,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a member not assigned to a saved video */
-        delete: operations["deleteMember"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Update a member name or aliases */
@@ -652,40 +650,6 @@ export interface operations {
             };
         };
     };
-    deleteArtist: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["ArtistId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Artist deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Artist not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Artist is assigned to saved links or albums, or still has members */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
     updateArtist: {
         parameters: {
             query?: never;
@@ -980,40 +944,6 @@ export interface operations {
             };
             /** @description Database is unavailable */
             503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    deleteMember: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: components["parameters"]["MemberId"];
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Member deleted */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Member not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Member is assigned to saved videos */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };

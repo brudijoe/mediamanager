@@ -86,18 +86,6 @@ export async function updateArtist({ id, ...input }: ArtistInput & { id: number 
     return response.json() as Promise<ArtistDto>;
 }
 
-export async function deleteArtist(id: number): Promise<void> {
-    const response = await fetch(`/api/artists/${id}`, { method: "DELETE" });
-
-    if (!response.ok) {
-        if (response.status === 404 || response.status === 409 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new Error(result.error);
-        }
-        throw new Error(`Failed to delete artist (${response.status})`);
-    }
-}
-
 export async function updateMember(input: {
     id: number;
     name: string;
@@ -120,18 +108,6 @@ export async function updateMember(input: {
     }
 
     return response.json() as Promise<MemberDto>;
-}
-
-export async function deleteMember(id: number): Promise<void> {
-    const response = await fetch(`/api/members/${id}`, { method: "DELETE" });
-
-    if (!response.ok) {
-        if (response.status === 404 || response.status === 409 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new Error(result.error);
-        }
-        throw new Error(`Failed to delete member (${response.status})`);
-    }
 }
 
 export async function createYouTubeChannel(input: YouTubeChannelInput & { artistId: number }): Promise<YouTubeChannelDto> {

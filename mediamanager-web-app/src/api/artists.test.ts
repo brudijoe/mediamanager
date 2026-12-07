@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import {
     createArtist,
     createYouTubeChannel,
-    deleteArtist,
     deleteYouTubeChannel,
     fetchArtists,
     updateArtist,
@@ -55,15 +54,6 @@ describe("artists API", () => {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ name: "tripleS", genre: "K-Pop" }),
         })
-    })
-
-    it("surfaces the error when deleting an artist used by a link", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-            Response.json({ error: "This artist is assigned to saved links and cannot be deleted." }, { status: 409 }),
-        ))
-
-        await expect(deleteArtist(1))
-            .rejects.toThrow("This artist is assigned to saved links and cannot be deleted.")
     })
 
     it("creates, updates, and deletes artist YouTube channels", async () => {

@@ -4,8 +4,6 @@ import { db } from './db/index.js';
 import {
     albumsTable,
     artistsTable,
-    linkMembersTable,
-    linksTable,
     membersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
@@ -443,36 +441,6 @@ members.patch('/:id', async (context) => {
     }
 });
 
-members.delete('/:id', async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid member id.' }, 400);
-    }
-
-    try {
-        const [link] = await db
-            .select({ id: linkMembersTable.linkId })
-            .from(linkMembersTable)
-            .where(eq(linkMembersTable.memberId, id))
-            .limit(1);
-        if (link) {
-            return context.json({ error: 'This member is assigned to saved videos and cannot be deleted.' }, 409);
-        }
-
-        const [member] = await db
-            .delete(membersTable)
-            .where(eq(membersTable.id, id))
-            .returning({ id: membersTable.id });
-        if (!member) {
-            return context.json({ error: 'Member not found.' }, 404);
-        }
-
-        return context.body(null, 204);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
-});
-
 // Releases from YouTube Music, so albums can be imported without copying links.
 app.get('/:id/discography', async (context) => {
     const id = Number(context.req.param('id'));
@@ -550,54 +518,6 @@ app.get('/:id/discography', async (context) => {
                 imported: importedBrowseIds.has(release.browseId),
             })),
         });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
-});
-
-app.delete('/:id', async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid artist id.' }, 400);
-    }
-
-    try {
-        const [link] = await db
-            .select({ id: linksTable.id })
-            .from(linksTable)
-            .where(eq(linksTable.artistId, id))
-            .limit(1);
-        if (link) {
-            return context.json({ error: 'This artist is assigned to saved links and cannot be deleted.' }, 409);
-        }
-
-        const [album] = await db
-            .select({ id: albumsTable.id })
-            .from(albumsTable)
-            .where(eq(albumsTable.artistId, id))
-            .limit(1);
-        if (album) {
-            return context.json({ error: 'This artist is assigned to saved albums and cannot be deleted.' }, 409);
-        }
-
-        const [member] = await db
-            .select({ id: membersTable.id })
-            .from(membersTable)
-            .where(eq(membersTable.artistId, id))
-            .limit(1);
-        if (member) {
-            return context.json({ error: "Remove this artist's members before deleting the artist." }, 409);
-        }
-
-        const [artist] = await db
-            .delete(artistsTable)
-            .where(eq(artistsTable.id, id))
-            .returning({ id: artistsTable.id });
-        if (!artist) {
-            return context.json({ error: 'Artist not found.' }, 404);
-        }
-
-        return context.body(null, 204);
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);
     }

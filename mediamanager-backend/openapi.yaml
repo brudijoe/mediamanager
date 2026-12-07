@@ -66,18 +66,6 @@ paths:
           description: Artist not found
         "409":
           description: Artist name already exists
-    delete:
-      operationId: deleteArtist
-      summary: Delete an artist that is not assigned to links or albums
-      parameters:
-        - $ref: "#/components/parameters/ArtistId"
-      responses:
-        "204":
-          description: Artist deleted
-        "404":
-          description: Artist not found
-        "409":
-          description: Artist is assigned to saved links or albums, or still has members
   /artists/{artistId}/members:
     post:
       operationId: createArtistMember
@@ -234,18 +222,6 @@ paths:
           description: Invalid member data
         "404":
           description: Member not found
-    delete:
-      operationId: deleteMember
-      summary: Delete a member not assigned to a saved video
-      parameters:
-        - $ref: "#/components/parameters/MemberId"
-      responses:
-        "204":
-          description: Member deleted
-        "404":
-          description: Member not found
-        "409":
-          description: Member is assigned to saved videos
   /links:
     get:
       operationId: getLinks

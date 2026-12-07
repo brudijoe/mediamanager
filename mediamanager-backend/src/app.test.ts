@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import { albumsTable, artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
 import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
@@ -311,25 +311,8 @@ describe('backend routes', () => {
         assert.equal(member.status, 'former');
     });
 
-    it('deletes an unassigned member through the /members route', async (t) => {
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({ limit: async () => [] }),
-            }),
-        }));
-        t.mock.method(db, 'delete', () => ({
-            where: () => ({
-                returning: async () => [{ id: 5 }],
-            }),
-        }));
-
-        const response = await app.request('/members/5', { method: 'DELETE' });
-
-        assert.equal(response.status, 204);
-    });
-
     it('no longer serves members below the artists route', async () => {
-        const response = await app.request('/artists/members/5', { method: 'DELETE' });
+        const response = await app.request('/artists/members/5', { method: 'PATCH' });
 
         assert.equal(response.status, 404);
     });
@@ -641,45 +624,14 @@ describe('backend routes', () => {
         assert.equal(response.status, 400);
     });
 
-    it('does not delete an artist assigned to a link', async (t) => {
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({
-                    limit: async () => [{ id: 1 }],
-                }),
-            }),
-        }));
+    // Artists and members are only edited, never deleted: videos, albums, and members depend on them.
+    it('does not allow deleting artists or members', async (t) => {
         t.mock.method(db, 'delete', () => {
-            throw new Error('Assigned artists must not be deleted');
+            throw new Error('Artists and members must not be deleted');
         });
 
-        const response = await app.request('/artists/1', { method: 'DELETE' });
-
-        assert.equal(response.status, 409);
-        assert.deepEqual(await response.json(), {
-            error: 'This artist is assigned to saved links and cannot be deleted.',
-        });
-    });
-
-    it('does not delete an artist assigned to an album', async (t) => {
-        // Without this check the album would silently lose its artist (onDelete: set null).
-        t.mock.method(db, 'select', () => ({
-            from: (table: unknown) => ({
-                where: () => ({
-                    limit: async () => (table === albumsTable ? [{ id: 3 }] : []),
-                }),
-            }),
-        }));
-        t.mock.method(db, 'delete', () => {
-            throw new Error('Assigned artists must not be deleted');
-        });
-
-        const response = await app.request('/artists/1', { method: 'DELETE' });
-
-        assert.equal(response.status, 409);
-        assert.deepEqual(await response.json(), {
-            error: 'This artist is assigned to saved albums and cannot be deleted.',
-        });
+        assert.equal((await app.request('/artists/1', { method: 'DELETE' })).status, 404);
+        assert.equal((await app.request('/members/5', { method: 'DELETE' })).status, 404);
     });
 
     it('returns operational status when the database responds', async (t) => {
