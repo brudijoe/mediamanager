@@ -156,7 +156,6 @@ export function LinkCard({
     onRefresh,
     onSaveDetails,
 }: LinkRowProps) {
-    const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
@@ -229,26 +228,29 @@ export function LinkCard({
                     >
                         {(openDialog) => (
                             <div className="space-y-2">
-                                <p className="line-clamp-2 [overflow-wrap:anywhere] text-sm leading-snug">
-                                    {channelUrl && link.channelName ? (
-                                        <button
-                                            type="button"
-                                            className="cursor-pointer text-muted-foreground hover:underline"
-                                            onClick={() => openDialog({
-                                                url: channelUrl,
-                                            })}
-                                        >
-                                            {link.channelName}
-                                        </button>
-                                    ) : (
-                                        <span className="text-muted-foreground">
-                                            {link.channelName || "Channel unavailable"}
+                                <div className="flex items-start gap-2">
+                                    <p className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
+                                        {channelUrl && link.channelName ? (
+                                            <button
+                                                type="button"
+                                                className="cursor-pointer text-muted-foreground hover:underline"
+                                                onClick={() => openDialog({
+                                                    url: channelUrl,
+                                                })}
+                                            >
+                                                {link.channelName}
+                                            </button>
+                                        ) : (
+                                            <span className="text-muted-foreground">
+                                                {link.channelName || "Channel unavailable"}
+                                            </span>
+                                        )}{" - "}
+                                        <span className="font-semibold">
+                                            {title || "Video title unavailable"}
                                         </span>
-                                    )}{" - "}
-                                    <span className="font-semibold">
-                                        {title || "Video title unavailable"}
-                                    </span>
-                                </p>
+                                    </p>
+                                    <DeleteLinkButton isDeleting={isDeleting} onDelete={onDelete} />
+                                </div>
                                 <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
                                     <StatusSelect
                                         linkId={link.id}
@@ -296,7 +298,7 @@ export function LinkCard({
             </div>
 
             {link.thumbnailUrl && (
-                <div className="relative mx-3 overflow-hidden rounded-xl">
+                <div className="relative mx-3 mb-3 overflow-hidden rounded-xl">
                     <HighQualityThumbnail
                         key={link.thumbnailUrl}
                         url={link.thumbnailUrl}
@@ -306,61 +308,67 @@ export function LinkCard({
                 </div>
             )}
 
-            <div className="flex flex-col items-start gap-1 p-3">
-                {detailsDialogOpen && (
-                    <DialogVideoDetails
-                        link={link}
-                        open
-                        onOpenChange={setDetailsDialogOpen}
-                        isPending={isSavingDetails}
-                        error={detailsError ?? undefined}
-                        initialStatus="watched"
-                        onSave={onSaveDetails}
+            {detailsDialogOpen && (
+                <DialogVideoDetails
+                    link={link}
+                    open
+                    onOpenChange={setDetailsDialogOpen}
+                    isPending={isSavingDetails}
+                    error={detailsError ?? undefined}
+                    initialStatus="watched"
+                    onSave={onSaveDetails}
+                />
+            )}
+        </Card>
+    );
+}
+
+function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
+    const [open, setOpen] = useState(false);
+
+    return (
+        <Dialog open={open} onOpenChange={setOpen}>
+            {/* Icon only: it sits next to the title, where a text label would steal space on phones. */}
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="-mt-1 -mr-1 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                aria-label="Delete link"
+                title="Delete link"
+                disabled={isDeleting}
+                onClick={() => setOpen(true)}
+            >
+                <Trash2 className="size-4" />
+            </Button>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Delete this link?</DialogTitle>
+                    <DialogDescription>
+                        This action cannot be undone. The link will be removed from your list.
+                    </DialogDescription>
+                </DialogHeader>
+                <DialogFooter>
+                    <DialogClose
+                        render={
+                            <Button type="button" variant="outline">
+                                Cancel
+                            </Button>
+                        }
                     />
-                )}
-                <Dialog open={deleteDialogOpen} onOpenChange={setDeleteDialogOpen}>
                     <Button
-                        variant="ghost"
-                        size="sm"
-                        className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
-                        aria-label="Delete link"
-                        title="Delete link"
+                        type="button"
+                        variant="destructive"
                         disabled={isDeleting}
-                        onClick={() => setDeleteDialogOpen(true)}
+                        onClick={() => {
+                            onDelete();
+                            setOpen(false);
+                        }}
                     >
-                        <Trash2 className="size-4" />
                         Delete link
                     </Button>
-                    <DialogContent>
-                        <DialogHeader>
-                            <DialogTitle>Delete this link?</DialogTitle>
-                            <DialogDescription>
-                                This action cannot be undone. The link will be removed from your list.
-                            </DialogDescription>
-                        </DialogHeader>
-                        <DialogFooter>
-                            <DialogClose
-                                render={
-                                    <Button type="button" variant="outline">
-                                        Cancel
-                                    </Button>
-                                }
-                            />
-                            <Button
-                                type="button"
-                                variant="destructive"
-                                disabled={isDeleting}
-                                onClick={() => {
-                                    onDelete();
-                                    setDeleteDialogOpen(false);
-                                }}
-                            >
-                                Delete link
-                            </Button>
-                        </DialogFooter>
-                    </DialogContent>
-                </Dialog>
-            </div>
-        </Card>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
     );
 }

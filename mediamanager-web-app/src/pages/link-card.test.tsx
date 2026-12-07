@@ -512,6 +512,15 @@ describe("LinkCard", () => {
         expect(props.onDelete).toHaveBeenCalledOnce();
     });
 
+    it("shows the delete action as an icon next to the title", () => {
+        renderCard();
+        const deleteButton = screen.getByRole("button", { name: "Delete link" });
+
+        // Same row as the title, and no visible text so it does not take extra space.
+        expect(deleteButton.parentElement).toContainElement(screen.getByText("First video"));
+        expect(deleteButton).toHaveTextContent("");
+    });
+
     it("does not make the video title open YouTube", () => {
         renderCard();
 
