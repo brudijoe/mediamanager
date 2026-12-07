@@ -13,38 +13,35 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
-import { useCreateArtist, useUpdateArtist } from "@/hooks/useArtists";
+import { useUpdateArtist } from "@/hooks/useArtists";
 import type { ArtistDto, ArtistInput } from "@/api/artists";
 
 type Gender = NonNullable<ArtistInput["gender"]>;
 type Status = NonNullable<ArtistInput["status"]>;
 
-interface DialogArtistProps {
-  /** When set, the dialog edits this artist instead of creating a new one. */
-  artist?: ArtistDto;
+type DialogArtistProps = {
+  artist: ArtistDto;
   trigger: React.ReactElement;
   /** Called with the saved artist, e.g. to follow a renamed artist's new URL. */
   onSaved?: (artist: ArtistDto) => void;
-}
+};
 
+// Edit only: new artists are imported from kprofiles through the backend, not created here.
 export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
-  const isEditing = artist !== undefined;
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [genre, setGenre] = useState("");
   const [gender, setGender] = useState<Gender>("mixed");
   const [status, setStatus] = useState<Status>("active");
-  const createMutation = useCreateArtist();
-  const updateMutation = useUpdateArtist();
-  const mutation = isEditing ? updateMutation : createMutation;
+  const mutation = useUpdateArtist();
 
   function handleOpenChange(nextOpen: boolean) {
     // Fill the form on every open, so it shows the current artist and not old, unsaved input.
     if (nextOpen) {
-      setName(artist?.name ?? "");
-      setGenre(artist?.genre ?? "");
-      setGender(artist?.gender ?? "mixed");
-      setStatus(artist?.status ?? "active");
+      setName(artist.name);
+      setGenre(artist.genre ?? "");
+      setGender(artist.gender);
+      setStatus(artist.status);
       mutation.reset();
     }
     setOpen(nextOpen);
@@ -53,21 +50,12 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const input: ArtistInput = { name: name.trim(), genre: genre.trim() || null, gender, status };
-    const onSuccess = (saved: ArtistDto) => {
-      setOpen(false);
-      onSaved?.(saved);
-    };
-
-    if (isEditing) {
-      updateMutation.mutate({ id: artist.id, ...input }, { onSuccess });
-    } else {
-      createMutation.mutate(input, { onSuccess });
-    }
-  }
-
-  let submitLabel = isEditing ? "Save" : "Create artist";
-  if (mutation.isPending) {
-    submitLabel = isEditing ? "Saving…" : "Creating…";
+    mutation.mutate({ id: artist.id, ...input }, {
+      onSuccess: (saved) => {
+        setOpen(false);
+        onSaved?.(saved);
+      },
+    });
   }
 
   return (
@@ -76,12 +64,8 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
-            <DialogTitle>{isEditing ? `Edit ${artist.name}` : "Add a new artist"}</DialogTitle>
-            <DialogDescription>
-              {isEditing
-                ? "Change the name, genre, type, or status of this artist."
-                : "Create a new artist profile to organize videos."}
-            </DialogDescription>
+            <DialogTitle>Edit {artist.name}</DialogTitle>
+            <DialogDescription>Change the name, genre, type, or status of this artist.</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="artist-name">Artist name *</FieldLabel>
@@ -145,7 +129,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               className="font-semibold"
               disabled={mutation.isPending || !name.trim()}
             >
-              {submitLabel}
+              {mutation.isPending ? "Saving…" : "Save"}
             </Button>
           </DialogFooter>
         </form>

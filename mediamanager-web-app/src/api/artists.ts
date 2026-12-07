@@ -50,24 +50,6 @@ export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
     return result.artists;
 }
 
-export async function createArtist(input: ArtistInput): Promise<ArtistDto> {
-    const response = await fetch("/api/artists", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-    });
-
-    if (!response.ok) {
-        if (response.status === 400 || response.status === 409 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new Error(result.error);
-        }
-        throw new Error(`Failed to create artist (${response.status})`);
-    }
-
-    return response.json() as Promise<ArtistDto>;
-}
-
 export async function updateArtist({ id, ...input }: ArtistInput & { id: number }): Promise<ArtistDto> {
     const response = await fetch(`/api/artists/${id}`, {
         method: "PATCH",

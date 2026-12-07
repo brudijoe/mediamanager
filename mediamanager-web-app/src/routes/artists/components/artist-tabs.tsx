@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,7 +12,7 @@ import { ArtistList } from "./artist-list";
 
 type GenderTab = "female" | "male" | "mixed";
 
-export function ArtistTabs({ action }: { action?: ReactNode }) {
+export function ArtistTabs() {
   const [selectedTab, setSelectedTab] = useState<GenderTab>("female");
   // Disbanded groups are rarely the focus, so they stay hidden until asked for.
   // When the switch is on, only they are shown, which keeps both lists short.
@@ -47,7 +47,7 @@ export function ArtistTabs({ action }: { action?: ReactNode }) {
 
   return (
     <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as GenderTab)}>
-      <Toolbar action={action}>
+      <Toolbar>
         <div className="flex flex-wrap items-center gap-3">
           <TabsList aria-label="Artist gender filters">
             <TabsTrigger value="female">

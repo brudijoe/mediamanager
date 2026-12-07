@@ -211,6 +211,8 @@ app.get('/', async (context) => {
     }
 });
 
+// No UI for this on purpose: Claude imports new artists from kprofiles profiles through this route.
+// Artists are never deleted, because videos, albums, and members depend on them.
 app.post('/', async (context) => {
     let body: unknown;
     try {
@@ -370,6 +372,7 @@ app.delete('/youtube-channels/:id', async (context) => {
     }
 });
 
+// No UI for this on purpose: members are imported from kprofiles profiles together with their artist.
 app.post('/:artistId/members', async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {

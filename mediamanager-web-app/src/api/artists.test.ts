@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import {
-    createArtist,
     createYouTubeChannel,
     deleteYouTubeChannel,
     fetchArtists,
@@ -26,20 +25,6 @@ describe("artists API", () => {
 
         await expect(fetchArtists()).resolves.toEqual(artists)
         expect(fetchMock).toHaveBeenCalledWith("/api/artists")
-    })
-
-    it("creates an artist with a genre", async () => {
-        const input = { name: "tripleS", genre: "K-Pop" }
-        const fetchMock = vi.fn().mockResolvedValue(Response.json({ id: 1, ...input }))
-        vi.stubGlobal("fetch", fetchMock)
-
-        await createArtist(input)
-
-        expect(fetchMock).toHaveBeenCalledWith("/api/artists", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(input),
-        })
     })
 
     it("updates an artist by id", async () => {

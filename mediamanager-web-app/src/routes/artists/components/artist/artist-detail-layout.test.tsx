@@ -19,7 +19,6 @@ vi.mock("@/hooks/useAlbums", () => ({
 
 vi.mock("@/hooks/useArtists", () => ({
     useArtists: mocks.useArtists,
-    useCreateArtist: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
     useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
     useUpdateMember: () => ({ mutate: mocks.updateMember, isPending: false }),
 }));
@@ -60,7 +59,7 @@ function renderRoute(path: string) {
 beforeEach(() => {
     mocks.useLinks.mockReturnValue({ data: [], isPending: false, isError: false });
     mocks.useArtists.mockReturnValue({
-        data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [], youtubeChannels: [] }],
+        data: [{ id: 1, name: "tripleS", genre: "K-Pop", gender: "female", status: "active", members: [], youtubeChannels: [] }],
         isPending: false,
         isError: false,
     });
@@ -100,8 +99,7 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save" }));
 
         expect(mocks.updateArtist).toHaveBeenCalledWith(
-            // The test artist has no gender or status, so the form falls back to the defaults.
-            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "mixed", status: "active" },
+            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "female", status: "active" },
             expect.anything(),
         );
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/videos");

@@ -21,7 +21,6 @@ vi.mock("@/hooks/useArtists", () => ({
         isPending: false,
         isError: false,
     }),
-    useCreateArtist: () => ({}),
     useUpdateArtist: () => ({}),
 }));
 vi.mock("@/hooks/useAlbums", () => ({
