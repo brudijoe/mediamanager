@@ -77,15 +77,18 @@ export function VideoDetailPage() {
             {/* Highlights Section */}
             <Card className="p-4">
                 <Collapsible open={expandedHighlights} onOpenChange={setExpandedHighlights}>
-                    <CollapsibleTrigger className="flex-1 text-left">
-                        <Button variant="ghost" className="h-auto p-0 font-semibold w-full justify-start">
-                            <span className="text-lg">Highlights ({highlights.length})</span>
-                            {expandedHighlights ? (
-                                <ChevronUp className="ml-2 h-4 w-4" />
-                            ) : (
-                                <ChevronDown className="ml-2 h-4 w-4" />
-                            )}
-                        </Button>
+                    {/* The trigger already renders a <button>, so the Button is passed via render. */}
+                    <CollapsibleTrigger
+                        render={
+                            <Button variant="ghost" className="h-auto p-0 font-semibold w-full justify-start" />
+                        }
+                    >
+                        <span className="text-lg">Highlights ({highlights.length})</span>
+                        {expandedHighlights ? (
+                            <ChevronUp className="ml-2 h-4 w-4" />
+                        ) : (
+                            <ChevronDown className="ml-2 h-4 w-4" />
+                        )}
                     </CollapsibleTrigger>
 
                     <CollapsibleContent className="pt-4 space-y-3">
