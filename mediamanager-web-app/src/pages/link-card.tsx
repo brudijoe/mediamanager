@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { CirclePlay, Trash2 } from "lucide-react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { CirclePlay, Play, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -26,6 +26,8 @@ import {
 import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { DialogVideoPlayer } from "@/routes/videos/components/dialog-video-player";
+import { getYouTubeVideoId } from "@/lib/youtube-video-id";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "@/lib/utils";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
@@ -109,6 +111,45 @@ function StatusSelect({
     );
 }
 
+type Link = LinkRowProps["link"];
+
+// The API always expects the full details, so changes are applied on top of the current ones.
+function detailsWith(link: Link, changes: Partial<LinkDetailsInput>): LinkDetailsInput {
+    return {
+        description: link.description,
+        publishedAt: link.publishedAt,
+        rating: link.rating,
+        status: link.status,
+        artistId: link.artistId,
+        isCollaboration: link.isCollaboration,
+        memberIds: link.members.map((member) => member.id),
+        keywords: link.keywords,
+        ...changes,
+    };
+}
+
+function PlayableThumbnail({ title, onPlay, children }: {
+    title: string;
+    onPlay: () => void;
+    children: ReactNode;
+}) {
+    return (
+        <button
+            type="button"
+            aria-label={`Play ${title}`}
+            className="group relative block w-full cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            onClick={onPlay}
+        >
+            {children}
+            <span className="absolute inset-0 flex items-center justify-center">
+                <span className="flex size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition-transform group-hover:scale-110">
+                    <Play className="size-7 fill-current" />
+                </span>
+            </span>
+        </button>
+    );
+}
+
 type WatchPosition = Pick<LinkRowProps["link"], "positionSeconds" | "durationSeconds">;
 
 function formatWatchPosition({ positionSeconds, durationSeconds }: WatchPosition) {
@@ -136,7 +177,7 @@ function WatchProgressBar({ link }: { link: WatchPosition }) {
             aria-label="Watch progress"
             // Progress does not forward classes to its track/indicator, so style them via data-slot.
             className={cn(
-                "absolute inset-x-0 bottom-0 gap-0",
+                "pointer-events-none absolute inset-x-0 bottom-0 gap-0",
                 "[&_[data-slot=progress-track]]:rounded-none [&_[data-slot=progress-track]]:bg-background/60",
                 "[&_[data-slot=progress-indicator]]:bg-youtube",
             )}
@@ -157,6 +198,7 @@ export function LinkCard({
     onSaveDetails,
 }: LinkRowProps) {
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
+    const [playerOpen, setPlayerOpen] = useState(false);
     const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
     // The backend sends the remaining cooldown at fetch time. Turning it into a fixed point in
@@ -165,6 +207,12 @@ export function LinkCard({
     const channelUrl = link.channelId
         ? `https://www.youtube.com/channel/${encodeURIComponent(link.channelId)}`
         : null;
+    const videoId = getYouTubeVideoId(link.url);
+    // Only videos in progress play here, because only those have a position to remember.
+    // Videos whose uploader blocks embedding open on YouTube instead (null = not checked yet).
+    const canPlay = link.status === "watching"
+        && videoId !== null
+        && link.playableInEmbed !== false;
 
     useEffect(() => {
         if (
@@ -186,17 +234,7 @@ export function LinkCard({
             return;
         }
 
-        const details: LinkDetailsInput = {
-            description: link.description,
-            publishedAt: link.publishedAt,
-            rating: link.rating,
-            status,
-            artistId: link.artistId,
-            isCollaboration: link.isCollaboration,
-            memberIds: link.members.map((member) => member.id),
-            keywords: link.keywords,
-        };
-        onSaveDetails(details, () => undefined);
+        onSaveDetails(detailsWith(link, { status }), () => undefined);
     }
 
     return (
@@ -213,17 +251,10 @@ export function LinkCard({
                             positionSeconds: link.positionSeconds,
                             isSaving: isSavingDetails,
                             error: detailsError,
-                            onSave: (positionSeconds, onSuccess) => onSaveDetails({
-                                description: link.description,
-                                publishedAt: link.publishedAt,
-                                rating: link.rating,
-                                status: link.status,
-                                artistId: link.artistId,
-                                isCollaboration: link.isCollaboration,
-                                memberIds: link.members.map((member) => member.id),
-                                keywords: link.keywords,
-                                positionSeconds,
-                            }, onSuccess),
+                            onSave: (positionSeconds, onSuccess) => onSaveDetails(
+                                detailsWith(link, { positionSeconds }),
+                                onSuccess,
+                            ),
                         } : undefined}
                     >
                         {(openDialog) => (
@@ -299,13 +330,46 @@ export function LinkCard({
 
             {link.thumbnailUrl && (
                 <div className="relative mx-3 mb-3 overflow-hidden rounded-xl">
-                    <HighQualityThumbnail
-                        key={link.thumbnailUrl}
-                        url={link.thumbnailUrl}
-                        title={title ?? "Video title unavailable"}
-                    />
+                    {canPlay ? (
+                        <PlayableThumbnail
+                            title={title ?? "video"}
+                            onPlay={() => setPlayerOpen(true)}
+                        >
+                            <HighQualityThumbnail
+                                key={link.thumbnailUrl}
+                                url={link.thumbnailUrl}
+                                title={title ?? "Video title unavailable"}
+                            />
+                        </PlayableThumbnail>
+                    ) : (
+                        <HighQualityThumbnail
+                            key={link.thumbnailUrl}
+                            url={link.thumbnailUrl}
+                            title={title ?? "Video title unavailable"}
+                        />
+                    )}
                     {link.status === "watching" && <WatchProgressBar link={link} />}
                 </div>
+            )}
+
+            {playerOpen && videoId !== null && (
+                <DialogVideoPlayer
+                    url={link.url}
+                    videoId={videoId}
+                    title={title ?? "Video title unavailable"}
+                    positionSeconds={link.positionSeconds}
+                    saveError={detailsError}
+                    onOpenChange={setPlayerOpen}
+                    onSavePosition={(positionSeconds) => onSaveDetails(
+                        detailsWith(link, { positionSeconds }),
+                        () => undefined,
+                    )}
+                    onEnded={() => {
+                        // A finished video is ready to be marked as watched.
+                        setPlayerOpen(false);
+                        setDetailsDialogOpen(true);
+                    }}
+                />
             )}
 
             {detailsDialogOpen && (

@@ -75,6 +75,9 @@ export async function checkLink(id: number) {
             title: info.title ?? link.title,
             channelName: info.channelName ?? link.channelName,
             englishSubtitles: info.englishSubtitles,
+            // Uploaders can change this setting, so the regular check keeps it up to date.
+            // Keep the known value when YouTube leaves the field out.
+            playableInEmbed: info.playableInEmbed ?? link.playableInEmbed,
             subtitleCheckedAt: new Date(),
             subtitleCheckFailed: false,
         })

@@ -59,6 +59,7 @@ type LinkMetadata = {
     englishSubtitles: boolean | null;
     subtitleCheckedAt: Date | null;
     subtitleCheckFailed: boolean;
+    playableInEmbed: boolean | null;
 };
 
 type LinkDetailsInput = {
@@ -180,6 +181,7 @@ async function fetchLinkMetadata(
         englishSubtitles: youtubeScrapedInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
         subtitleCheckedAt: youtubeScrapedInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
         subtitleCheckFailed: !youtubeScrapedInfo,
+        playableInEmbed: youtubeScrapedInfo?.playableInEmbed ?? previous?.playableInEmbed ?? null,
     };
 }
 
@@ -280,6 +282,7 @@ app.post('/', async (context) => {
             englishSubtitles: null as boolean | null,
             subtitleCheckedAt: null as Date | null,
             subtitleCheckFailed: true,
+            playableInEmbed: null,
         };
         try {
             metadata = await fetchLinkMetadata(url);
@@ -673,6 +676,7 @@ app.post('/:id/refresh', async (context) => {
             englishSubtitles: updatedLink.englishSubtitles,
             subtitleCheckedAt: updatedLink.subtitleCheckedAt,
             subtitleCheckFailed: updatedLink.subtitleCheckFailed,
+            playableInEmbed: updatedLink.playableInEmbed,
         });
     } catch {
         return context.json({ error: 'The database is unavailable.' }, 503);

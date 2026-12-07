@@ -70,6 +70,8 @@ export const linksTable = pgTable('links', {
     refreshAvailableAt: timestamp('refresh_available_at'),
     positionSeconds: integer('position_seconds'),
     durationSeconds: integer('duration_seconds'),
+    // null = not checked yet. Some uploaders do not allow their videos to play on other sites.
+    playableInEmbed: boolean('playable_in_embed'),
     rating: integer(),
     status: text().notNull().default('to-watch'),
     isCollaboration: boolean().notNull().default(false),

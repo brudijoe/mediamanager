@@ -17,6 +17,7 @@ function link(overrides: Partial<LinkDto> = {}): LinkDto {
         englishSubtitles: null,
         subtitleCheckedAt: null,
         subtitleCheckFailed: false,
+        playableInEmbed: null,
         positionSeconds: null,
         durationSeconds: null,
         rating: 9,

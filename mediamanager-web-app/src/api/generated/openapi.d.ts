@@ -452,6 +452,8 @@ export interface components {
             subtitleCheckedAt: string | null;
             subtitleCheckFailed: boolean;
             durationSeconds: number | null;
+            /** @description Whether the uploader allows the video to play on other sites. null = not checked yet. */
+            playableInEmbed: boolean | null;
         };
         Link: {
             id: number;
@@ -470,6 +472,8 @@ export interface components {
             subtitleCheckFailed: boolean;
             positionSeconds: number | null;
             durationSeconds: number | null;
+            /** @description Whether the uploader allows the video to play on other sites. null = not checked yet. */
+            playableInEmbed: boolean | null;
             rating: number | null;
             /** @enum {string} */
             status: "to-watch" | "watching" | "watched";

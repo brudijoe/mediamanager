@@ -1091,6 +1091,7 @@ components:
         - subtitleCheckedAt
         - subtitleCheckFailed
         - durationSeconds
+        - playableInEmbed
       properties:
         title:
           type: string
@@ -1119,6 +1120,10 @@ components:
           minimum: 0
           maximum: 2147483647
           nullable: true
+        playableInEmbed:
+          type: boolean
+          nullable: true
+          description: Whether the uploader allows the video to play on other sites. null = not checked yet.
     Link:
       type: object
       required:
@@ -1136,6 +1141,7 @@ components:
         - subtitleCheckFailed
         - positionSeconds
         - durationSeconds
+        - playableInEmbed
         - rating
         - status
         - artistId
@@ -1193,6 +1199,10 @@ components:
           minimum: 0
           maximum: 2147483647
           nullable: true
+        playableInEmbed:
+          type: boolean
+          nullable: true
+          description: Whether the uploader allows the video to play on other sites. null = not checked yet.
         rating:
           type: integer
           minimum: 1
