@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
     createArtist,
-    createMember,
     createYouTubeChannel,
     deleteArtist,
     deleteMember,
@@ -42,14 +41,6 @@ export function useDeleteArtist() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: deleteArtist,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: artistsQueryKey }),
-    });
-}
-
-export function useCreateMember() {
-    const queryClient = useQueryClient();
-    return useMutation({
-        mutationFn: createMember,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: artistsQueryKey }),
     });
 }

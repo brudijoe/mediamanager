@@ -98,30 +98,6 @@ export async function deleteArtist(id: number): Promise<void> {
     }
 }
 
-export async function createMember(input: {
-    artistId: number;
-    name: string;
-    status: "active" | "former";
-    aliases: string[];
-}): Promise<MemberDto> {
-    const { artistId, ...body } = input;
-    const response = await fetch(`/api/artists/${artistId}/members`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(body),
-    });
-
-    if (!response.ok) {
-        if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new Error(result.error);
-        }
-        throw new Error(`Failed to add member (${response.status})`);
-    }
-
-    return response.json() as Promise<MemberDto>;
-}
-
 export async function updateMember(input: {
     id: number;
     name: string;
