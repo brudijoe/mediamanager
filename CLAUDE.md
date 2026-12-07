@@ -17,7 +17,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (link list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
-- `scripts/backup/` – PowerShell backup/restore for the local database.
+- `scripts/backup/` – PowerShell scripts that download daily database dumps
+  from the Pi. The restore to the Pi is a playbook in the homelab repo
+  (`restore-mediamanager.yml`).
 
 ## Commands (from the repository root)
 

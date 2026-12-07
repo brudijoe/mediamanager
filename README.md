@@ -44,25 +44,12 @@ npm --prefix mediamanager-backend run db:push
 The local database uses host port `5433` to avoid conflicts with other local
 PostgreSQL services. Keep `.env` private; only commit `.env.example`.
 
-## Local PostgreSQL backups
+## Backups
 
-The scripts are grouped by task: `scripts/backup/create` contains setup and
-backup commands; `scripts/backup/restore` contains export and restore-test
-commands. See [the backup guide](./scripts/backup/README.md) for setup, manual
-runs, scheduled backups, and the safe restore procedure.
-
-On Windows, run these setup commands from the repository root in PowerShell
-7.4 or later:
-```powershell
-Copy-Item .\.env.example .\.env
-notepad .\.env
-winget install --id restic.restic --exact
-pwsh -File .\scripts\backup\create\register-mediamanager-backup-key.ps1
-pwsh -File .\scripts\backup\create\initialize-mediamanager-backup.ps1
-```
-
-The helper scripts, configuration values, and restore steps are described in
-the backup guide. The Pi must be reachable for a backup to succeed.
+Your Windows PC downloads a copy of the production database from the Pi once
+a day after logon. The [backup guide](./scripts/backup/README.md) explains the
+one-time setup, how to check and test backups, and how to restore them if the
+Pi breaks.
 
 ## Tests and generated API types
 
