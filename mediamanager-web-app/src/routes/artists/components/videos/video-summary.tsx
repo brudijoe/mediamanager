@@ -13,8 +13,9 @@ export function VideoSummary({ link }: VideoSummaryProps) {
     const description = link.description?.trim() || "—";
     const title = link.title?.trim();
 
+    // Centered so the thumbnail lines up with the other table cells, even for long titles.
     return (
-        <div className="flex min-w-0 items-start gap-3">
+        <div className="flex min-w-0 items-center gap-3">
             <MiniThumbnail url={link.thumbnailUrl} title={title || "video"} />
             <div className="min-w-0 whitespace-normal">
                 <p className="break-words">{description}</p>
