@@ -1,7 +1,7 @@
 import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { DialogLink } from "./dialog-link"
+import { DialogLinkInline } from "./dialog-link-inline"
 
 const mocks = vi.hoisted(() => ({
     useCreateLink: vi.fn(),
@@ -17,31 +17,18 @@ function configureMutation(state = {}) {
 }
 
 beforeEach(() => {
+    mocks.mutate.mockReset()
     configureMutation()
 })
 
-describe("DialogLink", () => {
-    it("keeps the add-link action fixed and reachable across screen sizes", () => {
-        render(<DialogLink />)
-
-        expect(screen.getByRole("button", { name: "Add link" })).toHaveClass(
-            "fixed",
-            "inset-x-4",
-            "bottom-[calc(1rem+env(safe-area-inset-bottom))]",
-            "sm:bottom-6",
-            "sm:left-1/2",
-            "sm:right-auto",
-            "sm:-translate-x-1/2",
-        )
-    })
-
-    it("saves only the URL, then clears and closes after success", async () => {
+describe("DialogLinkInline", () => {
+    it("saves only the trimmed URL, then clears and closes after success", async () => {
         const user = userEvent.setup()
-        render(<DialogLink />)
+        render(<DialogLinkInline />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
         await user.type(screen.getByLabelText("YouTube URL"), "  https://youtube.com/watch?v=abc  ")
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Save" }))
 
         expect(mocks.mutate).toHaveBeenCalledWith(
             { url: "https://youtube.com/watch?v=abc" },
@@ -56,6 +43,16 @@ describe("DialogLink", () => {
         expect(screen.getByLabelText("YouTube URL")).toHaveValue("")
     })
 
+    it("keeps Save disabled while the URL is empty", async () => {
+        const user = userEvent.setup()
+        render(<DialogLinkInline />)
+
+        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.type(screen.getByLabelText("YouTube URL"), "   ")
+
+        expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+    })
+
     it("shows the create error and disables submission while pending", async () => {
         configureMutation({
             isError: true,
@@ -63,7 +60,7 @@ describe("DialogLink", () => {
             isPending: true,
         })
         const user = userEvent.setup()
-        render(<DialogLink />)
+        render(<DialogLinkInline />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
 
