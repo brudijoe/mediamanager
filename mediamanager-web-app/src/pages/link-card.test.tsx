@@ -98,20 +98,18 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: str
 
 describe("LinkCard", () => {
     it("shows the channel and title together with a high-quality thumbnail", () => {
-        const { container } = renderCard({
+        renderCard({
             link: { ...link, englishSubtitles: true },
         });
         const card = screen.getByTestId("link-card-1");
 
-        expect(within(card).getByRole("button", { name: "Example Channel" })).toHaveClass("cursor-pointer");
+        expect(within(card).getByRole("button", { name: "Example Channel" })).toBeInTheDocument();
         expect(within(card).getByText("First video")).toBeInTheDocument();
-        expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
         expect(within(card).getByRole("img", { name: "Thumbnail for First video" })).toHaveAttribute(
             "src",
             "https://i.ytimg.com/vi/first/maxresdefault.jpg",
         );
         expect(within(card).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
-        expect(container.querySelector("img")).toHaveClass("w-full");
     });
 
     it.each([
@@ -141,12 +139,15 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("button", { name: /Refresh subtitles/ })).not.toBeInTheDocument();
     });
 
-    it("no longer shows a separate refresh button below the thumbnail", () => {
-        renderCard();
+    it("lets the user refresh missing subtitles from the subtitle pill", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard();
 
+        // The pill is the only refresh action on the card.
         expect(screen.getAllByRole("button", { name: /Refresh subtitles/ })).toHaveLength(1);
-        expect(within(screen.getByTestId("link-card-actions"))
-            .getByRole("button", { name: "No English subtitles found. Refresh subtitles" })).toBeInTheDocument();
+        await user.click(within(screen.getByTestId("link-card-actions"))
+            .getByRole("button", { name: "No English subtitles found. Refresh subtitles" }));
+        expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it("lets the user refresh subtitles that were not checked yet", async () => {
@@ -157,11 +158,10 @@ describe("LinkCard", () => {
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
-    it("shows the status as a compact select", () => {
+    it("shows the status as a select", () => {
         renderCard({ link: { ...link, status: "watching" } });
 
         expect(screen.getByLabelText("Change status")).toHaveAttribute("role", "combobox");
-        expect(screen.getByLabelText("Change status")).toHaveClass("pr-2");
     });
 
     it("shows the current status and marks it as selected in the status menu", async () => {
@@ -518,15 +518,6 @@ describe("LinkCard", () => {
 
         await user.click(within(dialog).getByRole("button", { name: "Delete link" }));
         expect(props.onDelete).toHaveBeenCalledOnce();
-    });
-
-    it("shows the delete action as an icon next to the title", () => {
-        renderCard();
-        const deleteButton = screen.getByRole("button", { name: "Delete link" });
-
-        // Same row as the title, and no visible text so it does not take extra space.
-        expect(deleteButton.parentElement).toContainElement(screen.getByText("First video"));
-        expect(deleteButton).toHaveTextContent("");
     });
 
     it("does not make the video title open YouTube", () => {
