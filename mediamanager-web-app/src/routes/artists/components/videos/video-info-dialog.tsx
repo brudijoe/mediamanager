@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Info } from "lucide-react";
 import type { LinkDto } from "@/types/types";
 
-interface VideoInfoDialogProps {
+type VideoInfoDialogProps = {
     link: LinkDto;
 }
 

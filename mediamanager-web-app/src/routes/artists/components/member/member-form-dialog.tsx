@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactElement } from "react";
+import { useState, type SubmitEvent, type ReactElement } from "react";
 import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -28,7 +28,7 @@ type MemberSave = (
     onSuccess: () => void,
 ) => void;
 
-interface MemberFormDialogProps {
+type MemberFormDialogProps = {
     artistId: number;
     member?: MemberDto;
     isPending: boolean;
@@ -53,7 +53,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
     const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
     const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmedName = name.trim();
         if (!trimmedName) return;

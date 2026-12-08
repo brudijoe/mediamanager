@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Plus, Pencil } from "lucide-react";
 import type { LinkDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
@@ -32,7 +32,7 @@ const highlightKeywords: LinkDto["keywords"] = [
     "mocking",
 ];
 
-interface VideoHighlightDialogProps {
+type VideoHighlightDialogProps = {
     link: LinkDto;
     highlight?: VideoHighlightDto;
     disabled?: boolean;
@@ -68,7 +68,7 @@ export function VideoHighlightDialog({
     const [validationError, setValidationError] = useState("");
     const positionSeconds = parseYouTubeTimestamp(timestamp);
 
-    function submit(event: FormEvent<HTMLFormElement>) {
+    function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (!description.trim()) {
             setValidationError("Enter a description for this highlight.");

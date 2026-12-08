@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 
 import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
@@ -147,7 +147,7 @@ export function DialogVideoDetails({
         setValidationError("");
     }
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const numericRating = rating === "" ? null : Number(rating);
         // Without a date the video ends up under "Unknown year".

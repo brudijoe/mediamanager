@@ -55,7 +55,7 @@ const artistVideoTableFeatures = tableFeatures({
 });
 type ArtistVideoTableFeatures = typeof artistVideoTableFeatures;
 
-interface ArtistVideosTableProps {
+type ArtistVideosTableProps = {
     artistName: string;
     artistMembers: MemberDto[];
     year: string;
@@ -85,6 +85,26 @@ interface ArtistVideosTableProps {
         onSuccess: () => void,
     ) => void;
     onDeleteHighlight: (linkId: number, highlightId: number, onSuccess: () => void) => void;
+}
+
+/**
+ * On mobile each row becomes a small grid card, so every column gets its own grid position.
+ * From `sm` on the cells are normal table cells again.
+ */
+function getCellClassName(columnId: string) {
+    if (columnId === "members" || columnId === "keywords") {
+        return "hidden whitespace-normal sm:table-cell";
+    }
+    if (columnId === "description") {
+        return "col-start-1 row-start-1 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2";
+    }
+    if (columnId === "rating") {
+        return "col-start-2 row-start-1 block whitespace-normal p-0 text-right sm:table-cell sm:p-2 sm:text-left sm:whitespace-nowrap";
+    }
+    if (columnId === "details") {
+        return "col-start-2 row-start-2 block justify-self-end p-0 sm:table-cell sm:p-2";
+    }
+    return "col-span-2 row-start-3 block p-0 sm:table-cell sm:p-2";
 }
 
 /**
@@ -271,22 +291,10 @@ export function ArtistVideosTable({
         editingLinkId,
         onDelete,
         onUpdate,
-        onSaveHighlight,
-        onDeleteHighlight,
         pendingLinkId,
         updateError,
         updateErrorLinkId,
         updatePendingLinkId,
-        saveHighlightPendingLinkId,
-        saveHighlightPendingId,
-        saveHighlightErrorLinkId,
-        saveHighlightErrorId,
-        saveHighlightError,
-        deleteHighlightPendingLinkId,
-        deleteHighlightPendingId,
-        deleteHighlightErrorLinkId,
-        deleteHighlightErrorId,
-        deleteHighlightError,
     ]);
     const table = useTable({
         features: artistVideoTableFeatures,
@@ -365,15 +373,7 @@ export function ArtistVideosTable({
                                     {row.getAllCells().map((cell) => (
                                         <TableCell
                                             key={cell.id}
-                                            className={cell.column.id === "members" || cell.column.id === "keywords"
-                                                ? "hidden whitespace-normal sm:table-cell"
-                                                : cell.column.id === "description"
-                                                    ? "col-start-1 row-start-1 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2"
-                                                    : cell.column.id === "rating"
-                                                        ? "col-start-2 row-start-1 block whitespace-normal p-0 text-right sm:table-cell sm:p-2 sm:text-left sm:whitespace-nowrap"
-                                                        : cell.column.id === "details"
-                                                            ? "col-start-2 row-start-2 block justify-self-end p-0 sm:table-cell sm:p-2"
-                                                            : "col-span-2 row-start-3 block p-0 sm:table-cell sm:p-2"}
+                                            className={getCellClassName(cell.column.id)}
                                         >
                                             {cell.column.id === "description" && (
                                                 <span className="mb-1 block text-xs text-muted-foreground sm:hidden">

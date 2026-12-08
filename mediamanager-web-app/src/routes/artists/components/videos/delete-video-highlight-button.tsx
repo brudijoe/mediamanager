@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 
-interface DeleteVideoHighlightButtonProps {
+type DeleteVideoHighlightButtonProps = {
     highlight: VideoHighlightDto;
     isPending: boolean;
     error?: string;

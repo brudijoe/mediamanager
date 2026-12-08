@@ -14,10 +14,10 @@ import { Input } from "@/components/ui/input";
 import { Link2 } from "lucide-react";
 import { useState } from "react";
 
-interface DialogEntertainmentProps {
+type DialogEntertainmentProps = {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
-  renderTrigger?: (props: any) => React.ReactElement;
+  renderTrigger?: (props: React.ComponentProps<"button">) => React.ReactElement;
 }
 
 export function DialogEntertainment({ open: controlledOpen, onOpenChange, renderTrigger }: DialogEntertainmentProps) {
@@ -28,7 +28,7 @@ export function DialogEntertainment({ open: controlledOpen, onOpenChange, render
 
   const [link, setLink] = useState("");
 
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     // TODO: Implement entertainment creation logic
     setLink("");

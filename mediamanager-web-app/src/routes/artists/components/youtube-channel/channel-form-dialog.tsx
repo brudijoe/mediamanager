@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,7 +15,7 @@ import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 
 type YouTubeChannelSave = (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
 
-interface YouTubeChannelFormDialogProps {
+type YouTubeChannelFormDialogProps = {
     artistId: number;
     channel?: YouTubeChannelDto;
     isPending: boolean;
@@ -38,7 +38,7 @@ export function YouTubeChannelFormDialog({
     const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;

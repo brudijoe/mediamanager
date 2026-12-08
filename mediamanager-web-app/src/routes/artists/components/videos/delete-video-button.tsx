@@ -11,7 +11,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 
-interface DeleteVideoButtonProps {
+type DeleteVideoButtonProps = {
     link: LinkDto;
     isPending: boolean;
     error?: string;

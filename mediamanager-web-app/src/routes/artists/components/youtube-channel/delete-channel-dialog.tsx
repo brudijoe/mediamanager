@@ -10,7 +10,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 
-interface DeleteYouTubeChannelDialogProps {
+type DeleteYouTubeChannelDialogProps = {
     channel: YouTubeChannelDto;
     isPending: boolean;
     error?: string;

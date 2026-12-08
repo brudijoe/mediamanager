@@ -3,11 +3,16 @@ import { useOutletContext } from "react-router";
 import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
-import { useLinks } from "@/hooks/useLinks";
+import {
+    useLinks,
+    useDeleteLink,
+    useUpdateLinkDetails,
+    useSaveVideoHighlight,
+    useDeleteVideoHighlight,
+} from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 import { ArtistVideosTable } from "./artist-videos-table";
-import { useDeleteLink, useUpdateLinkDetails, useSaveVideoHighlight, useDeleteVideoHighlight } from "@/hooks/useLinks";
 
 /**
  * Artist Videos Page.

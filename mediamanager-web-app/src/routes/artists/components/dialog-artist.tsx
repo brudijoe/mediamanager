@@ -47,7 +47,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
     setOpen(nextOpen);
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const input: ArtistInput = { name: name.trim(), genre: genre.trim() || null, gender, status };
     mutation.mutate({ id: artist.id, ...input }, {
