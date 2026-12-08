@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it, type TestContext } from 'node:test';
 import {
-    fetchAlbumFromLink,
+    fetchAlbumByLink,
     fetchDiscography,
     parseAlbumBrowseIdFromPlaylist,
     parseAlbumLink,
@@ -170,24 +170,24 @@ describe('YouTube Music parsers', () => {
 });
 
 describe('YouTube Music requests', () => {
-    it('loads an album from a playlist link in two steps', async (t) => {
+    it('loads an album from a playlist in two steps', async (t) => {
         const requests = mockYouTubeMusic(t, (browseId) => {
             if (browseId === `VL${ALBUM_PLAYLIST_ID}`) return loadFixture('album-playlist');
             if (browseId === ALBUM_BROWSE_ID) return loadFixture('album');
             throw new Error(`Unexpected request for ${browseId}`);
         });
 
-        const album = await fetchAlbumFromLink(`https://www.youtube.com/watch?v=gFyymeY7-7A&list=${ALBUM_PLAYLIST_ID}`);
+        const album = await fetchAlbumByLink({ kind: 'playlist', playlistId: ALBUM_PLAYLIST_ID });
 
         assert.equal(album.title, '<LOVE&POP> pt.1');
         assert.equal(album.tracks.length, 7);
         assert.deepEqual(requests.map((request) => request.browseId), [`VL${ALBUM_PLAYLIST_ID}`, ALBUM_BROWSE_ID]);
     });
 
-    it('loads an album page link directly', async (t) => {
+    it('loads an album page directly', async (t) => {
         const requests = mockYouTubeMusic(t, () => loadFixture('album'));
 
-        await fetchAlbumFromLink(`https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`);
+        await fetchAlbumByLink({ kind: 'album', browseId: ALBUM_BROWSE_ID });
 
         assert.deepEqual(requests.map((request) => request.browseId), [ALBUM_BROWSE_ID]);
     });
@@ -199,28 +199,18 @@ describe('YouTube Music requests', () => {
             return Response.json(loadFixture('album'));
         });
 
-        await fetchAlbumFromLink(`https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`);
+        await fetchAlbumByLink({ kind: 'album', browseId: ALBUM_BROWSE_ID });
 
         assert.match(request?.url ?? '', /^https:\/\/music\.youtube\.com\/youtubei\/v1\/browse/);
         assert.equal(request?.body.context.client.clientName, 'WEB_REMIX');
         assert.equal(request?.body.context.client.hl, 'en');
     });
 
-    it('rejects links that are not albums without a request', async (t) => {
-        const requests = mockYouTubeMusic(t, () => ({}));
-
-        await assert.rejects(
-            fetchAlbumFromLink('https://www.youtube.com/watch?v=gFyymeY7-7A'),
-            /album link/,
-        );
-        assert.equal(requests.length, 0);
-    });
-
     it('reports a playlist that is not an album', async (t) => {
         mockYouTubeMusic(t, () => ({}));
 
         await assert.rejects(
-            fetchAlbumFromLink(`https://music.youtube.com/playlist?list=${ALBUM_PLAYLIST_ID}`),
+            fetchAlbumByLink({ kind: 'playlist', playlistId: ALBUM_PLAYLIST_ID }),
             /not a YouTube Music album/,
         );
     });
@@ -229,7 +219,7 @@ describe('YouTube Music requests', () => {
         t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 500 }));
 
         await assert.rejects(
-            fetchAlbumFromLink(`https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`),
+            fetchAlbumByLink({ kind: 'album', browseId: ALBUM_BROWSE_ID }),
             /YouTube Music request failed \(500\)/,
         );
     });

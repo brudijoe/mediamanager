@@ -127,16 +127,13 @@ export async function fetchAlbum(browseId: string): Promise<YouTubeMusicAlbum> {
     return parseAlbumResponse(browseId, response);
 }
 
-export async function fetchAlbumFromLink(link: string): Promise<YouTubeMusicAlbum> {
-    const albumLink = parseAlbumLink(link);
-    if (!albumLink) {
-        throw new Error('Please use a YouTube Music album link.');
+// Takes an already parsed link, so the route can reject bad URLs with a 400
+// before any request to YouTube Music is made.
+export async function fetchAlbumByLink(link: AlbumLink): Promise<YouTubeMusicAlbum> {
+    if (link.kind === 'album') {
+        return fetchAlbum(link.browseId);
     }
-
-    if (albumLink.kind === 'album') {
-        return fetchAlbum(albumLink.browseId);
-    }
-    const browseId = await resolveAlbumFromPlaylist(albumLink.playlistId);
+    const browseId = await resolveAlbumFromPlaylist(link.playlistId);
     return fetchAlbum(browseId);
 }
 

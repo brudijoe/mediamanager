@@ -5,9 +5,8 @@ import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
 import { isDateOnly } from './lib/youtube.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
-    fetchAlbum,
+    fetchAlbumByLink,
     parseAlbumLink,
-    resolveAlbumFromPlaylist,
     type AlbumLink,
     type YouTubeMusicAlbum,
 } from './lib/youtube-music.js';
@@ -197,14 +196,6 @@ async function findAlbumTracks(albumId: number): Promise<AlbumTrack[]> {
         .where(eq(albumTracksTable.albumId, albumId));
 }
 
-async function loadAlbumFromYouTubeMusic(link: AlbumLink): Promise<YouTubeMusicAlbum> {
-    if (link.kind === 'album') {
-        return fetchAlbum(link.browseId);
-    }
-    const browseId = await resolveAlbumFromPlaylist(link.playlistId);
-    return fetchAlbum(browseId);
-}
-
 // The exact date is a nice extra; the album is saved with its year without it.
 async function loadReleaseDate(album: YouTubeMusicAlbum): Promise<string | null> {
     try {
@@ -266,7 +257,7 @@ app.post('/', async (context) => {
 
     let album: YouTubeMusicAlbum;
     try {
-        album = await loadAlbumFromYouTubeMusic(input.link);
+        album = await fetchAlbumByLink(input.link);
     } catch (error) {
         console.error('Could not load the album from YouTube Music:', error);
         const message = error instanceof Error ? error.message : 'YouTube Music request failed.';
