@@ -112,8 +112,8 @@ old code.
   dialogs with tables or lists use `sm:max-w-4xl`.
 - **Links:** do not put a `Button` inside a `Link` (nested interactive
   elements). Style the link, or use `<Button render={<Link to="…" />}>`.
-- Use `cn()` from `@/lib/utils` to combine class names instead of template
-  strings.
+- Use `cn()` to combine class names instead of template strings. Import it
+  directly with `import { cn } from "cn"` (there is no `@/lib/utils`).
 
 ## Testing
 

@@ -29,7 +29,7 @@ import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoPlayer } from "@/routes/videos/components/dialog-video-player";
 import { getYouTubeVideoId } from "@/lib/youtube-video-id";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 
 const statusItems = [

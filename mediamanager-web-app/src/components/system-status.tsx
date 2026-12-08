@@ -20,7 +20,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog"
 import { useHealth } from "@/hooks/useHealth"
-import { cn } from "@/lib/utils"
+import { cn } from "cn"
 
 // Traffic light: green = all online, amber = API reachable but a system is down, red = no connection.
 function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError: boolean) {

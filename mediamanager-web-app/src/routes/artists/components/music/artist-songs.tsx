@@ -8,7 +8,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { collectRatedSongs, youtubeMusicTrackUrl, type RatedSong } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
 import { albumPath } from "@/lib/slug";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { AlbumDto } from "@/types/types";
 
 // The value is the minimum rating. "All" still leaves out unrated songs.

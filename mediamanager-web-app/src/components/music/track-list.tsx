@@ -12,7 +12,7 @@ import {
 import { useRateTrack } from "@/hooks/useAlbums";
 import { youtubeMusicTrackUrl } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
-import { cn } from "@/lib/utils";
+import { cn } from "cn";
 import type { AlbumDto, AlbumTrackDto } from "@/types/types";
 
 // null = not rated yet; such tracks do not count for the album rating.
