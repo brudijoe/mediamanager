@@ -128,14 +128,9 @@ describe("ArtistMusicPage", () => {
         expect(screen.getByText("No songs with this rating yet")).toBeInTheDocument();
     });
 
-    it("shows loading and error states", () => {
+    it("shows a loading state while albums load", () => {
         mocks.albums = { data: undefined, isPending: true, isError: false };
-        const { unmount } = renderMusicPage();
-        expect(screen.getByRole("status", { name: "Loading music" })).toBeInTheDocument();
-        unmount();
-
-        mocks.albums = { data: undefined, isPending: false, isError: true };
         renderMusicPage();
-        expect(screen.getByRole("alert")).toHaveTextContent("The music could not be loaded.");
+        expect(screen.getByRole("status", { name: "Loading music" })).toBeInTheDocument();
     });
 });

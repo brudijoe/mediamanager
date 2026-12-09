@@ -38,13 +38,10 @@ export function AlbumDetailPage() {
     const { albumId } = useParams<{ albumId: string }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
     const navigate = useNavigate();
-    const { data: albums = [], isPending, isError } = useAlbums();
+    const { data: albums = [], isPending } = useAlbums();
 
     if (isPending) {
         return <AlbumDetailSkeleton />;
-    }
-    if (isError) {
-        return <p role="alert" className="text-sm text-destructive">The album could not be loaded.</p>;
     }
 
     // The year in the URL is only for readability; the id identifies the album.

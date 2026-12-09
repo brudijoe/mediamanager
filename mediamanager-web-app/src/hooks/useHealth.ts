@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query"
+import { useQuery, type Query } from "@tanstack/react-query"
 
 export type HealthResponse = {
     status: "operational" | "degraded"
@@ -25,6 +25,29 @@ async function fetchHealth(): Promise<HealthResponse> {
     return (await response.json()) as HealthResponse
 }
 
+// How often to ask again while something is offline.
+export const HEALTH_POLL_INTERVAL_MS = 10_000
+
+function isHealthy(data: HealthResponse | undefined): boolean {
+    return (
+        data?.status === "operational" &&
+        data.checks.api === "ok" &&
+        data.checks.database === "ok"
+    )
+}
+
+// Poll only while the system is down, so the app notices when it is back.
+// When everything is online there is no reason to keep asking.
+export function getHealthPollInterval(query: Query<HealthResponse, Error>): number | false {
+    if (query.state.status === "error") {
+        return HEALTH_POLL_INTERVAL_MS
+    }
+    if (isHealthy(query.state.data)) {
+        return false
+    }
+    return HEALTH_POLL_INTERVAL_MS
+}
+
 export function useHealth(enabled = true) {
     const query = useQuery({
         queryKey: ["health"],
@@ -33,14 +56,12 @@ export function useHealth(enabled = true) {
         staleTime: Infinity,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
-        refetchInterval: false,
+        refetchInterval: getHealthPollInterval,
+        // The header shows the status itself; it sits outside the page error boundary.
+        throwOnError: false,
     })
 
-    const isOperational =
-        !query.isError &&
-        query.data?.status === "operational" &&
-        query.data.checks.api === "ok" &&
-        query.data.checks.database === "ok"
+    const isOperational = !query.isError && isHealthy(query.data)
 
     return {
         data: query.data,

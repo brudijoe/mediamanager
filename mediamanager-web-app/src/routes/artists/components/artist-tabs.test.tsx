@@ -1,7 +1,7 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ArtistTabs } from "./artist-tabs";
 
@@ -22,17 +22,20 @@ function artist(
     } as unknown as ArtistWithMembersDto;
 }
 
-vi.mock("@/hooks/useArtists", () => ({
-    useArtists: () => ({
-        data: [
-            artist(1, "tripleS", "active"),
-            artist(2, "IZ*ONE", "disbanded"),
-            artist(3, "ARTMS", "active"),
-            artist(4, "BTS", "active", "male"),
-            artist(5, "KARD", "active", null),
-        ],
-    }),
-}));
+const testArtists = [
+    artist(1, "tripleS", "active"),
+    artist(2, "IZ*ONE", "disbanded"),
+    artist(3, "ARTMS", "active"),
+    artist(4, "BTS", "active", "male"),
+    artist(5, "KARD", "active", null),
+];
+
+const mocks = vi.hoisted(() => ({ useArtists: vi.fn() }));
+vi.mock("@/hooks/useArtists", () => ({ useArtists: mocks.useArtists }));
+
+beforeEach(() => {
+    mocks.useArtists.mockReturnValue({ data: testArtists, isPending: false, isError: false });
+});
 vi.mock("@/hooks/useLinks", () => ({ useLinks: () => ({ data: [] }) }));
 vi.mock("@/hooks/useAlbums", () => ({ useAlbums: () => ({ data: [] }) }));
 
@@ -99,4 +102,17 @@ describe("ArtistTabs", () => {
 
         expect(screen.getByText("No artists match your search.")).toBeInTheDocument();
     });
+
+    it("shows loading cards instead of an empty list while artists load", () => {
+        mocks.useArtists.mockReturnValue({ data: undefined, isPending: true, isError: false });
+        render(
+            <MemoryRouter>
+                <ArtistTabs />
+            </MemoryRouter>,
+        );
+
+        expect(screen.getByRole("status", { name: "Loading artists" })).toBeInTheDocument();
+        expect(screen.queryByText("No artists in this category yet.")).not.toBeInTheDocument();
+    });
+
 });

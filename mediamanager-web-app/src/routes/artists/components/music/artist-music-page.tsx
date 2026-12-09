@@ -27,16 +27,13 @@ function ArtistMusicSkeleton() {
  */
 export function ArtistMusicPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
-    const { data: albums = [], isPending, isError } = useAlbums();
+    const { data: albums = [], isPending } = useAlbums();
     const [selectedTab, setSelectedTab] = useState<MusicTab>("releases");
     // Starts with the favorites; lower ratings are one click away.
     const [minRating, setMinRating] = useState("10");
 
     if (isPending) {
         return <ArtistMusicSkeleton />;
-    }
-    if (isError) {
-        return <p role="alert" className="text-sm text-destructive">The music could not be loaded.</p>;
     }
 
     const artistAlbums = listenedAlbumsOf(albums, artist.id);

@@ -14,7 +14,7 @@ type LinkListProps = {
 }
 
 export function LinkList({ filterStatus }: LinkListProps) {
-    const { data: links = [], dataUpdatedAt, isPending, isError } = useLinks();
+    const { data: links = [], dataUpdatedAt, isPending } = useLinks();
     const deleteMutation = useDeleteLink();
     const refreshMutation = useRefreshLinkMetadata();
     const updateDetailsMutation = useUpdateLinkDetails();
@@ -26,11 +26,6 @@ export function LinkList({ filterStatus }: LinkListProps) {
                 <LinkCardSkeleton />
             </div>
         );
-    }
-
-    if (isError) {
-        const message = "The links could not be loaded.";
-        return <div className="rounded-xl border p-4 text-sm">{message}</div>;
     }
 
     const filteredLinks = links.filter((link) => link.status === filterStatus);

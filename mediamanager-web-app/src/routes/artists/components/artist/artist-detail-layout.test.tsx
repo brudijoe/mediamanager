@@ -534,19 +534,9 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
     });
 
-    it("shows loading and errors instead of claiming the artist is missing", () => {
+    it("shows loading instead of claiming the artist is missing", () => {
         mocks.useArtists.mockReturnValue({ isPending: true, isError: false });
-        const { rerender } = renderRoute("/artists/triples");
+        renderRoute("/artists/triples");
         expect(screen.getByRole("status")).toHaveTextContent("Loading artists");
-
-        mocks.useArtists.mockReturnValue({ isPending: false, isError: true });
-        rerender(
-            <MemoryRouter initialEntries={["/artists/triples"]}>
-                <Routes>
-                    <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />} />
-                </Routes>
-            </MemoryRouter>,
-        );
-        expect(screen.getByRole("alert")).toHaveTextContent("Artists could not be loaded");
     });
 });

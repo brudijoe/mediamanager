@@ -10,8 +10,11 @@ import {
 
 const artistsQueryKey = ["artists"];
 
-export function useArtists() {
+// Dialogs pass { throwOnError: false } and show a small inline error instead,
+// so a failed list inside a dialog does not replace the whole page.
+export function useArtists(options: { throwOnError?: boolean } = {}) {
     return useQuery({
+        ...options,
         queryKey: artistsQueryKey,
         queryFn: fetchArtists,
         staleTime: Infinity,

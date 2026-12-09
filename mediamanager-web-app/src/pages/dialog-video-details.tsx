@@ -79,7 +79,7 @@ export function DialogVideoDetails({
     showStatus?: boolean;
     onSave: (details: LinkDetailsInput, onSuccess: () => void) => void;
 }) {
-    const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists();
+    const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const { data: links = [] } = useLinks();
     const videoCountByMemberId = countVideosPerMember(links);
     const [description, setDescription] = useState(link.description ?? "");

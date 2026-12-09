@@ -14,7 +14,7 @@ import { DialogArtist } from "../dialog-artist";
  */
 export function ArtistDetailLayout() {
     const { artistSlug } = useParams<{ artistSlug: string }>();
-    const { data: artists = [], isPending, isError } = useArtists();
+    const { data: artists = [], isPending } = useArtists();
     const location = useLocation();
     const navigate = useNavigate();
     // Member, keyword and album pages show their own header instead of the artist's.
@@ -24,10 +24,6 @@ export function ArtistDetailLayout() {
 
     if (isPending) {
         return <p role="status">Loading artists…</p>;
-    }
-
-    if (isError) {
-        return <p role="alert">Artists could not be loaded.</p>;
     }
 
     // Slugify the URL part too, so "/artists/tripleS" still finds the artist.

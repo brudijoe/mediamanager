@@ -28,6 +28,8 @@ export function useDiscography(artistId: number, enabled: boolean) {
         enabled,
         // YouTube Music errors (e.g. no channel) do not go away by asking again.
         retry: false,
+        // Only used in a dialog, which shows its own error message.
+        throwOnError: false,
     });
 }
 

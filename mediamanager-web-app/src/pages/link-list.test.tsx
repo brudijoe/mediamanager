@@ -101,14 +101,9 @@ describe("LinkList", () => {
         expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
     });
 
-    it("shows error and empty states", () => {
-        configureHooks({ data: undefined, isPending: false, isError: true });
-        const { rerender } = render(<LinkList filterStatus="to-watch" />);
-
-        expect(screen.getByText("The links could not be loaded.")).toBeInTheDocument();
-
+    it("shows an empty state when there are no videos", () => {
         configureHooks({ data: [], isPending: false, isError: false });
-        rerender(<LinkList filterStatus="to-watch" />);
+        render(<LinkList filterStatus="to-watch" />);
 
         expect(screen.getByText("No videos yet")).toBeInTheDocument();
     });

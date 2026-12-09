@@ -8,8 +8,11 @@ export const keywordsQueryKey = ["keywords"];
 // The counts change when videos or highlights are saved; those mutations
 // reload the keywords (see useLinks.ts), so the list is not reloaded on every
 // mount. That also keeps the order stable while a dialog is open.
-export function useKeywords() {
+// Dialogs pass { throwOnError: false } and show a small inline error instead,
+// so a failed list inside a dialog does not replace the whole page.
+export function useKeywords(options: { throwOnError?: boolean } = {}) {
     return useQuery({
+        ...options,
         queryKey: keywordsQueryKey,
         queryFn: fetchKeywords,
         select: sortKeywordsByUsage,

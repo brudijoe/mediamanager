@@ -70,14 +70,9 @@ describe("AlbumList", () => {
         expect(screen.getByText("No albums yet")).toBeInTheDocument();
     });
 
-    it("shows loading and error states", () => {
+    it("shows loading cards while albums load", () => {
         mocks.albums = { data: undefined, isPending: true, isError: false };
-        const { unmount } = render(<AlbumList status="listening" />);
-        expect(screen.getByRole("status", { name: "Loading albums" })).toBeInTheDocument();
-        unmount();
-
-        mocks.albums = { data: undefined, isPending: false, isError: true };
         render(<AlbumList status="listening" />);
-        expect(screen.getByRole("alert")).toHaveTextContent("The albums could not be loaded.");
+        expect(screen.getByRole("status", { name: "Loading albums" })).toBeInTheDocument();
     });
 });

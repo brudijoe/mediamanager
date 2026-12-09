@@ -24,7 +24,7 @@ type MarkListenedDialogProps = {
 
 /** Listened albums move to their artist page, so an artist is required first. */
 export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDialogProps) {
-    const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists();
+    const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const updateMutation = useUpdateAlbum();
     // Preselect the artist with the name YouTube Music shows, if it exists.
     const matchingArtist = artists.find((artist) =>

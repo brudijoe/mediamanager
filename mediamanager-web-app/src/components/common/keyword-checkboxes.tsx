@@ -14,7 +14,7 @@ type KeywordCheckboxesProps = {
 
 /** Checkbox list of all keywords from the keyword list (GET /keywords). */
 export function KeywordCheckboxes({ idPrefix, selected, onChange, lockedKeywords = [] }: KeywordCheckboxesProps) {
-    const { data: keywords = [], isPending, isError } = useKeywords();
+    const { data: keywords = [], isPending, isError } = useKeywords({ throwOnError: false });
 
     if (isPending) {
         return <Skeleton role="status" aria-label="Loading keywords" className="h-16 w-full" />;

@@ -36,7 +36,7 @@ type KeywordFormDialogProps = {
  * (most used first), so it is easy to see whether a similar one is already there.
  */
 export function KeywordFormDialog({ title, trigger, initialName, isPending, error, onOpen, onSave }: KeywordFormDialogProps) {
-    const { data: keywords = [] } = useKeywords();
+    const { data: keywords = [] } = useKeywords({ throwOnError: false });
     const [open, setOpen] = useState(false);
     const [name, setName] = useState(initialName);
 

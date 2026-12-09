@@ -59,6 +59,7 @@ describe("KeywordsPage", () => {
         expect(within(rows[1]).getByText("3 videos · 5 highlights")).toBeInTheDocument();
     });
 
+
     it("sorts the table by a column the user clicks", async () => {
         const user = renderPage();
         const table = await screen.findByRole("table", { name: "Keywords" });

@@ -32,14 +32,11 @@ function ariaSort(sort: KeywordSort, column: KeywordSortColumn) {
 
 /** All keywords with an edit button each. Sorted by usage, or by a column the user clicks. */
 export function KeywordTable() {
-    const { data: keywords = [], isPending, isError } = useKeywords();
+    const { data: keywords = [], isPending } = useKeywords();
     const [sort, setSort] = useState<KeywordSort>(DEFAULT_KEYWORD_SORT);
 
     if (isPending) {
         return <Skeleton role="status" aria-label="Loading keywords" className="h-40 w-full" />;
-    }
-    if (isError) {
-        return <p role="alert" className="text-sm text-destructive">Keywords could not be loaded.</p>;
     }
     if (keywords.length === 0) {
         return <EmptyState icon={Sparkles} title="No keywords yet" />;

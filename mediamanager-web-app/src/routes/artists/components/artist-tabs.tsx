@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Search, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
@@ -12,13 +13,23 @@ import { ArtistList } from "./artist-list";
 
 type GenderTab = "female" | "male" | "mixed";
 
+function ArtistListSkeleton() {
+  return (
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading artists">
+      <Skeleton className="h-20 rounded-xl" />
+      <Skeleton className="h-20 rounded-xl" />
+      <Skeleton className="h-20 rounded-xl" />
+    </div>
+  );
+}
+
 export function ArtistTabs() {
   const [selectedTab, setSelectedTab] = useState<GenderTab>("female");
   // Disbanded groups are rarely the focus, so they stay hidden until asked for.
   // When the switch is on, only they are shown, which keeps both lists short.
   const [showDisbanded, setShowDisbanded] = useState(false);
   const [search, setSearch] = useState("");
-  const { data: artists = [] } = useArtists();
+  const { data: artists = [], isPending } = useArtists();
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
 
@@ -40,8 +51,11 @@ export function ArtistTabs() {
 
   const filteredArtists = artistsFor(selectedTab);
 
+  // Without this check the list said "No artists in this category yet." while loading.
   let tabContent = <ArtistList artists={filteredArtists} />;
-  if (normalizedSearch && filteredArtists.length === 0) {
+  if (isPending) {
+    tabContent = <ArtistListSkeleton />;
+  } else if (normalizedSearch && filteredArtists.length === 0) {
     tabContent = <EmptyState icon={SearchX} title="No artists match your search." />;
   }
 

@@ -9,7 +9,7 @@ type AlbumListProps = {
 };
 
 export function AlbumList({ status }: AlbumListProps) {
-    const { data: albums = [], isPending, isError } = useAlbums();
+    const { data: albums = [], isPending } = useAlbums();
 
     if (isPending) {
         return (
@@ -18,10 +18,6 @@ export function AlbumList({ status }: AlbumListProps) {
                 <AlbumCardSkeleton />
             </div>
         );
-    }
-
-    if (isError) {
-        return <p role="alert" className="text-sm text-destructive">The albums could not be loaded.</p>;
     }
 
     const filteredAlbums = albums.filter((album) => album.status === status);

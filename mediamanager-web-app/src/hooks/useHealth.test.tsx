@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { useHealth } from "./useHealth"
+import { getHealthPollInterval, HEALTH_POLL_INTERVAL_MS, useHealth, type HealthResponse } from "./useHealth"
 
 afterEach(() => {
     vi.unstubAllGlobals()
@@ -78,5 +78,38 @@ describe("useHealth", () => {
 
         expect(fetchMock).toHaveBeenCalledTimes(2)
         expect(result.current.data?.status).toBe("degraded")
+    })
+
+    it("polls only while something is offline", async () => {
+        const queryClient = new QueryClient({
+            defaultOptions: { queries: { retry: false } },
+        })
+        const fetchMock = vi.fn().mockResolvedValue(Response.json({
+            status: "degraded",
+            checks: { api: "ok", database: "error" },
+            timestamp: "2026-10-31T12:00:00.000Z",
+        }, { status: 503 }))
+        vi.stubGlobal("fetch", fetchMock)
+
+        const { result } = renderHook(() => useHealth(), {
+            wrapper: ({ children }: PropsWithChildren) => (
+                <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+            ),
+        })
+        await waitFor(() => expect(result.current.data?.status).toBe("degraded"))
+
+        const query = queryClient.getQueryCache().find<HealthResponse>({ queryKey: ["health"] })!
+        expect(getHealthPollInterval(query)).toBe(HEALTH_POLL_INTERVAL_MS)
+
+        fetchMock.mockResolvedValue(Response.json({
+            status: "operational",
+            checks: { api: "ok", database: "ok" },
+            timestamp: "2026-10-31T12:00:10.000Z",
+        }))
+        await act(async () => {
+            await result.current.refetch()
+        })
+
+        expect(getHealthPollInterval(query)).toBe(false)
     })
 })
