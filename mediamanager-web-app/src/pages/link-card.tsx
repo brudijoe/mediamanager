@@ -64,7 +64,7 @@ export function LinkCardSkeleton() {
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="h-5 w-2/3" />
             </div>
-            <div className="mx-3 overflow-hidden rounded-xl">
+            <div className="mx-3 mb-3 overflow-hidden rounded-xl">
                 <Skeleton className="aspect-video w-full" />
             </div>
         </Card>
