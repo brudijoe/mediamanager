@@ -146,7 +146,7 @@ export function SystemStatusDot() {
     )
 }
 
-/** Dot button that opens the status dialog (desktop header). */
+/** "System status" button with the dot that opens the status dialog (desktop header). */
 export function SystemStatus() {
     const [open, setOpen] = useState(false)
 
@@ -155,12 +155,10 @@ export function SystemStatus() {
             <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="size-8 rounded-full"
+                className="text-muted-foreground"
                 onClick={() => setOpen(true)}
-                aria-label="Open system status"
-                title="System status"
             >
+                System status
                 <SystemStatusDot />
             </Button>
             <SystemStatusDialog open={open} onOpenChange={setOpen} />

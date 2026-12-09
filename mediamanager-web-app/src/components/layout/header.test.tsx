@@ -54,6 +54,13 @@ describe("Header", () => {
         expect(screen.getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/keywords");
     });
 
+    it("shows the keywords link with a visible label and separates GitHub from the utilities", () => {
+        renderHeader();
+
+        expect(screen.getByRole("link", { name: "Keywords" })).toHaveTextContent("Keywords");
+        expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
+    });
+
     it("shows only keywords, system status and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();

@@ -33,7 +33,7 @@ describe("SystemStatus", () => {
         const user = userEvent.setup()
         render(<SystemStatus />)
 
-        await user.click(screen.getByRole("button", { name: "Open system status" }))
+        await user.click(screen.getByRole("button", { name: "System status" }))
 
         expect(screen.getByText("All systems operational")).toBeInTheDocument()
         const dialog = screen.getByRole("dialog")
@@ -48,7 +48,7 @@ describe("SystemStatus", () => {
         const user = userEvent.setup()
         render(<SystemStatus />)
 
-        await user.click(screen.getByRole("button", { name: "Open system status" }))
+        await user.click(screen.getByRole("button", { name: "System status" }))
 
         const dialog = screen.getByRole("dialog")
         expect(within(dialog).getByText("System partially unavailable")).toBeInTheDocument()
@@ -77,7 +77,7 @@ describe("SystemStatus", () => {
         render(<SystemStatus />)
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
-        await user.click(screen.getByRole("button", { name: "Open system status" }))
+        await user.click(screen.getByRole("button", { name: "System status" }))
         expect(within(screen.getByRole("dialog")).getByText("Connection unavailable")).toBeInTheDocument()
     })
 
@@ -85,7 +85,7 @@ describe("SystemStatus", () => {
         const user = userEvent.setup()
         render(<SystemStatus />)
 
-        await user.click(screen.getByRole("button", { name: "Open system status" }))
+        await user.click(screen.getByRole("button", { name: "System status" }))
         await user.click(screen.getByRole("button", { name: "Refresh system status" }))
 
         expect(mocks.refetch).toHaveBeenCalledOnce()
