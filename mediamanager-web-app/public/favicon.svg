@@ -1,16 +1,18 @@
-<!-- public/favicon.svg -->
+<!-- public/favicon.svg: same shape as AppLogo (src/components/layout/app-logo.tsx), colors from the logo tokens in index.css -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
-    .bg { fill: #f4f4f5; stroke: #e4e4e7; }
-    .fg { fill: none; stroke: #18181b; }
+    .videos { fill: oklch(0.62 0.17 25); }
+    .artists { fill: oklch(0.58 0.16 293); }
+    .music { fill: oklch(0.64 0.1 185); }
     @media (prefers-color-scheme: dark) {
-      .bg { fill: #27272a; stroke: #3f3f46; }
-      .fg { stroke: #fafafa; }
+      .videos { fill: oklch(0.7 0.15 25); }
+      .artists { fill: oklch(0.68 0.14 293); }
+      .music { fill: oklch(0.74 0.1 185); }
     }
   </style>
-  <rect class="bg" x="0.5" y="0.5" width="31" height="31" rx="8" stroke-width="1"/>
-  <g class="fg" fill="none" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
-    <rect x="6" y="7" width="20" height="18" rx="2"/>
-    <path d="M6 12h20M6 20h20M11 7v5m10-5v5m-10 8v5m10-5v5"/>
+  <g opacity="0.85">
+    <circle class="videos" cx="16" cy="10.5" r="9"/>
+    <circle class="artists" cx="10.5" cy="20" r="9"/>
+    <circle class="music" cx="21.5" cy="20" r="9"/>
   </g>
 </svg>

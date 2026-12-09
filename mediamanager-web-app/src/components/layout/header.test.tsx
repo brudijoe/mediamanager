@@ -1,20 +1,77 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { Header } from "./header";
 
-vi.mock("@/components/system-status", () => ({ SystemStatus: () => null }));
+vi.mock("@/components/system-status", () => ({
+    SystemStatus: () => null,
+    SystemStatusDot: () => null,
+    SystemStatusDialog: ({ open }: { open: boolean }) => (open ? <p>Status dialog</p> : null),
+}));
+
+function renderHeader() {
+    render(
+        <MemoryRouter>
+            <Header />
+        </MemoryRouter>,
+    );
+}
+
+const GITHUB_URL = "https://github.com/brudijoe/mediamanager";
 
 describe("Header", () => {
     it("links the finished main pages and hides the Entertainment placeholder", () => {
-        render(
-            <MemoryRouter>
-                <Header />
-            </MemoryRouter>,
-        );
+        renderHeader();
 
         const navigation = screen.getByRole("navigation", { name: "Main categories" });
         const labels = within(navigation).getAllByRole("link").map((link) => link.textContent);
         expect(labels).toEqual(["Videos", "Artists", "Music"]);
+    });
+
+    it("links the logo to the videos page", () => {
+        renderHeader();
+
+        expect(screen.getByRole("link", { name: "Mediamanager home" })).toHaveAttribute(
+            "href",
+            "/videos",
+        );
+    });
+
+    it("links the GitHub repository in a new tab", () => {
+        renderHeader();
+
+        const link = screen.getByRole("link", { name: "GitHub repository" });
+        expect(link).toHaveAttribute("href", GITHUB_URL);
+        expect(link).toHaveAttribute("target", "_blank");
+    });
+
+    it("shows only system status and GitHub in the mobile menu", async () => {
+        const user = userEvent.setup();
+        renderHeader();
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+
+        const menu = await screen.findByRole("dialog", { name: "Menu" });
+        expect(within(menu).getByRole("button", { name: "System status" })).toBeInTheDocument();
+        // The main pages are already in the header, so the menu only has the GitHub link.
+        const links = within(menu).getAllByRole("link");
+        expect(links).toHaveLength(1);
+        expect(links[0]).toHaveAccessibleName("GitHub repository");
+        expect(links[0]).toHaveAttribute("href", GITHUB_URL);
+    });
+
+    it("opens the system status from the mobile menu", async () => {
+        const user = userEvent.setup();
+        renderHeader();
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+        const menu = await screen.findByRole("dialog", { name: "Menu" });
+        await user.click(within(menu).getByRole("button", { name: "System status" }));
+
+        expect(screen.getByText("Status dialog")).toBeInTheDocument();
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();
+        });
     });
 });

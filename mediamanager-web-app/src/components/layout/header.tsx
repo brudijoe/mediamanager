@@ -1,61 +1,63 @@
-import { NavLink } from "react-router";
-import { Info } from "lucide-react";
+import { Link, NavLink } from "react-router";
+import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatus } from "@/components/system-status";
-import { 
-  HoverCard, 
-  HoverCardContent, 
-  HoverCardTrigger 
-} from "@/components/ui/hover-card";
-import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "cn";
+import { AppLogo } from "./app-logo";
+import { HeaderMenu } from "./header-menu";
+import { GITHUB_URL, MAIN_CATEGORIES } from "./header-links";
 
-const MAIN_CATEGORIES = [
-  { label: "Videos", href: "/videos" },
-  { label: "Artists", href: "/artists" },
-  { label: "Music", href: "/music" },
-  // "Entertainment" is hidden until that page is built: it is still a placeholder,
-  // and without it the header fits on small phones. The /entertainment route still exists.
-] as const;
+function navLinkClassName({ isActive }: { isActive: boolean }) {
+  return cn(
+    "rounded-md px-3 py-2 text-sm font-medium transition-colors",
+    isActive
+      ? "bg-primary text-primary-foreground"
+      : "text-muted-foreground hover:bg-muted hover:text-foreground",
+  );
+}
 
 export function Header() {
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-4 sm:gap-4 sm:px-6">
-        
-        {/* Left: Main Categories */}
-        <nav className="flex items-center gap-1" aria-label="Main categories">
+      <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 py-3 sm:gap-4 sm:px-6 sm:py-4">
+        {/* Hidden on mobile: the navigation needs the space more than the logo. */}
+        <Link
+          to="/videos"
+          className="hidden items-center gap-2 font-semibold sm:flex"
+          aria-label="Mediamanager home"
+        >
+          <AppLogo className="size-7" />
+          <span>MM</span>
+        </Link>
+
+        <nav
+          className="flex flex-1 items-center gap-1"
+          aria-label="Main categories"
+        >
           {MAIN_CATEGORIES.map(({ label, href }) => (
-            <NavLink
-              key={href}
-              to={href}
-              className={({ isActive }: { isActive: boolean }) =>
-                `px-3 py-2 text-sm font-medium transition-colors rounded-md ${
-                  isActive
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`
-              }
-            >
+            <NavLink key={href} to={href} className={navLinkClassName}>
               {label}
             </NavLink>
           ))}
         </nav>
 
-        {/* Right: System Status & Info */}
-        <div className="flex items-center gap-3">
+        <div className="hidden items-center gap-1 sm:flex">
           <SystemStatus />
-          
-          <HoverCard>
-            <HoverCardTrigger
-              render={
-                <Button variant="ghost" size="icon-lg" aria-label="Info">
-                  <Info aria-hidden="true" />
-                </Button>
-              }
-            />
-            <HoverCardContent side="bottom" align="end">
-              Organize your media collection: save videos, build playlists, and track artists.
-            </HoverCardContent>
-          </HoverCard>
+          {/* A plain link: Base UI's Button would give it role="button". */}
+          <a
+            href={GITHUB_URL}
+            target="_blank"
+            rel="noreferrer"
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+            aria-label="GitHub repository"
+            title="GitHub repository"
+          >
+            <GithubIcon className="size-5" />
+          </a>
+        </div>
+
+        <div className="sm:hidden">
+          <HeaderMenu />
         </div>
       </div>
     </header>

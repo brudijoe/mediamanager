@@ -119,25 +119,39 @@ function getDatabaseStatus(health: ReturnType<typeof useHealth>, isChecking: boo
     )
 }
 
-export function SystemStatus() {
-    const [open, setOpen] = useState(false)
+function isHealthChecking(health: ReturnType<typeof useHealth>) {
+    return health.isPending || (health.isFetching && !health.data)
+}
+
+/** The traffic-light dot. Also used inside the mobile header menu. */
+export function SystemStatusDot() {
     const health = useHealth()
-
-    const isChecking =
-        health.isPending || (health.isFetching && !health.data)
-
     const isOperational = health.isOperational
-
-    const indicatorColor = getIndicatorColor(isChecking, isOperational, health.isError)
-    const statusTitle = getStatusTitle(isChecking, isOperational, health.isError)
-    const statusDescription = getStatusDescription(
-        isChecking,
+    const indicatorColor = getIndicatorColor(
+        isHealthChecking(health),
         isOperational,
         health.isError,
     )
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <span className="relative flex size-3">
+            <span
+                data-testid="system-status-dot"
+                className={cn("relative inline-flex size-3 rounded-full", indicatorColor)}
+            />
+            {isOperational && (
+                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
+            )}
+        </span>
+    )
+}
+
+/** Dot button that opens the status dialog (desktop header). */
+export function SystemStatus() {
+    const [open, setOpen] = useState(false)
+
+    return (
+        <>
             <Button
                 type="button"
                 variant="ghost"
@@ -147,17 +161,34 @@ export function SystemStatus() {
                 aria-label="Open system status"
                 title="System status"
             >
-                <span className="relative flex size-3">
-                    <span
-                        data-testid="system-status-dot"
-                        className={cn("relative inline-flex size-3 rounded-full", indicatorColor)}
-                    />
-                    {isOperational && (
-                        <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
-                    )}
-                </span>
+                <SystemStatusDot />
             </Button>
+            <SystemStatusDialog open={open} onOpenChange={setOpen} />
+        </>
+    )
+}
 
+// Controlled, so the dialog can be opened from different triggers (button or menu item).
+export function SystemStatusDialog({
+    open,
+    onOpenChange,
+}: {
+    open: boolean
+    onOpenChange: (open: boolean) => void
+}) {
+    const health = useHealth()
+    const isChecking = isHealthChecking(health)
+    const isOperational = health.isOperational
+
+    const statusTitle = getStatusTitle(isChecking, isOperational, health.isError)
+    const statusDescription = getStatusDescription(
+        isChecking,
+        isOperational,
+        health.isError,
+    )
+
+    return (
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">

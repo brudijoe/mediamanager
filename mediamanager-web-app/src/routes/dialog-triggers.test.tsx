@@ -14,7 +14,11 @@ vi.mock("@/hooks/useAlbums", () => ({
     useAlbums: () => ({ data: [], isPending: false, isError: false }),
     useCreateAlbum: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isError: false }),
 }));
-vi.mock("@/components/system-status", () => ({ SystemStatus: () => null }));
+vi.mock("@/components/system-status", () => ({
+    SystemStatus: () => null,
+    SystemStatusDot: () => null,
+    SystemStatusDialog: () => null,
+}));
 
 // Base UI triggers already render a <button>. A nested <button> is invalid HTML,
 // and a render function that drops its props loses the click handler.
@@ -33,14 +37,14 @@ describe("dialog triggers", () => {
         expect(document.querySelector("button button")).toBeNull();
     });
 
-    it("renders the header info trigger without nesting interactive elements", () => {
+    it("renders the header menu trigger without nesting interactive elements", () => {
         render(
             <MemoryRouter>
                 <Header />
             </MemoryRouter>,
         );
 
-        expect(screen.getByRole("button", { name: "Info" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Open menu" })).toBeInTheDocument();
         expect(document.querySelector("a button, button button")).toBeNull();
     });
 });
