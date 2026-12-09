@@ -11,7 +11,8 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { Input } from "@/components/ui/input"
-import { Link2, Plus } from "lucide-react"
+import { Link2 } from "lucide-react"
+import { AddButton } from "@/components/common/add-button"
 import { useState } from "react"
 import { useCreateLink } from "@/hooks/useLinks"
 
@@ -36,12 +37,7 @@ export function DialogLinkInline() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
-                render={
-                    <Button size="sm">
-                        <Plus aria-hidden="true" />
-                        Add link
-                    </Button>
-                }
+                render={<AddButton label="Add link" />}
             />
             <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} className="grid gap-4">

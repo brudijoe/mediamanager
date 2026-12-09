@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { Link2, Plus } from "lucide-react";
+import { Link2 } from "lucide-react";
+import { AddButton } from "@/components/common/add-button";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -40,12 +41,7 @@ export function DialogMusic() {
       }}
     >
       <DialogTrigger
-        render={
-          <Button size="sm">
-            <Plus aria-hidden="true" />
-            Add music
-          </Button>
-        }
+        render={<AddButton label="Add music" />}
       />
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-4">

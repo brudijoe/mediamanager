@@ -1,6 +1,6 @@
-import { Button } from "@/components/ui/button";
 import { Toolbar } from "@/components/layout/toolbar";
-import { Construction, Plus } from "lucide-react";
+import { Construction } from "lucide-react";
+import { AddButton } from "@/components/common/add-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { useState } from "react";
 import { DialogEntertainment } from "./components/dialog-entertainment";
@@ -17,12 +17,7 @@ export function EntertainmentPage() {
           <DialogEntertainment
             open={dialogOpen}
             onOpenChange={setDialogOpen}
-            renderTrigger={(props) => (
-              <Button {...props} size="sm">
-                <Plus aria-hidden="true" />
-                Add entertainment
-              </Button>
-            )}
+            renderTrigger={(props) => <AddButton {...props} label="Add entertainment" />}
           />
         }
       />
