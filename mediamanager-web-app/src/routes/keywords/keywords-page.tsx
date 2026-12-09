@@ -4,7 +4,7 @@ import { KeywordTable } from "./keyword-table";
 
 /**
  * Keyword list for videos and highlights: add, rename and delete keywords.
- * This is for /videos/keywords
+ * This is for /keywords
  */
 export function KeywordsPage() {
     return (

@@ -1,10 +1,14 @@
 import { useState } from "react";
-import { Menu } from "lucide-react";
+import { Link } from "react-router";
+import { Menu, Tags } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDialog, SystemStatusDot } from "@/components/system-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { GITHUB_URL } from "./header-links";
+import { GITHUB_URL, KEYWORDS_PATH } from "./header-links";
+
+const menuRowClassName =
+  "flex w-full items-center justify-between border-b border-border py-3 pr-2 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted";
 
 /** Full-screen menu for small screens (like hono.dev / lucide.dev). The main pages stay in the header. */
 export function HeaderMenu() {
@@ -30,14 +34,27 @@ export function HeaderMenu() {
         <SheetContent side="top" className="gap-6 bg-background px-6 pt-14 pb-6 data-[side=top]:h-dvh">
           <SheetTitle className="sr-only">Menu</SheetTitle>
 
-          <button
-            type="button"
-            className="flex w-full items-center justify-between border-b border-border py-3 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted"
-            onClick={openStatus}
-          >
-            System status
-            <SystemStatusDot />
-          </button>
+          {/* Own wrapper, because the sheet's gap-6 would push the rows apart from their separators. */}
+          <div>
+            {/* The sheet does not close on navigation by itself, so close it on click. */}
+            <Link
+              to={KEYWORDS_PATH}
+              className={menuRowClassName}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Keywords
+              <Tags className="size-4" aria-hidden="true" />
+            </Link>
+
+            <button
+              type="button"
+              className={menuRowClassName}
+              onClick={openStatus}
+            >
+              System status
+              <SystemStatusDot />
+            </button>
+          </div>
 
           <div className="flex justify-center">
             <a

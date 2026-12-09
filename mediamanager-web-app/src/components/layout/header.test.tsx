@@ -46,7 +46,15 @@ describe("Header", () => {
         expect(link).toHaveAttribute("target", "_blank");
     });
 
-    it("shows only system status and GitHub in the mobile menu", async () => {
+    it("links the keywords page next to the utilities, not in the main navigation", () => {
+        renderHeader();
+
+        const navigation = screen.getByRole("navigation", { name: "Main categories" });
+        expect(within(navigation).queryByRole("link", { name: "Keywords" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/keywords");
+    });
+
+    it("shows only keywords, system status and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();
 
@@ -54,11 +62,26 @@ describe("Header", () => {
 
         const menu = await screen.findByRole("dialog", { name: "Menu" });
         expect(within(menu).getByRole("button", { name: "System status" })).toBeInTheDocument();
-        // The main pages are already in the header, so the menu only has the GitHub link.
+        // The main pages are already in the header, so the menu only has these two links.
         const links = within(menu).getAllByRole("link");
-        expect(links).toHaveLength(1);
-        expect(links[0]).toHaveAccessibleName("GitHub repository");
-        expect(links[0]).toHaveAttribute("href", GITHUB_URL);
+        expect(links).toHaveLength(2);
+        expect(links[0]).toHaveAccessibleName("Keywords");
+        expect(links[0]).toHaveAttribute("href", "/keywords");
+        expect(links[1]).toHaveAccessibleName("GitHub repository");
+        expect(links[1]).toHaveAttribute("href", GITHUB_URL);
+    });
+
+    it("closes the mobile menu when opening the keywords page", async () => {
+        const user = userEvent.setup();
+        renderHeader();
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+        const menu = await screen.findByRole("dialog", { name: "Menu" });
+        await user.click(within(menu).getByRole("link", { name: "Keywords" }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();
+        });
     });
 
     it("opens the system status from the mobile menu", async () => {

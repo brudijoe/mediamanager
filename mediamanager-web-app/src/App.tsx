@@ -1,7 +1,7 @@
 import { Routes, Route, Navigate } from "react-router";
 import { RootLayout } from "@/components/layout/root-layout";
 import { VideosPage } from "@/routes/videos/videos-page";
-import { KeywordsPage } from "@/routes/videos/keywords/keywords-page";
+import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
@@ -21,7 +21,9 @@ function App() {
       <Route element={<RootLayout />}>
         <Route index element={<Navigate to="/videos" replace />} />
         <Route path="videos" element={<VideosPage />} />
-        <Route path="videos/keywords" element={<KeywordsPage />} />
+        <Route path="keywords" element={<KeywordsPage />} />
+        {/* Old URL, kept so bookmarks still work. */}
+        <Route path="videos/keywords" element={<Navigate to="/keywords" replace />} />
 
         {/* Artists routes with slug-based routing */}
         <Route path="artists" element={<ArtistsPage />} />

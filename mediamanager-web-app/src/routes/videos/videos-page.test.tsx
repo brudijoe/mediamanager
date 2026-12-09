@@ -23,7 +23,7 @@ vi.mock("@/hooks/useLinks", () => ({
     useUpdateLinkDetails: () => ({}),
 }));
 
-// The Keywords button is a link, so the page needs a router.
+// Page components may render links, so the page needs a router.
 function render(ui: ReactNode) {
     return renderWithoutRouter(<MemoryRouter>{ui}</MemoryRouter>);
 }
@@ -34,11 +34,10 @@ describe("VideosPage", () => {
 
         const tabs = screen.getByRole("tablist", { name: "Video status filters" });
         const addButton = screen.getByRole("button", { name: "Add link" });
-        const keywordsButton = screen.getByRole("link", { name: "Keywords" });
-        expect(keywordsButton).toHaveAttribute("href", "/videos/keywords");
-        // All live in the Toolbar row: the tablist directly, the actions in its action slot.
+        // Both live in the Toolbar row: the tablist directly, the action in its action slot.
         expect(tabs.parentElement).toContainElement(addButton);
-        expect(tabs.parentElement).toContainElement(keywordsButton);
+        // Keywords moved to the header, so the row stays on one line on mobile.
+        expect(screen.queryByRole("link", { name: "Keywords" })).not.toBeInTheDocument();
 
         const heading = screen.getByRole("heading", { level: 1, name: "Videos" });
         expect(heading).toHaveClass("sr-only");

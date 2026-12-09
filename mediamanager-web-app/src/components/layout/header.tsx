@@ -1,11 +1,12 @@
 import { Link, NavLink } from "react-router";
+import { Tags } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatus } from "@/components/system-status";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { GITHUB_URL, MAIN_CATEGORIES } from "./header-links";
+import { GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES } from "./header-links";
 
 function navLinkClassName({ isActive }: { isActive: boolean }) {
   return cn(
@@ -42,6 +43,14 @@ export function Header() {
         </nav>
 
         <div className="hidden items-center gap-1 sm:flex">
+          <Link
+            to={KEYWORDS_PATH}
+            className={buttonVariants({ variant: "ghost", size: "icon" })}
+            aria-label="Keywords"
+            title="Keywords"
+          >
+            <Tags className="size-5" aria-hidden="true" />
+          </Link>
           <SystemStatus />
           {/* A plain link: Base UI's Button would give it role="button". */}
           <a
