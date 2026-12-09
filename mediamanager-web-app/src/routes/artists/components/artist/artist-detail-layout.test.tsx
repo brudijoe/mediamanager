@@ -291,11 +291,16 @@ describe("ArtistDetailLayout", () => {
         await user.click(year);
         const highlight = screen.getByRole("listitem");
         expect(within(highlight).getByText("Funny Face")).toBeInTheDocument();
-        expect(within(highlight).getByText("YeonJi, Other")).toBeInTheDocument();
+        // The open member is grayed out, the other member links to their own page.
+        expect(within(highlight).getByText("YeonJi")).toHaveAttribute("aria-current", "page");
+        expect(within(highlight).getByRole("link", { name: "Other" })).toHaveAttribute(
+            "href",
+            "/artists/triples/members/other",
+        );
         expect(within(highlight).getByText("funny")).toBeInTheDocument();
         expect(within(highlight).getByText("08:52")).toBeInTheDocument();
         expect(within(highlight).queryByText("Video")).not.toBeInTheDocument();
-        expect(within(highlight).queryByRole("link")).not.toBeInTheDocument();
+        expect(within(highlight).getAllByRole("link")).toHaveLength(1);
         expect(screen.queryByText("Other highlight")).not.toBeInTheDocument();
         expect(within(highlight).queryByRole("button", { name: /edit|delete/i })).not.toBeInTheDocument();
 
@@ -311,7 +316,10 @@ describe("ArtistDetailLayout", () => {
         await user.click(screen.getByRole("button", { name: "Show details for Video" }));
         const videoHighlights = screen.getByRole("region", { name: "Video highlights" });
         expect(within(videoHighlights).getByText("Funny Face")).toBeInTheDocument();
-        expect(within(videoHighlights).getByText("YeonJi, Other")).toBeInTheDocument();
+        // Not on a member page, so both members are links.
+        expect(within(videoHighlights).getByRole("link", { name: "YeonJi" })).toBeInTheDocument();
+        // "Other" is in both highlights of the video.
+        expect(within(videoHighlights).getAllByRole("link", { name: "Other" })).toHaveLength(2);
         expect(within(videoHighlights).getByText("funny")).toBeInTheDocument();
         expect(within(videoHighlights).getByText("08:52")).toBeInTheDocument();
         expect(within(videoHighlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();

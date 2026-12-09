@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import type { MemberDto } from "@/api/artists";
 import type { LinkDto } from "@/types/types";
 import { Badge } from "@/components/ui/badge";
-import { memberPath } from "@/lib/slug";
+import { memberItem } from "./member-item";
 
 // Big groups (e.g. 24 members) would make every table row very tall,
 // so only the first few names are shown until the user expands the list.
@@ -14,31 +14,6 @@ type MemberBadgesProps = {
     artistMembers: MemberDto[];
 };
 
-type LinkMember = LinkDto["members"][number];
-
-type MemberBadgeItem = {
-    label: string;
-    /** Member page URL. "All members" has none, because it is not one person. */
-    to: string | null;
-};
-
-function memberLabel(member: LinkMember, linkArtistName: string | null) {
-    // Collaboration guests get their group name, so it is clear where they belong.
-    if (member.artistName && member.artistName !== linkArtistName) {
-        return `${member.name} · ${member.artistName}`;
-    }
-    return member.name;
-}
-
-function memberItem(member: LinkMember, linkArtistName: string | null): MemberBadgeItem {
-    // Guests link to the page in their own group, not in the group of the video.
-    const artistName = member.artistName ?? linkArtistName;
-    let to: string | null = null;
-    if (artistName) {
-        to = memberPath(artistName, member.name);
-    }
-    return { label: memberLabel(member, linkArtistName), to };
-}
 
 export function MemberBadges({ link, artistMembers }: MemberBadgesProps) {
     const [expanded, setExpanded] = useState(false);

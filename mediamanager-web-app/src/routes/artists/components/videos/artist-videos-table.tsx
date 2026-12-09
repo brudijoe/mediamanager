@@ -429,7 +429,7 @@ export function ArtistVideosTable({
                                                                 return (
                                                                     <li key={highlight.id} className="rounded-lg border p-3">
                                                                         <div className="flex flex-wrap items-start justify-between gap-3">
-                                                                            <HighlightDetails highlight={highlight} />
+                                                                            <HighlightDetails highlight={highlight} videoArtistName={link.artistName} />
                                                                             <div className="flex shrink-0 items-center gap-1">
                                                                                 <DialogOpenYouTubeLink
                                                                                     url={link.url}

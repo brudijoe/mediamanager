@@ -45,7 +45,7 @@ export function HighlightsByYear({ items }: { items: HighlightWithVideo[] }) {
                             <li key={item.highlight.id} className="rounded-lg border p-3">
                                 {/* items-center: the play button has no label above it, so top alignment looks off. */}
                                 <div className="flex flex-wrap items-center justify-between gap-3">
-                                    <HighlightDetails highlight={item.highlight} />
+                                    <HighlightDetails highlight={item.highlight} videoArtistName={item.video.artistName} />
                                     <DialogOpenYouTubeLink
                                         url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
                                     >
