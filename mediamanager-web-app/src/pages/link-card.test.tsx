@@ -124,6 +124,19 @@ describe("LinkCard", () => {
         expect(pill?.querySelectorAll("svg")[1]).toHaveClass(color);
     });
 
+    it("copies the video link from the action row", async () => {
+        const user = userEvent.setup();
+        const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
+        renderCard();
+
+        const actions = screen.getByTestId("link-card-actions");
+        await user.click(within(actions).getByRole("button", { name: "Copy link to First video" }));
+
+        expect(writeText).toHaveBeenCalledWith("https://youtube.com/watch?v=first");
+        expect(await within(actions).findByRole("button", { name: "Link copied" })).toBeInTheDocument();
+        writeText.mockRestore();
+    });
+
     it("uses the YouTube red for the watch progress bar", () => {
         renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
 

@@ -31,6 +31,7 @@ import { getYouTubeVideoId } from "@/lib/youtube-video-id";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
+import { CopyLinkButton } from "@/components/common/copy-link-button";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
@@ -303,7 +304,8 @@ export function LinkCard({
                                             <span>{formatWatchPosition(link)}</span>
                                         </Button>
                                     )}
-                                    <div className="ml-auto">
+                                    <div className="ml-auto flex items-center gap-2">
+                                        <CopyLinkButton url={link.url} title={title} />
                                         <SubtitlePill
                                             key={`${link.id}-${refreshAvailableAt}`}
                                             englishSubtitles={link.englishSubtitles}

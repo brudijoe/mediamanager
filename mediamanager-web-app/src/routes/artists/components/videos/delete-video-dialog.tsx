@@ -1,5 +1,3 @@
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
 import type { LinkDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,38 +9,29 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 
-type DeleteVideoButtonProps = {
+type DeleteVideoDialogProps = {
     link: LinkDto;
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
     isPending: boolean;
     error?: string;
     onDelete: (onSuccess: () => void) => void;
 }
 
 /**
- * Button trigger for deleting a video from an artist's collection.
- * Shows confirmation dialog before deletion.
+ * Confirmation before a video is removed from an artist's collection.
+ * Opened from the video actions menu.
  */
-export function DeleteVideoButton({
+export function DeleteVideoDialog({
     link,
+    open,
+    onOpenChange,
     isPending,
     error,
     onDelete,
-}: DeleteVideoButtonProps) {
-    const [open, setOpen] = useState(false);
-
+}: DeleteVideoDialogProps) {
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Delete ${link.title || "video"}`}
-                title="Delete video"
-                disabled={isPending}
-                onClick={() => setOpen(true)}
-            >
-                <Trash2 aria-hidden="true" />
-            </Button>
+        <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Delete this video?</DialogTitle>
@@ -52,14 +41,14 @@ export function DeleteVideoButton({
                 </DialogHeader>
                 {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
                 <DialogFooter>
-                    <Button type="button" variant="outline" onClick={() => setOpen(false)}>
+                    <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                         Cancel
                     </Button>
                     <Button
                         type="button"
                         variant="destructive"
                         disabled={isPending}
-                        onClick={() => onDelete(() => setOpen(false))}
+                        onClick={() => onDelete(() => onOpenChange(false))}
                     >
                         {isPending ? "Deleting…" : "Delete video"}
                     </Button>

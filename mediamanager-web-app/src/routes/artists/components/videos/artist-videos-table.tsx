@@ -5,7 +5,6 @@ import {
     ArrowUpDown,
     CirclePlay,
     Minus,
-    Pencil,
     Plus,
     Search,
 } from "lucide-react";
@@ -37,10 +36,10 @@ import { Input } from "@/components/ui/input";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
-import { DeleteVideoButton } from "./delete-video-button";
+import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
-import { VideoInfoDialog } from "./video-info-dialog";
+import { VideoActionsMenu } from "./video-actions-menu";
 import { HighlightDetails } from "./highlight-details";
 import { MemberBadges } from "./member-badges";
 import { VideoSummary } from "./video-summary";
@@ -233,18 +232,9 @@ export function ArtistVideosTable({
                 cell: ({ row }) => {
                     const link = row.original;
                     return (
+                        // Copy and YouTube are used most, so they stay visible; the rest is in the menu.
                         <div className="flex items-center justify-end gap-1">
-                            <VideoInfoDialog link={link} />
-                            <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon-sm"
-                                aria-label={`Edit details for ${link.title || "video"}`}
-                                title="Edit video details"
-                                onClick={() => setEditingLinkId(link.id)}
-                            >
-                                <Pencil aria-hidden="true" />
-                            </Button>
+                            <CopyLinkButton url={link.url} title={link.title} variant="ghost" />
                             {editingLinkId === link.id && (
                                 <DialogVideoDetails
                                     link={link}
@@ -272,10 +262,11 @@ export function ArtistVideosTable({
                                     </Button>
                                 )}
                             </DialogOpenYouTubeLink>
-                            <DeleteVideoButton
+                            <VideoActionsMenu
                                 link={link}
-                                isPending={pendingLinkId === link.id}
-                                error={errorLinkId === link.id ? deleteError : undefined}
+                                onEdit={() => setEditingLinkId(link.id)}
+                                isDeleting={pendingLinkId === link.id}
+                                deleteError={errorLinkId === link.id ? deleteError : undefined}
                                 onDelete={(onSuccess) => onDelete(link.id, onSuccess)}
                             />
                         </div>
