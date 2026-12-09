@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/api-error";
 import type { components } from "@/api/generated/openapi";
 
 export type KeywordDto = components["schemas"]["Keyword"];
@@ -7,9 +8,9 @@ type KeywordListDto = components["schemas"]["KeywordList"];
 async function throwApiError(response: Response, fallback: string): Promise<never> {
     if ([400, 404, 409, 503].includes(response.status)) {
         const result = await response.json() as { error: string };
-        throw new Error(result.error);
+        throw new ApiError(result.error, response.status);
     }
-    throw new Error(`${fallback} (${response.status})`);
+    throw new ApiError(`${fallback} (${response.status})`, response.status);
 }
 
 export async function fetchKeywords(): Promise<KeywordDto[]> {

@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/api-error";
 import type {
     AlbumDto,
     AlbumTrackDto,
@@ -7,16 +8,16 @@ import type {
 } from "@/types/types";
 
 // The backend answers errors with { error: "…" }; show that message if there is one.
-async function readError(response: Response, fallback: string): Promise<Error> {
+async function readError(response: Response, fallback: string): Promise<ApiError> {
     try {
         const result = await response.json() as { error?: string };
         if (result.error) {
-            return new Error(result.error);
+            return new ApiError(result.error, response.status);
         }
     } catch {
         // No JSON body, use the fallback below.
     }
-    return new Error(`${fallback} (${response.status})`);
+    return new ApiError(`${fallback} (${response.status})`, response.status);
 }
 
 function jsonRequest(method: string, body: unknown): RequestInit {

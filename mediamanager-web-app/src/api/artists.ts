@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/api-error";
 import type { components } from "@/api/generated/openapi";
 
 export type ArtistDto = components["schemas"]["Artist"];
@@ -45,7 +46,7 @@ async function getYouTubeChannelError(response: Response, fallback: string): Pro
 export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
     const response = await fetch("/api/artists");
     if (!response.ok) {
-        throw new Error(`Failed to load artists (${response.status})`);
+        throw new ApiError(`Failed to load artists (${response.status})`, response.status);
     }
 
     const result = await response.json() as ArtistListDto;
@@ -62,9 +63,9 @@ export async function updateArtist({ id, ...input }: ArtistInput & { id: number 
     if (!response.ok) {
         if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
-        throw new Error(`Failed to update artist (${response.status})`);
+        throw new ApiError(`Failed to update artist (${response.status})`, response.status);
     }
 
     return response.json() as Promise<ArtistDto>;
@@ -86,9 +87,9 @@ export async function updateMember(input: {
     if (!response.ok) {
         if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
-        throw new Error(`Failed to update member (${response.status})`);
+        throw new ApiError(`Failed to update member (${response.status})`, response.status);
     }
 
     return response.json() as Promise<MemberDto>;
@@ -103,10 +104,10 @@ export async function createYouTubeChannel(input: YouTubeChannelInput & { artist
     });
 
     if (!response.ok) {
-        throw new Error(await getYouTubeChannelError(
+        throw new ApiError(await getYouTubeChannelError(
             response,
             `Failed to add YouTube channel (${response.status})`,
-        ));
+        ), response.status);
     }
 
     return response.json() as Promise<YouTubeChannelDto>;
@@ -121,10 +122,10 @@ export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: nu
     });
 
     if (!response.ok) {
-        throw new Error(await getYouTubeChannelError(
+        throw new ApiError(await getYouTubeChannelError(
             response,
             `Failed to update YouTube channel (${response.status})`,
-        ));
+        ), response.status);
     }
 
     return response.json() as Promise<YouTubeChannelDto>;
@@ -134,9 +135,9 @@ export async function deleteYouTubeChannel(id: number): Promise<void> {
     const response = await fetch(`/api/artists/youtube-channels/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
-        throw new Error(await getYouTubeChannelError(
+        throw new ApiError(await getYouTubeChannelError(
             response,
             `Failed to delete YouTube channel (${response.status})`,
-        ));
+        ), response.status);
     }
 }

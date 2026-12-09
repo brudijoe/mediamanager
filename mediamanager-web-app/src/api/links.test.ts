@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { ApiError, isDatabaseUnavailable } from "@/api/api-error"
 import type { HighlightInput, LinkDetailsInput } from "@/types/types"
 import {
     createLink,
@@ -117,6 +118,17 @@ describe("links API", () => {
             url: "https://www.youtube.com/watch?v=F4hDOZJ3Q2s",
         }))
             .rejects.toThrow("The database is unavailable.")
+    })
+
+    it("keeps the HTTP status when loading fails", async () => {
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
+            Response.json({ error: "The database is unavailable." }, { status: 503 }),
+        ))
+
+        const error = await fetchLinks().catch((caught: unknown) => caught)
+
+        expect(error).toBeInstanceOf(ApiError)
+        expect(isDatabaseUnavailable(error)).toBe(true)
     })
 
     it("deletes a link by id", async () => {

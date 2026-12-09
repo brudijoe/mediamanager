@@ -1,3 +1,4 @@
+import { ApiError } from "@/api/api-error";
 import type {
     HighlightInput,
     LinkDetailsInput,
@@ -10,7 +11,7 @@ export async function fetchLinks(): Promise<LinkDto[]> {
     const response = await fetch("/api/links");
 
     if (!response.ok) {
-        throw new Error(`Failed to load links (${response.status})`);
+        throw new ApiError(`Failed to load links (${response.status})`, response.status);
     }
 
     const result = await response.json() as LinkListDto;
@@ -27,10 +28,10 @@ export async function createLink(input: { url: string }): Promise<LinkDto> {
     if (!response.ok) {
         if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
 
-        throw new Error(`Failed to save video (${response.status})`);
+        throw new ApiError(`Failed to save video (${response.status})`, response.status);
     }
 
     return response.json() as Promise<LinkDto>;
@@ -50,10 +51,10 @@ export async function updateLinkDetails(input: {
     if (!response.ok) {
         if (response.status === 400 || response.status === 404 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
 
-        throw new Error(`Failed to update video details (${response.status})`);
+        throw new ApiError(`Failed to update video details (${response.status})`, response.status);
     }
 }
 
@@ -63,7 +64,7 @@ export async function deleteLink(id: number): Promise<void> {
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to delete link (${response.status})`);
+        throw new ApiError(`Failed to delete link (${response.status})`, response.status);
     }
 }
 
@@ -75,10 +76,10 @@ export async function refreshLinkMetadata(id: number): Promise<void> {
     if (!response.ok) {
         if (response.status === 404 || response.status === 429 || response.status === 502 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
 
-        throw new Error(`Failed to refresh video metadata (${response.status})`);
+        throw new ApiError(`Failed to refresh video metadata (${response.status})`, response.status);
     }
 }
 
@@ -102,10 +103,10 @@ export async function saveVideoHighlight(input: {
     if (!response.ok) {
         if (response.status === 400 || response.status === 404 || response.status === 503) {
             const result = await response.json() as { error: string };
-            throw new Error(result.error);
+            throw new ApiError(result.error, response.status);
         }
 
-        throw new Error(`Failed to save video highlight (${response.status})`);
+        throw new ApiError(`Failed to save video highlight (${response.status})`, response.status);
     }
 
     return response.json() as Promise<VideoHighlightDto>;
@@ -120,6 +121,6 @@ export async function deleteVideoHighlight(input: {
     });
 
     if (!response.ok) {
-        throw new Error(`Failed to delete video highlight (${response.status})`);
+        throw new ApiError(`Failed to delete video highlight (${response.status})`, response.status);
     }
 }
