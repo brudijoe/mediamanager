@@ -161,6 +161,51 @@ describe("ArtistDetailLayout", () => {
             .toHaveAttribute("aria-expanded", "false");
     });
 
+    it("shows all videos of every year in one box above the years", async () => {
+        const baseVideo = {
+            url: "https://youtube.com/watch?v=example",
+            thumbnailUrl: null,
+            refreshRemainingMs: 0,
+            channelName: "tripleS",
+            channelId: null,
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            playableInEmbed: null,
+            positionSeconds: null,
+            durationSeconds: null,
+            rating: 8,
+            status: "watched",
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            keywords: [],
+            members: [],
+            highlights: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        };
+        mocks.useLinks.mockReturnValue({ data: [
+            { ...baseVideo, id: 31, title: "New", description: "New video", publishedAt: "2026-03-01T00:00:00.000Z" },
+            { ...baseVideo, id: 32, title: "Old", description: "Old video", publishedAt: "2024-03-01T00:00:00.000Z" },
+            { ...baseVideo, id: 33, title: "Planned", description: "Not watched", status: "planned", publishedAt: "2025-03-01T00:00:00.000Z" },
+        ], isPending: false, isError: false });
+        const user = userEvent.setup();
+        renderRoute("/artists/triples");
+
+        // "All videos" comes first, then the years from newest to oldest.
+        const boxNames = screen.getAllByRole("button", { name: /videos \(\d+\)$/ })
+            .map((button) => button.getAttribute("aria-label"));
+        expect(boxNames).toEqual(["All videos (2)", "2026 videos (1)", "2024 videos (1)"]);
+
+        await user.click(screen.getByRole("button", { name: "All videos (2)" }));
+        const table = screen.getByRole("table", { name: "All tripleS videos" });
+        expect(within(table).getByText("New video")).toBeInTheDocument();
+        expect(within(table).getByText("Old video")).toBeInTheDocument();
+        expect(within(table).queryByText("Not watched")).not.toBeInTheDocument();
+    });
+
     it("shows music in its tab without an extra navigation button", async () => {
         const user = userEvent.setup();
         renderRoute("/artists/triples");

@@ -56,7 +56,8 @@ type ArtistVideoTableFeatures = typeof artistVideoTableFeatures;
 type ArtistVideosTableProps = {
     artistName: string;
     artistMembers: MemberDto[];
-    year: string;
+    /** The year these videos are from, e.g. "2026" or "Unknown year". Leave it out for all videos. */
+    year?: string;
     links: LinkDto[];
     pendingLinkId?: number;
     errorLinkId?: number;
@@ -286,6 +287,10 @@ export function ArtistVideosTable({
     const memberFilter = String(table.getColumn("members")?.getFilterValue() ?? "");
     const keywordFilter = String(table.getColumn("keywords")?.getFilterValue() ?? "");
     const rows = table.getRowModel().rows;
+    let tableLabel = `All ${artistName} videos`;
+    if (year !== undefined) {
+        tableLabel = `${artistName} videos from ${year}`;
+    }
 
     return (
         <div className="mt-3 min-w-0 max-w-full space-y-3">
@@ -319,7 +324,7 @@ export function ArtistVideosTable({
                     />
                 </div>
             </div>
-            <Table aria-label={`${artistName} videos from ${year}`}>
+            <Table aria-label={tableLabel}>
                 <TableHeader className="hidden sm:table-header-group">
                     {table.getHeaderGroups().map((headerGroup) => (
                         <TableRow key={headerGroup.id}>
