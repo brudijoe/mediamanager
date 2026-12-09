@@ -3,17 +3,11 @@ import { useOutletContext } from "react-router";
 import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
-import {
-    useLinks,
-    useDeleteLink,
-    useUpdateLinkDetails,
-    useSaveVideoHighlight,
-    useDeleteVideoHighlight,
-} from "@/hooks/useLinks";
+import { useLinks } from "@/hooks/useLinks";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import type { LinkDto } from "@/types/types";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
-import { ArtistVideosTable } from "./artist-videos-table";
+import { ArtistVideosTableWithActions } from "./artist-videos-table-with-actions";
 
 function videoCountLabel(count: number) {
     if (count === 1) {
@@ -31,11 +25,6 @@ export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: links = [] } = useLinks();
     const [expandedBoxes, setExpandedBoxes] = useState<Set<string>>(() => new Set());
-
-    const deleteLinkMutation = useDeleteLink();
-    const updateLinkMutation = useUpdateLinkDetails();
-    const saveHighlightMutation = useSaveVideoHighlight();
-    const deleteHighlightMutation = useDeleteVideoHighlight();
 
     const watchedVideos = links.filter((link) => link.artistId === artist.id && link.status === "watched");
     const videosByYear = new Map<string, LinkDto[]>();
@@ -66,64 +55,6 @@ export function ArtistVideosPage() {
         setExpandedBoxes(next);
     }
 
-    // "All videos" and every year show the same table, only with different videos.
-    function renderTable(videos: LinkDto[], year?: string) {
-        return (
-            <ArtistVideosTable
-                artistName={artist.name}
-                artistMembers={artist.members}
-                year={year}
-                links={videos}
-                pendingLinkId={deleteLinkMutation.isPending
-                    ? deleteLinkMutation.variables
-                    : undefined}
-                errorLinkId={deleteLinkMutation.variables}
-                deleteError={deleteLinkMutation.error?.message}
-                updatePendingLinkId={updateLinkMutation.isPending
-                    ? updateLinkMutation.variables?.id
-                    : undefined}
-                updateErrorLinkId={updateLinkMutation.variables?.id}
-                updateError={updateLinkMutation.error?.message}
-                saveHighlightPendingLinkId={saveHighlightMutation.isPending
-                    ? saveHighlightMutation.variables?.linkId
-                    : undefined}
-                saveHighlightPendingId={saveHighlightMutation.isPending
-                    ? saveHighlightMutation.variables?.highlightId
-                    : undefined}
-                saveHighlightErrorLinkId={saveHighlightMutation.variables?.linkId}
-                saveHighlightErrorId={saveHighlightMutation.variables?.highlightId}
-                saveHighlightError={saveHighlightMutation.error?.message}
-                deleteHighlightPendingLinkId={deleteHighlightMutation.isPending
-                    ? deleteHighlightMutation.variables?.linkId
-                    : undefined}
-                deleteHighlightPendingId={deleteHighlightMutation.isPending
-                    ? deleteHighlightMutation.variables?.highlightId
-                    : undefined}
-                deleteHighlightErrorLinkId={deleteHighlightMutation.variables?.linkId}
-                deleteHighlightErrorId={deleteHighlightMutation.variables?.highlightId}
-                deleteHighlightError={deleteHighlightMutation.error?.message}
-                onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
-                    id,
-                    { onSuccess },
-                )}
-                onUpdate={(id, details, onSuccess) => updateLinkMutation.mutate(
-                    { id, details },
-                    { onSuccess },
-                )}
-                onSaveHighlight={(linkId, highlightId, highlight, onSuccess) =>
-                    saveHighlightMutation.mutate(
-                        { linkId, highlightId, highlight },
-                        { onSuccess },
-                    )}
-                onDeleteHighlight={(linkId, highlightId, onSuccess) =>
-                    deleteHighlightMutation.mutate(
-                        { linkId, highlightId },
-                        { onSuccess },
-                    )}
-            />
-        );
-    }
-
     return (
         <div className="space-y-3">
             <CollapsibleBox
@@ -133,7 +64,7 @@ export function ArtistVideosPage() {
                 open={expandedBoxes.has(allVideosId)}
                 onOpenChange={(open) => setBoxOpen(allVideosId, open)}
             >
-                {renderTable(watchedVideos)}
+                <ArtistVideosTableWithActions artist={artist} links={watchedVideos} />
             </CollapsibleBox>
 
             {years.map((year) => {
@@ -148,7 +79,7 @@ export function ArtistVideosPage() {
                         open={expandedBoxes.has(yearId)}
                         onOpenChange={(open) => setBoxOpen(yearId, open)}
                     >
-                        {renderTable(videosInYear, year)}
+                        <ArtistVideosTableWithActions artist={artist} links={videosInYear} year={year} />
                     </CollapsibleBox>
                 );
             })}

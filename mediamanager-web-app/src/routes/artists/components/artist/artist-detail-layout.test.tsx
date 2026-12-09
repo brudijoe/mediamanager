@@ -437,9 +437,16 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("Total videos: 1 · Total highlights: 1")).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
-        expect(screen.getByText("Video description")).toBeInTheDocument();
+        // Same table and actions as on the artist page.
+        const table = screen.getByRole("table", { name: "tripleS videos from 2026" });
+        expect(within(table).getByText("Video description")).toBeInTheDocument();
+        expect(within(table).getByRole("button", { name: "More actions for Video" })).toBeInTheDocument();
+        expect(screen.getByLabelText("Filter by keyword")).toBeInTheDocument();
+        await user.click(within(table).getByRole("button", { name: "Show details for Video" }));
+        expect(screen.getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "2026 highlights (1)" }));
-        expect(screen.getByText("Funny Face")).toBeInTheDocument();
+        // Once in the expanded video row, once in "Highlights by Year".
+        expect(screen.getAllByText("Funny Face")).toHaveLength(2);
     });
 
     it("shows an empty state for a keyword without videos", () => {

@@ -1,12 +1,9 @@
 import { useState } from "react";
-import { CirclePlay } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import type { ArtistWithMembersDto } from "@/api/artists";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
-import { CopyLinkButton } from "@/components/common/copy-link-button";
-import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { groupByPublishedYear } from "@/lib/published-year";
 import type { LinkDto } from "@/types/types";
-import { VideoSummary } from "../videos/video-summary";
+import { ArtistVideosTableWithActions } from "../videos/artist-videos-table-with-actions";
 
 function videoCountLabel(count: number) {
     if (count === 1) {
@@ -15,8 +12,16 @@ function videoCountLabel(count: number) {
     return `${count} videos`;
 }
 
-/** "Videos by Year" section of the keyword page. Looks like "Highlights by Year" below it. */
-export function KeywordVideosByYear({ videos }: { videos: LinkDto[] }) {
+type KeywordVideosByYearProps = {
+    artist: ArtistWithMembersDto;
+    videos: LinkDto[];
+};
+
+/**
+ * "Videos by Year" section of the keyword page.
+ * Every year uses the same table as the artist's video page, so all actions are available here too.
+ */
+export function KeywordVideosByYear({ artist, videos }: KeywordVideosByYearProps) {
     const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
     const groups = groupByPublishedYear(videos, (video) => video.publishedAt);
 
@@ -32,30 +37,7 @@ export function KeywordVideosByYear({ videos }: { videos: LinkDto[] }) {
                     open={expandedYears[year] ?? false}
                     onOpenChange={(open) => setExpandedYears((prev) => ({ ...prev, [year]: open }))}
                 >
-                    <ul className="grid gap-2">
-                        {yearVideos.map((video) => (
-                            <li key={video.id} className="flex min-w-0 items-center justify-between gap-3 rounded-lg border p-3">
-                                <VideoSummary link={video} />
-                                <div className="flex shrink-0 items-center gap-1">
-                                    <CopyLinkButton url={video.url} title={video.title} variant="ghost" />
-                                    <DialogOpenYouTubeLink url={video.url}>
-                                        {(openDialog) => (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`Open ${video.title || "video"} on YouTube`}
-                                                title="Open on YouTube"
-                                                onClick={() => openDialog()}
-                                            >
-                                                <CirclePlay aria-hidden="true" />
-                                            </Button>
-                                        )}
-                                    </DialogOpenYouTubeLink>
-                                </div>
-                            </li>
-                        ))}
-                    </ul>
+                    <ArtistVideosTableWithActions artist={artist} links={yearVideos} year={year} />
                 </CollapsibleBox>
             ))}
         </section>

@@ -45,7 +45,7 @@ export function KeywordDetailPage() {
             {videos.length === 0 && (
                 <EmptyState icon={SearchX} title="No videos with this keyword" />
             )}
-            {videos.length > 0 && <KeywordVideosByYear videos={videos} />}
+            {videos.length > 0 && <KeywordVideosByYear artist={artist} videos={videos} />}
             {highlights.length > 0 && <HighlightsByYear items={highlights} />}
         </div>
     );

@@ -72,6 +72,18 @@ describe("findKeywordMatches", () => {
         expect(findKeywordMatches(links, 1, "funny")).toEqual({ videos: [], highlights: [] });
     });
 
+    it("ignores videos that are not watched, including their highlights", () => {
+        const links = [
+            link(1, { keywords: ["funny"] }),
+            link(2, { status: "to-watch", keywords: ["funny"], highlights: [highlight(10, ["funny"])] }),
+        ];
+
+        const { videos, highlights } = findKeywordMatches(links, 1, "funny");
+
+        expect(videos.map((video) => video.id)).toEqual([1]);
+        expect(highlights).toEqual([]);
+    });
+
     it("ignores the case of the keyword", () => {
         const links = [link(1, { keywords: ["funny"] })];
 

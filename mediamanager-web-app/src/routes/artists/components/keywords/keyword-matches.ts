@@ -7,7 +7,8 @@ export type KeywordMatches = {
 };
 
 /**
- * Finds the videos and highlights of one artist that have a keyword.
+ * Finds the watched videos and highlights of one artist that have a keyword.
+ * Only watched videos count, like on the artist's video page.
  * A video counts when the keyword is set on the video or on one of its highlights,
  * so no video with a matching highlight is missing from the list.
  */
@@ -17,6 +18,9 @@ export function findKeywordMatches(links: LinkDto[], artistId: number, keyword: 
 
     links.forEach((link) => {
         if (link.artistId !== artistId) {
+            return;
+        }
+        if (link.status !== "watched") {
             return;
         }
 
