@@ -2,12 +2,19 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { linksTable } from '../db/schema.js';
 import { sendNotification } from './notify.js';
+import { hasEnglishSubtitlesInTitle } from './title-subtitles.js';
 import { fetchYouTubeVideoInfo } from './youtube-video-info.js';
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 const notificationsInFlight = new Set<number>();
 
-export async function notifyAvailableSubtitles(link: typeof linksTable.$inferSelect): Promise<void> {
+async function notifyAvailableSubtitles(link: typeof linksTable.$inferSelect): Promise<void> {
+    // Subtitles named in the title were there from the start, so there is
+    // nothing new to tell the user.
+    if (hasEnglishSubtitlesInTitle(link.title)) {
+        return;
+    }
+
     if (
         link.englishSubtitles !== true
         || link.subtitleCheckFailed
@@ -74,7 +81,7 @@ export async function checkLink(id: number) {
         .set({
             title: info.title ?? link.title,
             channelName: info.channelName ?? link.channelName,
-            englishSubtitles: info.englishSubtitles,
+            englishSubtitles: info.englishSubtitles || hasEnglishSubtitlesInTitle(info.title ?? link.title),
             // Uploaders can change this setting, so the regular check keeps it up to date.
             // Keep the known value when YouTube leaves the field out.
             playableInEmbed: info.playableInEmbed ?? link.playableInEmbed,

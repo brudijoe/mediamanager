@@ -17,7 +17,7 @@ import {
 } from './lib/youtube.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
-import { notifyAvailableSubtitles } from './lib/subtitleChecker.js';
+import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -157,11 +157,29 @@ async function fetchLinkMetadata(
         throw new Error('Video metadata is unavailable from YouTube.');
     }
 
+    let subtitles = {
+        englishSubtitles: youtubeScrapedInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
+        subtitleCheckedAt: youtubeScrapedInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
+        subtitleCheckFailed: !youtubeScrapedInfo,
+    };
+
+    const title = youtubeApiInfo?.title
+        ?? youtubeScrapedInfo?.title
+        ?? previous?.title
+        ?? null;
+
+    // A title like "[ENG SUB]" already tells us the answer, even when the
+    // caption check on the watch page fails.
+    if (hasEnglishSubtitlesInTitle(title)) {
+        subtitles = {
+            englishSubtitles: true,
+            subtitleCheckedAt: new Date(),
+            subtitleCheckFailed: false,
+        };
+    }
+
     return {
-        title: youtubeApiInfo?.title
-            ?? youtubeScrapedInfo?.title
-            ?? previous?.title
-            ?? null,
+        title,
         channelName: youtubeApiInfo?.channelName
             ?? youtubeScrapedInfo?.channelName
             ?? previous?.channelName
@@ -178,9 +196,7 @@ async function fetchLinkMetadata(
             ?? youtubeScrapedInfo?.durationSeconds
             ?? previous?.durationSeconds
             ?? null,
-        englishSubtitles: youtubeScrapedInfo?.englishSubtitles ?? previous?.englishSubtitles ?? null,
-        subtitleCheckedAt: youtubeScrapedInfo ? new Date() : previous?.subtitleCheckedAt ?? null,
-        subtitleCheckFailed: !youtubeScrapedInfo,
+        ...subtitles,
         playableInEmbed: youtubeScrapedInfo?.playableInEmbed ?? previous?.playableInEmbed ?? null,
     };
 }
@@ -300,6 +316,10 @@ app.post('/', async (context) => {
             status: positionSeconds === null ? 'to-watch' : 'watching',
             isCollaboration: false,
             ...metadata,
+            // The user sees the subtitle status right after adding, so ntfy is
+            // only for subtitles that show up later. Marking the link as
+            // notified keeps the scheduled check from announcing them.
+            subtitleNotifiedAt: metadata.englishSubtitles === true ? new Date() : null,
         };
         const link = (await db
             .insert(linksTable)
@@ -310,8 +330,6 @@ app.post('/', async (context) => {
         if (!link) {
             return context.json({ error: 'This link has already been added.' }, 409);
         }
-
-        await notifyAvailableSubtitles(link);
 
         return context.json(addThumbnail({
             ...link,
@@ -656,16 +674,21 @@ app.post('/:id/refresh', async (context) => {
             }, 502);
         }
 
+        // Like when adding: the user sees the result right away, so subtitles
+        // found here are marked as notified instead of sending ntfy.
+        let subtitleNotifiedAt = link.subtitleNotifiedAt;
+        if (metadata.englishSubtitles === true && !subtitleNotifiedAt) {
+            subtitleNotifiedAt = new Date();
+        }
+
         const [updatedLink] = await db
             .update(linksTable)
-            .set(metadata)
+            .set({ ...metadata, subtitleNotifiedAt })
             .where(eq(linksTable.id, id))
             .returning();
         if (!updatedLink) {
             return context.json({ error: 'Link not found.' }, 404);
         }
-
-        await notifyAvailableSubtitles(updatedLink);
 
         return context.json({
             title: updatedLink.title,

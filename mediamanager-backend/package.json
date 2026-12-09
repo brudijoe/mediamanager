@@ -6,7 +6,7 @@
     "dev": "tsx watch src/index.ts",
     "db:push": "drizzle-kit push",
     "build": "tsc",
-    "test": "tsx --test src/app.test.ts src/albums.test.ts src/lib/notify.test.ts src/lib/subtitleChecker.test.ts src/lib/youtube-music.test.ts",
+    "test": "tsx --test src/app.test.ts src/albums.test.ts src/lib/notify.test.ts src/lib/subtitleChecker.test.ts src/lib/title-subtitles.test.ts src/lib/youtube-music.test.ts",
     "start": "node dist/index.js"
   },
   "dependencies": {

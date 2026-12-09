@@ -200,10 +200,32 @@ describe('backend routes', () => {
     it('uses YouTube Data API metadata and checks subtitles from the video page', async (t) => {
         setYouTubeApiKey(t, 'test-api-key');
 
+        const previousTopic = process.env.NTFY_TOPIC;
+        const previousServer = process.env.NTFY_SERVER;
+        process.env.NTFY_TOPIC = 'test-topic';
+        process.env.NTFY_SERVER = 'https://ntfy.example';
+        t.after(() => {
+            if (previousTopic === undefined) {
+                delete process.env.NTFY_TOPIC;
+            } else {
+                process.env.NTFY_TOPIC = previousTopic;
+            }
+            if (previousServer === undefined) {
+                delete process.env.NTFY_SERVER;
+            } else {
+                process.env.NTFY_SERVER = previousServer;
+            }
+        });
+
         let apiCalled = false;
         let scraperCalled = false;
+        let ntfyCalled = false;
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             const endpoint = new URL(String(input));
+            if (endpoint.hostname === 'ntfy.example') {
+                ntfyCalled = true;
+                return new Response(null, { status: 200 });
+            }
             if (endpoint.hostname === 'www.googleapis.com') {
                 apiCalled = true;
                 return Response.json({
@@ -235,17 +257,21 @@ describe('backend routes', () => {
                 })};`,
             );
         });
+        let insertedValues: Record<string, unknown> | undefined;
         t.mock.method(db, 'insert', () => ({
-            values: (values: Record<string, unknown>) => ({
-                onConflictDoNothing: () => ({
-                    returning: async () => [{
-                        id: 21,
-                        ...values,
-                        createdAt: new Date('2026-01-01T00:00:00.000Z'),
-                        updatedAt: new Date('2026-01-01T00:00:00.000Z'),
-                    }],
-                }),
-            }),
+            values: (values: Record<string, unknown>) => {
+                insertedValues = values;
+                return {
+                    onConflictDoNothing: () => ({
+                        returning: async () => [{
+                            id: 21,
+                            ...values,
+                            createdAt: new Date('2026-01-01T00:00:00.000Z'),
+                            updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+                        }],
+                    }),
+                };
+            },
         }));
 
         const response = await app.request('/links', {
@@ -264,6 +290,10 @@ describe('backend routes', () => {
         assert.equal(result.englishSubtitles, true);
         assert.equal(apiCalled, true);
         assert.equal(scraperCalled, true);
+        // Subtitles found while adding are not announced, and the scheduled
+        // check must not announce them later either.
+        assert.equal(ntfyCalled, false);
+        assert.ok(insertedValues?.subtitleNotifiedAt instanceof Date);
     });
 
     it('creates a member with a former status', async (t) => {
@@ -1170,6 +1200,8 @@ describe('backend routes', () => {
         });
         const subtitleCheckedAt = updatedValues?.subtitleCheckedAt;
         assert.ok(subtitleCheckedAt instanceof Date);
+        // Found during a manual refresh, so the scheduled check must not send ntfy later.
+        assert.ok(updatedValues?.subtitleNotifiedAt instanceof Date);
         const result = await response.json();
         assert.deepEqual(result, {
             title: 'Video title',

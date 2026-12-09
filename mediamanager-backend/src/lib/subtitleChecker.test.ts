@@ -112,6 +112,47 @@ describe('subtitle checker', () => {
         assert.deepEqual(updatedValues, { subtitleCheckFailed: true });
     });
 
+    it('marks subtitles named in the title as available without sending a notification', async (t) => {
+        const link = {
+            id: 10,
+            url: 'https://www.youtube.com/watch?v=HlfI9dUVdw8',
+            title: 'Variety show episode 1 [ENG SUB]',
+            channelName: 'Example Channel',
+            englishSubtitles: null,
+            subtitleCheckFailed: false,
+            subtitleNotifiedAt: null,
+        };
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [link] }),
+            }),
+        }));
+        const updates: Array<Record<string, unknown>> = [];
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                updates.push(values);
+                return {
+                    where: () => ({ returning: async () => [{ ...link, ...values }] }),
+                };
+            },
+        }));
+        const requestedUrls: string[] = [];
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            requestedUrls.push(String(input));
+            // Burned-in subtitles are not listed as caption tracks.
+            return new Response(
+                'ytInitialPlayerResponse = {"videoDetails":{"title":"Variety show episode 1 [ENG SUB]"}};',
+            );
+        });
+
+        const checkedLink = await checkLink(link.id);
+
+        assert.equal(checkedLink?.englishSubtitles, true);
+        assert.equal(updates.length, 1);
+        assert.equal(requestedUrls.length, 1);
+        assert.ok(requestedUrls[0].startsWith('https://www.youtube.com/'));
+    });
+
     describe('whether the video can play on other sites', () => {
         // Runs checkLink for a link with the given stored value and returns what was saved.
         async function check(
