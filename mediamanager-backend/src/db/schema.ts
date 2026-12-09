@@ -103,6 +103,18 @@ export const videoHighlightsTable = pgTable('video_highlights', {
     updatedAt: timestamps.updatedAt,
 });
 
+// Keywords for videos and highlights, e.g. "funny". Links and highlights store
+// the keyword names in their own `keywords` array, so a rename or delete has to
+// update those arrays too (see keywords.ts).
+export const keywordsTable = pgTable('keywords', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    name: text().notNull(),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+}, (table) => [
+    uniqueIndex('keywords_name_unique').on(table.name),
+]);
+
 export const videoHighlightMembersTable = pgTable('video_highlight_members', {
     highlightId: integer()
         .notNull()

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import { artistsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { artistsTable, keywordsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app from './app.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
 import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
@@ -1349,11 +1349,18 @@ describe('backend routes', () => {
         let updatedValues: Record<string, unknown> | undefined;
         t.mock.method(db, 'select', () => ({
             from: (table: unknown) => ({
-                where: () => table === artistsTable
-                    ? { limit: async () => [{ id: 1, name: 'tripleS', genre: 'K-Pop' }] }
-                    : table === membersTable
-                        ? Promise.resolve([{ id: 1, artistId: 1, name: 'SooMin' }])
-                        : Promise.resolve([]),
+                where: () => {
+                    if (table === artistsTable) {
+                        return { limit: async () => [{ id: 1, name: 'tripleS', genre: 'K-Pop' }] };
+                    }
+                    if (table === membersTable) {
+                        return Promise.resolve([{ id: 1, artistId: 1, name: 'SooMin' }]);
+                    }
+                    if (table === keywordsTable) {
+                        return Promise.resolve([{ name: 'funny' }, { name: 'flirting' }]);
+                    }
+                    return Promise.resolve([]);
+                },
             }),
         }));
         t.mock.method(db, 'transaction', async (callback: (transaction: {
@@ -1413,6 +1420,7 @@ describe('backend routes', () => {
             body: JSON.stringify({ ...details, keywords: ['unknown'] }),
         });
         assert.equal(invalidKeywordResponse.status, 400);
+        assert.deepEqual(await invalidKeywordResponse.json(), { error: 'Unknown keywords: unknown.' });
 
         const missingArtistResponse = await app.request('/links/8', {
             method: 'PATCH',

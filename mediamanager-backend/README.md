@@ -55,7 +55,12 @@ in `to-watch` status. A link with a YouTube timestamp is saved in `watching`
 with that playback position. A video marked `watched` must have a non-empty
 description, an artist, at least one member, and a whole-number rating from 1 to
 10. Member and collaboration selections are saved with that update.
-Videos can also be tagged with the predefined emotional keywords.
+Videos and highlights can be tagged with keywords from the `keywords` table
+(`/keywords`: list with usage counts, add, rename). Renaming a keyword also
+updates every video and highlight. Deleting keywords is not possible for now,
+until the existing videos are fully tagged. On startup the backend fills
+an empty keywords table with the default keywords and adds any keyword that
+videos or highlights use but the table is missing.
 Existing category tables remain in the database schema so applying updates does
 not delete previously saved category data; categories are no longer part of the
 active API or frontend.

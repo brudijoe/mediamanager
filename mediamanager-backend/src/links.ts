@@ -18,24 +18,20 @@ import {
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
+import { findMissingKeywords } from './keywords.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 const MAX_HIGHLIGHTS_PER_LINK = 100;
 
-const videoKeywords = [
-    'funny',
-    'flirting',
-    'cute',
-    'kissing',
-    'sexy',
-    'sad',
-    'crying',
-    'cool',
-    'dramatic',
-    'teasing',
-    'mocking',
-] as const;
+// Keywords are checked against the keywords table in the handlers; here only the shape.
+function isKeywordList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every((keyword) => typeof keyword === 'string');
+}
+
+function unknownKeywordsError(names: string[]) {
+    return { error: `Unknown keywords: ${names.join(', ')}.` };
+}
 
 function addThumbnail<T extends {
     url: string;
@@ -96,10 +92,7 @@ function isHighlightInput(value: unknown): value is HighlightInput {
         && highlight.positionSeconds <= 2_147_483_647
         && Array.isArray(highlight.memberIds)
         && highlight.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
-        && Array.isArray(highlight.keywords)
-        && highlight.keywords.every((keyword) =>
-            typeof keyword === 'string' && videoKeywords.some((videoKeyword) => videoKeyword === keyword),
-        );
+        && isKeywordList(highlight.keywords);
 }
 
 function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
@@ -126,10 +119,7 @@ function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
         && typeof details.isCollaboration === 'boolean'
         && Array.isArray(details.memberIds)
         && details.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
-        && Array.isArray(details.keywords)
-        && details.keywords.every((keyword) =>
-            typeof keyword === 'string' && videoKeywords.some((videoKeyword) => videoKeyword === keyword),
-        )
+        && isKeywordList(details.keywords)
         && (details.positionSeconds === undefined
             || details.positionSeconds === null
             || (typeof details.positionSeconds === 'number'
@@ -392,6 +382,10 @@ app.patch('/:id', async (context) => {
 
         const uniqueMemberIds = [...new Set(memberIds)];
         const uniqueKeywords = [...new Set(keywords)];
+        const unknownKeywords = await findMissingKeywords(uniqueKeywords);
+        if (unknownKeywords.length > 0) {
+            return context.json(unknownKeywordsError(unknownKeywords), 400);
+        }
         const selectedMembers = uniqueMemberIds.length > 0
             ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
             : [];
@@ -478,6 +472,10 @@ app.post('/:id/highlights', async (context) => {
         }
 
         const uniqueKeywords = [...new Set(body.keywords)];
+        const unknownKeywords = await findMissingKeywords(uniqueKeywords);
+        if (unknownKeywords.length > 0) {
+            return context.json(unknownKeywordsError(unknownKeywords), 400);
+        }
         const result = await db.transaction(async (transaction) => {
             await transaction.select({ id: linksTable.id })
                 .from(linksTable)
@@ -563,6 +561,10 @@ app.patch('/:id/highlights/:highlightId', async (context) => {
         }
 
         const uniqueKeywords = [...new Set(body.keywords)];
+        const unknownKeywords = await findMissingKeywords(uniqueKeywords);
+        if (unknownKeywords.length > 0) {
+            return context.json(unknownKeywordsError(unknownKeywords), 400);
+        }
         const savedHighlight = await db.transaction(async (transaction) => {
             const [updatedHighlight] = await transaction.update(videoHighlightsTable).set({
                 description: body.description.trim(),

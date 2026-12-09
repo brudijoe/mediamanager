@@ -288,6 +288,41 @@ export interface paths {
         patch: operations["updateAlbumTrack"];
         trace?: never;
     };
+    "/keywords": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get all keywords with how often they are used */
+        get: operations["getKeywords"];
+        put?: never;
+        /** Create a keyword */
+        post: operations["createKeyword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/keywords/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Rename a keyword on the keyword list, every video and every highlight */
+        patch: operations["renameKeyword"];
+        trace?: never;
+    };
     "/health": {
         parameters: {
             query?: never;
@@ -309,6 +344,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        KeywordInput: {
+            /** @description Saved trimmed and in lowercase. */
+            name: string;
+        };
+        Keyword: {
+            id: number;
+            name: string;
+            /** @description Videos with the keyword on the video or on one of its highlights. */
+            videoCount: number;
+            highlightCount: number;
+        };
+        RenamedKeyword: {
+            id: number;
+            name: string;
+        };
+        KeywordList: {
+            keywords: components["schemas"]["Keyword"][];
+        };
         CreateLinkRequest: {
             url: string;
         };
@@ -324,7 +377,7 @@ export interface components {
             isCollaboration: boolean;
             /** @description Must contain at least one member when status is watched. */
             memberIds: number[];
-            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            keywords: string[];
             /** @description Saved playback position in seconds. */
             positionSeconds?: number | null;
         };
@@ -481,7 +534,7 @@ export interface components {
             artistName: string | null;
             artistGenre: string | null;
             isCollaboration: boolean;
-            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            keywords: string[];
             members: components["schemas"]["LinkMember"][];
             highlights: components["schemas"]["VideoHighlight"][];
             /** Format: date-time */
@@ -501,14 +554,14 @@ export interface components {
             description: string;
             positionSeconds: number;
             memberIds: number[];
-            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            keywords: string[];
         };
         VideoHighlight: {
             id: number;
             linkId: number;
             description: string;
             positionSeconds: number;
-            keywords: ("funny" | "flirting" | "cute" | "kissing" | "sexy" | "sad" | "crying" | "cool" | "dramatic" | "teasing" | "mocking")[];
+            keywords: string[];
             members: components["schemas"]["LinkMember"][];
             /** Format: date-time */
             createdAt: string;
@@ -631,6 +684,7 @@ export interface components {
         LinkId: number;
         AlbumId: number;
         TrackId: number;
+        KeywordId: number;
     };
     requestBodies: never;
     headers: never;
@@ -1761,6 +1815,132 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ApiError"];
                 };
+            };
+        };
+    };
+    getKeywords: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Keywords sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KeywordList"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    createKeyword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordInput"];
+            };
+        };
+        responses: {
+            /** @description Keyword created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Keyword"];
+                };
+            };
+            /** @description Invalid keyword name */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Keyword already exists */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    renameKeyword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["KeywordId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["KeywordInput"];
+            };
+        };
+        responses: {
+            /** @description Keyword renamed */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RenamedKeyword"];
+                };
+            };
+            /** @description Invalid keyword name */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Keyword not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Another keyword already has this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

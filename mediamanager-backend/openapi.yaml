@@ -687,6 +687,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /keywords:
+    get:
+      operationId: getKeywords
+      summary: Get all keywords with how often they are used
+      responses:
+        "200":
+          description: Keywords sorted by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/KeywordList"
+        "503":
+          description: Database is unavailable
+    post:
+      operationId: createKeyword
+      summary: Create a keyword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeywordInput"
+      responses:
+        "201":
+          description: Keyword created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Keyword"
+        "400":
+          description: Invalid keyword name
+        "409":
+          description: Keyword already exists
+        "503":
+          description: Database is unavailable
+  /keywords/{id}:
+    patch:
+      operationId: renameKeyword
+      summary: Rename a keyword on the keyword list, every video and every highlight
+      parameters:
+        - $ref: "#/components/parameters/KeywordId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/KeywordInput"
+      responses:
+        "200":
+          description: Keyword renamed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RenamedKeyword"
+        "400":
+          description: Invalid keyword name
+        "404":
+          description: Keyword not found
+        "409":
+          description: Another keyword already has this name
+        "503":
+          description: Database is unavailable
   /health:
     get:
       operationId: getHealth
@@ -748,7 +810,59 @@ components:
       required: true
       schema:
         type: integer
+    KeywordId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: integer
   schemas:
+    KeywordInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 40
+          description: Saved trimmed and in lowercase.
+    Keyword:
+      type: object
+      required:
+        - id
+        - name
+        - videoCount
+        - highlightCount
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        videoCount:
+          type: integer
+          description: Videos with the keyword on the video or on one of its highlights.
+        highlightCount:
+          type: integer
+    RenamedKeyword:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+    KeywordList:
+      type: object
+      required:
+        - keywords
+      properties:
+        keywords:
+          type: array
+          items:
+            $ref: "#/components/schemas/Keyword"
     CreateLinkRequest:
       type: object
       required:
@@ -803,18 +917,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum:
-              - funny
-              - flirting
-              - cute
-              - kissing
-              - sexy
-              - sad
-              - crying
-              - cool
-              - dramatic
-              - teasing
-              - mocking
+            description: Name of a keyword from GET /keywords.
         positionSeconds:
           type: integer
           minimum: 0
@@ -1229,18 +1332,7 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - funny
-              - flirting
-              - cute
-              - kissing
-              - sexy
-              - sad
-              - crying
-              - cool
-              - dramatic
-              - teasing
-              - mocking
+            description: Name of a keyword from GET /keywords.
         members:
           type: array
           items:
@@ -1307,18 +1399,7 @@ components:
           uniqueItems: true
           items:
             type: string
-            enum:
-              - funny
-              - flirting
-              - cute
-              - kissing
-              - sexy
-              - sad
-              - crying
-              - cool
-              - dramatic
-              - teasing
-              - mocking
+            description: Name of a keyword from GET /keywords.
     VideoHighlight:
       type: object
       required:
@@ -1345,18 +1426,7 @@ components:
           type: array
           items:
             type: string
-            enum:
-              - funny
-              - flirting
-              - cute
-              - kissing
-              - sexy
-              - sad
-              - crying
-              - cool
-              - dramatic
-              - teasing
-              - mocking
+            description: Name of a keyword from GET /keywords.
         members:
           type: array
           items:
