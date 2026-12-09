@@ -65,7 +65,11 @@ export function Header() {
             <Tags aria-hidden="true" />
           </NavLink>
           <SystemStatus />
-          <Separator orientation="vertical" className="mx-2 h-5 self-center" />
+          {/* data-vertical: is needed to beat the separator's own data-vertical:self-stretch. */}
+          <Separator
+            orientation="vertical"
+            className="mx-2 h-5 data-vertical:self-center"
+          />
           {/* A plain link: Base UI's Button would give it role="button". */}
           <a
             href={GITHUB_URL}
