@@ -78,6 +78,34 @@ describe("Header", () => {
         expect(links[1]).toHaveAttribute("href", GITHUB_URL);
     });
 
+    it("keeps the main pages usable while the mobile menu is open", async () => {
+        const user = userEvent.setup();
+        renderHeader();
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+        await screen.findByRole("dialog", { name: "Menu" });
+
+        const navigation = screen.getByRole("navigation", { name: "Main categories" });
+        await user.click(within(navigation).getByRole("link", { name: "Artists" }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();
+        });
+    });
+
+    it("closes the mobile menu with the same header button", async () => {
+        const user = userEvent.setup();
+        renderHeader();
+
+        await user.click(screen.getByRole("button", { name: "Open menu" }));
+        await screen.findByRole("dialog", { name: "Menu" });
+        await user.click(screen.getByRole("button", { name: "Close menu" }));
+
+        await waitFor(() => {
+            expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();
+        });
+    });
+
     it("closes the mobile menu when opening the keywords page", async () => {
         const user = userEvent.setup();
         renderHeader();

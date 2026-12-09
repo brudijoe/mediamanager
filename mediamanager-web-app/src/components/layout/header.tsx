@@ -27,12 +27,14 @@ function keywordsLinkClassName({ isActive }: { isActive: boolean }) {
 }
 
 export function Header() {
+  // z-60: stays above the mobile menu's backdrop (z-50), so the main pages remain visible and clickable.
   return (
-    <header className="sticky top-0 z-50 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+    <header className="sticky top-0 z-60 border-b border-border bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div
         className={cn(
           pageContainerClassName,
-          "flex items-center justify-between gap-2 py-3 sm:gap-4 sm:py-4",
+          // Fixed mobile height: the mobile menu starts exactly below it (see header-menu.tsx).
+          "flex h-14 items-center justify-between gap-2 sm:h-auto sm:gap-4 sm:py-4",
         )}
       >
         {/* Hidden on mobile: the navigation needs the space more than the logo. */}

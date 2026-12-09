@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Menu, Tags } from "lucide-react";
+import { Menu, Tags, X } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDialog, SystemStatusDot } from "@/components/system-status";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,6 +9,13 @@ import { GITHUB_URL, KEYWORDS_PATH } from "./header-links";
 
 const menuRowClassName =
   "flex w-full items-center justify-between border-b border-border py-3 pr-2 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted";
+
+function MenuIcon({ isMenuOpen }: { isMenuOpen: boolean }) {
+  if (isMenuOpen) {
+    return <X aria-hidden="true" />;
+  }
+  return <Menu aria-hidden="true" />;
+}
 
 /** Full-screen menu for small screens (like hono.dev / lucide.dev). The main pages stay in the header. */
 export function HeaderMenu() {
@@ -23,15 +30,25 @@ export function HeaderMenu() {
 
   return (
     <>
-      <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen}>
+      {/* Not modal: the header with the main pages stays usable while the menu is open (like hono.dev). */}
+      <Sheet open={isMenuOpen} onOpenChange={setIsMenuOpen} modal={false}>
         <SheetTrigger
           render={
-            <Button variant="ghost" size="icon" aria-label="Open menu">
-              <Menu aria-hidden="true" />
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={isMenuOpen ? "Close menu" : "Open menu"}
+            >
+              <MenuIcon isMenuOpen={isMenuOpen} />
             </Button>
           }
         />
-        <SheetContent side="top" className="gap-6 bg-background px-6 pt-14 pb-6 data-[side=top]:h-dvh">
+        {/* Starts below the header: 3.5rem header height + 1px border. */}
+        <SheetContent
+          side="top"
+          showCloseButton={false}
+          className="gap-6 bg-background px-6 py-6 shadow-none data-[side=top]:top-[calc(3.5rem+1px)] data-[side=top]:h-[calc(100dvh-3.5rem-1px)] data-[side=top]:border-b-0"
+        >
           <SheetTitle className="sr-only">Menu</SheetTitle>
 
           {/* Own wrapper, because the sheet's gap-6 would push the rows apart from their separators. */}
