@@ -4,6 +4,11 @@ import { describe, expect, it, vi } from "vitest";
 import type { LinkDto, VideoHighlightDto } from "@/types/types";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 
+vi.mock("@/hooks/useKeywords", async () => {
+    const { testKeywords } = await import("@/testing/keyword-fixtures");
+    return { useKeywords: () => ({ data: testKeywords, isPending: false, isError: false }) };
+});
+
 const soomin = { id: 1, name: "SooMin", status: "active" as const, aliases: [], artistName: "tripleS" };
 const nakyoung = { id: 2, name: "NaKyoung", status: "active" as const, aliases: [], artistName: "tripleS" };
 

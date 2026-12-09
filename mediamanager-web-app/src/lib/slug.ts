@@ -41,3 +41,8 @@ export function memberPath(artistName: string, memberName: string): string {
 export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
     return `${artistPath(artistName)}/music/${releaseYear}/${albumId}`;
 }
+
+/** URL of a keyword page, e.g. "/artists/triples/keywords/funny". */
+export function keywordPath(artistName: string, keyword: string): string {
+    return `${artistPath(artistName)}/keywords/${encodeURIComponent(keyword)}`;
+}

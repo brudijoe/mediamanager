@@ -1,7 +1,9 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import type { MemberDto } from "@/api/artists";
 import type { LinkDto } from "@/types/types";
 import { Badge } from "@/components/ui/badge";
+import { memberPath } from "@/lib/slug";
 
 // Big groups (e.g. 24 members) would make every table row very tall,
 // so only the first few names are shown until the user expands the list.
@@ -12,12 +14,30 @@ type MemberBadgesProps = {
     artistMembers: MemberDto[];
 };
 
-function memberLabel(member: LinkDto["members"][number], linkArtistName: string | null) {
+type LinkMember = LinkDto["members"][number];
+
+type MemberBadgeItem = {
+    label: string;
+    /** Member page URL. "All members" has none, because it is not one person. */
+    to: string | null;
+};
+
+function memberLabel(member: LinkMember, linkArtistName: string | null) {
     // Collaboration guests get their group name, so it is clear where they belong.
     if (member.artistName && member.artistName !== linkArtistName) {
         return `${member.name} · ${member.artistName}`;
     }
     return member.name;
+}
+
+function memberItem(member: LinkMember, linkArtistName: string | null): MemberBadgeItem {
+    // Guests link to the page in their own group, not in the group of the video.
+    const artistName = member.artistName ?? linkArtistName;
+    let to: string | null = null;
+    if (artistName) {
+        to = memberPath(artistName, member.name);
+    }
+    return { label: memberLabel(member, linkArtistName), to };
 }
 
 export function MemberBadges({ link, artistMembers }: MemberBadgesProps) {
@@ -32,32 +52,46 @@ export function MemberBadges({ link, artistMembers }: MemberBadgesProps) {
     const hasAllMembers = activeMemberIds.length > 1
         && activeMemberIds.every((id) => videoMemberIds.includes(id));
 
-    let labels = link.members.map((member) => memberLabel(member, link.artistName));
+    let items = link.members.map((member) => memberItem(member, link.artistName));
     if (hasAllMembers) {
         // Everyone else (guests, former members) is still listed after the summary.
-        const otherLabels = link.members
+        const otherItems = link.members
             .filter((member) => !activeMemberIds.includes(member.id))
-            .map((member) => memberLabel(member, link.artistName));
-        labels = [`All members (${activeMemberIds.length})`, ...otherLabels];
+            .map((member) => memberItem(member, link.artistName));
+        items = [{ label: `All members (${activeMemberIds.length})`, to: null }, ...otherItems];
     }
 
-    if (labels.length === 0) {
+    if (items.length === 0) {
         return <span>—</span>;
     }
 
-    const hiddenCount = labels.length - VISIBLE_MEMBER_COUNT;
-    let visibleLabels = labels;
+    const hiddenCount = items.length - VISIBLE_MEMBER_COUNT;
+    let visibleItems = items;
     if (!expanded && hiddenCount > 0) {
-        visibleLabels = labels.slice(0, VISIBLE_MEMBER_COUNT);
+        visibleItems = items.slice(0, VISIBLE_MEMBER_COUNT);
     }
 
     return (
         <div className="flex min-w-0 flex-wrap gap-1">
-            {visibleLabels.map((label) => (
-                <Badge key={label} variant="outline" className="max-w-full truncate">
-                    {label}
-                </Badge>
-            ))}
+            {visibleItems.map((item) => {
+                if (item.to === null) {
+                    return (
+                        <Badge key={item.label} variant="outline" className="max-w-full truncate">
+                            {item.label}
+                        </Badge>
+                    );
+                }
+                return (
+                    <Badge
+                        key={item.label}
+                        variant="outline"
+                        className="max-w-full truncate"
+                        render={<Link to={item.to} />}
+                    >
+                        {item.label}
+                    </Badge>
+                );
+            })}
             {hiddenCount > 0 && (
                 <Badge
                     variant="secondary"

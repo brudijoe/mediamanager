@@ -3,6 +3,7 @@ import { Plus, Pencil } from "lucide-react";
 import type { LinkDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import {
     Dialog,
     DialogContent,
@@ -16,21 +17,6 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Textarea } from "@/components/ui/textarea";
 import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
-
-// Keywords available for tagging highlights
-const highlightKeywords: LinkDto["keywords"] = [
-    "funny",
-    "flirting",
-    "cute",
-    "kissing",
-    "sexy",
-    "sad",
-    "crying",
-    "cool",
-    "dramatic",
-    "teasing",
-    "mocking",
-];
 
 type VideoHighlightDialogProps = {
     link: LinkDto;
@@ -191,25 +177,11 @@ export function VideoHighlightDialog({
                             </Field>
                             <Field>
                                 <FieldLabel>Keywords</FieldLabel>
-                                <div className="grid gap-2 sm:grid-cols-2">
-                                    {highlightKeywords.map((keyword) => (
-                                        <Field key={keyword} orientation="horizontal" className="items-center gap-2">
-                                            <Checkbox
-                                                id={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}-${keyword}`}
-                                                checked={keywords.includes(keyword)}
-                                                onCheckedChange={(checked) => setKeywords((current) => checked
-                                                    ? [...new Set([...current, keyword])]
-                                                    : current.filter((value) => value !== keyword))}
-                                            />
-                                            <FieldLabel
-                                                htmlFor={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}-${keyword}`}
-                                                className="font-normal"
-                                            >
-                                                {keyword}
-                                            </FieldLabel>
-                                        </Field>
-                                    ))}
-                                </div>
+                                <KeywordCheckboxes
+                                    idPrefix={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}`}
+                                    selected={keywords}
+                                    onChange={setKeywords}
+                                />
                             </Field>
                             <FieldError>{validationError || error}</FieldError>
                         </div>

@@ -2,8 +2,12 @@ import { useState, type SubmitEvent } from "react";
 
 import type { LinkDetailsInput, LinkDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
+import { useLinks } from "@/hooks/useLinks";
+import { countVideosPerMember } from "@/lib/usage-order";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
+import { getHighlightKeywords } from "@/lib/video-keywords";
 import { Input } from "@/components/ui/input";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import {
@@ -42,20 +46,6 @@ const statusItems = [
     { label: "Watched", value: "watched" },
 ] as const;
 
-const videoKeywords: LinkDto["keywords"] = [
-    "funny",
-    "flirting",
-    "cute",
-    "kissing",
-    "sexy",
-    "sad",
-    "crying",
-    "cool",
-    "dramatic",
-    "teasing",
-    "mocking",
-];
-
 // Same "Channel - Title" text the user sees on the card, so many imported
 // videos can be completed without typing a description by hand.
 function getTitleDescription(link: LinkDto): string {
@@ -90,6 +80,8 @@ export function DialogVideoDetails({
     onSave: (details: LinkDetailsInput, onSuccess: () => void) => void;
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists();
+    const { data: links = [] } = useLinks();
+    const videoCountByMemberId = countVideosPerMember(links);
     const [description, setDescription] = useState(link.description ?? "");
     // Restored when the user unchecks "use title" again.
     const [descriptionBeforeTitle, setDescriptionBeforeTitle] = useState("");
@@ -103,7 +95,11 @@ export function DialogVideoDetails({
     const [artistId, setArtistId] = useState(link.artistId?.toString() ?? "");
     const [isCollaboration, setIsCollaboration] = useState(link.isCollaboration);
     const [memberIds, setMemberIds] = useState(link.members.map((member) => member.id));
-    const [keywords, setKeywords] = useState(link.keywords);
+    // Only keywords set on the video itself are saved; highlight keywords are added on display.
+    const highlightKeywords = getHighlightKeywords(link);
+    const [keywords, setKeywords] = useState(
+        link.keywords.filter((keyword) => !highlightKeywords.includes(keyword)),
+    );
     // Artists added to a collaboration in this dialog. Only members are saved,
     // so artists of already selected members are shown automatically as well.
     const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
@@ -305,6 +301,7 @@ export function DialogVideoDetails({
                                         artist={selectedArtist}
                                         showHeader={isCollaboration}
                                         memberIds={memberIds}
+                                        videoCountByMemberId={videoCountByMemberId}
                                         onMemberIdsChange={(ids) => {
                                             setMemberIds(ids);
                                             setValidationError("");
@@ -317,6 +314,7 @@ export function DialogVideoDetails({
                                             artist={artist}
                                             showHeader
                                             memberIds={memberIds}
+                                        videoCountByMemberId={videoCountByMemberId}
                                             onMemberIdsChange={(ids) => {
                                                 setMemberIds(ids);
                                                 setValidationError("");
@@ -351,27 +349,17 @@ export function DialogVideoDetails({
                             )}
                             <FieldSet className="gap-2">
                                 <FieldLegend variant="label">Keywords</FieldLegend>
-                                <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-                                    {videoKeywords.map((keyword) => (
-                                        <Field key={keyword} orientation="horizontal" className="items-center gap-2">
-                                            <Checkbox
-                                                id={`video-keyword-${link.id}-${keyword}`}
-                                                checked={keywords.includes(keyword)}
-                                                onCheckedChange={(checked) => {
-                                                    setKeywords((current) => checked
-                                                        ? [...current, keyword]
-                                                        : current.filter((value) => value !== keyword));
-                                                }}
-                                            />
-                                            <FieldLabel
-                                                htmlFor={`video-keyword-${link.id}-${keyword}`}
-                                                className="font-normal"
-                                            >
-                                                {keyword}
-                                            </FieldLabel>
-                                        </Field>
-                                    ))}
-                                </div>
+                                <KeywordCheckboxes
+                                    idPrefix={`video-keyword-${link.id}`}
+                                    selected={keywords}
+                                    onChange={setKeywords}
+                                    lockedKeywords={highlightKeywords}
+                                />
+                                {highlightKeywords.length > 0 && (
+                                    <FieldDescription>
+                                        Keywords of highlights are added automatically and can only be changed there.
+                                    </FieldDescription>
+                                )}
                             </FieldSet>
                             <FieldSet className="gap-2">
                                 <FieldLegend variant="label">Rating</FieldLegend>

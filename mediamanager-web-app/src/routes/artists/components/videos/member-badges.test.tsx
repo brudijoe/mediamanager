@@ -1,5 +1,7 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderWithoutRouter, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MemberDto } from "@/api/artists";
 import type { LinkDto } from "@/types/types";
@@ -53,6 +55,11 @@ function link(members: LinkDto["members"]): LinkDto {
     };
 }
 
+// The badges are links, so they need a router around them.
+function render(ui: ReactNode) {
+    return renderWithoutRouter(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
 const groupOfFive = [1, 2, 3, 4, 5].map((id) => artistMember(id));
 
 describe("MemberBadges", () => {
@@ -99,5 +106,27 @@ describe("MemberBadges", () => {
 
         expect(screen.getByText("All members (5)")).toBeInTheDocument();
         expect(screen.getByText("Member 9 · ARTMS")).toBeInTheDocument();
+    });
+
+    it("links every member to their member page", () => {
+        render(<MemberBadges link={link([videoMember(1)])} artistMembers={groupOfFive} />);
+
+        expect(screen.getByRole("link", { name: "Member 1" }))
+            .toHaveAttribute("href", "/artists/triples/members/member-1");
+    });
+
+    it("links guests to the member page in their own group", () => {
+        render(<MemberBadges link={link([videoMember(9, "ARTMS")])} artistMembers={groupOfFive} />);
+
+        expect(screen.getByRole("link", { name: "Member 9 · ARTMS" }))
+            .toHaveAttribute("href", "/artists/artms/members/member-9");
+    });
+
+    it("does not link the All members summary", () => {
+        const members = [1, 2, 3, 4, 5].map((id) => videoMember(id));
+        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+
+        expect(screen.getByText("All members (5)")).not.toHaveAttribute("href");
+        expect(screen.queryByRole("link", { name: "All members (5)" })).not.toBeInTheDocument();
     });
 });

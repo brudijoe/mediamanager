@@ -1,8 +1,5 @@
 import { Fragment, useMemo, useState } from "react";
 import {
-    ArrowDown,
-    ArrowUp,
-    ArrowUpDown,
     CirclePlay,
     Minus,
     Plus,
@@ -23,7 +20,6 @@ import {
 import type { LinkDetailsInput, LinkDto, HighlightInput } from "@/types/types";
 import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import {
     Table,
     TableBody,
@@ -36,12 +32,15 @@ import { Input } from "@/components/ui/input";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { getVideoKeywords } from "@/lib/video-keywords";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
+import { SortButton, type SortDirection } from "@/components/common/sort-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
 import { VideoActionsMenu } from "./video-actions-menu";
 import { HighlightDetails } from "./highlight-details";
 import { MemberBadges } from "./member-badges";
+import { KeywordBadges } from "./keyword-badges";
 import { VideoSummary } from "./video-summary";
 
 // Table features configuration for artist videos
@@ -158,43 +157,31 @@ export function ArtistVideosTable({
                 filterFn: "includesString",
                 cell: ({ row }) => <MemberBadges link={row.original} artistMembers={artistMembers} />,
             }),
-            columnHelper.accessor((link) => link.keywords.join(" "), {
+            columnHelper.accessor((link) => getVideoKeywords(link).join(" "), {
                 id: "keywords",
                 header: "Keywords",
                 filterFn: "includesString",
-                cell: ({ row }) => row.original.keywords.length > 0
-                    ? (
-                        <div className="flex flex-wrap gap-1">
-                            {row.original.keywords.map((keyword) => (
-                                <Badge key={keyword} variant="secondary">{keyword}</Badge>
-                            ))}
-                        </div>
-                    )
-                    : "—",
+                cell: ({ row }) => <KeywordBadges artistName={artistName} keywords={getVideoKeywords(row.original)} />,
             }),
             columnHelper.accessor((link) => link.rating ?? 0, {
                 id: "rating",
                 header: ({ column }) => {
                     const sort = column.getIsSorted();
-                    const nextDirection = sort === "asc" ? "descending" : "ascending";
-                    let SortIcon = ArrowUpDown;
+                    let direction: SortDirection | null = null;
+                    if (sort === "asc" || sort === "desc") {
+                        direction = sort;
+                    }
+                    let nextDirection: SortDirection = "asc";
                     if (sort === "asc") {
-                        SortIcon = ArrowUp;
-                    } else if (sort === "desc") {
-                        SortIcon = ArrowDown;
+                        nextDirection = "desc";
                     }
                     return (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            size="sm"
-                            className="-ml-2 h-8"
-                            aria-label={`Sort by rating ${nextDirection}`}
+                        <SortButton
+                            label="Rating"
+                            direction={direction}
+                            nextDirection={nextDirection}
                             onClick={() => column.toggleSorting(sort === "asc")}
-                        >
-                            Rating
-                            <SortIcon aria-hidden="true" />
-                        </Button>
+                        />
                     );
                 },
                 cell: ({ row }) => row.original.rating === null ? "—" : `${row.original.rating}/10`,
@@ -276,6 +263,7 @@ export function ArtistVideosTable({
         ]);
     }, [
         artistMembers,
+        artistName,
         deleteError,
         errorLinkId,
         expandedLinkIds,
@@ -396,12 +384,8 @@ export function ArtistVideosTable({
                                                 </div>
                                                 <div className="sm:hidden">
                                                     <dt className="text-xs font-medium text-muted-foreground">Keywords</dt>
-                                                    <dd className="mt-1 flex flex-wrap gap-1">
-                                                        {link.keywords.length > 0
-                                                            ? link.keywords.map((keyword) => (
-                                                                <Badge key={keyword} variant="secondary">{keyword}</Badge>
-                                                            ))
-                                                            : "—"}
+                                                    <dd className="mt-1">
+                                                        <KeywordBadges artistName={artistName} keywords={getVideoKeywords(link)} />
                                                     </dd>
                                                 </div>
                                             </dl>

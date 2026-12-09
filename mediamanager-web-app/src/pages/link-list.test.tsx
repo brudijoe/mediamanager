@@ -4,6 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkDto } from "@/types/types";
 import { LinkList } from "./link-list";
 
+vi.mock("@/hooks/useKeywords", async () => {
+    const { testKeywords } = await import("@/testing/keyword-fixtures");
+    return { useKeywords: () => ({ data: testKeywords, isPending: false, isError: false }) };
+});
+
 const mocks = vi.hoisted(() => ({
     useDeleteLink: vi.fn(),
     useLinks: vi.fn(),

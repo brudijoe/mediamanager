@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { render as renderWithoutRouter, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 import { VideosPage } from "./videos-page";
 
@@ -21,14 +23,22 @@ vi.mock("@/hooks/useLinks", () => ({
     useUpdateLinkDetails: () => ({}),
 }));
 
+// The Keywords button is a link, so the page needs a router.
+function render(ui: ReactNode) {
+    return renderWithoutRouter(<MemoryRouter>{ui}</MemoryRouter>);
+}
+
 describe("VideosPage", () => {
     it("shows the add button in the same row as the tabs, without a visible title", () => {
         render(<VideosPage />);
 
         const tabs = screen.getByRole("tablist", { name: "Video status filters" });
         const addButton = screen.getByRole("button", { name: "Add link" });
-        // Both live in the Toolbar row: the tablist directly, the button in its action slot.
-        expect(addButton.parentElement?.parentElement).toBe(tabs.parentElement);
+        const keywordsButton = screen.getByRole("link", { name: "Keywords" });
+        expect(keywordsButton).toHaveAttribute("href", "/videos/keywords");
+        // All live in the Toolbar row: the tablist directly, the actions in its action slot.
+        expect(tabs.parentElement).toContainElement(addButton);
+        expect(tabs.parentElement).toContainElement(keywordsButton);
 
         const heading = screen.getByRole("heading", { level: 1, name: "Videos" });
         expect(heading).toHaveClass("sr-only");

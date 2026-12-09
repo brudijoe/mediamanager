@@ -1,4 +1,5 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keywordsQueryKey } from "@/hooks/useKeywords";
 import {
     createLink,
     deleteLink,
@@ -8,6 +9,14 @@ import {
     saveVideoHighlight,
     updateLinkDetails,
 } from "@/api/links";
+
+// Saving or deleting videos and highlights changes how often keywords are used.
+function invalidateLinksAndKeywords(queryClient: QueryClient) {
+    return Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["links"] }),
+        queryClient.invalidateQueries({ queryKey: keywordsQueryKey }),
+    ]);
+}
 
 export function useLinks() {
     return useQuery({
@@ -34,7 +43,7 @@ export function useDeleteLink() {
 
     return useMutation({
         mutationFn: deleteLink,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSuccess: () => invalidateLinksAndKeywords(queryClient),
     });
 }
 
@@ -52,7 +61,7 @@ export function useUpdateLinkDetails() {
 
     return useMutation({
         mutationFn: updateLinkDetails,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSuccess: () => invalidateLinksAndKeywords(queryClient),
     });
 }
 
@@ -61,7 +70,7 @@ export function useSaveVideoHighlight() {
 
     return useMutation({
         mutationFn: saveVideoHighlight,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSuccess: () => invalidateLinksAndKeywords(queryClient),
     });
 }
 
@@ -70,7 +79,7 @@ export function useDeleteVideoHighlight() {
 
     return useMutation({
         mutationFn: deleteVideoHighlight,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSuccess: () => invalidateLinksAndKeywords(queryClient),
     });
 }
 

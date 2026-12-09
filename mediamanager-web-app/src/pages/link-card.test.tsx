@@ -11,6 +11,20 @@ import {
 import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
 
+vi.mock("@/hooks/useKeywords", async () => {
+    const { testKeywords } = await import("@/testing/keyword-fixtures");
+    return { useKeywords: () => ({ data: testKeywords, isPending: false, isError: false }) };
+});
+
+// The details dialog counts how often members appear: SooMin is in no video, Member 3 in two.
+vi.mock("@/hooks/useLinks", () => ({
+    useLinks: () => ({
+        data: [{ members: [{ id: 3 }] }, { members: [{ id: 3 }, { id: 5 }] }],
+        isPending: false,
+        isError: false,
+    }),
+}));
+
 vi.mock("@/hooks/useArtists", () => ({
     useArtists: () => ({
         data: [{
@@ -333,6 +347,51 @@ describe("LinkCard", () => {
             memberIds: [1],
             keywords: ["funny"],
         }, expect.any(Function));
+    });
+
+    it("shows highlight keywords as locked and only saves the keywords of the video", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 5,
+            linkId: 1,
+            description: "Sad moment",
+            positionSeconds: 30,
+            keywords: ["sad"],
+            members: [],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        };
+        // "sad" was also saved on the video before highlight keywords were added automatically.
+        const { props } = renderCard({
+            link: { ...link, rating: null, status: "to-watch", keywords: ["funny", "sad"], highlights: [highlight] },
+        });
+
+        await chooseOption(user, "Change status", "Watched");
+        const sad = screen.getByRole("checkbox", { name: "sad" });
+        expect(sad).toBeChecked();
+        expect(sad).toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByText("Keywords of highlights are added automatically and can only be changed there."))
+            .toBeInTheDocument();
+
+        await user.click(screen.getByRole("checkbox", { name: "cute" }));
+        await user.click(screen.getByRole("radio", { name: "9/10 Perfekt" }));
+        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+
+        expect(props.onSaveDetails).toHaveBeenCalledWith(
+            expect.objectContaining({ keywords: ["funny", "cute"] }),
+            expect.any(Function),
+        );
+    });
+
+    it("lists the members who are in the most videos first", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+
+        await chooseOption(user, "Change status", "Watched");
+        const names = screen.getAllByRole("checkbox")
+            .map((checkbox) => checkbox.parentElement?.textContent ?? "")
+            .filter((text) => /^(SooMin|Member \d)/.test(text));
+        expect(names.slice(0, 5)).toEqual(["Member 3", "Member 5", "SooMin", "Member 2", "Member 4"]);
     });
 
     it("uses the channel and title as description and restores the previous text", async () => {

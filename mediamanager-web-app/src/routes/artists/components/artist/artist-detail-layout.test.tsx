@@ -7,6 +7,7 @@ import { ArtistDetailPage } from "./artist-detail-page";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { ArtistMusicPage } from "../music/artist-music-page";
 import { MemberDetailPage } from "../members/member-detail-page";
+import { KeywordDetailPage } from "../keywords/keyword-detail-page";
 import type { LinkDto } from "@/types/types";
 
 const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn(), updateMember: vi.fn() }));
@@ -50,6 +51,7 @@ function renderRoute(path: string) {
                     <Route path="videos" element={<ArtistVideosPage />} />
                     <Route path="music" element={<ArtistMusicPage />} />
                     <Route path="members/:memberSlug" element={<MemberDetailPage />} />
+                    <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -313,6 +315,85 @@ describe("ArtistDetailLayout", () => {
         expect(within(videoHighlights).getByText("funny")).toBeInTheDocument();
         expect(within(videoHighlights).getByText("08:52")).toBeInTheDocument();
         expect(within(videoHighlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
+    });
+
+    it("opens the member and keyword pages from the badges in the video table", async () => {
+        const member = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
+        const video: LinkDto = {
+            id: 21,
+            url: "https://youtube.com/watch?v=example",
+            thumbnailUrl: null,
+            refreshRemainingMs: 0,
+            title: "Video",
+            description: "Video description",
+            channelName: "tripleS",
+            channelId: null,
+            publishedAt: "2026-01-01",
+            englishSubtitles: null,
+            subtitleCheckedAt: null,
+            subtitleCheckFailed: false,
+            playableInEmbed: null,
+            positionSeconds: null,
+            durationSeconds: null,
+            rating: 8,
+            status: "watched",
+            artistId: 1,
+            artistName: "tripleS",
+            artistGenre: "K-Pop",
+            isCollaboration: false,
+            keywords: ["funny", "cute"],
+            members: [member],
+            highlights: [{
+                id: 10,
+                linkId: 21,
+                description: "Funny Face",
+                positionSeconds: 532,
+                keywords: ["funny", "sad"],
+                members: [member],
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+            }],
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+        };
+        mocks.useArtists.mockReturnValue({
+            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
+            isPending: false,
+            isError: false,
+        });
+        mocks.useLinks.mockReturnValue({ data: [video], isPending: false, isError: false });
+        const user = userEvent.setup();
+        const { unmount } = renderRoute("/artists/triples");
+
+        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
+        // "sad" is only on the highlight, but still shown as a keyword of the video.
+        expect(screen.getByRole("link", { name: "sad" })).toHaveAttribute("href", "/artists/triples/keywords/sad");
+        await user.click(screen.getByRole("link", { name: "ChaeWon" }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chaewon");
+        expect(screen.getByRole("heading", { name: "ChaeWon" })).toBeInTheDocument();
+
+        unmount();
+        renderRoute("/artists/triples");
+        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
+        await user.click(screen.getByRole("link", { name: "funny" }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/keywords/funny");
+
+        // The keyword page has its own header instead of the artist's.
+        expect(screen.getByRole("heading", { level: 1, name: "funny" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
+        expect(screen.getByText("Total videos: 1 · Total highlights: 1")).toBeInTheDocument();
+
+        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
+        expect(screen.getByText("Video description")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "2026 highlights (1)" }));
+        expect(screen.getByText("Funny Face")).toBeInTheDocument();
+    });
+
+    it("shows an empty state for a keyword without videos", () => {
+        renderRoute("/artists/triples/keywords/bickering");
+
+        expect(screen.getByRole("heading", { level: 1, name: "bickering" })).toBeInTheDocument();
+        expect(screen.getByText("No videos with this keyword")).toBeInTheDocument();
     });
 
     it("links members by name and opens them from that URL", async () => {

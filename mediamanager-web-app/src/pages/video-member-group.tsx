@@ -4,6 +4,7 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { sortMembersByVideoCount } from "@/lib/usage-order";
 
 // One artist's members with its own "select all", so a collaboration only
 // shows the groups that are actually in the video.
@@ -12,6 +13,7 @@ export function VideoMemberGroup({
     artist,
     showHeader,
     memberIds,
+    videoCountByMemberId,
     onMemberIdsChange,
     onRemove,
 }: {
@@ -19,9 +21,13 @@ export function VideoMemberGroup({
     artist: ArtistWithMembersDto;
     showHeader: boolean;
     memberIds: number[];
+    /** Members in the most videos come first, so the usual ones are quick to tick. */
+    videoCountByMemberId: Map<number, number>;
     onMemberIdsChange: (memberIds: number[]) => void;
     onRemove?: () => void;
 }) {
+    // Sorting is only for display; "select all" keeps the artist's own member order.
+    const members = sortMembersByVideoCount(artist.members, videoCountByMemberId);
     const artistMemberIds = artist.members.map((member) => member.id);
     const selectedCount = artistMemberIds.filter((id) => memberIds.includes(id)).length;
     const allSelected = artistMemberIds.length > 0 && selectedCount === artistMemberIds.length;
@@ -82,7 +88,7 @@ export function VideoMemberGroup({
                         </FieldLabel>
                     </Field>
                     <div className="grid max-h-48 gap-2 overflow-y-auto rounded-lg border p-3 grid-cols-2 sm:grid-cols-3">
-                        {artist.members.map((member) => (
+                        {members.map((member) => (
                             <Field key={member.id} orientation="horizontal" className="items-start gap-2">
                                 <Checkbox
                                     id={`video-member-${linkId}-${member.id}`}

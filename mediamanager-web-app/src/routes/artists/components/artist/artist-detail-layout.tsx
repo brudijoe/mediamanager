@@ -17,8 +17,9 @@ export function ArtistDetailLayout() {
     const { data: artists = [], isPending, isError } = useArtists();
     const location = useLocation();
     const navigate = useNavigate();
-    // Member and album pages are about the member/album, so they show their own header instead of the artist's.
+    // Member, keyword and album pages show their own header instead of the artist's.
     const isMemberPage = useMatch("/artists/:artistSlug/members/:memberSlug") !== null;
+    const isKeywordPage = useMatch("/artists/:artistSlug/keywords/:keyword") !== null;
     const isAlbumPage = useMatch("/artists/:artistSlug/music/:year/:albumId") !== null;
 
     if (isPending) {
@@ -45,7 +46,7 @@ export function ArtistDetailLayout() {
 
     return (
         <div className="space-y-6">
-            {!isMemberPage && !isAlbumPage && (
+            {!isMemberPage && !isKeywordPage && !isAlbumPage && (
                 <PageHeader
                     title={artist.name}
                     description={artist.genre}
