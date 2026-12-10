@@ -237,6 +237,36 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
     });
 
+    it("hides the related tab and opens videos instead when there are no related artists", () => {
+        renderRoute("/artists/triples?tab=related");
+
+        expect(screen.queryByRole("tab", { name: "Related" })).not.toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Videos" })).toHaveAttribute("aria-selected", "true");
+    });
+
+    it("hides the only former switch when there are no former members", () => {
+        renderRoute("/artists/triples?tab=members");
+
+        expect(screen.queryByRole("switch", { name: "Only former" })).not.toBeInTheDocument();
+    });
+
+    it("opens the related tab when an artist shares a member", () => {
+        const otherGroup = { artistId: 2, artistName: "ARTMS", artistStatus: "active" as const, memberName: "HeeJin", memberStatus: "active" as const };
+        const heeJin = { id: 22, name: "HeeJin", status: "active" as const, aliases: [], otherGroups: [otherGroup], artistName: "tripleS" };
+        mocks.useArtists.mockReturnValue({
+            data: [
+                { id: 1, name: "tripleS", genre: "K-Pop", status: "active", members: [heeJin], youtubeChannels: [] },
+                { id: 2, name: "ARTMS", genre: "K-Pop", status: "active", members: [], youtubeChannels: [] },
+            ],
+            isPending: false,
+            isError: false,
+        });
+        renderRoute("/artists/triples?tab=related");
+
+        expect(screen.getByRole("tab", { name: "Related" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("link", { name: /ARTMS/ })).toBeInTheDocument();
+    });
+
     it("shows active members with their counts and only former ones when the switch is on", async () => {
         const chaeWon = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
         const former = { ...chaeWon, id: 23, name: "Former One", status: "former" as const };
