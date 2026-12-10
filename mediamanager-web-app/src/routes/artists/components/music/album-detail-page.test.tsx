@@ -83,7 +83,7 @@ describe("AlbumDetailPage", () => {
 
         expect(screen.getByText("01.06.2026")).toBeInTheDocument();
         expect(screen.getByText("7 songs · 17 minutes")).toBeInTheDocument();
-        expect(screen.getByText("7.5/10")).toBeInTheDocument();
+        expect(screen.getByText("7.5")).toBeInTheDocument();
         expect(screen.getByText("Listened")).toBeInTheDocument();
         expect(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });

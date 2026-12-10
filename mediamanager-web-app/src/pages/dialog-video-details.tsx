@@ -19,6 +19,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import {
     Select,
@@ -378,12 +379,13 @@ export function DialogVideoDetails({
                                         <RadioGroupItem
                                             key={option.value}
                                             value={String(option.value)}
-                                            aria-label={`${option.value}/10 ${option.label}`}
+                                            aria-label={`${option.value} ${option.label}`}
                                             className="h-auto min-h-[4.25rem] w-full cursor-pointer justify-start gap-2 rounded-lg border p-3 text-left text-sm text-foreground hover:bg-muted/30 data-checked:border-primary data-checked:bg-primary/5"
                                         >
                                             <span>
-                                                <span className="block font-medium">{option.value}/10</span>
-                                                <span className="block text-muted-foreground">{option.label}</span>
+                                                {/* Same badge as in the video table, so users learn the colors here. */}
+                                                <RatingBadge rating={option.value} />
+                                                <span className="mt-1 block text-muted-foreground">{option.label}</span>
                                             </span>
                                         </RadioGroupItem>
                                     ))}

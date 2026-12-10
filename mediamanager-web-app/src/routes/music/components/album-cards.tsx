@@ -22,7 +22,7 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
                         <span>{formatReleaseDate(album)}</span>
                         <span>{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</span>
-                        {album.rating !== null && <span>Rating: {album.rating}/10</span>}
+                        {album.rating !== null && <span>Rating: {album.rating}</span>}
                     </div>
                 </div>
             </div>

@@ -41,7 +41,7 @@ describe("AlbumList", () => {
         expect(card).toHaveTextContent("Album");
         expect(card).toHaveTextContent("01.06.2026");
         expect(card).toHaveTextContent("7 songs · 17 minutes");
-        expect(card).toHaveTextContent("Rating: 7.5/10");
+        expect(card).toHaveTextContent("Rating: 7.5");
         expect(within(card).getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(screen.queryByTestId("album-card-2")).not.toBeInTheDocument();
     });

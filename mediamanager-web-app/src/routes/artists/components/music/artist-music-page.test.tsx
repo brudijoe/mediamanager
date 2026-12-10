@@ -72,7 +72,7 @@ describe("ArtistMusicPage", () => {
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
     });
 
-    it("shows the 10/10 songs first and more with the filter", async () => {
+    it("shows the songs rated 10 first and more with the filter", async () => {
         const user = userEvent.setup();
         renderMusicPage();
 

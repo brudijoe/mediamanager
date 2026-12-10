@@ -86,7 +86,7 @@ export function AlbumDetailPage() {
                     <dt className="text-muted-foreground">Length</dt>
                     <dd>{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</dd>
                     <dt className="text-muted-foreground">Rating</dt>
-                    <dd>{album.rating === null ? "Not rated" : `${album.rating}/10`}</dd>
+                    <dd>{album.rating === null ? "Not rated" : album.rating}</dd>
                     <dt className="text-muted-foreground">Status</dt>
                     <dd>{albumStatusLabels[album.status]}</dd>
                 </dl>

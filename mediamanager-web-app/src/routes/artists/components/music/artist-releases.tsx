@@ -24,7 +24,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
                         <span>{formatReleaseDate(album)}</span>
-                        {album.rating !== null && <span>Rating: {album.rating}/10</span>}
+                        {album.rating !== null && <span>Rating: {album.rating}</span>}
                     </span>
                 </span>
             </Link>

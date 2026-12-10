@@ -30,6 +30,7 @@ import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { getVideoKeywords } from "@/lib/video-keywords";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { SortButton, type SortDirection } from "@/components/common/sort-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
@@ -177,7 +178,7 @@ export function ArtistVideosTable({
                         />
                     );
                 },
-                cell: ({ row }) => row.original.rating === null ? "—" : `${row.original.rating}/10`,
+                cell: ({ row }) => <RatingBadge rating={row.original.rating} />,
             }),
             columnHelper.display({
                 id: "details",

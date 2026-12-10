@@ -212,7 +212,9 @@ describe("LinkCard", () => {
 
         const ratingOptions = screen.getAllByRole("radio");
         expect(ratingOptions).toHaveLength(4);
-        expect(ratingOptions[0]).toHaveAccessibleName("7/10 Gut");
+        expect(ratingOptions[0]).toHaveAccessibleName("7 Gut");
+        // The options use the same rating badge as the artist video table.
+        expect(within(ratingOptions[3]).getByLabelText("Rating 10")).toHaveAttribute("data-slot", "badge");
         expect(screen.getByRole("radiogroup", { name: "Rating" })).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Artist")).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Description")).toBeRequired();
@@ -227,7 +229,7 @@ describe("LinkCard", () => {
 
         await chooseOption(user, "Change status", "Watched");
         await user.type(screen.getByLabelText("Description"), "Doing each others make up");
-        await user.click(screen.getByRole("radio", { name: "10/10 Meisterwerk" }));
+        await user.click(screen.getByRole("radio", { name: "10 Meisterwerk" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(screen.getByRole("alert")).toHaveTextContent(
@@ -334,7 +336,7 @@ describe("LinkCard", () => {
         await chooseOption(user, "Change status", "Watched");
         await user.clear(screen.getByLabelText("Description"));
         await user.type(screen.getByLabelText("Description"), "Updated description");
-        await user.click(screen.getByRole("radio", { name: "9/10 Perfekt" }));
+        await user.click(screen.getByRole("radio", { name: "9 Perfekt" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith({
@@ -374,7 +376,7 @@ describe("LinkCard", () => {
             .toBeInTheDocument();
 
         await user.click(screen.getByRole("checkbox", { name: "cute" }));
-        await user.click(screen.getByRole("radio", { name: "9/10 Perfekt" }));
+        await user.click(screen.getByRole("radio", { name: "9 Perfekt" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
@@ -412,7 +414,7 @@ describe("LinkCard", () => {
         expect(screen.getByLabelText("Description")).toHaveValue("My note");
 
         await user.click(useTitle);
-        await user.click(screen.getByRole("radio", { name: "7/10 Gut" }));
+        await user.click(screen.getByRole("radio", { name: "7 Gut" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
