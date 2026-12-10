@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CirclePlay, Play, Trash2 } from "lucide-react";
+import { Play, Trash2 } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -29,9 +29,11 @@ import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoPlayer } from "@/routes/videos/components/dialog-video-player";
 import { getYouTubeVideoId } from "@/lib/youtube-video-id";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
+import { TimestampButton } from "@/components/common/timestamp-button";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
@@ -40,7 +42,7 @@ const statusItems = [
 ] as const;
 
 function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
-    const highQualityUrl = url.replace(/\/hqdefault\.jpg(?=([?#]|$))/, "/maxresdefault.jpg");
+    const highQualityUrl = getHighQualityThumbnailUrl(url);
     const [src, setSrc] = useState(highQualityUrl);
 
     if (!src) return null;
@@ -261,7 +263,7 @@ export function LinkCard({
                         {(openDialog) => (
                             <div className="space-y-2">
                                 <div className="flex items-start gap-2">
-                                    <p className="line-clamp-2 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
+                                    <p className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
                                         {channelUrl && link.channelName ? (
                                             <button
                                                 type="button"
@@ -291,18 +293,12 @@ export function LinkCard({
                                         onChange={changeStatus}
                                     />
                                     {link.status === "watching" && (
-                                        <Button
-                                            type="button"
-                                            variant="outline"
-                                            size="sm"
-                                            className="tabular-nums"
-                                            aria-label="Continue watching from timestamp"
+                                        <TimestampButton
+                                            time={formatWatchPosition(link)}
+                                            label="Continue watching from timestamp"
                                             title="Continue watching from timestamp"
                                             onClick={() => openDialog({ withTimestamp: true })}
-                                        >
-                                            <CirclePlay className="size-4" />
-                                            <span>{formatWatchPosition(link)}</span>
-                                        </Button>
+                                        />
                                     )}
                                     <div className="ml-auto flex items-center gap-2">
                                         <CopyLinkButton url={link.url} title={title} />

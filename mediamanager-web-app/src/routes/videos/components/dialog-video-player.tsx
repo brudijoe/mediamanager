@@ -167,7 +167,7 @@ export function DialogVideoPlayer({
         <Dialog open onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-4xl">
                 <DialogHeader>
-                    <DialogTitle className="line-clamp-2 pr-8 [overflow-wrap:anywhere]">{title}</DialogTitle>
+                    <DialogTitle className="line-clamp-3 pr-8 [overflow-wrap:anywhere]">{title}</DialogTitle>
                 </DialogHeader>
                 <div
                     ref={setContainer}

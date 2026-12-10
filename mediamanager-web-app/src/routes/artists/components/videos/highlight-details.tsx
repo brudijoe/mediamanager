@@ -1,5 +1,4 @@
 import { Badge } from "@/components/ui/badge";
-import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import type { VideoHighlightDto } from "@/types/types";
 import { HighlightMembers } from "./highlight-members";
 
@@ -11,7 +10,8 @@ type HighlightDetailsProps = {
 
 export function HighlightDetails({ highlight, videoArtistName }: HighlightDetailsProps) {
     return (
-        <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-5">
+        // The timestamp is not listed here, because the play button next to the details shows it.
+        <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted-foreground">Description</dt>
                 <dd className="break-words">{highlight.description}</dd>
@@ -31,10 +31,6 @@ export function HighlightDetails({ highlight, videoArtistName }: HighlightDetail
                         ))
                         : "—"}
                 </dd>
-            </div>
-            <div>
-                <dt className="text-xs font-medium text-muted-foreground">Timestamp</dt>
-                <dd className="tabular-nums">{formatYouTubeTimestamp(highlight.positionSeconds)}</dd>
             </div>
         </dl>
     );

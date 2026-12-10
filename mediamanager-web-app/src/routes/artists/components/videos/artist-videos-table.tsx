@@ -25,11 +25,13 @@ import {
     TableRow,
 } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
+import { cn } from "cn";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { getVideoKeywords } from "@/lib/video-keywords";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
+import { TimestampButton } from "@/components/common/timestamp-button";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { SortButton, type SortDirection } from "@/components/common/sort-button";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
@@ -82,7 +84,8 @@ type ArtistVideosTableProps = {
 }
 
 /**
- * On mobile each row becomes a small grid card, so every column gets its own grid position.
+ * On mobile each row becomes a video card like on the Videos page:
+ * thumbnail and description on top, then rating (left) and the buttons (right) in one row.
  * From `sm` on the cells are normal table cells again.
  */
 function getCellClassName(columnId: string) {
@@ -90,16 +93,25 @@ function getCellClassName(columnId: string) {
         return "hidden whitespace-normal sm:table-cell";
     }
     if (columnId === "description") {
-        return "col-start-1 row-start-1 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2";
+        return "col-span-3 block min-w-0 whitespace-normal p-0 sm:table-cell sm:p-2";
     }
     if (columnId === "rating") {
-        return "col-start-2 row-start-1 block whitespace-normal p-0 text-right sm:table-cell sm:p-2 sm:text-left sm:whitespace-nowrap";
+        return "col-start-1 row-start-2 block p-0 sm:table-cell sm:p-2";
     }
     if (columnId === "details") {
-        return "col-start-2 row-start-2 block justify-self-end p-0 sm:table-cell sm:p-2";
+        return "col-start-2 row-start-2 block p-0 sm:table-cell sm:p-2";
     }
-    return "col-span-2 row-start-3 block p-0 sm:table-cell sm:p-2";
+    return "col-start-3 row-start-2 block p-0 sm:table-cell sm:p-2";
 }
+
+// The card border is a ring (like shadcn's Card), because the table removes the border of the last row.
+// It is drawn inside the row, because the table's scroll container would cut off an outer ring.
+// The row highlight (hover/open details) is only kept from `sm` on: on a phone it would color
+// just the top part of an open card, so card and details would look like two separate boxes.
+const mobileCardClassName = cn(
+    "rounded-xl ring-1 ring-foreground/10 ring-inset sm:rounded-none sm:ring-0",
+    "hover:bg-transparent has-aria-expanded:bg-transparent sm:hover:bg-muted/50 sm:has-aria-expanded:bg-muted/50",
+);
 
 /**
  * Table displaying videos for an artist with sorting, filtering, and inline highlights management.
@@ -322,7 +334,7 @@ export function ArtistVideosTable({
                         </TableRow>
                     ))}
                 </TableHeader>
-                <TableBody className="grid min-w-0 gap-2 sm:table-row-group">
+                <TableBody className="grid min-w-0 gap-3 sm:table-row-group">
                     {rows.length > 0 ? rows.map((row) => {
                         const link = row.original;
                         const highlights = link.highlights ?? [];
@@ -331,49 +343,53 @@ export function ArtistVideosTable({
                             <Fragment key={row.id}>
                                 <TableRow
                                     data-testid={`artist-video-row-${link.id}`}
-                                    className="grid min-w-0 grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 rounded-md border p-3 sm:table-row sm:rounded-none sm:border-0 sm:p-0"
+                                    className={cn(
+                                        "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 gap-y-3 border-0 p-3 sm:table-row sm:border-b sm:p-0",
+                                        mobileCardClassName,
+                                        // The open details continue the same card below.
+                                        expanded && "rounded-b-none",
+                                    )}
                                 >
                                     {row.getAllCells().map((cell) => (
                                         <TableCell
                                             key={cell.id}
                                             className={getCellClassName(cell.column.id)}
                                         >
-                                            {cell.column.id === "description" && (
-                                                <span className="mb-1 block text-xs text-muted-foreground sm:hidden">
-                                                    Description
-                                                </span>
-                                            )}
-                                            {cell.column.id === "rating" && (
-                                                <span className="mb-1 block text-xs text-muted-foreground sm:hidden">
-                                                    Rating
-                                                </span>
-                                            )}
                                             <table.FlexRender cell={cell} />
                                         </TableCell>
                                     ))}
                                 </TableRow>
                                 {expanded && (
-                                    <TableRow className="block min-w-0 rounded-md border p-3 sm:table-row sm:rounded-none sm:border-0 sm:p-0">
+                                    <TableRow
+                                        className={cn(
+                                            // -13px = the 12px list gap plus 1px, so both rings overlap into one divider line.
+                                            "-mt-[13px] block min-w-0 border-0 p-3 sm:mt-0 sm:table-row sm:border-b sm:p-0",
+                                            mobileCardClassName,
+                                            // After the card classes, otherwise cn() drops it in favor of `rounded-xl`.
+                                            "rounded-t-none",
+                                        )}
+                                    >
                                         <TableCell
                                             id={`video-details-${link.id}`}
                                             colSpan={row.getAllCells().length}
                                             className="block whitespace-normal p-0 sm:table-cell sm:p-2"
                                         >
-                                            <dl className="grid min-w-0 grid-cols-2 gap-3 sm:grid-cols-3">
-                                                <div className="sm:hidden">
+                                            {/* Members and keywords are table columns from `sm` on, so this block is only needed on phones. */}
+                                            <dl className="grid min-w-0 grid-cols-2 gap-3 sm:hidden">
+                                                <div>
                                                     <dt className="text-xs font-medium text-muted-foreground">Members</dt>
                                                     <dd className="mt-1 min-w-0">
                                                         <MemberBadges link={link} artistMembers={artistMembers} />
                                                     </dd>
                                                 </div>
-                                                <div className="sm:hidden">
+                                                <div>
                                                     <dt className="text-xs font-medium text-muted-foreground">Keywords</dt>
                                                     <dd className="mt-1">
                                                         <KeywordBadges artistName={artistName} keywords={getVideoKeywords(link)} />
                                                     </dd>
                                                 </div>
                                             </dl>
-                                            <section className="mt-4 border-t pt-3" aria-label={`${link.title || "Video"} highlights`}>
+                                            <section className="mt-4 border-t pt-3 sm:mt-0 sm:border-t-0 sm:pt-1" aria-label={`${link.title || "Video"} highlights`}>
                                                 <div className="mb-3 flex items-center justify-between gap-2">
                                                     <h4 className="text-sm font-medium">
                                                         Highlights ({highlights.length}/100)
@@ -412,9 +428,10 @@ export function ArtistVideosTable({
                                                                     : undefined;
                                                                 return (
                                                                     <li key={highlight.id} className="rounded-lg border p-3">
-                                                                        <div className="flex flex-wrap items-start justify-between gap-3">
+                                                                        {/* On phones the buttons go below the details, so the details get the full card width. */}
+                                                                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
                                                                             <HighlightDetails highlight={highlight} videoArtistName={link.artistName} />
-                                                                            <div className="flex shrink-0 items-center gap-1">
+                                                                            <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
                                                                                 <DialogOpenYouTubeLink
                                                                                     url={link.url}
                                                                                     timestampInput={{
@@ -435,16 +452,12 @@ export function ArtistVideosTable({
                                                                                     }}
                                                                                 >
                                                                                     {(openDialog) => (
-                                                                                        <Button
-                                                                                            type="button"
-                                                                                            variant="ghost"
-                                                                                            size="icon-sm"
-                                                                                            aria-label={`Open ${highlight.description} at ${formatYouTubeTimestamp(highlight.positionSeconds)} on YouTube`}
+                                                                                        <TimestampButton
+                                                                                            time={formatYouTubeTimestamp(highlight.positionSeconds)}
+                                                                                            label={`Open ${highlight.description} at ${formatYouTubeTimestamp(highlight.positionSeconds)} on YouTube`}
                                                                                             title="Open or save timestamp on YouTube"
                                                                                             onClick={() => openDialog({ withTimestamp: true })}
-                                                                                        >
-                                                                                            <CirclePlay aria-hidden="true" />
-                                                                                        </Button>
+                                                                                        />
                                                                                     )}
                                                                                 </DialogOpenYouTubeLink>
                                                                                 <VideoHighlightDialog

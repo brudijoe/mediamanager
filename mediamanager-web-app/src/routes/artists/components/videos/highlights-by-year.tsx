@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { CirclePlay } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { TimestampButton } from "@/components/common/timestamp-button";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
@@ -50,16 +49,12 @@ export function HighlightsByYear({ items }: { items: HighlightWithVideo[] }) {
                                         url={youtubeUrlAtTimestamp(item.video.url, item.highlight.positionSeconds)}
                                     >
                                         {(openDialog) => (
-                                            <Button
-                                                type="button"
-                                                variant="ghost"
-                                                size="icon-sm"
-                                                aria-label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
+                                            <TimestampButton
+                                                time={formatYouTubeTimestamp(item.highlight.positionSeconds)}
+                                                label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
                                                 title="Play on YouTube"
                                                 onClick={() => openDialog()}
-                                            >
-                                                <CirclePlay aria-hidden="true" />
-                                            </Button>
+                                            />
                                         )}
                                     </DialogOpenYouTubeLink>
                                 </div>

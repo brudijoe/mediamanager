@@ -226,8 +226,9 @@ export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDia
                         </DialogDescription>
                     </DialogHeader>
 
-                    <ScrollArea className="min-h-0">
-                        <div className="grid gap-4 pr-3 pb-1">
+                    {/* The scroll area clips overflow, so the content gets room for the focus ring. -ml-1 keeps it aligned with the header. */}
+                    <ScrollArea className="-ml-1 min-h-0">
+                        <div className="grid gap-4 py-1 pr-3 pl-1">
                             {content}
                             {failures.length > 0 && (
                                 <div role="alert" className="space-y-1 text-sm text-destructive">

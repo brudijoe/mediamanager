@@ -188,8 +188,9 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                         <DialogDescription>{album.title}</DialogDescription>
                     </DialogHeader>
 
-                    <ScrollArea className="min-h-0">
-                        <div className="grid gap-4 pr-3 pb-1">
+                    {/* The scroll area clips overflow, so the content gets room for the focus ring. -ml-1 keeps it aligned with the header. */}
+                    <ScrollArea className="-ml-1 min-h-0">
+                        <div className="grid gap-4 py-1 pr-3 pl-1">
                             <div className="grid gap-4 sm:grid-cols-3">
                                 <Field>
                                     <FieldLabel htmlFor="album-status">Status</FieldLabel>

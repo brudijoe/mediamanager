@@ -1,5 +1,8 @@
-import { render, screen } from "@testing-library/react";
+// Loads the real styles, so the mobile and desktop layouts can be checked.
+import "@/index.css";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
+import { page } from "vitest/browser";
 import type { LinkDto } from "@/types/types";
 import { VideoSummary } from "./video-summary";
 
@@ -36,14 +39,25 @@ function link(overrides: Partial<LinkDto> = {}): LinkDto {
 }
 
 describe("VideoSummary", () => {
-    it("shows a lazy mini thumbnail, the description, and the YouTube title", () => {
-        render(<VideoSummary link={link()} />);
+    it("shows a lazy thumbnail, the description, and the YouTube title", () => {
+        const { container } = render(<VideoSummary link={link()} />);
 
         const thumbnail = screen.getByRole("img", { name: "Thumbnail for Girls Never Die MV" });
-        expect(thumbnail).toHaveAttribute("src", "https://i.ytimg.com/vi/1/hqdefault.jpg");
+        // Large image on phones, the normal small one from `sm` on.
+        expect(thumbnail).toHaveAttribute("src", "https://i.ytimg.com/vi/1/maxresdefault.jpg");
+        expect(container.querySelector("source")).toHaveAttribute("srcset", "https://i.ytimg.com/vi/1/hqdefault.jpg");
         expect(thumbnail).toHaveAttribute("loading", "lazy");
         expect(screen.getByText("Music video")).toBeInTheDocument();
         expect(screen.getByText("Girls Never Die MV")).toBeInTheDocument();
+    });
+
+    it("falls back to the normal thumbnail when there is no high resolution one", () => {
+        render(<VideoSummary link={link()} />);
+
+        fireEvent.error(screen.getByRole("img", { name: "Thumbnail for Girls Never Die MV" }));
+
+        expect(screen.getByRole("img", { name: "Thumbnail for Girls Never Die MV" }))
+            .toHaveAttribute("src", "https://i.ytimg.com/vi/1/hqdefault.jpg");
     });
 
     it("shows a placeholder and a dash when thumbnail, description, and title are missing", () => {
@@ -51,5 +65,21 @@ describe("VideoSummary", () => {
 
         expect(screen.queryByRole("img")).not.toBeInTheDocument();
         expect(screen.getByText("—")).toBeInTheDocument();
+    });
+
+    it("hides the empty thumbnail placeholder on phone-sized screens", async () => {
+        await page.viewport(390, 844);
+        const { container } = render(<VideoSummary link={link({ thumbnailUrl: null })} />);
+
+        const placeholder = container.querySelector("[aria-hidden='true']");
+        expect(placeholder).not.toBeVisible();
+    });
+
+    it("keeps the empty thumbnail placeholder on larger screens so descriptions stay aligned", async () => {
+        await page.viewport(1280, 800);
+        const { container } = render(<VideoSummary link={link({ thumbnailUrl: null })} />);
+
+        const placeholder = container.querySelector("[aria-hidden='true']");
+        expect(placeholder).toBeVisible();
     });
 });
