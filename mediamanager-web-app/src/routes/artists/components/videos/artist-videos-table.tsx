@@ -6,15 +6,11 @@ import {
     Search,
 } from "lucide-react";
 import {
-    columnFilteringFeature,
     createColumnHelper,
-    createFilteredRowModel,
     createSortedRowModel,
-    filterFn_includesString,
     rowSortingFeature,
     tableFeatures,
     useTable,
-    type ColumnFiltersState,
     type SortingState,
 } from "@tanstack/react-table";
 import type { LinkDetailsInput, LinkDto, HighlightInput } from "@/types/types";
@@ -42,14 +38,12 @@ import { HighlightDetails } from "./highlight-details";
 import { MemberBadges } from "./member-badges";
 import { KeywordBadges } from "./keyword-badges";
 import { VideoSummary } from "./video-summary";
+import { matchesVideoSearch } from "./video-search";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
-    columnFilteringFeature,
     rowSortingFeature,
-    filteredRowModel: createFilteredRowModel(),
     sortedRowModel: createSortedRowModel(),
-    filterFns: { includesString: filterFn_includesString },
 });
 type ArtistVideoTableFeatures = typeof artistVideoTableFeatures;
 
@@ -108,7 +102,7 @@ function getCellClassName(columnId: string) {
 
 /**
  * Table displaying videos for an artist with sorting, filtering, and inline highlights management.
- * Features collapsible rows, member/keyword filtering, and rating sorting.
+ * Features collapsible rows, one search over members and keywords, and rating sorting.
  */
 export function ArtistVideosTable({
     artistName,
@@ -137,7 +131,7 @@ export function ArtistVideosTable({
     onDeleteHighlight,
 }: ArtistVideosTableProps) {
     const [sorting, setSorting] = useState<SortingState>([{ id: "rating", desc: true }]);
-    const [columnFilters, setColumnFilters] = useState<ColumnFiltersState>([]);
+    const [search, setSearch] = useState("");
     const [expandedLinkIds, setExpandedLinkIds] = useState<Set<number>>(() => new Set());
     const [editingLinkId, setEditingLinkId] = useState<number | null>(null);
     const columns = useMemo(() => {
@@ -155,13 +149,11 @@ export function ArtistVideosTable({
                 .join(", "), {
                 id: "members",
                 header: "Members",
-                filterFn: "includesString",
                 cell: ({ row }) => <MemberBadges link={row.original} artistMembers={artistMembers} />,
             }),
             columnHelper.accessor((link) => getVideoKeywords(link).join(" "), {
                 id: "keywords",
                 header: "Keywords",
-                filterFn: "includesString",
                 cell: ({ row }) => <KeywordBadges artistName={artistName} keywords={getVideoKeywords(row.original)} />,
             }),
             columnHelper.accessor((link) => link.rating ?? 0, {
@@ -276,16 +268,18 @@ export function ArtistVideosTable({
         updateErrorLinkId,
         updatePendingLinkId,
     ]);
+    // Filtering before the table keeps the search rule in one small, testable function.
+    const filteredLinks = useMemo(
+        () => links.filter((link) => matchesVideoSearch(link, search)),
+        [links, search],
+    );
     const table = useTable({
         features: artistVideoTableFeatures,
-        data: links,
+        data: filteredLinks,
         columns,
         onSortingChange: setSorting,
-        onColumnFiltersChange: setColumnFilters,
-        state: { sorting, columnFilters },
+        state: { sorting },
     });
-    const memberFilter = String(table.getColumn("members")?.getFilterValue() ?? "");
-    const keywordFilter = String(table.getColumn("keywords")?.getFilterValue() ?? "");
     const rows = table.getRowModel().rows;
     let tableLabel = `All ${artistName} videos`;
     if (year !== undefined) {
@@ -294,35 +288,19 @@ export function ArtistVideosTable({
 
     return (
         <div className="mt-3 min-w-0 max-w-full space-y-3">
-            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
-                <div className="relative w-full min-w-0 max-w-sm">
-                    <Search
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        type="search"
-                        aria-label="Filter by member"
-                        placeholder="Filter members"
-                        value={memberFilter}
-                        onChange={(event) => table.getColumn("members")?.setFilterValue(event.target.value)}
-                        className="w-full min-w-0 pl-9"
-                    />
-                </div>
-                <div className="relative w-full min-w-0 max-w-sm">
-                    <Search
-                        aria-hidden="true"
-                        className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                    />
-                    <Input
-                        type="search"
-                        aria-label="Filter by keyword"
-                        placeholder="Filter keywords"
-                        value={keywordFilter}
-                        onChange={(event) => table.getColumn("keywords")?.setFilterValue(event.target.value)}
-                        className="w-full min-w-0 pl-9"
-                    />
-                </div>
+            <div className="relative w-full min-w-0 max-w-sm">
+                <Search
+                    aria-hidden="true"
+                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+                <Input
+                    type="search"
+                    aria-label="Filter by members and keywords"
+                    placeholder="Filter members and keywords"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    className="w-full min-w-0 pl-9"
+                />
             </div>
             <Table aria-label={tableLabel}>
                 <TableHeader className="hidden sm:table-header-group">

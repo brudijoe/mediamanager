@@ -441,7 +441,7 @@ describe("ArtistDetailLayout", () => {
         const table = screen.getByRole("table", { name: "tripleS videos from 2026" });
         expect(within(table).getByText("Video description")).toBeInTheDocument();
         expect(within(table).getByRole("button", { name: "More actions for Video" })).toBeInTheDocument();
-        expect(screen.getByLabelText("Filter by keyword")).toBeInTheDocument();
+        expect(screen.getByLabelText("Filter by members and keywords")).toBeInTheDocument();
         await user.click(within(table).getByRole("button", { name: "Show details for Video" }));
         expect(screen.getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "2026 highlights (1)" }));
