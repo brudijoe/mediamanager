@@ -428,8 +428,9 @@ export function ArtistVideosTable({
                                                                     : undefined;
                                                                 return (
                                                                     <li key={highlight.id} className="rounded-lg border p-3">
-                                                                        {/* On phones the buttons go below the details, so the details get the full card width. */}
-                                                                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-start sm:justify-between">
+                                                                        {/* On phones the buttons go below the details, so the details get the full card width.
+                                                                            items-center: the buttons have no label above them, so top alignment looks off. */}
+                                                                        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                                                                             <HighlightDetails highlight={highlight} videoArtistName={link.artistName} />
                                                                             <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
                                                                                 <DialogOpenYouTubeLink
