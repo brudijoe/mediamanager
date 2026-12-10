@@ -196,8 +196,9 @@ export function DialogVideoDetails({
                             Add a description, at least one member, an artist, and a rating so this video appears in the artist collection.
                         </DialogDescription>
                     </DialogHeader>
-                    <ScrollArea className="min-h-0">
-                        <div className="grid gap-4 pr-3 pb-1">
+                    {/* The scroll area clips overflow, so the content gets room for the focus ring. -ml-1 keeps it aligned with the header. */}
+                    <ScrollArea className="-ml-1 min-h-0">
+                        <div className="grid gap-4 py-1 pr-3 pl-1">
                             {showStatus && (
                                 <Field>
                                     <FieldLabel htmlFor={`video-status-${link.id}`}>Status</FieldLabel>
@@ -380,7 +381,8 @@ export function DialogVideoDetails({
                                             key={option.value}
                                             value={String(option.value)}
                                             aria-label={`${option.value} ${option.label}`}
-                                            className="h-auto min-h-[4.25rem] w-full cursor-pointer justify-start gap-2 rounded-lg border p-3 text-left text-sm text-foreground hover:bg-muted/30 data-checked:border-primary data-checked:bg-primary/5"
+                                            // The border already marks the choice, so the radio dot is hidden.
+                                            className="h-auto min-h-[4.25rem] w-full cursor-pointer justify-start gap-2 rounded-lg border p-3 text-left text-sm text-foreground hover:bg-muted/30 data-checked:border-primary data-checked:bg-primary/5 *:data-[slot=radio-group-indicator]:hidden"
                                         >
                                             <span>
                                                 {/* Same badge as in the video table, so users learn the colors here. */}
