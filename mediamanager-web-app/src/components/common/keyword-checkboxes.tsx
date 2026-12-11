@@ -1,5 +1,5 @@
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeywords } from "@/hooks/useKeywords";
 
@@ -20,7 +20,7 @@ export function KeywordCheckboxes({ idPrefix, selected, onChange, lockedKeywords
         return <Skeleton role="status" aria-label="Loading keywords" className="h-16 w-full" />;
     }
     if (isError) {
-        return <p role="alert" className="text-sm text-destructive">Keywords could not be loaded.</p>;
+        return <FieldError>Keywords could not be loaded.</FieldError>;
     }
 
     // Keep saved keywords visible even if the list does not have them (yet).

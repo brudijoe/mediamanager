@@ -8,6 +8,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 
 type DeleteVideoDialogProps = {
     link: LinkDto;
@@ -39,7 +40,7 @@ export function DeleteVideoDialog({
                         {link.title || link.url} will be removed from this artist and your saved links.
                     </DialogDescription>
                 </DialogHeader>
-                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                {error && <FieldError>{error}</FieldError>}
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                         Cancel

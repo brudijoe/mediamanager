@@ -10,6 +10,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 
 type DeleteVideoHighlightButtonProps = {
     highlight: VideoHighlightDto;
@@ -48,7 +49,7 @@ export function DeleteVideoHighlightButton({
                     <DialogTitle>Delete this highlight?</DialogTitle>
                     <DialogDescription>{highlight.description}</DialogDescription>
                 </DialogHeader>
-                {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                {error && <FieldError>{error}</FieldError>}
                 <DialogFooter>
                     <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                         Cancel

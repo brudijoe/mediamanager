@@ -5,7 +5,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Switch } from "@/components/ui/switch";
 import { Toolbar } from "@/components/layout/toolbar";
 import { useArtists } from "@/hooks/useArtists";
@@ -87,20 +87,18 @@ export function ArtistTabs() {
         </div>
       </Toolbar>
 
-      <div className="relative mt-3">
-        <Search
-          aria-hidden="true"
-          className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-        />
-        <Input
+      <InputGroup className="mt-3">
+        <InputGroupInput
           type="search"
           aria-label="Search artists"
           placeholder="Search artists"
           value={search}
           onChange={(event) => setSearch(event.target.value)}
-          className="pl-9"
         />
-      </div>
+        <InputGroupAddon>
+          <Search aria-hidden="true" />
+        </InputGroupAddon>
+      </InputGroup>
 
       <TabsContent value="female" className="mt-6">
         {tabContent}

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import {
     Dialog,
     DialogClose,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { useDeleteAlbum } from "@/hooks/useAlbums";
 import type { AlbumDto } from "@/types/types";
+import { FieldError } from "@/components/ui/field";
 
 export function DeleteAlbumButton({ album }: { album: Pick<AlbumDto, "id" | "title"> }) {
     const [open, setOpen] = useState(false);
@@ -23,7 +25,7 @@ export function DeleteAlbumButton({ album }: { album: Pick<AlbumDto, "id" | "tit
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className={destructiveGhostClassName}
                 aria-label={`Delete ${album.title}`}
                 title="Delete album"
                 onClick={() => setOpen(true)}
@@ -38,7 +40,7 @@ export function DeleteAlbumButton({ album }: { album: Pick<AlbumDto, "id" | "tit
                     </DialogDescription>
                 </DialogHeader>
                 {deleteMutation.isError && (
-                    <p role="alert" className="text-sm text-destructive">{deleteMutation.error.message}</p>
+                    <FieldError>{deleteMutation.error.message}</FieldError>
                 )}
                 <DialogFooter>
                     <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />

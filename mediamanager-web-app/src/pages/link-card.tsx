@@ -34,6 +34,7 @@ import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { SubtitleMenu } from "@/components/common/subtitle-menu";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
+import { FieldError } from "@/components/ui/field";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
@@ -407,9 +408,9 @@ export function LinkCard({
                                 )}
                             </div>
                             {refreshError && (
-                                <p role="alert" className="text-sm text-destructive">
+                                <FieldError>
                                     {refreshError}
-                                </p>
+                                </FieldError>
                             )}
                             {!title && (
                                 <p className="truncate text-xs text-muted-foreground">{link.url}</p>

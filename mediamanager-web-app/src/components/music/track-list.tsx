@@ -14,6 +14,7 @@ import { youtubeMusicTrackUrl } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
 import { cn } from "cn";
 import type { AlbumDto, AlbumTrackDto } from "@/types/types";
+import { FieldError } from "@/components/ui/field";
 
 // null = not rated yet; such tracks do not count for the album rating.
 const ratingItems = [
@@ -93,7 +94,7 @@ export function TrackList({ album }: TrackListProps) {
                 ))}
             </ol>
             {rateMutation.isError && (
-                <p role="alert" className="text-sm text-destructive">{rateMutation.error.message}</p>
+                <FieldError>{rateMutation.error.message}</FieldError>
             )}
         </div>
     );

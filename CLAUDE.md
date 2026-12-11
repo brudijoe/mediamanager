@@ -139,9 +139,18 @@ old code.
   inside an already bordered box (table row, dialog) stay plain
   `text-sm text-muted-foreground` text.
 - **Loading and error states:** loading with `Skeleton` (same size and spacing
-  as the real content). Inline errors as `text-sm text-destructive`. Always set
-  `role="status"` / `role="alert"`. Which errors a component shows itself is
-  described in "Data loading and errors" below.
+  as the real content) and `role="status"`. Inline errors with `FieldError`
+  from `@/components/ui/field` (also outside forms): it sets `role="alert"`
+  and renders nothing when empty, so `<FieldError>{error}</FieldError>` needs
+  no `{error && …}`. Which errors a component shows itself is described in
+  "Data loading and errors" below.
+- **Inputs with an icon** (search, URL fields): use `InputGroup` with
+  `InputGroupInput` and `InputGroupAddon` from `@/components/ui/input-group`,
+  no absolutely positioned icons.
+- **Delete triggers** (trash icon in a list, "Delete album" in a dialog):
+  `variant="ghost"` with `destructiveGhostClassName` from
+  `@/components/common/destructive-ghost`. Only the confirm button in the
+  dialog uses `variant="destructive"`.
 - **Base UI triggers:** `DialogTrigger`, `DialogClose`, `DropdownMenuTrigger`, …
   already render a `<button>`. Never nest a `<Button>` inside them; pass it via
   the `render` prop instead:
@@ -155,10 +164,21 @@ old code.
   confirmations ("Delete …?") keep the default; simple forms use
   `sm:max-w-lg`; large forms (e.g. video details) use `sm:max-w-2xl`;
   dialogs with tables or lists use `sm:max-w-4xl`.
+  Long dialogs whose body scrolls while header and buttons stay visible use
+  `ScrollableDialogContent` from `@/components/common/scrollable-dialog-content`
+  (`size="2xl"` or `"4xl"`, `onSubmit` makes it a form).
 - **Links:** do not put a `Button` inside a `Link` (nested interactive
   elements). Style the link, or use `<Button render={<Link to="…" />}>`.
 - Use `cn()` to combine class names instead of template strings. Import it
   directly with `import { cn } from "cn"` (there is no `@/lib/utils`).
+- **Reusing styles:** write Tailwind classes directly in the markup. Short
+  combinations like `text-sm text-muted-foreground` or `space-y-6` stay
+  inline; they are the style. When a *longer* class pattern repeats in three
+  or more files, first look for an existing shadcn component, then extract a
+  small component (structure + styles, e.g. `ScrollableDialogContent`), and
+  only for pure styling on an existing component an exported class constant
+  (e.g. `playerControlClassName`). No `@apply` classes in CSS; colors and
+  radii belong in `src/index.css` as tokens.
 
 ## Data loading and errors (TanStack Query)
 

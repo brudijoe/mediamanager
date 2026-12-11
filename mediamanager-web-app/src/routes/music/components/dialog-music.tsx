@@ -13,7 +13,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useCreateAlbum } from "@/hooks/useAlbums";
 
 export function DialogMusic() {
@@ -53,23 +53,21 @@ export function DialogMusic() {
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="music-link">Album link</FieldLabel>
-            <div className="relative">
-              <Link2
-                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                aria-hidden="true"
-              />
-              <Input
+            <InputGroup>
+              <InputGroupInput
                 id="music-link"
                 name="link"
                 type="text"
                 inputMode="url"
-                className="h-11 bg-background/60 pl-10"
                 placeholder="https://music.youtube.com/playlist?list=..."
                 required
                 value={link}
                 onChange={(event) => setLink(event.target.value)}
               />
-            </div>
+              <InputGroupAddon>
+                <Link2 aria-hidden="true" />
+              </InputGroupAddon>
+            </InputGroup>
           </Field>
           <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
           <DialogFooter>

@@ -12,6 +12,7 @@ import { useUpdateAlbum } from "@/hooks/useAlbums";
 import { albumStatusLabels } from "@/lib/album";
 import type { AlbumDto, AlbumStatus } from "@/types/types";
 import { MarkListenedDialog } from "./mark-listened-dialog";
+import { FieldError } from "@/components/ui/field";
 
 const statusItems: Array<{ label: string; value: AlbumStatus }> = [
     { label: albumStatusLabels["to-listen"], value: "to-listen" },
@@ -63,7 +64,7 @@ export function AlbumStatusSelect({ album }: AlbumStatusSelectProps) {
                 </SelectContent>
             </Select>
             {updateMutation.isError && (
-                <p role="alert" className="text-sm text-destructive">{updateMutation.error.message}</p>
+                <FieldError>{updateMutation.error.message}</FieldError>
             )}
             {/* Only mounted while open, so the preselected artist is fresh each time. */}
             {listenedDialogOpen && (

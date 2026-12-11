@@ -7,15 +7,10 @@ import { Checkbox } from "@/components/ui/checkbox";
 import {
     Dialog,
     DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateAlbum, useDiscography } from "@/hooks/useAlbums";
 import { releaseTypeLabels } from "@/lib/album";
@@ -174,7 +169,7 @@ export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDia
     if (discography.isPending) {
         content = <ReleaseListSkeleton />;
     } else if (discography.isError) {
-        content = <p role="alert" className="text-sm text-destructive">{discography.error.message}</p>;
+        content = <FieldError>{discography.error.message}</FieldError>;
     } else if (releases.length === 0) {
         content = <p className="text-sm text-muted-foreground">YouTube Music has no releases for {artistName}.</p>;
     } else {
@@ -216,32 +211,12 @@ export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDia
                     </Button>
                 }
             />
-            {/* Same scroll layout as "Edit album": long discographies scroll, the buttons stay visible. */}
-            <DialogContent className="h-[min(90dvh,48rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden sm:max-w-4xl">
-                <div className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0">
-                    <DialogHeader className="pb-4">
-                        <DialogTitle>Import releases</DialogTitle>
-                        <DialogDescription>
-                            Imported releases are added to To-Listen.
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    {/* The scroll area clips overflow, so the content gets room for the focus ring. -ml-1 keeps it aligned with the header. */}
-                    <ScrollArea className="-ml-1 min-h-0">
-                        <div className="grid gap-4 py-1 pr-3 pl-1">
-                            {content}
-                            {failures.length > 0 && (
-                                <div role="alert" className="space-y-1 text-sm text-destructive">
-                                    <p>These releases could not be imported:</p>
-                                    <ul className="list-disc pl-5">
-                                        {failures.map((failure) => <li key={failure} className="break-words">{failure}</li>)}
-                                    </ul>
-                                </div>
-                            )}
-                        </div>
-                    </ScrollArea>
-
-                    <DialogFooter className="mt-4 flex-row justify-end">
+            <ScrollableDialogContent
+                title="Import releases"
+                description="Imported releases are added to To-Listen."
+                size="4xl"
+                footer={
+                    <>
                         <DialogClose
                             disabled={isImporting}
                             render={<Button type="button" variant="outline">Cancel</Button>}
@@ -249,9 +224,19 @@ export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDia
                         <Button type="button" disabled={selected.size === 0 || isImporting} onClick={importSelected}>
                             {importLabel}
                         </Button>
-                    </DialogFooter>
-                </div>
-            </DialogContent>
+                    </>
+                }
+            >
+                {content}
+                {failures.length > 0 && (
+                    <FieldError className="space-y-1">
+                        <p>These releases could not be imported:</p>
+                        <ul className="list-disc pl-5">
+                            {failures.map((failure) => <li key={failure} className="break-words">{failure}</li>)}
+                        </ul>
+                    </FieldError>
+                )}
+            </ScrollableDialogContent>
         </Dialog>
     );
 }

@@ -24,7 +24,7 @@ import {
     TableHeader,
     TableRow,
 } from "@/components/ui/table";
-import { Input } from "@/components/ui/input";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { cn } from "cn";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
@@ -42,6 +42,7 @@ import { MemberBadges } from "./member-badges";
 import { KeywordBadges } from "./keyword-badges";
 import { VideoSummary } from "./video-summary";
 import { matchesVideoSearch } from "./video-search";
+import { FieldError } from "@/components/ui/field";
 
 // Table features configuration for artist videos
 const artistVideoTableFeatures = tableFeatures({
@@ -301,20 +302,18 @@ export function ArtistVideosTable({
 
     return (
         <div className="mt-3 min-w-0 max-w-full space-y-3">
-            <div className="relative w-full min-w-0 max-w-sm">
-                <Search
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                />
-                <Input
+            <InputGroup className="max-w-sm">
+                <InputGroupInput
                     type="search"
                     aria-label="Filter by members and keywords"
                     placeholder="Filter members and keywords"
                     value={search}
                     onChange={(event) => setSearch(event.target.value)}
-                    className="w-full min-w-0 pl-9"
                 />
-            </div>
+                <InputGroupAddon>
+                    <Search aria-hidden="true" />
+                </InputGroupAddon>
+            </InputGroup>
             <Table aria-label={tableLabel}>
                 <TableHeader className="hidden sm:table-header-group">
                     {table.getHeaderGroups().map((headerGroup) => (
@@ -481,8 +480,8 @@ export function ArtistVideosTable({
                                                                                 />
                                                                             </div>
                                                                         </div>
-                                                                        {saveError && <p role="alert" className="mt-2 text-sm text-destructive">{saveError}</p>}
-                                                                        {deleteError && <p role="alert" className="mt-2 text-sm text-destructive">{deleteError}</p>}
+                                                                        {saveError && <FieldError className="mt-2">{saveError}</FieldError>}
+                                                                        {deleteError && <FieldError className="mt-2">{deleteError}</FieldError>}
                                                                     </li>
                                                                 );
                                                             })}

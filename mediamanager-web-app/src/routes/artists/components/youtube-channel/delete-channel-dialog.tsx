@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import type { YouTubeChannelDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
+import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import {
     Dialog,
     DialogContent,
@@ -10,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
 
 type DeleteYouTubeChannelDialogProps = {
     channel: YouTubeChannelDto;
@@ -35,7 +37,7 @@ export function DeleteYouTubeChannelDialog({
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className={destructiveGhostClassName}
                 aria-label={`Delete ${channel.name}`}
                 title="Delete channel"
                 onClick={() => setOpen(true)}
@@ -51,7 +53,7 @@ export function DeleteYouTubeChannelDialog({
                                 This YouTube channel will be removed from this artist.
                             </DialogDescription>
                         </DialogHeader>
-                        {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+                        {error && <FieldError>{error}</FieldError>}
                         <DialogFooter>
                             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
                                 Cancel

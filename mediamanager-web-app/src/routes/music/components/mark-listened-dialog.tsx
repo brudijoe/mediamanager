@@ -79,7 +79,7 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
                         </Select>
                     </Field>
                     {artistsError && (
-                        <p role="alert" className="text-sm text-destructive">Artists could not be loaded.</p>
+                        <FieldError>Artists could not be loaded.</FieldError>
                     )}
                     <FieldError>{updateMutation.isError ? updateMutation.error.message : undefined}</FieldError>
                     <DialogFooter>

@@ -10,7 +10,7 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
-import { Input } from "@/components/ui/input"
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Link2 } from "lucide-react"
 import { AddButton } from "@/components/common/add-button"
 import { useState } from "react"
@@ -49,23 +49,21 @@ export function DialogLinkInline() {
                     </DialogHeader>
                     <Field>
                         <FieldLabel htmlFor="link">YouTube URL</FieldLabel>
-                        <div className="relative">
-                            <Link2
-                                className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                            <Input
+                        <InputGroup>
+                            <InputGroupInput
                                 id="link"
                                 name="link"
                                 type="text"
                                 inputMode="url"
-                                className="h-11 bg-background/60 pl-10"
                                 placeholder="https://www.youtube.com/watch?v=..."
                                 required
                                 value={link}
                                 onChange={(event) => setLink(event.target.value)}
                             />
-                        </div>
+                            <InputGroupAddon>
+                                <Link2 aria-hidden="true" />
+                            </InputGroupAddon>
+                        </InputGroup>
                     </Field>
                     <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
                     <DialogFooter>

@@ -1,19 +1,16 @@
 import { useState, type ReactElement } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
+import { cn } from "cn";
 import {
     Dialog,
     DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
+import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDeleteAlbum, useDeleteTrack, useUpdateAlbum } from "@/hooks/useAlbums";
 import { albumStatusLabels, releaseTypeLabels } from "@/lib/album";
@@ -52,7 +49,7 @@ function EditableTrack({ albumId, track }: { albumId: number; track: AlbumTrackD
                         type="button"
                         variant="ghost"
                         size="icon-sm"
-                        className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                        className={destructiveGhostClassName}
                         aria-label={`Delete ${track.title}`}
                         title="Delete song"
                         onClick={() => setConfirming(true)}
@@ -79,7 +76,7 @@ function EditableTrack({ albumId, track }: { albumId: number; track: AlbumTrackD
                 </div>
             )}
             {deleteMutation.isError && (
-                <p role="alert" className="mt-1 text-sm text-destructive">{deleteMutation.error.message}</p>
+                <FieldError className="mt-1">{deleteMutation.error.message}</FieldError>
             )}
         </li>
     );
@@ -95,7 +92,7 @@ function DeleteAlbumSection({ album, onDeleted }: { album: Pick<AlbumDto, "id" |
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="justify-start text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className={cn("justify-start", destructiveGhostClassName)}
                 onClick={() => setConfirming(true)}
             >
                 <Trash2 aria-hidden="true" />
@@ -122,7 +119,7 @@ function DeleteAlbumSection({ album, onDeleted }: { album: Pick<AlbumDto, "id" |
                 </Button>
             </div>
             {deleteMutation.isError && (
-                <p role="alert" className="text-sm text-destructive">{deleteMutation.error.message}</p>
+                <FieldError>{deleteMutation.error.message}</FieldError>
             )}
         </div>
     );
@@ -180,95 +177,88 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
     return (
         <Dialog open={open} onOpenChange={openDialog}>
             <DialogTrigger render={trigger} />
-            {/* Same layout as the video details dialog: long albums scroll, Save stays visible. */}
-            <DialogContent className="h-[min(90dvh,48rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden sm:max-w-2xl">
-                <form onSubmit={handleSubmit} className="grid min-h-0 grid-rows-[auto_minmax(0,1fr)_auto] gap-0">
-                    <DialogHeader className="pb-4">
-                        <DialogTitle>Edit album</DialogTitle>
-                        <DialogDescription>{album.title}</DialogDescription>
-                    </DialogHeader>
-
-                    {/* The scroll area clips overflow, so the content gets room for the focus ring. -ml-1 keeps it aligned with the header. */}
-                    <ScrollArea className="-ml-1 min-h-0">
-                        <div className="grid gap-4 py-1 pr-3 pl-1">
-                            <div className="grid gap-4 sm:grid-cols-3">
-                                <Field>
-                                    <FieldLabel htmlFor="album-status">Status</FieldLabel>
-                                    <Select
-                                        items={statusItems}
-                                        value={status}
-                                        onValueChange={(value) => {
-                                            const selected = statusItems.find((item) => item.value === value);
-                                            if (selected) setStatus(selected.value);
-                                        }}
-                                    >
-                                        <SelectTrigger id="album-status" className="h-10 w-full">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent alignItemWithTrigger={false}>
-                                            {statusItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="album-type">Type</FieldLabel>
-                                    <Select
-                                        items={typeItems}
-                                        value={type}
-                                        onValueChange={(value) => {
-                                            const selected = typeItems.find((item) => item.value === value);
-                                            if (selected) setType(selected.value);
-                                        }}
-                                    >
-                                        <SelectTrigger id="album-type" className="h-10 w-full">
-                                            <SelectValue />
-                                        </SelectTrigger>
-                                        <SelectContent alignItemWithTrigger={false}>
-                                            {typeItems.map((item) => (
-                                                <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                                            ))}
-                                        </SelectContent>
-                                    </Select>
-                                </Field>
-                                <Field>
-                                    <FieldLabel htmlFor="album-release-date">Release date</FieldLabel>
-                                    <Input
-                                        id="album-release-date"
-                                        type="date"
-                                        className="h-10"
-                                        value={releaseDate}
-                                        onChange={(event) => setReleaseDate(event.target.value)}
-                                    />
-                                    {!album.releaseDate && (
-                                        <FieldDescription>YouTube only provided the year {album.releaseYear}.</FieldDescription>
-                                    )}
-                                </Field>
-                            </div>
-
-                            <section className="space-y-1">
-                                <h3 className="text-lg font-semibold">Songs</h3>
-                                <ol aria-label="Songs to edit" className="divide-y">
-                                    {album.tracks.map((track) => (
-                                        <EditableTrack key={track.id} albumId={album.id} track={track} />
-                                    ))}
-                                </ol>
-                            </section>
-
-                            <DeleteAlbumSection album={album} onDeleted={onDeleted} />
-
-                            <FieldError>{updateMutation.isError ? updateMutation.error.message : undefined}</FieldError>
-                        </div>
-                    </ScrollArea>
-                    <DialogFooter className="mt-4 flex-row justify-end">
+            <ScrollableDialogContent
+                title="Edit album"
+                description={album.title}
+                onSubmit={handleSubmit}
+                footer={
+                    <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={updateMutation.isPending}>
                             {updateMutation.isPending ? "Saving…" : "Save album"}
                         </Button>
-                    </DialogFooter>
-                </form>
-            </DialogContent>
+                    </>
+                }
+            >
+                <div className="grid gap-4 sm:grid-cols-3">
+                    <Field>
+                        <FieldLabel htmlFor="album-status">Status</FieldLabel>
+                        <Select
+                            items={statusItems}
+                            value={status}
+                            onValueChange={(value) => {
+                                const selected = statusItems.find((item) => item.value === value);
+                                if (selected) setStatus(selected.value);
+                            }}
+                        >
+                            <SelectTrigger id="album-status" className="h-10 w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                {statusItems.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="album-type">Type</FieldLabel>
+                        <Select
+                            items={typeItems}
+                            value={type}
+                            onValueChange={(value) => {
+                                const selected = typeItems.find((item) => item.value === value);
+                                if (selected) setType(selected.value);
+                            }}
+                        >
+                            <SelectTrigger id="album-type" className="h-10 w-full">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent alignItemWithTrigger={false}>
+                                {typeItems.map((item) => (
+                                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="album-release-date">Release date</FieldLabel>
+                        <Input
+                            id="album-release-date"
+                            type="date"
+                            className="h-10"
+                            value={releaseDate}
+                            onChange={(event) => setReleaseDate(event.target.value)}
+                        />
+                        {!album.releaseDate && (
+                            <FieldDescription>YouTube only provided the year {album.releaseYear}.</FieldDescription>
+                        )}
+                    </Field>
+                </div>
+
+                <section className="space-y-1">
+                    <h3 className="text-lg font-semibold">Songs</h3>
+                    <ol aria-label="Songs to edit" className="divide-y">
+                        {album.tracks.map((track) => (
+                            <EditableTrack key={track.id} albumId={album.id} track={track} />
+                        ))}
+                    </ol>
+                </section>
+
+                <DeleteAlbumSection album={album} onDeleted={onDeleted} />
+
+                <FieldError>{updateMutation.isError ? updateMutation.error.message : undefined}</FieldError>
+            </ScrollableDialogContent>
         </Dialog>
     );
 }
