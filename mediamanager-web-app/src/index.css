@@ -30,6 +30,9 @@
   --logo-videos: oklch(0.62 0.17 25);
   --logo-artists: oklch(0.58 0.16 293);
   --logo-music: oklch(0.64 0.1 185);
+  /* Text selection uses the main button color (e.g. "+ Add link") instead of the browser's blue. */
+  --selection: var(--primary);
+  --selection-foreground: var(--primary-foreground);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
   --ring: oklch(0.708 0 0);
@@ -71,6 +74,8 @@
   --logo-videos: oklch(0.7 0.15 25);
   --logo-artists: oklch(0.68 0.14 293);
   --logo-music: oklch(0.74 0.1 185);
+  --selection: var(--primary);
+  --selection-foreground: var(--primary-foreground);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
   --ring: oklch(0.556 0 0);
@@ -115,6 +120,8 @@
   --color-logo-videos: var(--logo-videos);
   --color-logo-artists: var(--logo-artists);
   --color-logo-music: var(--logo-music);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -147,6 +154,9 @@
   }
   html {
     @apply font-sans;
+  }
+  ::selection {
+    @apply bg-selection text-selection-foreground;
   }
   
   /* Improved font for international characters */
