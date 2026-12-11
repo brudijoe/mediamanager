@@ -457,7 +457,7 @@ export function ArtistVideosTable({
                                                                                         <TimestampButton
                                                                                             time={formatYouTubeTimestamp(highlight.positionSeconds)}
                                                                                             label={`Open ${highlight.description} at ${formatYouTubeTimestamp(highlight.positionSeconds)} on YouTube`}
-                                                                                            title="Open or save timestamp on YouTube"
+                                                                                            title="Open or save time on YouTube"
                                                                                             onClick={() => openDialog({ withTimestamp: true })}
                                                                                         />
                                                                                     )}

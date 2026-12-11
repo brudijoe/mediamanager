@@ -34,7 +34,7 @@ type VideoHighlightDialogProps = {
 
 /**
  * Dialog for creating or editing a video highlight.
- * Allows setting timestamp, members, and keywords.
+ * Allows setting time, members, and keywords.
  */
 export function VideoHighlightDialog({
     link,
@@ -61,7 +61,7 @@ export function VideoHighlightDialog({
             return;
         }
         if (positionSeconds === null) {
-            setValidationError("Enter a valid timestamp such as 05:25.");
+            setValidationError("Enter a valid time such as 05:25.");
             return;
         }
 
@@ -132,7 +132,7 @@ export function VideoHighlightDialog({
                             </Field>
                             <Field>
                                 <FieldLabel htmlFor={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}>
-                                    Timestamp
+                                    Time
                                 </FieldLabel>
                                 <Input
                                     id={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}

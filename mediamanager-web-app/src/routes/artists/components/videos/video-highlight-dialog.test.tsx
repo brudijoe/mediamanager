@@ -65,7 +65,7 @@ describe("VideoHighlightDialog", () => {
         await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
         const dialog = screen.getByRole("dialog");
         await user.type(within(dialog).getByLabelText("Description"), "  Dance break  ");
-        await user.type(within(dialog).getByLabelText("Timestamp"), "05:25");
+        await user.type(within(dialog).getByLabelText("Time"), "05:25");
         await user.click(within(dialog).getByRole("checkbox", { name: "NaKyoung" }));
         await user.click(within(dialog).getByRole("checkbox", { name: "cute" }));
         await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
@@ -91,7 +91,7 @@ describe("VideoHighlightDialog", () => {
         await user.click(screen.getByRole("button", { name: "Edit highlight Funny face" }));
         const dialog = screen.getByRole("dialog");
         expect(within(dialog).getByLabelText("Description")).toHaveValue("Funny face");
-        expect(within(dialog).getByLabelText("Timestamp")).toHaveValue("05:25");
+        expect(within(dialog).getByLabelText("Time")).toHaveValue("05:25");
         expect(within(dialog).getByRole("checkbox", { name: "SooMin" })).toBeChecked();
         expect(within(dialog).getByRole("checkbox", { name: "funny" })).toBeChecked();
 
@@ -113,9 +113,9 @@ describe("VideoHighlightDialog", () => {
         await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
         const dialog = screen.getByRole("dialog");
         await user.type(within(dialog).getByLabelText("Description"), "Dance break");
-        await user.type(within(dialog).getByLabelText("Timestamp"), "05:61");
+        await user.type(within(dialog).getByLabelText("Time"), "05:61");
 
-        expect(within(dialog).getByLabelText("Timestamp")).toHaveAttribute("aria-invalid", "true");
+        expect(within(dialog).getByLabelText("Time")).toHaveAttribute("aria-invalid", "true");
         expect(within(dialog).getByRole("button", { name: "Save highlight" })).toBeDisabled();
         expect(onSave).not.toHaveBeenCalled();
     });
