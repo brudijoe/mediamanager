@@ -1,10 +1,13 @@
-# Use an official Node runtime as a parent image for the build
-FROM node:22-alpine AS build
+# Use an official Node runtime as a parent image for the build.
+# Pinned so a rebuilt or new Pi gets the same base image; update on purpose.
+FROM node:22.24.0-alpine3.25 AS build
 
 # Set the working directory to /app
 WORKDIR /app
 
-# Copy package.json and package-lock.json to the container
+# Copy package.json and package-lock.json to the container.
+# Copied before the source so the npm ci layer stays cached until the
+# dependencies change.
 COPY package.json package-lock.json ./
 # Install dependencies
 RUN npm ci
@@ -16,12 +19,15 @@ COPY drizzle.config.ts ./
 # Build the application
 RUN npm run build
 
+# Image that applies the database schema.
+# db:push needs drizzle-kit, a dev dependency, so migrations run from the
+# build stage instead of the slimmer runtime image.
 FROM build AS migrate
 
 CMD ["npm", "run", "db:push"]
 
 # Use an official Node runtime as a parent image for production
-FROM node:22-alpine AS runtime
+FROM node:22.24.0-alpine3.25 AS runtime
 
 # Set the production environment and working directory
 ENV NODE_ENV=production
