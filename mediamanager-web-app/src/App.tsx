@@ -10,8 +10,6 @@ import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-deta
 import { ArtistVideosPage } from "@/routes/artists/components/videos/artist-videos-page";
 import { ArtistMusicPage } from "@/routes/artists/components/music/artist-music-page";
 import { AlbumDetailPage } from "@/routes/artists/components/music/album-detail-page";
-import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
-import { HighlightDetailPage } from "@/routes/artists/components/videos/highlight-detail-page";
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 import { KeywordDetailPage } from "@/routes/artists/components/keywords/keyword-detail-page";
 
@@ -30,8 +28,6 @@ function App() {
         <Route path="artists/:artistSlug" element={<ArtistDetailLayout />}>
           <Route index element={<ArtistDetailPage />} />
           <Route path="videos" element={<ArtistVideosPage />} />
-          <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
-          <Route path="videos/:year/:videoId/highlights/:highlightId" element={<HighlightDetailPage />} />
           <Route path="music" element={<ArtistMusicPage />} />
           <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
