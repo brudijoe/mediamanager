@@ -108,7 +108,7 @@ old code.
   as the real content). Inline errors as `text-sm text-destructive`. Always set
   `role="status"` / `role="alert"`. Which errors a component shows itself is
   described in "Data loading and errors" below.
-- **Base UI triggers:** `DialogTrigger`, `DialogClose`, `HoverCardTrigger`, …
+- **Base UI triggers:** `DialogTrigger`, `DialogClose`, `DropdownMenuTrigger`, …
   already render a `<button>`. Never nest a `<Button>` inside them; pass it via
   the `render` prop instead:
   `<DialogTrigger render={<Button size="sm">Add</Button>} />`.

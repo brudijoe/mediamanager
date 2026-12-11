@@ -2,7 +2,7 @@ import { Hono } from 'hono'
 import { sql } from 'drizzle-orm'
 import { db } from './db/index.js';
 
-export const app = new Hono()
+const app = new Hono()
 
 // Check the local database.
 app.get('/', async (context) => {
