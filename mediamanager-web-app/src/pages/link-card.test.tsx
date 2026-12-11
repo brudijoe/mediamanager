@@ -1,5 +1,6 @@
 import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { userEvent as browserUserEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
@@ -649,7 +650,7 @@ describe("LinkCard", () => {
             onSaveDetails,
         });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         expect(within(dialog).getByTestId("timestamp-duration")).toHaveTextContent("/ 26:33");
 
@@ -673,13 +674,91 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
         rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 1323 }} />);
-        expect(screen.getByRole("button", { name: "Continue watching from saved time" }))
-            .toHaveTextContent("22:03 / 26:33");
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        expect(screen.getByText("22:03 / 26:33")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
             "href",
             "https://youtube.com/watch?v=first&t=1323",
         );
+    });
+
+    describe("resume time from a YouTube link", () => {
+        const videoUrl = "https://www.youtube.com/watch?v=hnd_600CsKk";
+
+        async function openResumeDialog(user: ReturnType<typeof userEvent.setup>) {
+            renderCard({ link: { ...link, url: videoUrl, status: "watching", positionSeconds: 60 } });
+            await user.click(screen.getByRole("button", { name: "Play First video" }));
+            return screen.getByRole("dialog", { name: "Continue watching on YouTube?" });
+        }
+
+        async function pasteLink(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, text: string) {
+            await user.click(within(dialog).getByLabelText("YouTube link with time (optional)"));
+            await user.paste(text);
+        }
+
+        it("takes the time from a link to the same video", async () => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+
+            await pasteLink(user, dialog, "https://www.youtube.com/watch?v=hnd_600CsKk&t=926s");
+
+            expect(timestampValue(dialog)).toBe("1526");
+            expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+            expect(within(dialog).getByRole("button", { name: "Save position" })).toBeEnabled();
+            expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
+                .toHaveAttribute("href", "https://www.youtube.com/watch?v=hnd_600CsKk&t=926");
+        });
+
+        it("also accepts short links with a minutes-and-seconds time", async () => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+
+            await pasteLink(user, dialog, "https://youtu.be/hnd_600CsKk?t=15m26s");
+
+            expect(timestampValue(dialog)).toBe("1526");
+        });
+
+        it("says that the links do not match when the link is for another video", async () => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+
+            await pasteLink(user, dialog, "https://www.youtube.com/watch?v=otherVideo1&t=926s");
+
+            expect(within(dialog).getByRole("alert"))
+                .toHaveTextContent("The links do not match: this link belongs to a different video.");
+            expect(timestampValue(dialog)).toBe("0100");
+        });
+
+        it.each([
+            ["not a link", "This is not a YouTube video link."],
+            ["https://www.youtube.com/watch?v=hnd_600CsKk", "This link has no time"],
+            ["https://www.youtube.com/watch?v=hnd_600CsKk&t=5000s", "The time in this link is later than the video (26:33)."],
+        ])("rejects %s", async (text, message) => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+
+            await pasteLink(user, dialog, text);
+
+            expect(within(dialog).getByRole("alert")).toHaveTextContent(message);
+            expect(timestampValue(dialog)).toBe("0100");
+        });
+
+        it("clears the error when the field is emptied and starts empty next time", async () => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+            const field = within(dialog).getByLabelText("YouTube link with time (optional)");
+
+            await pasteLink(user, dialog, "not a link");
+            await user.clear(field);
+            expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+
+            await pasteLink(user, dialog, "not a link");
+            await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+            await user.click(screen.getByRole("button", { name: "Play First video" }));
+            const reopened = screen.getByRole("dialog", { name: "Continue watching on YouTube?" });
+            expect(within(reopened).getByLabelText("YouTube link with time (optional)")).toHaveValue("");
+            expect(within(reopened).queryByRole("alert")).not.toBeInTheDocument();
+        });
     });
 
     describe("continue to YouTube", () => {
@@ -695,7 +774,7 @@ describe("LinkCard", () => {
             const onSaveDetails = vi.fn((_details: LinkDetailsInput, onSuccess: () => void) => onSuccess());
             renderCard({ link: { ...link, status: "watching" }, onSaveDetails });
 
-            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            await user.click(screen.getByRole("button", { name: "Play First video" }));
             const dialog = screen.getByRole("dialog");
             await typeTimestamp(user, dialog, "2203");
             await user.click(within(dialog).getByRole("link", { name: "Continue to YouTube" }));
@@ -713,7 +792,7 @@ describe("LinkCard", () => {
             const onSaveDetails = vi.fn();
             const { props, rerender } = renderCard({ link: { ...link, status: "watching" }, onSaveDetails });
 
-            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            await user.click(screen.getByRole("button", { name: "Play First video" }));
             await typeTimestamp(user, screen.getByRole("dialog"), "2203");
             await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" }));
             rerender(<LinkCard {...props} detailsError="The position could not be saved." />);
@@ -728,7 +807,7 @@ describe("LinkCard", () => {
             const onSaveDetails = vi.fn();
             renderCard({ link: { ...link, status: "watching", positionSeconds: 60 }, onSaveDetails });
 
-            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            await user.click(screen.getByRole("button", { name: "Play First video" }));
             await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" }));
 
             expect(onSaveDetails).not.toHaveBeenCalled();
@@ -741,7 +820,7 @@ describe("LinkCard", () => {
         renderCard({ link: { ...link, status: "watching" } });
 
         expect(screen.getByText("00:00 / 26:33")).toBeInTheDocument();
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         expect(timestampValue(dialog)).toBe("0000");
         const continueLink = within(dialog).getByRole("link", { name: "Continue to YouTube" });
@@ -759,7 +838,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching" } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         await typeTimestamp(user, dialog, "2634");
 
@@ -771,7 +850,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching" } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         pasteTimestamp(dialog, "26:34");
 
@@ -784,7 +863,7 @@ describe("LinkCard", () => {
         // E.g. the duration was wrong when the position was saved.
         renderCard({ link: { ...link, status: "watching", positionSeconds: 26 * 60 + 40 } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
 
         expect(within(dialog).getByRole("alert")).toHaveTextContent("The timestamp must not be later than 26:33.");
@@ -795,7 +874,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching", durationSeconds: 3725, positionSeconds: 60 } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
 
         expect(timestampValue(dialog)).toBe("00100");
@@ -807,7 +886,7 @@ describe("LinkCard", () => {
         // 16:27 of 19:52: the "1" could only go back to 06:27, so the "6" is focused.
         renderCard({ link: { ...link, status: "watching", durationSeconds: 19 * 60 + 52, positionSeconds: 16 * 60 + 27 } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
 
         await waitFor(() => expect(timestampBoxes(dialog)[1]).toHaveFocus());
@@ -819,7 +898,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching" } });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         await typeTimestamp(user, dialog, "2203");
 
@@ -839,22 +918,42 @@ describe("LinkCard", () => {
         await waitFor(() => expect(onRefresh).toHaveBeenCalledOnce());
     });
 
-    it("does not show the timestamp action unless the video is being watched", () => {
+    it("does not show the watch position unless the video is being watched", () => {
         renderCard();
 
-        expect(screen.queryByRole("button", { name: "Continue watching from saved time" })).not.toBeInTheDocument();
+        expect(screen.queryByTitle("Saved watch position")).not.toBeInTheDocument();
         expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
     });
 
-    it("keeps status, resume button, and subtitle status together in one row", () => {
+    it("shows status, copy link, subtitle status, and watch position on the thumbnail", () => {
         renderCard({ link: { ...link, status: "watching", englishSubtitles: true } });
+        const thumbnail = screen.getByTestId("link-card-thumbnail");
+        const actions = screen.getByTestId("link-card-actions");
+
+        expect(thumbnail).toContainElement(actions);
+        expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
+        expect(within(actions).getByRole("button", { name: "Copy link to First video" })).toBeInTheDocument();
+        expect(within(actions).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+        expect(within(thumbnail).getByTitle("Saved watch position")).toHaveTextContent("00:00 / 26:33");
+        expect(screen.queryByText("Change status")).not.toBeInTheDocument();
+    });
+
+    it("opens the resume dialog only from the play button, not from the watch position", () => {
+        renderCard({ link: { ...link, status: "watching" } });
+
+        expect(screen.queryByRole("button", { name: "Continue watching from saved time" })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Play First video" })).toBeInTheDocument();
+    });
+
+    it("keeps the actions in a row and resumes from there when there is no thumbnail", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching", thumbnailUrl: null, positionSeconds: 60 } });
         const actions = screen.getByTestId("link-card-actions");
 
         expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
-        expect(within(actions).getByRole("button", { name: "Continue watching from saved time" }))
-            .toHaveTextContent("00:00 / 26:33");
-        expect(within(actions).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
-        expect(screen.queryByText("Change status")).not.toBeInTheDocument();
+        expect(within(actions).getByRole("button", { name: "Copy link to First video" })).toBeInTheDocument();
+        await user.click(within(actions).getByRole("button", { name: "Continue watching from saved time" }));
+        expect(screen.getByRole("dialog", { name: "Continue watching on YouTube?" })).toBeInTheDocument();
     });
 
     it("shows the watch progress as a bar on the thumbnail", () => {
@@ -875,13 +974,93 @@ describe("LinkCard", () => {
         renderCard({ link: { ...link, status: "watching", durationSeconds: null, positionSeconds: 60 } });
 
         expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Continue watching from saved time" })).toHaveTextContent("01:00");
+        expect(screen.getByTitle("Saved watch position")).toHaveTextContent("01:00");
     });
 
     it("omits the thumbnail when no thumbnail URL is available", () => {
         renderCard({ link: { ...link, thumbnailUrl: null } });
 
         expect(screen.queryByRole("img", { name: /thumbnail/i })).not.toBeInTheDocument();
+    });
+
+    describe("timeline", () => {
+        it("sits above the controls with margins and rounded ends", () => {
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const actions = screen.getByTestId("link-card-actions");
+            const timeline = within(actions).getByRole("progressbar", { name: "Watch progress" });
+
+            expect(timeline).toHaveClass("px-3");
+            expect(timeline.compareDocumentPosition(within(actions).getByLabelText("Change status")))
+                .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+            expect(timeline).toHaveClass("[&_[data-slot=progress-indicator]]:rounded-full");
+        });
+
+        it("lets hover and clicks on the timeline and above it reach the play button", () => {
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const actions = screen.getByTestId("link-card-actions");
+            const controlsRow = within(actions).getByLabelText("Change status").closest(".flex-wrap");
+
+            // Tests run without the app stylesheet, so check the classes instead of the computed style.
+            expect(actions).toHaveClass("pointer-events-none");
+            expect(screen.getByRole("progressbar", { name: "Watch progress" })).toHaveClass("pointer-events-none");
+            expect(controlsRow).toHaveClass("pointer-events-auto");
+        });
+
+        it("ends the play area exactly at the lower edge of the timeline", async () => {
+            // Real hit testing needs the real layout, so load the app styles for this test only.
+            await import("@/index.css");
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const playButton = screen.getByRole("button", { name: "Play First video" });
+            const track = screen.getByRole("progressbar", { name: "Watch progress" })
+                .querySelector("[data-slot=progress-track]") as HTMLElement;
+            const { bottom, left, width } = track.getBoundingClientRect();
+            const x = left + width / 2;
+
+            expect(playButton).toContainElement(document.elementFromPoint(x, bottom - 1) as HTMLElement);
+            expect(playButton).not.toContainElement(document.elementFromPoint(x, bottom + 1) as HTMLElement);
+        });
+
+        it("keeps the edges around the controls row out of the play area", async () => {
+            await import("@/index.css");
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const playButton = screen.getByRole("button", { name: "Play First video" });
+            const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
+            const track = screen.getByRole("progressbar", { name: "Watch progress" })
+                .querySelector("[data-slot=progress-track]") as HTMLElement;
+            const belowTimeline = track.getBoundingClientRect().bottom + 1;
+
+            const edgePoints = [
+                { x: thumbnail.left + 1, y: belowTimeline },
+                { x: thumbnail.right - 1, y: belowTimeline },
+                { x: thumbnail.left + 1, y: thumbnail.bottom - 1 },
+                { x: thumbnail.left + thumbnail.width / 2, y: thumbnail.bottom - 1 },
+                { x: thumbnail.right - 1, y: thumbnail.bottom - 1 },
+            ];
+            for (const { x, y } of edgePoints) {
+                expect(playButton).not.toContainElement(document.elementFromPoint(x, y) as HTMLElement);
+            }
+        });
+
+        it("doubles the timeline height upwards while the play area is hovered", async () => {
+            await import("@/index.css");
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const track = screen.getByRole("progressbar", { name: "Watch progress" })
+                .querySelector("[data-slot=progress-track]") as HTMLElement;
+            const before = track.getBoundingClientRect();
+
+            // The real browser mouse, because only it triggers the CSS :hover state.
+            await browserUserEvent.hover(screen.getByRole("button", { name: "Play First video" }));
+            // Wait for the transition to finish before measuring.
+            await waitFor(() => expect(track.getBoundingClientRect().height).toBeCloseTo(before.height * 2, 0));
+            expect(track.getBoundingClientRect().bottom).toBeCloseTo(before.bottom, 0);
+        });
+
+        it("turns the play icon red while the play area is hovered", () => {
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            const playIcon = screen.getByRole("button", { name: "Play First video" }).querySelector("svg")?.parentElement;
+
+            expect(playIcon).toHaveClass("group-hover/play:bg-youtube");
+        });
     });
 
     describe("play button", () => {

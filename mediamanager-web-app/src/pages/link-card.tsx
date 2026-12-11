@@ -138,12 +138,18 @@ function PlayableThumbnail({ title, onPlay, children }: {
         <button
             type="button"
             aria-label={`Play ${title}`}
-            className="group relative block w-full cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
+            data-slot="play-thumbnail"
+            className="group/play relative block w-full cursor-pointer outline-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset"
             onClick={onPlay}
         >
             {children}
             <span className="absolute inset-0 flex items-center justify-center">
-                <span className="flex size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition-transform group-hover:scale-110">
+                <span
+                    className={cn(
+                        "flex size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition",
+                        "group-hover/play:scale-110 group-hover/play:bg-youtube",
+                    )}
+                >
                     <Play className="size-7 fill-current" />
                 </span>
             </span>
@@ -168,7 +174,7 @@ function getWatchProgressPercent({ positionSeconds, durationSeconds }: WatchPosi
     return Math.min(100, Math.max(0, percent));
 }
 
-function WatchProgressBar({ link }: { link: WatchPosition }) {
+function WatchTimeline({ link }: { link: WatchPosition }) {
     const percent = getWatchProgressPercent(link);
     if (percent === null) return null;
 
@@ -178,11 +184,32 @@ function WatchProgressBar({ link }: { link: WatchPosition }) {
             aria-label="Watch progress"
             // Progress does not forward classes to its track/indicator, so style them via data-slot.
             className={cn(
-                "pointer-events-none absolute inset-x-0 bottom-0 gap-0",
-                "[&_[data-slot=progress-track]]:rounded-none [&_[data-slot=progress-track]]:bg-background/60",
-                "[&_[data-slot=progress-indicator]]:bg-youtube",
+                // Hovering and clicking the timeline belong to the play button underneath.
+                // No bottom padding: the hover area has to end exactly at the bar's lower edge.
+                "pointer-events-none gap-0 px-3 pt-1.5",
+                "[&_[data-slot=progress-track]]:bg-foreground/30",
+                // Grows upwards with a transform, so the bar's lower edge and the row below do not move.
+                "[&_[data-slot=progress-track]]:origin-bottom [&_[data-slot=progress-track]]:transition-transform",
+                "group-has-[[data-slot=play-thumbnail]:hover]/thumbnail:[&_[data-slot=progress-track]]:scale-y-200",
+                "[&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-indicator]]:bg-youtube",
             )}
         />
+    );
+}
+
+/** Bottom bar like in the YouTube player: timeline on top, controls below, on a dark gradient. */
+function ThumbnailControls({ timeline, children }: { timeline: ReactNode; children: ReactNode }) {
+    return (
+        <div
+            data-testid="link-card-actions"
+            // The gradient and the timeline let the mouse through to the play button underneath.
+            // Only the controls row catches it, so everything above the row opens the dialog.
+            className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background/90 to-transparent pt-10"
+        >
+            {timeline}
+            {/* The padding belongs to the row, so the whole strip below the timeline, edge to edge, is not part of the play area. */}
+            <div className="pointer-events-auto flex flex-wrap items-center gap-2 p-2 px-3">{children}</div>
+        </div>
     );
 }
 
@@ -231,6 +258,28 @@ export function LinkCard({
         onSaveDetails(detailsWith(link, { status }), () => undefined);
     }
 
+    const statusSelect = (
+        <StatusSelect
+            linkId={link.id}
+            status={link.status}
+            disabled={isSavingDetails}
+            onChange={changeStatus}
+        />
+    );
+    const linkActions = (
+        <>
+            <CopyLinkButton url={link.url} title={title} />
+            <SubtitlePill
+                key={`${link.id}-${refreshAvailableAt}`}
+                englishSubtitles={link.englishSubtitles}
+                subtitleCheckFailed={link.subtitleCheckFailed}
+                isRefreshing={isRefreshing}
+                refreshAvailableAt={refreshAvailableAt}
+                onRefresh={onRefresh}
+            />
+        </>
+    );
+
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
             <DialogOpenYouTubeLink
@@ -277,33 +326,23 @@ export function LinkCard({
                                     </p>
                                     <DeleteLinkButton isDeleting={isDeleting} onDelete={onDelete} />
                                 </div>
-                                <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
-                                    <StatusSelect
-                                        linkId={link.id}
-                                        status={link.status}
-                                        disabled={isSavingDetails}
-                                        onChange={changeStatus}
-                                    />
-                                    {link.status === "watching" && (
-                                        <TimestampButton
-                                            time={formatWatchPosition(link)}
-                                            label="Continue watching from saved time"
-                                            title="Continue watching from saved time"
-                                            onClick={() => openDialog({ withTimestamp: true })}
-                                        />
-                                    )}
-                                    <div className="ml-auto flex items-center gap-2">
-                                        <CopyLinkButton url={link.url} title={title} />
-                                        <SubtitlePill
-                                            key={`${link.id}-${refreshAvailableAt}`}
-                                            englishSubtitles={link.englishSubtitles}
-                                            subtitleCheckFailed={link.subtitleCheckFailed}
-                                            isRefreshing={isRefreshing}
-                                            refreshAvailableAt={refreshAvailableAt}
-                                            onRefresh={onRefresh}
-                                        />
+                                {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
+                                {!link.thumbnailUrl && (
+                                    <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
+                                        {statusSelect}
+                                        {link.status === "watching" && (
+                                            <TimestampButton
+                                                time={formatWatchPosition(link)}
+                                                label="Continue watching from saved time"
+                                                title="Continue watching from saved time"
+                                                onClick={() => openDialog({ withTimestamp: true })}
+                                            />
+                                        )}
+                                        <div className="ml-auto flex items-center gap-2">
+                                            {linkActions}
+                                        </div>
                                     </div>
-                                </div>
+                                )}
                             </div>
                             {refreshError && (
                                 <p role="alert" className="text-sm text-destructive">
@@ -316,7 +355,7 @@ export function LinkCard({
                         </div>
 
                         {link.thumbnailUrl && (
-                            <div className="relative mx-3 mb-3 overflow-hidden rounded-xl">
+                            <div data-testid="link-card-thumbnail" className="group/thumbnail relative mx-3 mb-3 overflow-hidden rounded-xl">
                                 {/* Only videos in progress have a position to continue from. */}
                                 {link.status === "watching" ? (
                                     <PlayableThumbnail
@@ -336,7 +375,22 @@ export function LinkCard({
                                         title={title ?? "Video title unavailable"}
                                     />
                                 )}
-                                {link.status === "watching" && <WatchProgressBar link={link} />}
+                                <ThumbnailControls
+                                    timeline={link.status === "watching" && <WatchTimeline link={link} />}
+                                >
+                                    {statusSelect}
+                                    {link.status === "watching" && (
+                                        <span
+                                            title="Saved watch position"
+                                            className="text-xs font-medium text-foreground tabular-nums"
+                                        >
+                                            {formatWatchPosition(link)}
+                                        </span>
+                                    )}
+                                    <div className="ml-auto flex items-center gap-2">
+                                        {linkActions}
+                                    </div>
+                                </ThumbnailControls>
                             </div>
                         )}
                     </>

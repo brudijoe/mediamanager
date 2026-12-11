@@ -2,7 +2,8 @@ import { useRef, useState, type ReactNode } from "react";
 import { CirclePlay } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldError } from "@/components/ui/field";
+import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import {
     Dialog,
     DialogClose,
@@ -20,6 +21,7 @@ import {
     timestampHourDigits,
     youtubeUrlAtTimestamp,
 } from "@/lib/youtube-timestamp";
+import { getYouTubeTimestampSeconds, getYouTubeVideoId } from "@/lib/youtube-url";
 import { TimestampDigitsInput } from "@/pages/timestamp-digits-input";
 
 type TimestampInput = {
@@ -67,6 +69,44 @@ function timestampErrorFor(digits: string, hourDigits: number, durationSeconds: 
     return null;
 }
 
+type TimeFromLink = { seconds: number; error: null } | { seconds: null; error: string };
+
+/**
+ * Reads the resume time from a pasted YouTube link like `…watch?v=hnd_600CsKk&t=926s`.
+ * The link must point to the same video, otherwise the time would belong to another video.
+ */
+function readTimeFromLink(
+    timeLink: string,
+    videoUrl: string,
+    hourDigits: number,
+    durationSeconds: number | null,
+): TimeFromLink {
+    const linkVideoId = getYouTubeVideoId(timeLink);
+    if (linkVideoId === null) {
+        return { seconds: null, error: "This is not a YouTube video link." };
+    }
+    if (linkVideoId !== getYouTubeVideoId(videoUrl)) {
+        return { seconds: null, error: "The links do not match: this link belongs to a different video." };
+    }
+
+    const seconds = getYouTubeTimestampSeconds(timeLink);
+    if (seconds === null) {
+        return { seconds: null, error: "This link has no time, e.g. \"&t=926s\"." };
+    }
+    if (durationSeconds !== null && seconds > durationSeconds) {
+        return {
+            seconds: null,
+            error: `The time in this link is later than the video (${formatYouTubeTimestamp(durationSeconds)}).`,
+        };
+    }
+    // Without a known duration the boxes may have no hour digits, so an hour-long time would not fit.
+    if (secondsToTimestampDigits(seconds, hourDigits).length > hourDigits + 4) {
+        return { seconds: null, error: "The time in this link does not fit into the resume time." };
+    }
+
+    return { seconds, error: null };
+}
+
 export function DialogOpenYouTubeLink({
     url,
     children,
@@ -86,6 +126,8 @@ export function DialogOpenYouTubeLink({
     const [timestampDigits, setTimestampDigits] = useState<string[]>([]);
     const timestamp = timestampDigits.join("");
     const [dialogUrl, setDialogUrl] = useState(url);
+    const [timeLink, setTimeLink] = useState("");
+    const [timeLinkError, setTimeLinkError] = useState<string | null>(null);
     const timestampBoxes = useRef<HTMLDivElement>(null);
     const activeTimestampInput = timestampMode ? timestampInput : undefined;
     const hourDigits = hourDigitsFor(timestampInput);
@@ -114,6 +156,21 @@ export function DialogOpenYouTubeLink({
         return boxes[firstIncreasableDigitIndex(timestamp, hourDigits, durationSeconds)];
     }
 
+    function changeTimeLink(nextTimeLink: string) {
+        setTimeLink(nextTimeLink);
+        // An empty field is fine: the link is optional.
+        if (nextTimeLink.trim() === "") {
+            setTimeLinkError(null);
+            return;
+        }
+
+        const result = readTimeFromLink(nextTimeLink, dialogUrl, hourDigits, durationSeconds);
+        setTimeLinkError(result.error);
+        if (result.seconds !== null) {
+            setTimestampDigits(secondsToTimestampDigits(result.seconds, hourDigits).split(""));
+        }
+    }
+
     function savePosition() {
         if (activeTimestampInput && seconds !== null) {
             activeTimestampInput.onSave(seconds, () => setOpen(false));
@@ -128,6 +185,8 @@ export function DialogOpenYouTubeLink({
                 if (!nextOpen) {
                     setTimestampDigits([]);
                     setTimestampMode(false);
+                    setTimeLink("");
+                    setTimeLinkError(null);
                 }
             }}
         >
@@ -158,23 +217,38 @@ export function DialogOpenYouTubeLink({
                     </DialogDescription>
                 </DialogHeader>
                 {activeTimestampInput && (
-                    <Field>
-                        <div ref={timestampBoxes} className="flex flex-wrap items-center gap-3">
-                            <TimestampDigitsInput
-                                label="Resume time"
-                                digits={timestampDigits}
-                                hourDigits={hourDigits}
-                                maxSeconds={durationSeconds}
-                                invalid={timestampError !== null}
-                                onChange={setTimestampDigits}
+                    <FieldGroup>
+                        <Field>
+                            <div ref={timestampBoxes} className="flex flex-wrap items-center gap-3">
+                                <TimestampDigitsInput
+                                    label="Resume time"
+                                    digits={timestampDigits}
+                                    hourDigits={hourDigits}
+                                    maxSeconds={durationSeconds}
+                                    invalid={timestampError !== null}
+                                    onChange={setTimestampDigits}
+                                />
+                                {durationSeconds !== null && <DurationText seconds={durationSeconds} />}
+                            </div>
+                            {timestampError && <FieldError>{timestampError}</FieldError>}
+                            {activeTimestampInput.error && (
+                                <FieldError>{activeTimestampInput.error}</FieldError>
+                            )}
+                        </Field>
+                        <Field data-invalid={timeLinkError !== null}>
+                            <FieldLabel htmlFor="resume-time-link">YouTube link with time (optional)</FieldLabel>
+                            <Input
+                                id="resume-time-link"
+                                type="url"
+                                inputMode="url"
+                                placeholder="https://www.youtube.com/watch?v=…&t=926s"
+                                value={timeLink}
+                                aria-invalid={timeLinkError !== null}
+                                onChange={(event) => changeTimeLink(event.target.value)}
                             />
-                            {durationSeconds !== null && <DurationText seconds={durationSeconds} />}
-                        </div>
-                        {timestampError && <FieldError>{timestampError}</FieldError>}
-                        {activeTimestampInput.error && (
-                            <FieldError>{activeTimestampInput.error}</FieldError>
-                        )}
-                    </Field>
+                            {timeLinkError && <FieldError>{timeLinkError}</FieldError>}
+                        </Field>
+                    </FieldGroup>
                 )}
                 <DialogFooter>
                     <DialogClose
