@@ -671,10 +671,10 @@ describe("LinkCard", () => {
             keywords: link.keywords,
             positionSeconds: 1323,
         }, expect.any(Function));
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
         rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 1323 }} />);
-        expect(screen.getByText("22:03 / 26:33")).toBeInTheDocument();
+        expect(screen.getByTitle("Saved watch position")).toHaveTextContent("22:03 / 26:33");
         await user.click(screen.getByRole("button", { name: "Play First video" }));
         expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
             "href",
@@ -783,7 +783,7 @@ describe("LinkCard", () => {
                 expect.objectContaining({ positionSeconds: 1323 }),
                 expect.any(Function),
             );
-            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         });
 
         it("keeps the dialog open and shows the error when saving fails", async () => {
@@ -811,7 +811,8 @@ describe("LinkCard", () => {
             await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" }));
 
             expect(onSaveDetails).not.toHaveBeenCalled();
-            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            // The dialog is removed after its closing animation, so wait for it.
+            await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         });
     });
 
@@ -819,7 +820,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching" } });
 
-        expect(screen.getByText("00:00 / 26:33")).toBeInTheDocument();
+        expect(screen.getByTitle("Saved watch position")).toHaveTextContent("00:00 / 26:33");
         await user.click(screen.getByRole("button", { name: "Play First video" }));
         const dialog = screen.getByRole("dialog");
         expect(timestampValue(dialog)).toBe("0000");
@@ -947,15 +948,20 @@ describe("LinkCard", () => {
             within(actions).getByTitle("Saved watch position"),
             within(actions).getByRole("button", { name: "Copy link to First video" }),
             within(actions).getByRole("button", { name: "No English subtitles found. Refresh subtitles" }),
+            // The combined button for phones.
+            within(actions).getByRole("button", { name: "No English subtitles found" }),
         ];
         for (const control of controls) {
             expect(control).toHaveClass("h-10", "dark:bg-player-control");
         }
     });
 
-    it("keeps the plain look for the controls when there is no thumbnail", () => {
+    it("keeps the plain look and the separate buttons when there is no thumbnail", () => {
         renderCard({ link: { ...link, thumbnailUrl: null } });
         const actions = screen.getByTestId("link-card-actions");
+
+        // The row below the title has room to wrap, so it needs no combined button.
+        expect(within(actions).queryByRole("button", { name: "No English subtitles found" })).not.toBeInTheDocument();
 
         expect(within(actions).getByRole("button", { name: "Copy link to First video" }))
             .not.toHaveClass("dark:bg-player-control");
@@ -1103,4 +1109,5 @@ describe("LinkCard", () => {
             expect(timestampValue(dialog)).toBe("0100");
         });
     });
+
 });

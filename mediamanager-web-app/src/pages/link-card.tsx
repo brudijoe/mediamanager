@@ -31,6 +31,7 @@ import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
+import { SubtitleMenu } from "@/components/common/subtitle-menu";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
 
@@ -151,7 +152,12 @@ function PlayableThumbnail({ title, onPlay, children }: {
             onClick={onPlay}
         >
             {children}
-            <span className="absolute inset-0 flex items-center justify-center">
+            {/* Centered in the space above the controls bar (about 64px high), not in the whole
+                thumbnail: on small phones the bar would otherwise cover the lower half of the circle. */}
+            <span
+                data-testid="play-icon-area"
+                className="absolute inset-x-0 top-0 bottom-16 flex items-center justify-center"
+            >
                 <span
                     className={cn(
                         "flex size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition",
@@ -172,6 +178,24 @@ function formatWatchPosition({ positionSeconds, durationSeconds }: WatchPosition
     if (durationSeconds === null) return position;
 
     return `${position} / ${formatYouTubeTimestamp(durationSeconds)}`;
+}
+
+/**
+ * Watch position on the thumbnail. Phones leave out the duration, so the controls still fit into
+ * one row on a 320px screen; the timeline above shows the progress anyway.
+ */
+function ThumbnailWatchPosition({ link }: { link: WatchPosition }) {
+    const position = formatYouTubeTimestamp(link.positionSeconds ?? 0);
+    if (link.durationSeconds === null) return position;
+
+    return (
+        <>
+            {position}
+            <span className="hidden sm:inline">
+                {" / "}{formatYouTubeTimestamp(link.durationSeconds)}
+            </span>
+        </>
+    );
 }
 
 function getWatchProgressPercent({ positionSeconds, durationSeconds }: WatchPosition) {
@@ -301,6 +325,22 @@ export function LinkCard({
         );
     }
 
+    // On phones copy link and subtitle status share one button, so the controls fit into one row.
+    function renderSubtitleMenu() {
+        return (
+            <SubtitleMenu
+                key={`${link.id}-${refreshAvailableAt}`}
+                url={link.url}
+                englishSubtitles={link.englishSubtitles}
+                subtitleCheckFailed={link.subtitleCheckFailed}
+                isRefreshing={isRefreshing}
+                refreshAvailableAt={refreshAvailableAt}
+                onRefresh={onRefresh}
+                className={cn(playerControlClassName, "w-10")}
+            />
+        );
+    }
+
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
             <DialogOpenYouTubeLink
@@ -412,11 +452,15 @@ export function LinkCard({
                                                 "flex items-center rounded-lg border px-2.5 text-xs font-medium text-foreground tabular-nums",
                                             )}
                                         >
-                                            {formatWatchPosition(link)}
+                                            <ThumbnailWatchPosition link={link} />
                                         </span>
                                     )}
-                                    <div className="ml-auto flex items-center gap-2">
+                                    {/* Phones get one combined button, otherwise the controls would wrap into a second row. */}
+                                    <div className="ml-auto hidden items-center gap-2 sm:flex">
                                         {renderLinkActions(true)}
+                                    </div>
+                                    <div className="ml-auto sm:hidden">
+                                        {renderSubtitleMenu()}
                                     </div>
                                 </ThumbnailControls>
                             </div>

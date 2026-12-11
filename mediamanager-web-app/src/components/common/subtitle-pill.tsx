@@ -75,25 +75,27 @@ export function SubtitlePill({
                 aria-label={status.label}
                 title={status.label}
                 className={cn(
-                    "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground",
+                    // Same icon selector as the button below, so the thumbnail can enlarge both alike.
+                    "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5",
                     className,
                 )}
             >
-                <Captions aria-hidden="true" className="size-3.5" />
-                <StatusIcon aria-hidden="true" className={cn("size-3.5", status.className)} />
+                <Captions aria-hidden="true" />
+                <StatusIcon aria-hidden="true" className={status.className} />
             </span>
         );
     }
 
     let label = `${status.label}. Refresh subtitles`;
     let title = `${status.label}. Refresh subtitles and video metadata`;
-    let icon = <StatusIcon aria-hidden="true" className={cn("size-3.5", status.className)} />;
+    // No `size-*` on the icons: the button size (or the thumbnail controls) decides it.
+    let icon = <StatusIcon aria-hidden="true" className={status.className} />;
     let countdown: string | null = null;
 
     if (isRefreshing) {
         label = "Checking subtitles";
         title = "Checking subtitles";
-        icon = <LoaderCircle aria-hidden="true" className="size-3.5 animate-spin" />;
+        icon = <LoaderCircle aria-hidden="true" className="animate-spin" />;
     } else if (remainingSeconds > 0) {
         countdown = formatTime(remainingSeconds);
         label = `${label}, available in ${countdown}`;

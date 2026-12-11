@@ -63,6 +63,14 @@ Mediamanager saves YouTube videos and organizes them by artist. See
    (base classes for small screens, `sm:`/`md:` for larger ones), let long
    text wrap (`min-w-0`, `break-words`), and avoid layouts that need
    horizontal scrolling.
+   - Use only Tailwind's standard breakpoints (`sm:` 640px, `md:` 768px,
+     `lg:` 1024px, …). No custom breakpoints like `min-[434px]:` and no
+     container queries (`@container`, `@md:`).
+   - If something does not fit, change the layout at a standard breakpoint
+     instead: e.g. fewer grid columns (the video grid has two columns only
+     from `lg:`), shorter text on phones, or one combined button.
+   - Check the narrowest width of each range: 320px (smallest phone), 640px,
+     768px, and 1024px. Two-column grids make cards narrower than on a phone.
 
 ## Frontend design conventions
 

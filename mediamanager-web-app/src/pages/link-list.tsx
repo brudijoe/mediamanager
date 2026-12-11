@@ -21,7 +21,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
 
     if (isPending) {
         return (
-            <div className="grid gap-3 md:grid-cols-2" role="status" aria-label="Loading links">
+            <div className="grid gap-3 lg:grid-cols-2" role="status" aria-label="Loading links">
                 <LinkCardSkeleton />
                 <LinkCardSkeleton />
             </div>
@@ -35,7 +35,7 @@ export function LinkList({ filterStatus }: LinkListProps) {
             {filteredLinks.length === 0 ? (
                 <EmptyState icon={Video} title="No videos yet" />
             ) : (
-                <div className="grid gap-3 md:grid-cols-2">
+                <div className="grid gap-3 lg:grid-cols-2">
                     {filteredLinks.map((link) => (
                         <LinkCard
                             key={link.id}
