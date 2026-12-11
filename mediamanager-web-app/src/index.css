@@ -31,6 +31,9 @@
   --warning: oklch(0.828 0.189 84.429);
   /* YouTube's own red, so the progress bar is recognizable as YouTube's. */
   --youtube: oklch(0.628 0.258 29.234);
+  /* Controls on a video thumbnail, like YouTube's player: black at 30 %, lighter on hover. */
+  --player-control: oklch(0 0 0 / 0.3);
+  --player-control-hover: oklch(1 0 0 / 0.15);
   /* Logo circles: a softer red than --youtube, plus violet and teal with similar strength. */
   --logo-videos: oklch(0.7 0.15 25);
   --logo-artists: oklch(0.68 0.14 293);
@@ -79,6 +82,8 @@
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-youtube: var(--youtube);
+  --color-player-control: var(--player-control);
+  --color-player-control-hover: var(--player-control-hover);
   --color-logo-videos: var(--logo-videos);
   --color-logo-artists: var(--logo-artists);
   --color-logo-music: var(--logo-music);

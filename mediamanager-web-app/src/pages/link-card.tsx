@@ -32,6 +32,7 @@ import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { TimestampButton } from "@/components/common/timestamp-button";
+import { playerControlClassName } from "@/components/common/player-control";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
@@ -78,11 +79,13 @@ function StatusSelect({
     status,
     disabled,
     onChange,
+    className,
 }: {
     linkId: number;
     status: LinkStatus;
     disabled: boolean;
     onChange: (status: LinkStatus) => void;
+    className?: string;
 }) {
     return (
         <Select
@@ -95,7 +98,12 @@ function StatusSelect({
             }}
         >
             {/* No visible label: the selected value ("Watching") already explains the control. */}
-            <SelectTrigger id={`quick-status-${linkId}`} size="sm" aria-label="Change status">
+            <SelectTrigger
+                id={`quick-status-${linkId}`}
+                size="sm"
+                aria-label="Change status"
+                className={className}
+            >
                 <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
@@ -258,27 +266,40 @@ export function LinkCard({
         onSaveDetails(detailsWith(link, { status }), () => undefined);
     }
 
-    const statusSelect = (
-        <StatusSelect
-            linkId={link.id}
-            status={link.status}
-            disabled={isSavingDetails}
-            onChange={changeStatus}
-        />
-    );
-    const linkActions = (
-        <>
-            <CopyLinkButton url={link.url} title={title} />
-            <SubtitlePill
-                key={`${link.id}-${refreshAvailableAt}`}
-                englishSubtitles={link.englishSubtitles}
-                subtitleCheckFailed={link.subtitleCheckFailed}
-                isRefreshing={isRefreshing}
-                refreshAvailableAt={refreshAvailableAt}
-                onRefresh={onRefresh}
+    // The same controls appear in the card row (no thumbnail) and on the thumbnail,
+    // where they get the player look.
+    function renderStatusSelect(className?: string) {
+        return (
+            <StatusSelect
+                linkId={link.id}
+                status={link.status}
+                disabled={isSavingDetails}
+                onChange={changeStatus}
+                className={className}
             />
-        </>
-    );
+        );
+    }
+
+    function renderLinkActions(onThumbnail: boolean) {
+        return (
+            <>
+                <CopyLinkButton
+                    url={link.url}
+                    title={title}
+                    className={onThumbnail ? cn(playerControlClassName, "w-10") : undefined}
+                />
+                <SubtitlePill
+                    key={`${link.id}-${refreshAvailableAt}`}
+                    englishSubtitles={link.englishSubtitles}
+                    subtitleCheckFailed={link.subtitleCheckFailed}
+                    isRefreshing={isRefreshing}
+                    refreshAvailableAt={refreshAvailableAt}
+                    onRefresh={onRefresh}
+                    className={onThumbnail ? playerControlClassName : undefined}
+                />
+            </>
+        );
+    }
 
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
@@ -329,7 +350,7 @@ export function LinkCard({
                                 {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
                                 {!link.thumbnailUrl && (
                                     <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
-                                        {statusSelect}
+                                        {renderStatusSelect()}
                                         {link.status === "watching" && (
                                             <TimestampButton
                                                 time={formatWatchPosition(link)}
@@ -339,7 +360,7 @@ export function LinkCard({
                                             />
                                         )}
                                         <div className="ml-auto flex items-center gap-2">
-                                            {linkActions}
+                                            {renderLinkActions(false)}
                                         </div>
                                     </div>
                                 )}
@@ -378,17 +399,24 @@ export function LinkCard({
                                 <ThumbnailControls
                                     timeline={link.status === "watching" && <WatchTimeline link={link} />}
                                 >
-                                    {statusSelect}
+                                    {renderStatusSelect(
+                                        // The select sets its height per size with `data-[size=sm]:`, so only that prefix replaces it.
+                                        cn(playerControlClassName, "data-[size=sm]:h-10"),
+                                    )}
                                     {link.status === "watching" && (
                                         <span
                                             title="Saved watch position"
-                                            className="text-xs font-medium text-foreground tabular-nums"
+                                            className={cn(
+                                                playerControlClassName,
+                                                // Boxed like the controls next to it, so the background has a shape.
+                                                "flex items-center rounded-lg border px-2.5 text-xs font-medium text-foreground tabular-nums",
+                                            )}
                                         >
                                             {formatWatchPosition(link)}
                                         </span>
                                     )}
                                     <div className="ml-auto flex items-center gap-2">
-                                        {linkActions}
+                                        {renderLinkActions(true)}
                                     </div>
                                 </ThumbnailControls>
                             </div>

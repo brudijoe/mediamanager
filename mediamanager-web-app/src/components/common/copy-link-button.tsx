@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Check, CircleX, Copy } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "cn";
 
 type CopyState = "idle" | "copied" | "failed";
 
@@ -11,6 +12,7 @@ type CopyLinkButtonProps = {
     title?: string | null;
     /** `outline` matches the pills on video cards, `ghost` the icon buttons in tables. */
     variant?: "outline" | "ghost";
+    className?: string;
 };
 
 // How long the check mark stays visible after copying.
@@ -60,7 +62,7 @@ function CopyStateIcon({ state }: { state: CopyState }) {
 }
 
 /** Copies a video URL to the clipboard and briefly shows whether it worked. */
-export function CopyLinkButton({ url, title, variant = "outline" }: CopyLinkButtonProps) {
+export function CopyLinkButton({ url, title, variant = "outline", className }: CopyLinkButtonProps) {
     const [state, setState] = useState<CopyState>("idle");
 
     // Go back to the copy icon after a moment, so the button can be used again.
@@ -88,7 +90,7 @@ export function CopyLinkButton({ url, title, variant = "outline" }: CopyLinkButt
             variant={variant}
             size="icon-sm"
             // Muted like the subtitle pill next to it; in tables it matches the other icons.
-            className={variant === "outline" ? "text-muted-foreground" : undefined}
+            className={cn(variant === "outline" && "text-muted-foreground", className)}
             aria-label={labels.label}
             title={labels.title}
             onClick={handleClick}

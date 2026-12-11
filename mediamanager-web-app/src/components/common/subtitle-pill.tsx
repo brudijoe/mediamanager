@@ -11,6 +11,7 @@ type SubtitlePillProps = {
     /** Point in time (ms) from which the backend allows the next refresh. */
     refreshAvailableAt: number;
     onRefresh: () => void;
+    className?: string;
 };
 
 type SubtitleStatus = {
@@ -60,6 +61,7 @@ export function SubtitlePill({
     isRefreshing,
     refreshAvailableAt,
     onRefresh,
+    className,
 }: SubtitlePillProps) {
     const remainingSeconds = useCooldownSeconds(refreshAvailableAt);
     const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed);
@@ -72,7 +74,10 @@ export function SubtitlePill({
                 role="img"
                 aria-label={status.label}
                 title={status.label}
-                className="inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground"
+                className={cn(
+                    "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground",
+                    className,
+                )}
             >
                 <Captions aria-hidden="true" className="size-3.5" />
                 <StatusIcon aria-hidden="true" className={cn("size-3.5", status.className)} />
@@ -100,7 +105,7 @@ export function SubtitlePill({
             type="button"
             variant="outline"
             size="sm"
-            className="tabular-nums text-muted-foreground"
+            className={cn("tabular-nums text-muted-foreground", className)}
             aria-label={label}
             title={title}
             disabled={isRefreshing || remainingSeconds > 0}

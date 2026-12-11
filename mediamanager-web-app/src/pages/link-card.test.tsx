@@ -938,6 +938,29 @@ describe("LinkCard", () => {
         expect(screen.queryByText("Change status")).not.toBeInTheDocument();
     });
 
+    it("gives the controls on the thumbnail the dark player look", () => {
+        renderCard({ link: { ...link, status: "watching", englishSubtitles: false } });
+        const actions = screen.getByTestId("link-card-actions");
+
+        const controls = [
+            within(actions).getByRole("combobox", { name: "Change status" }),
+            within(actions).getByTitle("Saved watch position"),
+            within(actions).getByRole("button", { name: "Copy link to First video" }),
+            within(actions).getByRole("button", { name: "No English subtitles found. Refresh subtitles" }),
+        ];
+        for (const control of controls) {
+            expect(control).toHaveClass("h-10", "dark:bg-player-control");
+        }
+    });
+
+    it("keeps the plain look for the controls when there is no thumbnail", () => {
+        renderCard({ link: { ...link, thumbnailUrl: null } });
+        const actions = screen.getByTestId("link-card-actions");
+
+        expect(within(actions).getByRole("button", { name: "Copy link to First video" }))
+            .not.toHaveClass("dark:bg-player-control");
+    });
+
     it("opens the resume dialog only from the play button, not from the watch position", () => {
         renderCard({ link: { ...link, status: "watching" } });
 
