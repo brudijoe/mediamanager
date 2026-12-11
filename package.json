@@ -7,7 +7,8 @@
     "dev:frontend": "npm --prefix mediamanager-web-app run dev",
     "test": "concurrently --kill-others-on-fail --names backend,frontend \"npm --prefix mediamanager-backend test\" \"npm --prefix mediamanager-web-app run test:run\"",
     "knip": "concurrently --names backend,frontend \"npm --prefix mediamanager-backend run knip\" \"npm --prefix mediamanager-web-app run knip\"",
-    "openapi:types": "openapi-typescript mediamanager-backend/openapi.yaml -o mediamanager-web-app/src/api/generated/openapi.d.ts"
+    "openapi:types": "openapi-typescript mediamanager-backend/openapi.yaml -o mediamanager-web-app/src/api/generated/openapi.d.ts",
+    "deploy": "wsl -d Debian bash scripts/deploy.sh"
   },
   "devDependencies": {
     "concurrently": "^10.1.0",
