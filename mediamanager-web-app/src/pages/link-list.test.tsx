@@ -270,15 +270,18 @@ describe("LinkList layout on different screens", () => {
         expect(sideBySide).toBe(columns === 2);
     });
 
-    it("shows larger icons in the controls on the thumbnail", async () => {
+    // The player look only changes the background: icons keep shadcn's size for each button size.
+    it("keeps shadcn's icon sizes in the controls on the thumbnail", async () => {
         const actions = await renderOnScreen(1024);
 
         const icons = within(actions).getByRole("button", { name: "Copy link to First video" }).querySelectorAll("svg");
         expect(icons).toHaveLength(1);
-        expect(icons[0].getBoundingClientRect().width).toBe(24);
+        // size="icon-sm"
+        expect(icons[0].getBoundingClientRect().width).toBe(16);
         const pillIcons = within(actions).getByRole("button", { name: /available in 02:00/ }).querySelectorAll("svg");
         for (const icon of pillIcons) {
-            expect(icon.getBoundingClientRect().width).toBe(24);
+            // size="sm"
+            expect(icon.getBoundingClientRect().width).toBe(14);
         }
     });
 });

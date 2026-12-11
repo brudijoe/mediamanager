@@ -22,7 +22,7 @@ export function TimestampButton({ time, label, title, onClick }: TimestampButton
             title={title}
             onClick={onClick}
         >
-            <CirclePlay className="size-4" aria-hidden="true" />
+            <CirclePlay aria-hidden="true" />
             <span>{time}</span>
         </Button>
     );

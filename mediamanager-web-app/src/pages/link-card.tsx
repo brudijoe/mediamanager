@@ -152,11 +152,12 @@ function PlayableThumbnail({ title, onPlay, children }: {
             onClick={onPlay}
         >
             {children}
-            {/* Centered in the space above the controls bar (about 64px high), not in the whole
-                thumbnail: on small phones the bar would otherwise cover the lower half of the circle. */}
+            {/* Centered in the space above the controls bar (about 48px high: 28px controls, padding
+                and timeline), not in the whole thumbnail: on small phones the bar would otherwise
+                cover the lower half of the circle. */}
             <span
                 data-testid="play-icon-area"
-                className="absolute inset-x-0 top-0 bottom-16 flex items-center justify-center"
+                className="absolute inset-x-0 top-0 bottom-12 flex items-center justify-center"
             >
                 <span
                     className={cn(
@@ -164,7 +165,7 @@ function PlayableThumbnail({ title, onPlay, children }: {
                         "group-hover/play:scale-110 group-hover/play:bg-youtube",
                     )}
                 >
-                    <Play className="size-7 fill-current" />
+                    <Play className="size-6 fill-current" />
                 </span>
             </span>
         </button>
@@ -310,7 +311,7 @@ export function LinkCard({
                 <CopyLinkButton
                     url={link.url}
                     title={title}
-                    className={onThumbnail ? cn(playerControlClassName, "w-10") : undefined}
+                    className={onThumbnail ? playerControlClassName : undefined}
                 />
                 <SubtitlePill
                     key={`${link.id}-${refreshAvailableAt}`}
@@ -336,7 +337,7 @@ export function LinkCard({
                 isRefreshing={isRefreshing}
                 refreshAvailableAt={refreshAvailableAt}
                 onRefresh={onRefresh}
-                className={cn(playerControlClassName, "w-10")}
+                className={playerControlClassName}
             />
         );
     }
@@ -439,10 +440,7 @@ export function LinkCard({
                                 <ThumbnailControls
                                     timeline={link.status === "watching" && <WatchTimeline link={link} />}
                                 >
-                                    {renderStatusSelect(
-                                        // The select sets its height per size with `data-[size=sm]:`, so only that prefix replaces it.
-                                        cn(playerControlClassName, "data-[size=sm]:h-10"),
-                                    )}
+                                    {renderStatusSelect(playerControlClassName)}
                                     {link.status === "watching" && (
                                         <span
                                             title="Saved watch position"
@@ -500,7 +498,7 @@ function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDel
                 disabled={isDeleting}
                 onClick={() => setOpen(true)}
             >
-                <Trash2 className="size-4" />
+                <Trash2 aria-hidden="true" />
             </Button>
             <DialogContent>
                 <DialogHeader>

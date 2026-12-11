@@ -43,7 +43,7 @@ export function Header() {
           className="hidden items-center gap-2 font-semibold sm:flex"
           aria-label="Mediamanager home"
         >
-          <AppLogo className="size-7" />
+          <AppLogo className="size-6" />
           <span>MM</span>
         </Link>
 
@@ -82,7 +82,7 @@ export function Header() {
             aria-label="GitHub repository"
             title="GitHub repository"
           >
-            <GithubIcon className="size-5" />
+            <GithubIcon className="size-6" />
           </a>
         </div>
 

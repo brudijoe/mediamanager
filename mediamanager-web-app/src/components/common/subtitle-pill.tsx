@@ -75,7 +75,7 @@ export function SubtitlePill({
                 aria-label={status.label}
                 title={status.label}
                 className={cn(
-                    // Same icon selector as the button below, so the thumbnail can enlarge both alike.
+                    // Looks like the `size="sm"` button below (28px high, 14px icons), but is not clickable.
                     "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5",
                     className,
                 )}

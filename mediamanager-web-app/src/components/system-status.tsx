@@ -1,26 +1,28 @@
-
 import {
-    Activity,
-    CheckCircle2,
     CircleAlert,
+    CircleCheck,
+    CircleHelp,
     Database,
     LoaderCircle,
+    RefreshCw,
     Server,
     ShieldCheck,
-    WifiOff,
+    type LucideIcon,
 } from "lucide-react"
 import { useState } from "react"
 
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
     DialogContent,
-    DialogDescription,
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog"
 import { useHealth } from "@/hooks/useHealth"
 import { cn } from "cn"
+
+type Health = ReturnType<typeof useHealth>
 
 // Traffic light: green = all online, amber = API reachable but a system is down, red = no connection.
 function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
@@ -56,70 +58,87 @@ function getSummaryColor(isChecking: boolean, isOperational: boolean, isError: b
 }
 
 function getSummaryIcon(isChecking: boolean, isOperational: boolean) {
-    if (isChecking) return <LoaderCircle className="size-5 animate-spin" />
-    if (isOperational) return <ShieldCheck className="size-5" />
-    return <CircleAlert className="size-5" />
+    if (isChecking) return <LoaderCircle className="size-6 animate-spin" />
+    if (isOperational) return <ShieldCheck className="size-6" />
+    return <CircleAlert className="size-6" />
 }
 
-function getApiStatus(health: ReturnType<typeof useHealth>, isChecking: boolean) {
-    if (health.isError) {
-        return (
-            <>
-                <WifiOff className="size-3.5 text-destructive" />
-                Unavailable
-            </>
-        )
-    }
+// "unknown" = the backend could not be asked, so this system cannot be checked (amber, not red).
+type ServiceState = "online" | "offline" | "checking" | "unknown"
 
-    if (health.checks?.api === "ok") {
-        return (
-            <>
-                <CheckCircle2 className="size-3.5 text-success" />
-                Online
-            </>
-        )
-    }
-
-    if (isChecking) return "Checking..."
-
-    return (
-        <>
-            <CircleAlert className="size-3.5 text-destructive" />
-            Unknown
-        </>
-    )
+function getApiState(health: Health, isChecking: boolean): ServiceState {
+    if (health.isError) return "offline"
+    if (health.checks?.api === "ok") return "online"
+    if (isChecking) return "checking"
+    return "unknown"
 }
 
-function getDatabaseStatus(health: ReturnType<typeof useHealth>, isChecking: boolean) {
-    if (health.checks?.database === "ok" && !health.isError) {
+function getDatabaseState(health: Health, isChecking: boolean): ServiceState {
+    // Without a backend connection the database cannot be checked at all.
+    if (health.isError) return "unknown"
+    if (health.checks?.database === "ok") return "online"
+    if (health.checks?.database === "error") return "offline"
+    if (isChecking) return "checking"
+    return "unknown"
+}
+
+function ServiceBadge({ state }: { state: ServiceState }) {
+    if (state === "online") {
         return (
-            <>
-                <CheckCircle2 className="size-3.5 text-success" />
+            <Badge variant="secondary" className="bg-success/10 text-success">
+                <CircleCheck aria-hidden="true" />
                 Online
-            </>
+            </Badge>
         )
     }
 
-    if (health.checks?.database === "error") {
+    if (state === "offline") {
         return (
-            <>
-                <CircleAlert className="size-3.5 text-destructive" />
+            <Badge variant="destructive">
+                <CircleAlert aria-hidden="true" />
                 Offline
-            </>
+            </Badge>
         )
     }
 
-    if (isChecking) return "Checking..."
+    if (state === "checking") {
+        return (
+            <Badge variant="secondary">
+                <LoaderCircle aria-hidden="true" className="animate-spin" />
+                Checking
+            </Badge>
+        )
+    }
 
     return (
-        <>
-            <WifiOff className="size-3.5 text-destructive" />
+        <Badge variant="secondary" className="bg-warning/10 text-warning">
+            <CircleHelp aria-hidden="true" />
             Unknown
-        </>
+        </Badge>
     )
 }
 
-function isHealthChecking(health: ReturnType<typeof useHealth>) {
+function ServiceRow({
+    icon: Icon,
+    name,
+    state,
+}: {
+    icon: LucideIcon
+    name: string
+    state: ServiceState
+}) {
+    return (
+        <li className="flex items-center justify-between gap-3 px-4 py-3">
+            <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
+                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                {name}
+            </span>
+            <ServiceBadge state={state} />
+        </li>
+    )
+}
+
+function isHealthChecking(health: Health) {
     return health.isPending || (health.isFetching && !health.data)
 }
 
@@ -189,20 +208,10 @@ export function SystemStatusDialog({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                    <DialogTitle className="flex items-center gap-2">
-                        <Activity className="size-5" />
-                        System status
-                    </DialogTitle>
-                    <DialogDescription>
-                        Live overview of your application and database connection.
-                    </DialogDescription>
+                    <DialogTitle>System status</DialogTitle>
                 </DialogHeader>
 
-                <div
-                    role="status"
-                    aria-live="polite"
-                    className="overflow-hidden rounded-xl border bg-card"
-                >
+                <div role="status" aria-live="polite" className="rounded-xl border">
                     <div className="flex items-start gap-3 p-4">
                         <div
                             className={cn(
@@ -218,55 +227,54 @@ export function SystemStatusDialog({
                             <p className="text-sm text-muted-foreground">
                                 {statusDescription}
                             </p>
-                            <p className="pt-1 text-xs text-muted-foreground">
-                                Click refresh to check the system status again.
-                            </p>
                         </div>
 
-                        <Button
-                            variant="outline"
-                            type="button"
-                            onClick={() => void health.refetch()}
-                            disabled={health.isFetching}
-                            aria-label="Refresh system status"
-                            title="Refresh status"
-                        >
-                            <Activity
-                                className={cn("size-4", health.isFetching && "animate-pulse")}
-                            />
-                        </Button>
+                        <RefreshButton
+                            isRefreshing={health.isFetching}
+                            onRefresh={() => void health.refetch()}
+                        />
                     </div>
 
-
-                    <div className="grid grid-cols-1 gap-px border-t bg-border sm:grid-cols-2">
-                        <div className="flex items-center gap-2 bg-card px-4 py-3">
-                            <Server
-                                className="size-4 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                            <div className="min-w-0">
-                                <p className="text-xs text-muted-foreground">Backend API</p>
-                                <p className="flex items-center gap-1.5 text-sm font-medium">
-                                    {getApiStatus(health, isChecking)}
-                                </p>
-                            </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 bg-card px-4 py-3">
-                            <Database
-                                className="size-4 text-muted-foreground"
-                                aria-hidden="true"
-                            />
-                            <div className="min-w-0">
-                                <p className="text-xs text-muted-foreground">Database</p>
-                                <p className="flex items-center gap-1.5 text-sm font-medium">
-                                    {getDatabaseStatus(health, isChecking)}
-                                </p>
-                            </div>
-                        </div>
-                    </div>
+                    <ul className="divide-y border-t">
+                        <ServiceRow
+                            icon={Server}
+                            name="Backend API"
+                            state={getApiState(health, isChecking)}
+                        />
+                        <ServiceRow
+                            icon={Database}
+                            name="Database"
+                            state={getDatabaseState(health, isChecking)}
+                        />
+                    </ul>
                 </div>
             </DialogContent>
         </Dialog>
+    )
+}
+
+// Same look as the subtitle check: the icon turns into a spinner while the request runs.
+function RefreshButton({
+    isRefreshing,
+    onRefresh,
+}: {
+    isRefreshing: boolean
+    onRefresh: () => void
+}) {
+    return (
+        <Button
+            variant="outline"
+            size="icon-sm"
+            type="button"
+            className="text-muted-foreground"
+            onClick={onRefresh}
+            disabled={isRefreshing}
+            aria-label="Refresh system status"
+            title="Refresh status"
+        >
+            {isRefreshing
+                ? <LoaderCircle aria-hidden="true" className="animate-spin" />
+                : <RefreshCw aria-hidden="true" />}
+        </Button>
     )
 }

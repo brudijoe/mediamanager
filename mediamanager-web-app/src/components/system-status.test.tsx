@@ -78,7 +78,23 @@ describe("SystemStatus", () => {
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
         await user.click(screen.getByRole("button", { name: "System status" }))
-        expect(within(screen.getByRole("dialog")).getByText("Connection unavailable")).toBeInTheDocument()
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText("Connection unavailable")).toBeInTheDocument()
+        expect(within(dialog).getByText("Offline")).toBeInTheDocument()
+        // The database cannot be checked without the backend.
+        expect(within(dialog).getByText("Unknown")).toBeInTheDocument()
+    })
+
+    it("shows a spinner and disables refresh while checking again", async () => {
+        configureHealth({ isFetching: true, data: { status: "operational" } })
+        const user = userEvent.setup()
+        render(<SystemStatus />)
+
+        await user.click(screen.getByRole("button", { name: "System status" }))
+
+        const refreshButton = screen.getByRole("button", { name: "Refresh system status" })
+        expect(refreshButton).toBeDisabled()
+        expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
     })
 
     it("requests a refresh when the refresh control is activated", async () => {

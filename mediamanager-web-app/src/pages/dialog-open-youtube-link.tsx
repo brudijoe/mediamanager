@@ -294,7 +294,7 @@ export function DialogOpenYouTubeLink({
                     >
                         {activeTimestampInput ? (
                             <>
-                                <CirclePlay className="size-4" />
+                                <CirclePlay aria-hidden="true" />
                                 Continue to YouTube
                             </>
                         ) : "Continue to YouTube"}

@@ -102,6 +102,24 @@ old code.
   from `@/components/layout/toolbar` (tabs left, action right; the action
   wraps below on small screens). Action = `Button size="sm"` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
+- **Icon buttons:** only two sizes. `size="icon-sm"` for actions in the
+  content (tables, cards, dialogs, controls on a video thumbnail);
+  `size="icon"` for the header and navigation. No `icon-xs` / `icon-lg` and
+  no custom button sizes. Controls on a video thumbnail only add the dark
+  player background (`playerControlClassName`), not a different size.
+- **Icon sizes:** we keep shadcn's sizes and do not override them, so the
+  `ui/` files stay unchanged and nobody has to remember special cases.
+  - Inside a shadcn component (Button, Badge, dropdown/select item, Empty)
+    never set `size-*` on the icon: the component decides (Badge 12px,
+    `Button size="sm"` 14px, everything else 16px). No `[&_svg]:size-*`
+    overrides at the call site either. If the size does not fit, pick a
+    different component size instead.
+  - Icons outside a shadcn component get one of two sizes: `size-4` (16px)
+    next to text (search fields, list rows, labels) and `size-6` (24px) for
+    large, decorative ones (logo, GitHub, play symbol on a thumbnail, status
+    icon in the status dialog).
+  - Images are not icons: e.g. the album cover placeholder scales with
+    `size-1/2`.
 - **Submit buttons in dialogs** name the action, never just "Save":
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one

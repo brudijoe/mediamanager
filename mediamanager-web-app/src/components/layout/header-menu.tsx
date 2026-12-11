@@ -78,10 +78,10 @@ export function HeaderMenu() {
               href={GITHUB_URL}
               target="_blank"
               rel="noreferrer"
-              className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
+              className={buttonVariants({ variant: "ghost", size: "icon" })}
               aria-label="GitHub repository"
             >
-              <GithubIcon className="size-5" />
+              <GithubIcon className="size-6" />
             </a>
           </div>
         </SheetContent>

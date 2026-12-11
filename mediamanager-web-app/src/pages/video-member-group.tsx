@@ -58,7 +58,7 @@ export function VideoMemberGroup({
                         <Button
                             type="button"
                             variant="ghost"
-                            size="icon-xs"
+                            size="icon-sm"
                             aria-label={`Remove ${artist.name}`}
                             onClick={onRemove}
                         >
