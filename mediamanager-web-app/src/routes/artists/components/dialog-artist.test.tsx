@@ -29,7 +29,7 @@ describe("DialogArtist", () => {
         const dialog = await screen.findByRole("dialog");
         await user.click(within(dialog).getByLabelText("Status"));
         await user.click(await screen.findByRole("option", { name: "Disbanded" }));
-        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
         expect(mocks.updateArtist).toHaveBeenCalledWith(
             { id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "disbanded" },

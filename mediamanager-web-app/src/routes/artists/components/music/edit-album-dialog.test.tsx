@@ -42,7 +42,7 @@ describe("EditAlbumDialog", () => {
 
         await user.click(screen.getByRole("combobox", { name: "Type" }));
         await user.click(await screen.findByRole("option", { name: "EP" }));
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).toHaveBeenCalledWith({ id: 1, changes: { type: "ep" } }, expect.anything());
     });
@@ -52,7 +52,7 @@ describe("EditAlbumDialog", () => {
 
         await user.click(screen.getByRole("combobox", { name: "Status" }));
         await user.click(await screen.findByRole("option", { name: "Listening" }));
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).toHaveBeenCalledWith({ id: 1, changes: { status: "listening" } }, expect.anything());
     });
@@ -61,7 +61,7 @@ describe("EditAlbumDialog", () => {
         const user = await openDialog();
 
         await user.clear(screen.getByLabelText("Release date"));
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).toHaveBeenCalledWith({ id: 1, changes: { releaseDate: null } }, expect.anything());
     });
@@ -75,7 +75,7 @@ describe("EditAlbumDialog", () => {
     it("closes without saving when nothing changed", async () => {
         const user = await openDialog();
 
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).not.toHaveBeenCalled();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();

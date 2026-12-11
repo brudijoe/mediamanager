@@ -10,6 +10,8 @@ export function AddKeywordDialog() {
     return (
         <KeywordFormDialog
             title="Add keyword"
+            submitLabel="Add keyword"
+            pendingLabel="Adding…"
             trigger={
                 <Button size="sm">
                     <Plus aria-hidden="true" />

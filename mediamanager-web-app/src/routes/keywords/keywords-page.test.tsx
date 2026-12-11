@@ -102,7 +102,7 @@ describe("KeywordsPage", () => {
             .toEqual(["funny", "dramatic", "cool"]);
 
         await user.type(within(dialog).getByLabelText("Keyword"), "bickering");
-        await user.click(within(dialog).getByRole("button", { name: "Save keyword" }));
+        await user.click(within(dialog).getByRole("button", { name: "Add keyword" }));
 
         await waitFor(() => expect(requestsWith("POST")).toHaveLength(1));
         expect(requestsWith("POST")[0][1]?.body).toBe(JSON.stringify({ name: "bickering" }));
@@ -118,7 +118,7 @@ describe("KeywordsPage", () => {
         await user.type(within(dialog).getByLabelText("Keyword"), " Funny ");
 
         expect(within(dialog).getByText('The keyword "funny" already exists.')).toBeInTheDocument();
-        expect(within(dialog).getByRole("button", { name: "Save keyword" })).toBeDisabled();
+        expect(within(dialog).getByRole("button", { name: "Add keyword" })).toBeDisabled();
     });
 
     it("renames a keyword in the Edit keyword dialog", async () => {
@@ -130,11 +130,11 @@ describe("KeywordsPage", () => {
         const input = within(dialog).getByLabelText("Keyword");
         expect(input).toHaveValue("dramatic");
         // Saving the unchanged name would do nothing, so it is not offered.
-        expect(within(dialog).getByRole("button", { name: "Save keyword" })).toBeDisabled();
+        expect(within(dialog).getByRole("button", { name: "Rename keyword" })).toBeDisabled();
 
         await user.clear(input);
         await user.type(input, "drama");
-        await user.click(within(dialog).getByRole("button", { name: "Save keyword" }));
+        await user.click(within(dialog).getByRole("button", { name: "Rename keyword" }));
 
         await waitFor(() => expect(requestsWith("PATCH")).toHaveLength(1));
         expect(requestsWith("PATCH")[0][0]).toBe("/api/keywords/2");
@@ -153,7 +153,7 @@ describe("KeywordsPage", () => {
         await user.type(input, "funny");
 
         expect(within(dialog).getByText('The keyword "funny" already exists.')).toBeInTheDocument();
-        expect(within(dialog).getByRole("button", { name: "Save keyword" })).toBeDisabled();
+        expect(within(dialog).getByRole("button", { name: "Rename keyword" })).toBeDisabled();
     });
 
     it("offers no way to delete keywords", async () => {

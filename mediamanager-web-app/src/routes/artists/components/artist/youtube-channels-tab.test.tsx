@@ -51,7 +51,7 @@ describe("YouTubeChannelsTab", () => {
     await user.click(screen.getByRole("button", { name: "Add YouTube channel" }));
     const dialog = screen.getByRole("dialog");
     await user.type(within(dialog).getByLabelText("YouTube channel URL"), readableUrl);
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(within(dialog).getByRole("button", { name: "Add channel" }));
     expect(mocks.create).toHaveBeenCalledWith(
       { artistId: 1, url: readableUrl },
       expect.objectContaining({ onSuccess: expect.any(Function) }),
@@ -67,7 +67,7 @@ describe("YouTubeChannelsTab", () => {
     expect(input).toHaveValue(readableUrl);
     await user.clear(input);
     await user.type(input, "https://www.youtube.com/@newchannel");
-    await user.click(within(dialog).getByRole("button", { name: "Save" }));
+    await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
     expect(mocks.update).toHaveBeenCalledWith(
       { id: 8, url: "https://www.youtube.com/@newchannel" },
       expect.objectContaining({ onSuccess: expect.any(Function) }),

@@ -79,6 +79,10 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
         setOpen(nextOpen);
     }
 
+    // The button names what happens, so it differs between adding and editing.
+    let submitLabel = member ? "Save member" : "Add member";
+    if (isPending) submitLabel = member ? "Saving…" : "Adding…";
+
     const defaultTrigger = (
         <Button type="button" variant={member ? "ghost" : "outline"} size="sm">
             {member ? "Edit" : "Add member"}
@@ -147,7 +151,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isPending || !name.trim()}>
-                            {isPending ? "Saving…" : "Save"}
+                            {submitLabel}
                         </Button>
                     </DialogFooter>
                 </form>

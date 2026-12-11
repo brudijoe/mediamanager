@@ -21,6 +21,10 @@ function normalize(name: string) {
 
 type KeywordFormDialogProps = {
     title: string;
+    /** Text of the submit button, e.g. "Add keyword". */
+    submitLabel: string;
+    /** Submit button text while saving, e.g. "Adding…". */
+    pendingLabel: string;
     trigger: ReactElement;
     /** Prefilled name: empty for a new keyword, the current name when editing. */
     initialName: string;
@@ -35,7 +39,7 @@ type KeywordFormDialogProps = {
  * Form for adding or renaming a keyword. The existing keywords are listed
  * (most used first), so it is easy to see whether a similar one is already there.
  */
-export function KeywordFormDialog({ title, trigger, initialName, isPending, error, onOpen, onSave }: KeywordFormDialogProps) {
+export function KeywordFormDialog({ title, submitLabel, pendingLabel, trigger, initialName, isPending, error, onOpen, onSave }: KeywordFormDialogProps) {
     const { data: keywords = [] } = useKeywords({ throwOnError: false });
     const [open, setOpen] = useState(false);
     const [name, setName] = useState(initialName);
@@ -105,7 +109,7 @@ export function KeywordFormDialog({ title, trigger, initialName, isPending, erro
                             type="submit"
                             disabled={isPending || normalizedName === "" || isUnchanged || alreadyExists}
                         >
-                            {isPending ? "Saving…" : "Save keyword"}
+                            {isPending ? pendingLabel : submitLabel}
                         </Button>
                     </DialogFooter>
                 </form>

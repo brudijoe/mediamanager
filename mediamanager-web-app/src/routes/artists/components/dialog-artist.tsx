@@ -129,7 +129,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               className="font-semibold"
               disabled={mutation.isPending || !name.trim()}
             >
-              {mutation.isPending ? "Saving…" : "Save"}
+              {mutation.isPending ? "Saving…" : "Save artist"}
             </Button>
           </DialogFooter>
         </form>

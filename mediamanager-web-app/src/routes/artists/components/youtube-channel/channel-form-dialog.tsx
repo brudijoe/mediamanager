@@ -52,6 +52,10 @@ export function YouTubeChannelFormDialog({
         setOpen(true);
     }
 
+    // The button names what happens, so it differs between adding and editing.
+    let submitLabel = channel ? "Save channel" : "Add channel";
+    if (isPending) submitLabel = channel ? "Saving…" : "Adding…";
+
     // Editing sits inside a channel row, adding is the main action of the tab.
     let trigger = (
         <Button type="button" size="sm" onClick={openDialog}>
@@ -103,7 +107,7 @@ export function YouTubeChannelFormDialog({
                                 Cancel
                             </Button>
                             <Button type="submit" disabled={isPending || !url.trim()}>
-                                {isPending ? "Saving…" : "Save"}
+                                {submitLabel}
                             </Button>
                         </DialogFooter>
                     </form>

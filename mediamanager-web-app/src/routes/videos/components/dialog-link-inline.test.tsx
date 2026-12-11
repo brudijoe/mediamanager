@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { DialogLinkInline } from "./dialog-link-inline"
@@ -28,7 +28,7 @@ describe("DialogLinkInline", () => {
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
         await user.type(screen.getByLabelText("YouTube URL"), "  https://youtube.com/watch?v=abc  ")
-        await user.click(screen.getByRole("button", { name: "Save" }))
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Add link" }))
 
         expect(mocks.mutate).toHaveBeenCalledWith(
             { url: "https://youtube.com/watch?v=abc" },
@@ -43,14 +43,14 @@ describe("DialogLinkInline", () => {
         expect(screen.getByLabelText("YouTube URL")).toHaveValue("")
     })
 
-    it("keeps Save disabled while the URL is empty", async () => {
+    it("keeps Add link disabled while the URL is empty", async () => {
         const user = userEvent.setup()
         render(<DialogLinkInline />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
         await user.type(screen.getByLabelText("YouTube URL"), "   ")
 
-        expect(screen.getByRole("button", { name: "Save" })).toBeDisabled()
+        expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Add link" })).toBeDisabled()
     })
 
     it("shows the create error and disables submission while pending", async () => {
@@ -65,6 +65,6 @@ describe("DialogLinkInline", () => {
         await user.click(screen.getByRole("button", { name: "Add link" }))
 
         expect(screen.getByRole("alert")).toHaveTextContent("Could not save this link")
-        expect(screen.getByRole("button", { name: "Saving…" })).toBeDisabled()
+        expect(screen.getByRole("button", { name: "Adding…" })).toBeDisabled()
     })
 })

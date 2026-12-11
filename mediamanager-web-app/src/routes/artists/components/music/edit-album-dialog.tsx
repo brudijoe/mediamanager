@@ -264,7 +264,7 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                     <DialogFooter className="mt-4 flex-row justify-end">
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={updateMutation.isPending}>
-                            {updateMutation.isPending ? "Saving…" : "Save"}
+                            {updateMutation.isPending ? "Saving…" : "Save album"}
                         </Button>
                     </DialogFooter>
                 </form>

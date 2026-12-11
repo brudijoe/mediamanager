@@ -75,7 +75,7 @@ export function DialogLinkInline() {
                             className="gap-2 font-semibold"
                             disabled={createMutation.isPending || !link.trim()}
                         >
-                            {createMutation.isPending ? "Saving…" : "Save"}
+                            {createMutation.isPending ? "Adding…" : "Add link"}
                         </Button>
                     </DialogFooter>
                 </form>

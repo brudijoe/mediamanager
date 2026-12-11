@@ -68,7 +68,7 @@ describe("VideoHighlightDialog", () => {
         await user.type(within(dialog).getByLabelText("Time"), "05:25");
         await user.click(within(dialog).getByRole("checkbox", { name: "NaKyoung" }));
         await user.click(within(dialog).getByRole("checkbox", { name: "cute" }));
-        await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
         expect(onSave).toHaveBeenCalledWith(7, undefined, {
             description: "Dance break",
@@ -116,7 +116,7 @@ describe("VideoHighlightDialog", () => {
         await user.type(within(dialog).getByLabelText("Time"), "05:61");
 
         expect(within(dialog).getByLabelText("Time")).toHaveAttribute("aria-invalid", "true");
-        expect(within(dialog).getByRole("button", { name: "Save highlight" })).toBeDisabled();
+        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
         expect(onSave).not.toHaveBeenCalled();
     });
 

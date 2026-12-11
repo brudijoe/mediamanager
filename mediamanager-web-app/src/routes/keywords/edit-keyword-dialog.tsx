@@ -11,6 +11,8 @@ export function EditKeywordDialog({ keyword }: { keyword: KeywordDto }) {
     return (
         <KeywordFormDialog
             title="Edit keyword"
+            submitLabel="Rename keyword"
+            pendingLabel="Renaming…"
             trigger={
                 <Button type="button" variant="ghost" size="icon-sm" aria-label={`Edit ${keyword.name}`}>
                     <Pencil aria-hidden="true" />

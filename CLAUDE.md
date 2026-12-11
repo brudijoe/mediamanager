@@ -90,6 +90,10 @@ old code.
   from `@/components/layout/toolbar` (tabs left, action right; the action
   wraps below on small screens). Action = `Button size="sm"` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
+- **Submit buttons in dialogs** name the action, never just "Save":
+  adding → "Add …" ("Adding…" while pending), editing → "Save …"
+  ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one
+  dialog does both, pick the label from whether an existing item was passed.
 - **Detail pages** (e.g. one artist) show their name with `PageHeader` from
   `@/components/layout/page-header`, the main action on the right.
 - **Navigation:** no "Back" buttons – the header navigation already leads

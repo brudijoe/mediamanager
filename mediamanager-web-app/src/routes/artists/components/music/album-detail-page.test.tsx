@@ -112,7 +112,7 @@ describe("AlbumDetailPage", () => {
         const dateInput = await screen.findByLabelText("Release date");
         await user.clear(dateInput);
         await user.type(dateInput, "2025-12-24");
-        await user.click(screen.getByRole("button", { name: "Save" }));
+        await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).toHaveBeenCalledWith(
             { id: 1, changes: { releaseDate: "2025-12-24" } },

@@ -73,6 +73,10 @@ export function VideoHighlightDialog({
         }, () => setOpen(false));
     }
 
+    // The button names what happens, so it differs between adding and editing.
+    let submitLabel = highlight ? "Save highlight" : "Add highlight";
+    if (isPending) submitLabel = highlight ? "Saving…" : "Adding…";
+
     return (
         <Dialog
             open={open}
@@ -193,7 +197,7 @@ export function VideoHighlightDialog({
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isPending || !description.trim() || positionSeconds === null}>
-                            {isPending ? "Saving…" : "Save highlight"}
+                            {submitLabel}
                         </Button>
                     </DialogFooter>
                 </form>

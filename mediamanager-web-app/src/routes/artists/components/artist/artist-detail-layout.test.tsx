@@ -98,7 +98,7 @@ describe("ArtistDetailLayout", () => {
 
         await user.clear(nameInput);
         await user.type(nameInput, "tripleS Renamed");
-        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
         expect(mocks.updateArtist).toHaveBeenCalledWith(
             { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "female", status: "active" },
@@ -541,7 +541,7 @@ describe("ArtistDetailLayout", () => {
 
         await user.clear(nameInput);
         await user.type(nameInput, "Kong YeonJi");
-        await user.click(within(dialog).getByRole("button", { name: "Save" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save member" }));
 
         expect(mocks.updateMember).toHaveBeenCalledWith(
             { id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] },
