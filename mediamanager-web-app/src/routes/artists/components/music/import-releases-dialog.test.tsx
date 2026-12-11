@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReleaseDto } from "@/types/types";
@@ -91,9 +91,10 @@ describe("ImportReleasesDialog", () => {
         await user.click(screen.getByRole("checkbox", { name: /Girls Never Die/ }));
         await user.click(screen.getByRole("button", { name: "Import (2)" }));
 
+        // The releases are imported one after another, so wait until the dialog closes.
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(mocks.createAlbum).toHaveBeenNthCalledWith(1, { browseId: "MPREb_1", artistId: 4 });
         expect(mocks.createAlbum).toHaveBeenNthCalledWith(2, { browseId: "MPREb_3", artistId: 4 });
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     });
 
     it("stays open with the failed releases selected", async () => {
@@ -109,7 +110,7 @@ describe("ImportReleasesDialog", () => {
         await user.click(screen.getByRole("checkbox", { name: /Girls Never Die/ }));
         await user.click(screen.getByRole("button", { name: "Import (2)" }));
 
-        expect(screen.getByRole("alert")).toHaveTextContent(
+        expect(await screen.findByRole("alert")).toHaveTextContent(
             "Girls Never Die: Could not load the album from YouTube Music.",
         );
         expect(screen.getByRole("checkbox", { name: /Girls Never Die/ })).toBeChecked();
