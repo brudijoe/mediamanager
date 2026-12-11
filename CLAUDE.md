@@ -62,12 +62,16 @@ old code.
 
 - **Colors:** use theme tokens only (`text-muted-foreground`, `bg-muted`,
   `text-destructive`, `text-primary`, …). No raw Tailwind palette colors like
-  `text-blue-600` or `bg-green-100` – they ignore dark mode and the theme.
+  `text-blue-600` or `bg-green-100` – they ignore the theme.
   Status colors work like a traffic light: `text-success` (green, e.g.
   "available"/"online"), `text-warning` (amber, e.g. "check not possible"),
   `text-destructive` (red, e.g. "missing"/"offline" and delete actions).
   `bg-youtube` is only for YouTube-related UI such as the watch progress bar.
-  New colors go into `src/index.css` (light + dark) as a token.
+  New colors go into `src/index.css` as a token.
+- **Dark mode only:** the app always runs in dark mode (`class="dark"` on
+  `<html>` in `index.html`), and there will be no light mode. Color tokens
+  live only in the `.dark` block of `src/index.css`; `:root` holds only
+  `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
 - **Keep it minimal:** the app is self-explanatory. No page descriptions
