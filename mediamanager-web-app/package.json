@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "test": "vitest",
     "test:run": "vitest run",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "knip": "knip"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -39,6 +40,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "@vitest/browser-playwright": "^5.1.2",
+    "knip": "^6.55.0",
     "oxlint": "^1.97.0",
     "playwright": "^1.65.2",
     "typescript": "~6.0.2",

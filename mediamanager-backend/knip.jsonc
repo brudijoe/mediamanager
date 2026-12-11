@@ -1,0 +1,5 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // A helper that is only used in its own file does not need to be reported.
+  "ignoreExportsUsedInFile": true
+}

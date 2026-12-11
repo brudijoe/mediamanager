@@ -31,6 +31,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
+| Unused files/exports/dependencies | `npm run knip` (both) or `npm --prefix <package> run knip` |
 | Regenerate API types | `npm run openapi:types` (after changing `openapi.yaml`) |
 
 ## Rules
@@ -43,6 +44,10 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      does.
 3. When you implement something, run the tests, add tests for the new
    behavior, and verify they pass. Run lint and the type check as well.
+   After deleting, moving, or renaming code, also run `npm run knip` so no
+   dead code is left behind. Treat its findings as hints: check each one
+   before deleting anything, and never run `knip --fix` blindly. Config lives
+   in `knip.jsonc` in each package.
 4. Frontend: always use what already exists, e.g. shadcn components from
    `src/components/ui/`. If something is missing and could be built with
    shadcn, **ask for permission first** before adding or building it.

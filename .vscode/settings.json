@@ -4,5 +4,9 @@
       "text": "Use Conventional Commits: <type>(<scope>): <description>. Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore. Scopes: auth, api, ui, navigation. Imperative mood, lowercase, no trailing period, max 72 characters in the subject. Mark breaking changes with '!'."
     }
   ],
-  "files.eol": "\n"
+  "files.eol": "\n",
+  // knip.jsonc in frontend and backend loads its schema from unpkg; trust only the knip path.
+  "json.schemaDownload.trustedDomains": {
+    "https://unpkg.com/knip@6/": true
+  }
 }
