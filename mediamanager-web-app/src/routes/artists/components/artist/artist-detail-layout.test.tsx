@@ -380,7 +380,7 @@ describe("ArtistDetailLayout", () => {
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
             .toHaveAttribute("href", "https://youtube.com/watch?v=example&t=532");
-        expect(within(dialog).queryByLabelText("Timestamp")).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("group", { name: "Resume time" })).not.toBeInTheDocument();
 
         unmount();
         renderRoute("/artists/triples");

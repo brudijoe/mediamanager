@@ -437,6 +437,7 @@ export function ArtistVideosTable({
                                                                                     url={link.url}
                                                                                     timestampInput={{
                                                                                         positionSeconds: highlight.positionSeconds,
+                                                                                        durationSeconds: link.durationSeconds,
                                                                                         isSaving,
                                                                                         error: saveError ?? null,
                                                                                         onSave: (positionSeconds, onSuccess) => onSaveHighlight(

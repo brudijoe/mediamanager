@@ -2,8 +2,7 @@ import { useState, type ReactNode } from "react";
 import { CirclePlay } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldError } from "@/components/ui/field";
 import {
     Dialog,
     DialogClose,
@@ -15,9 +14,40 @@ import {
 } from "@/components/ui/dialog";
 import {
     formatYouTubeTimestamp,
-    parseYouTubeTimestamp,
+    secondsToTimestampDigits,
+    timestampDigitsToSeconds,
+    timestampHourDigits,
     youtubeUrlAtTimestamp,
 } from "@/lib/youtube-timestamp";
+import { TimestampDigitsInput } from "@/pages/timestamp-digits-input";
+
+type TimestampInput = {
+    positionSeconds: number | null;
+    durationSeconds: number | null;
+    isSaving: boolean;
+    error: string | null;
+    onSave: (positionSeconds: number, onSuccess: () => void) => void;
+};
+
+function hourDigitsFor(timestampInput: TimestampInput | undefined): number {
+    // Also look at the saved position, so a position past an unknown or wrong duration still fits.
+    const durationSeconds = timestampInput?.durationSeconds ?? 0;
+    const positionSeconds = timestampInput?.positionSeconds ?? 0;
+    return timestampHourDigits(Math.max(durationSeconds, positionSeconds));
+}
+
+function timestampErrorFor(digits: string, hourDigits: number, durationSeconds: number | null): string | null {
+    // While digits are still missing there is nothing to complain about yet.
+    if (digits.length < hourDigits + 4) return null;
+
+    const seconds = timestampDigitsToSeconds(digits, hourDigits);
+    if (seconds === null) return "Minutes and seconds must be under 60.";
+    if (durationSeconds !== null && seconds > durationSeconds) {
+        return `The timestamp must not be later than ${formatYouTubeTimestamp(durationSeconds)}.`;
+    }
+
+    return null;
+}
 
 export function DialogOpenYouTubeLink({
     url,
@@ -30,28 +60,35 @@ export function DialogOpenYouTubeLink({
     children: (openDialog: (options?: { url?: string; withTimestamp?: boolean }) => void) => ReactNode;
     dialogTitle?: string;
     dialogDescription?: string;
-    timestampInput?: {
-        positionSeconds: number | null;
-        isSaving: boolean;
-        error: string | null;
-        onSave: (positionSeconds: number, onSuccess: () => void) => void;
-    };
+    timestampInput?: TimestampInput;
 }) {
     const [open, setOpen] = useState(false);
     const [timestampMode, setTimestampMode] = useState(false);
-    const [timestamp, setTimestamp] = useState("");
+    // One entry per digit box; an empty string is an empty box.
+    const [timestampDigits, setTimestampDigits] = useState<string[]>([]);
+    const timestamp = timestampDigits.join("");
     const [dialogUrl, setDialogUrl] = useState(url);
     const activeTimestampInput = timestampMode ? timestampInput : undefined;
-    const seconds = activeTimestampInput ? parseYouTubeTimestamp(timestamp) : null;
+    const hourDigits = hourDigitsFor(timestampInput);
+    const durationSeconds = activeTimestampInput?.durationSeconds ?? null;
+    const timestampError = timestampErrorFor(timestamp, hourDigits, durationSeconds);
+    let seconds: number | null = null;
+    if (activeTimestampInput && timestampError === null) {
+        seconds = timestampDigitsToSeconds(timestamp, hourDigits);
+    }
     const savedPositionSeconds = activeTimestampInput?.positionSeconds ?? 0;
-    const positionIsSaved = activeTimestampInput !== undefined
-        && seconds !== null
-        && seconds === savedPositionSeconds;
+    const positionChanged = seconds !== null && seconds !== savedPositionSeconds;
     let targetUrl: string | undefined = dialogUrl;
+    let continueDisabled = false;
     if (activeTimestampInput) {
-        targetUrl = positionIsSaved && seconds !== null
-            ? youtubeUrlAtTimestamp(dialogUrl, seconds)
-            : undefined;
+        targetUrl = seconds !== null ? youtubeUrlAtTimestamp(dialogUrl, seconds) : undefined;
+        continueDisabled = seconds === null || activeTimestampInput.isSaving;
+    }
+
+    function savePosition() {
+        if (activeTimestampInput && seconds !== null) {
+            activeTimestampInput.onSave(seconds, () => setOpen(false));
+        }
     }
 
     return (
@@ -60,7 +97,7 @@ export function DialogOpenYouTubeLink({
             onOpenChange={(nextOpen) => {
                 setOpen(nextOpen);
                 if (!nextOpen) {
-                    setTimestamp("");
+                    setTimestampDigits([]);
                     setTimestampMode(false);
                 }
             }}
@@ -70,9 +107,9 @@ export function DialogOpenYouTubeLink({
                 setDialogUrl(options?.url ?? url);
                 setTimestampMode(withTimestamp);
                 const initialPosition = timestampInput?.positionSeconds;
-                setTimestamp(withTimestamp
-                    ? formatYouTubeTimestamp(initialPosition ?? 0)
-                    : "");
+                setTimestampDigits(withTimestamp
+                    ? secondsToTimestampDigits(initialPosition ?? 0, hourDigits).split("")
+                    : []);
                 setOpen(true);
             })}
             <DialogContent className={activeTimestampInput ? "sm:max-w-lg" : undefined}>
@@ -84,30 +121,29 @@ export function DialogOpenYouTubeLink({
                     </DialogTitle>
                     <DialogDescription>
                         {activeTimestampInput
-                            ? "Enter and save the point where you want to resume this video."
+                            ? "Enter the point where you want to resume this video."
                             : dialogDescription ?? "You are about to leave this app and open this link on YouTube."}
                     </DialogDescription>
                 </DialogHeader>
                 {activeTimestampInput && (
                     <Field>
-                        <FieldLabel htmlFor="youtube-timestamp">Timestamp</FieldLabel>
-                        <Input
-                            id="youtube-timestamp"
-                            inputMode="numeric"
-                            autoComplete="off"
-                            placeholder="38:03 or 1:02:05"
-                            value={timestamp}
-                            aria-invalid={timestamp.length > 0 && seconds === null}
-                            onChange={(event) => setTimestamp(event.target.value)}
-                        />
-                        {timestamp.length > 0 && seconds === null && (
-                            <FieldError>Enter minutes:seconds or hours:minutes:seconds (seconds must be under 60).</FieldError>
-                        )}
+                        <div className="flex flex-wrap items-center gap-3">
+                            <TimestampDigitsInput
+                                label="Resume time"
+                                digits={timestampDigits}
+                                hourDigits={hourDigits}
+                                invalid={timestampError !== null}
+                                onChange={setTimestampDigits}
+                            />
+                            {durationSeconds !== null && (
+                                <span className="text-lg text-muted-foreground" data-testid="timestamp-duration">
+                                    / {formatYouTubeTimestamp(durationSeconds)}
+                                </span>
+                            )}
+                        </div>
+                        {timestampError && <FieldError>{timestampError}</FieldError>}
                         {activeTimestampInput.error && (
                             <FieldError>{activeTimestampInput.error}</FieldError>
-                        )}
-                        {seconds !== null && !positionIsSaved && (
-                            <p className="text-sm text-muted-foreground">Save this position before continuing.</p>
                         )}
                     </Field>
                 )}
@@ -122,14 +158,9 @@ export function DialogOpenYouTubeLink({
                     {activeTimestampInput && (
                         <Button
                             type="button"
-                            disabled={seconds === null
-                                || positionIsSaved
-                                || activeTimestampInput.isSaving}
-                            onClick={() => {
-                                if (seconds !== null) {
-                                    activeTimestampInput.onSave(seconds, () => setOpen(false));
-                                }
-                            }}
+                            variant="outline"
+                            disabled={!positionChanged || activeTimestampInput.isSaving}
+                            onClick={savePosition}
                         >
                             {activeTimestampInput.isSaving ? "Saving…" : "Save position"}
                         </Button>
@@ -137,14 +168,22 @@ export function DialogOpenYouTubeLink({
                     <a
                         className={buttonVariants()}
                         href={targetUrl}
-                        role={activeTimestampInput && !positionIsSaved ? "link" : undefined}
+                        // Without href an <a> is no link for screen readers, so name the role.
+                        role={continueDisabled ? "link" : undefined}
                         target="_blank"
                         rel="noreferrer"
-                        aria-disabled={activeTimestampInput !== undefined && !positionIsSaved}
-                        tabIndex={activeTimestampInput !== undefined && !positionIsSaved ? -1 : undefined}
+                        aria-disabled={continueDisabled}
+                        tabIndex={continueDisabled ? -1 : undefined}
                         onClick={(event) => {
-                            if (activeTimestampInput && !positionIsSaved) {
+                            if (continueDisabled) {
                                 event.preventDefault();
+                                return;
+                            }
+                            // YouTube must open right in this click, or the browser blocks the new tab
+                            // as a pop-up. So the link opens it, and a changed position is saved at the
+                            // same time. The dialog closes after saving, or stays open to show an error.
+                            if (positionChanged) {
+                                savePosition();
                                 return;
                             }
                             setOpen(false);

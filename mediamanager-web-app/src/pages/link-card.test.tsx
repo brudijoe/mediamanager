@@ -1,8 +1,24 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
+
+function timestampBoxes(dialog: HTMLElement) {
+    const group = within(dialog).getByRole("group", { name: "Resume time" });
+    return within(group).getAllByRole("textbox");
+}
+
+/** The digits of all timestamp boxes, e.g. "1538" for 15:38. */
+function timestampValue(dialog: HTMLElement) {
+    return timestampBoxes(dialog).map((box) => (box as HTMLInputElement).value).join("");
+}
+
+/** Types a whole timestamp, starting in the first box. */
+async function typeTimestamp(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, digits: string) {
+    await user.click(timestampBoxes(dialog)[0]);
+    await user.keyboard(digits);
+}
 
 vi.mock("@/hooks/useKeywords", async () => {
     const { testKeywords } = await import("@/testing/keyword-fixtures");
@@ -625,15 +641,15 @@ describe("LinkCard", () => {
             onSaveDetails,
         });
 
-        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
         const dialog = screen.getByRole("dialog");
-        expect(within(dialog).getByLabelText("Timestamp")).toHaveAttribute("placeholder", "38:03 or 1:02:05");
+        expect(within(dialog).getByTestId("timestamp-duration")).toHaveTextContent("/ 26:33");
 
-        const timestampInput = within(dialog).getByLabelText("Timestamp");
-        await user.clear(timestampInput);
-        await user.type(timestampInput, "3803");
-        const continueLink = within(dialog).getByRole("link", { name: "Continue to YouTube" });
-        expect(continueLink).toHaveAttribute("aria-disabled", "true");
+        expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
+
+        await typeTimestamp(user, dialog, "2203");
+        expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
+            .toHaveAttribute("href", "https://youtube.com/watch?v=first&t=1323");
         await user.click(within(dialog).getByRole("button", { name: "Save position" }));
         expect(props.onSaveDetails).toHaveBeenCalledWith({
             description: link.description,
@@ -644,18 +660,72 @@ describe("LinkCard", () => {
             isCollaboration: link.isCollaboration,
             memberIds: [1],
             keywords: link.keywords,
-            positionSeconds: 2283,
+            positionSeconds: 1323,
         }, expect.any(Function));
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 
-        rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 2283 }} />);
-        expect(screen.getByRole("button", { name: "Continue watching from timestamp" }))
-            .toHaveTextContent("38:03 / 26:33");
-        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 1323 }} />);
+        expect(screen.getByRole("button", { name: "Continue watching from saved time" }))
+            .toHaveTextContent("22:03 / 26:33");
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
         expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
             "href",
-            "https://youtube.com/watch?v=first&t=2283",
+            "https://youtube.com/watch?v=first&t=1323",
         );
+    });
+
+    describe("continue to YouTube", () => {
+        // The link opens a new tab. Block that in tests; the click handlers still run.
+        function blockNavigation(event: MouseEvent) {
+            event.preventDefault();
+        }
+        beforeEach(() => window.addEventListener("click", blockNavigation, true));
+        afterEach(() => window.removeEventListener("click", blockNavigation, true));
+
+        it("saves a changed position and closes the dialog once it is saved", async () => {
+            const user = userEvent.setup();
+            const onSaveDetails = vi.fn((_details: LinkDetailsInput, onSuccess: () => void) => onSuccess());
+            renderCard({ link: { ...link, status: "watching" }, onSaveDetails });
+
+            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            const dialog = screen.getByRole("dialog");
+            await typeTimestamp(user, dialog, "2203");
+            await user.click(within(dialog).getByRole("link", { name: "Continue to YouTube" }));
+
+            expect(onSaveDetails).toHaveBeenCalledWith(
+                expect.objectContaining({ positionSeconds: 1323 }),
+                expect.any(Function),
+            );
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
+
+        it("keeps the dialog open and shows the error when saving fails", async () => {
+            const user = userEvent.setup();
+            // Never calls onSuccess, like a failed save.
+            const onSaveDetails = vi.fn();
+            const { props, rerender } = renderCard({ link: { ...link, status: "watching" }, onSaveDetails });
+
+            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            await typeTimestamp(user, screen.getByRole("dialog"), "2203");
+            await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" }));
+            rerender(<LinkCard {...props} detailsError="The position could not be saved." />);
+
+            expect(onSaveDetails).toHaveBeenCalledOnce();
+            expect(within(screen.getByRole("dialog")).getByRole("alert"))
+                .toHaveTextContent("The position could not be saved.");
+        });
+
+        it("does not save again when the position did not change", async () => {
+            const user = userEvent.setup();
+            const onSaveDetails = vi.fn();
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 }, onSaveDetails });
+
+            await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+            await user.click(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" }));
+
+            expect(onSaveDetails).not.toHaveBeenCalled();
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        });
     });
 
     it("requires a valid timestamp before resuming", async () => {
@@ -663,18 +733,40 @@ describe("LinkCard", () => {
         renderCard({ link: { ...link, status: "watching" } });
 
         expect(screen.getByText("00:00 / 26:33")).toBeInTheDocument();
-        await user.click(screen.getByRole("button", { name: "Continue watching from timestamp" }));
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
         const dialog = screen.getByRole("dialog");
-        expect(within(dialog).getByLabelText("Timestamp")).toHaveValue("00:00");
+        expect(timestampValue(dialog)).toBe("0000");
         const continueLink = within(dialog).getByRole("link", { name: "Continue to YouTube" });
         expect(continueLink).toHaveAttribute("href", "https://youtube.com/watch?v=first&t=0");
         expect(continueLink).not.toHaveAttribute("aria-disabled", "true");
 
-        const timestampInput = within(dialog).getByLabelText("Timestamp");
-        await user.clear(timestampInput);
-        await user.type(timestampInput, "38:60");
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("seconds must be under 60");
+        await typeTimestamp(user, dialog, "2260");
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("Minutes and seconds must be under 60.");
         expect(continueLink).toHaveAttribute("aria-disabled", "true");
+        expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
+    });
+
+    it("does not accept a timestamp later than the video duration", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching" } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
+        await typeTimestamp(user, dialog, "2634");
+
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("The timestamp must not be later than 26:33.");
+        expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
+    });
+
+    it("adds hour digits for videos of an hour or longer", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching", durationSeconds: 3725, positionSeconds: 60 } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
+
+        expect(timestampValue(dialog)).toBe("00100");
+        expect(within(dialog).getByTestId("timestamp-duration")).toHaveTextContent("/ 1:02:05");
     });
 
     it("refreshes duration for a watching video when it is missing", async () => {
@@ -690,7 +782,7 @@ describe("LinkCard", () => {
     it("does not show the timestamp action unless the video is being watched", () => {
         renderCard();
 
-        expect(screen.queryByRole("button", { name: "Continue watching from timestamp" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Continue watching from saved time" })).not.toBeInTheDocument();
         expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
     });
 
@@ -699,7 +791,7 @@ describe("LinkCard", () => {
         const actions = screen.getByTestId("link-card-actions");
 
         expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
-        expect(within(actions).getByRole("button", { name: "Continue watching from timestamp" }))
+        expect(within(actions).getByRole("button", { name: "Continue watching from saved time" }))
             .toHaveTextContent("00:00 / 26:33");
         expect(within(actions).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
         expect(screen.queryByText("Change status")).not.toBeInTheDocument();
@@ -723,7 +815,7 @@ describe("LinkCard", () => {
         renderCard({ link: { ...link, status: "watching", durationSeconds: null, positionSeconds: 60 } });
 
         expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Continue watching from timestamp" })).toHaveTextContent("01:00");
+        expect(screen.getByRole("button", { name: "Continue watching from saved time" })).toHaveTextContent("01:00");
     });
 
     it("omits the thumbnail when no thumbnail URL is available", () => {
@@ -746,7 +838,7 @@ describe("LinkCard", () => {
             await user.click(screen.getByRole("button", { name: "Play First video" }));
 
             const dialog = screen.getByRole("dialog", { name: "Continue watching on YouTube?" });
-            expect(within(dialog).getByRole("textbox", { name: "Timestamp" })).toHaveValue("01:00");
+            expect(timestampValue(dialog)).toBe("0100");
         });
     });
 });

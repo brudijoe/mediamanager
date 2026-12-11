@@ -241,6 +241,7 @@ export function LinkCard({
                     : undefined}
                 timestampInput={link.status === "watching" ? {
                     positionSeconds: link.positionSeconds,
+                    durationSeconds: link.durationSeconds,
                     isSaving: isSavingDetails,
                     error: detailsError,
                     onSave: (positionSeconds, onSuccess) => onSaveDetails(
@@ -286,8 +287,8 @@ export function LinkCard({
                                     {link.status === "watching" && (
                                         <TimestampButton
                                             time={formatWatchPosition(link)}
-                                            label="Continue watching from timestamp"
-                                            title="Continue watching from timestamp"
+                                            label="Continue watching from saved time"
+                                            title="Continue watching from saved time"
                                             onClick={() => openDialog({ withTimestamp: true })}
                                         />
                                     )}
