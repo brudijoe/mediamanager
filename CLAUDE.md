@@ -17,8 +17,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (link list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
-- `scripts/deploy.sh` – started by `npm run deploy`; runs the Ansible playbook
-  from the homelab repo.
+- `scripts/deploy.sh` – started by `npm run deploy`; runs only the
+  `mediamanager` part of the Ansible playbook from the homelab repo. Setting
+  up a new Pi needs the full playbook (see the homelab README).
 - `scripts/backup/` – PowerShell scripts that download daily database dumps
   from the Pi. The restore to the Pi is a playbook in the homelab repo
   (`restore-mediamanager.yml`).

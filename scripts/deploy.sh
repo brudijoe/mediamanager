@@ -8,4 +8,6 @@ cd "$(dirname "$0")/../../homelab"
 
 # Ansible is installed in ~/.local/bin, which is only on the PATH of an
 # interactive shell, so call it by its full path.
-"$HOME/.local/bin/ansible-playbook" ./ansible-pi-docker/site.yml
+# Only the mediamanager role runs: the Pi setup roles (e.g. installing Docker)
+# are only needed for a new Pi and would cost extra time on every deploy.
+"$HOME/.local/bin/ansible-playbook" ./ansible-pi-docker/site.yml --tags mediamanager
