@@ -80,6 +80,80 @@ export function secondsToTimestampDigits(seconds: number, hourDigits: number): s
 }
 
 /**
+ * The first digit that can still go up by one without passing `maxSeconds`,
+ * e.g. 16:27 of 19:52 → index 1, because 26:27 would be too late but 17:27 fits.
+ * Resuming usually means moving forward, so this is the digit worth focusing first.
+ * Returns 0 when no digit can go up (e.g. the position is already at the end).
+ */
+export function firstIncreasableDigitIndex(digits: string, hourDigits: number, maxSeconds: number): number {
+    for (let index = 0; index < digits.length; index++) {
+        const digit = Number(digits[index]);
+        if (digit === 9) continue;
+
+        const increased = digits.slice(0, index) + String(digit + 1) + digits.slice(index + 1);
+        // Null means minutes or seconds would reach 60, e.g. 5 → 6 in the tens of seconds.
+        const seconds = timestampDigitsToSeconds(increased, hourDigits);
+        if (seconds !== null && seconds <= maxSeconds) return index;
+    }
+
+    return 0;
+}
+
+/**
+ * Puts a typed digit into the timestamp boxes, corrected so the time stays valid,
+ * which spares the user an error message:
+ * - Tens of minutes and seconds go up to 5 at most (6 → 5).
+ * - With a `maxSeconds`, the digit is lowered until the time can still fit,
+ *   e.g. a 2 typed over the "0" of 07:27 of 19:52 becomes a 1 (17:27).
+ * - If the digits after it make the time too late (09:59 → 19:59 of 19:52),
+ *   the whole time becomes `maxSeconds`.
+ * `digits` has one entry per box; an empty string is an empty box.
+ */
+export function applyTypedDigit(
+    digits: string[],
+    index: number,
+    typedDigit: string,
+    hourDigits: number,
+    maxSeconds: number | null,
+): string[] {
+    let digit = Number(typedDigit);
+    const isTensOfMinutesOrSeconds = index === hourDigits || index === hourDigits + 2;
+    if (isTensOfMinutesOrSeconds && digit > 5) digit = 5;
+
+    if (maxSeconds !== null) {
+        // Lower the digit until the time fits with zeros after it.
+        while (digit > 0 && !fitsWithZerosAfter(digits, index, digit, hourDigits, maxSeconds)) {
+            digit--;
+        }
+    }
+
+    const nextDigits = [...digits];
+    nextDigits[index] = String(digit);
+
+    if (maxSeconds !== null) {
+        const seconds = timestampDigitsToSeconds(nextDigits.join(""), hourDigits);
+        if (seconds !== null && seconds > maxSeconds) {
+            return secondsToTimestampDigits(maxSeconds, hourDigits).split("");
+        }
+    }
+
+    return nextDigits;
+}
+
+function fitsWithZerosAfter(
+    digits: string[],
+    index: number,
+    digit: number,
+    hourDigits: number,
+    maxSeconds: number,
+): boolean {
+    const before = digits.slice(0, index).map((existing) => existing || "0").join("");
+    const zeros = "0".repeat(hourDigits + 4 - index - 1);
+    const seconds = timestampDigitsToSeconds(before + digit + zeros, hourDigits);
+    return seconds !== null && seconds <= maxSeconds;
+}
+
+/**
  * Turns the digits of the timestamp input back into seconds.
  * Returns null while digits are missing or when minutes/seconds are 60 or more.
  */

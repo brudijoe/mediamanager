@@ -4,7 +4,7 @@ import { userEvent } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { TimestampDigitsInput } from "./timestamp-digits-input";
 
-function Wrapper({ initialDigits }: { initialDigits: string }) {
+function Wrapper({ initialDigits, maxSeconds }: { initialDigits: string; maxSeconds?: number }) {
     const [digits, setDigits] = useState(initialDigits.split(""));
     // Five digits means the time has an hour digit, e.g. 1:02:05.
     const hourDigits = initialDigits.length - 4;
@@ -13,6 +13,7 @@ function Wrapper({ initialDigits }: { initialDigits: string }) {
             label="Resume time"
             digits={digits}
             hourDigits={hourDigits}
+            maxSeconds={maxSeconds}
             invalid={false}
             onChange={setDigits}
         />
@@ -51,6 +52,18 @@ describe("TimestampDigitsInput", () => {
         expect(value()).toBe("1627");
     });
 
+    it("leaves the input after the last digit", async () => {
+        render(<Wrapper initialDigits="1525" />);
+
+        await userEvent.click(boxes()[3]);
+        await userEvent.keyboard("8");
+
+        expect(value()).toBe("1528");
+        for (const box of boxes()) {
+            expect(box).not.toHaveFocus();
+        }
+    });
+
     it("changes only the clicked digit and keeps the others", async () => {
         render(<Wrapper initialDigits="1525" />);
 
@@ -74,10 +87,29 @@ describe("TimestampDigitsInput", () => {
         render(<Wrapper initialDigits="1525" />);
 
         await userEvent.click(boxes()[0]);
-        // Typing 9 moves on to the last box, so two steps back lead to the second box.
-        await userEvent.keyboard("{ArrowRight}{ArrowRight}9{ArrowLeft}{ArrowLeft}4");
+        // Typing 3 moves on to the last box, so two steps back lead to the second box.
+        await userEvent.keyboard("{ArrowRight}{ArrowRight}3{ArrowLeft}{ArrowLeft}4");
 
-        expect(value()).toBe("1495");
+        expect(value()).toBe("1435");
+    });
+
+    it("lowers a typed digit that would make the time invalid", async () => {
+        render(<Wrapper initialDigits="1525" />);
+
+        await userEvent.click(boxes()[2]);
+        await userEvent.keyboard("7");
+
+        expect(value()).toBe("1555");
+    });
+
+    it("lowers a typed digit that would pass the latest allowed time", async () => {
+        // 07:27 of 19:52: a 2 in front would mean 27:27, so it becomes a 1.
+        render(<Wrapper initialDigits="0727" maxSeconds={19 * 60 + 52} />);
+
+        await userEvent.click(boxes()[0]);
+        await userEvent.keyboard("2");
+
+        expect(value()).toBe("1727");
     });
 
     it("clears digits backwards with Backspace", async () => {
@@ -101,5 +133,17 @@ describe("TimestampDigitsInput", () => {
         fireEvent(boxes()[0], pasteEvent);
 
         expect(value()).toBe("1538");
+    });
+
+    it("corrects a pasted time like typed digits", async () => {
+        render(<Wrapper initialDigits="0000" maxSeconds={19 * 60 + 52} />);
+
+        await userEvent.click(boxes()[0]);
+        const pasteEvent = createEvent.paste(boxes()[0]);
+        Object.defineProperty(pasteEvent, "clipboardData", { value: { getData: () => "25:70" } });
+        fireEvent(boxes()[0], pasteEvent);
+
+        // 2 → 1 (20:00 would be too late), 5 fits, 7 → 5, then 0: 15:50.
+        expect(value()).toBe("1550");
     });
 });

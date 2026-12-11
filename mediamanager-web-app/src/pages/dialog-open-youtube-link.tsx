@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { CirclePlay } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -13,6 +13,7 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import {
+    firstIncreasableDigitIndex,
     formatYouTubeTimestamp,
     secondsToTimestampDigits,
     timestampDigitsToSeconds,
@@ -29,6 +30,22 @@ type TimestampInput = {
     onSave: (positionSeconds: number, onSuccess: () => void) => void;
 };
 
+/** The video duration next to the input, with digits and colons as large as in the boxes. */
+function DurationText({ seconds }: { seconds: number }) {
+    const parts = formatYouTubeTimestamp(seconds).split(":");
+    return (
+        <span className="text-base text-muted-foreground" data-testid="timestamp-duration">
+            <span className="text-lg">/ </span>
+            {parts.map((part, index) => (
+                <span key={index}>
+                    {index > 0 && <span className="text-lg font-semibold">:</span>}
+                    {part}
+                </span>
+            ))}
+        </span>
+    );
+}
+
 function hourDigitsFor(timestampInput: TimestampInput | undefined): number {
     // Also look at the saved position, so a position past an unknown or wrong duration still fits.
     const durationSeconds = timestampInput?.durationSeconds ?? 0;
@@ -40,9 +57,10 @@ function timestampErrorFor(digits: string, hourDigits: number, durationSeconds: 
     // While digits are still missing there is nothing to complain about yet.
     if (digits.length < hourDigits + 4) return null;
 
+    // Typing and pasting are corrected to a valid time, but a saved position can be
+    // later than the duration (e.g. a wrong duration), so this can still happen.
     const seconds = timestampDigitsToSeconds(digits, hourDigits);
-    if (seconds === null) return "Minutes and seconds must be under 60.";
-    if (durationSeconds !== null && seconds > durationSeconds) {
+    if (seconds !== null && durationSeconds !== null && seconds > durationSeconds) {
         return `The timestamp must not be later than ${formatYouTubeTimestamp(durationSeconds)}.`;
     }
 
@@ -68,6 +86,7 @@ export function DialogOpenYouTubeLink({
     const [timestampDigits, setTimestampDigits] = useState<string[]>([]);
     const timestamp = timestampDigits.join("");
     const [dialogUrl, setDialogUrl] = useState(url);
+    const timestampBoxes = useRef<HTMLDivElement>(null);
     const activeTimestampInput = timestampMode ? timestampInput : undefined;
     const hourDigits = hourDigitsFor(timestampInput);
     const durationSeconds = activeTimestampInput?.durationSeconds ?? null;
@@ -83,6 +102,16 @@ export function DialogOpenYouTubeLink({
     if (activeTimestampInput) {
         targetUrl = seconds !== null ? youtubeUrlAtTimestamp(dialogUrl, seconds) : undefined;
         continueDisabled = seconds === null || activeTimestampInput.isSaving;
+    }
+
+    // Focus the first digit that can still go up: at 16:27 of 19:52 the "1" could only go
+    // back in time, which is rare, so the "6" is focused instead.
+    function initialTimestampBox(): HTMLElement | null {
+        const boxes = timestampBoxes.current?.querySelectorAll("input");
+        if (!boxes) return null;
+        if (durationSeconds === null) return boxes[0];
+
+        return boxes[firstIncreasableDigitIndex(timestamp, hourDigits, durationSeconds)];
     }
 
     function savePosition() {
@@ -112,7 +141,10 @@ export function DialogOpenYouTubeLink({
                     : []);
                 setOpen(true);
             })}
-            <DialogContent className={activeTimestampInput ? "sm:max-w-lg" : undefined}>
+            <DialogContent
+                className={activeTimestampInput ? "sm:max-w-lg" : undefined}
+                initialFocus={activeTimestampInput ? initialTimestampBox : undefined}
+            >
                 <DialogHeader>
                     <DialogTitle>
                         {activeTimestampInput
@@ -127,19 +159,16 @@ export function DialogOpenYouTubeLink({
                 </DialogHeader>
                 {activeTimestampInput && (
                     <Field>
-                        <div className="flex flex-wrap items-center gap-3">
+                        <div ref={timestampBoxes} className="flex flex-wrap items-center gap-3">
                             <TimestampDigitsInput
                                 label="Resume time"
                                 digits={timestampDigits}
                                 hourDigits={hourDigits}
+                                maxSeconds={durationSeconds}
                                 invalid={timestampError !== null}
                                 onChange={setTimestampDigits}
                             />
-                            {durationSeconds !== null && (
-                                <span className="text-lg text-muted-foreground" data-testid="timestamp-duration">
-                                    / {formatYouTubeTimestamp(durationSeconds)}
-                                </span>
-                            )}
+                            {durationSeconds !== null && <DurationText seconds={durationSeconds} />}
                         </div>
                         {timestampError && <FieldError>{timestampError}</FieldError>}
                         {activeTimestampInput.error && (

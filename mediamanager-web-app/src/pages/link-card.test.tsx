@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
@@ -18,6 +18,14 @@ function timestampValue(dialog: HTMLElement) {
 async function typeTimestamp(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, digits: string) {
     await user.click(timestampBoxes(dialog)[0]);
     await user.keyboard(digits);
+}
+
+/** Pastes a time into the first box. Chrome ignores clipboard data of a new paste event, so attach it by hand. */
+function pasteTimestamp(dialog: HTMLElement, text: string) {
+    const firstBox = timestampBoxes(dialog)[0];
+    const pasteEvent = createEvent.paste(firstBox);
+    Object.defineProperty(pasteEvent, "clipboardData", { value: { getData: () => text } });
+    fireEvent(firstBox, pasteEvent);
 }
 
 vi.mock("@/hooks/useKeywords", async () => {
@@ -740,19 +748,44 @@ describe("LinkCard", () => {
         expect(continueLink).toHaveAttribute("href", "https://youtube.com/watch?v=first&t=0");
         expect(continueLink).not.toHaveAttribute("aria-disabled", "true");
 
-        await typeTimestamp(user, dialog, "2260");
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("Minutes and seconds must be under 60.");
+        // A cleared box leaves the time incomplete.
+        await user.click(timestampBoxes(dialog)[3]);
+        await user.keyboard("{Backspace}");
         expect(continueLink).toHaveAttribute("aria-disabled", "true");
         expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
     });
 
-    it("does not accept a timestamp later than the video duration", async () => {
+    it("corrects a typed timestamp later than the video duration", async () => {
         const user = userEvent.setup();
         renderCard({ link: { ...link, status: "watching" } });
 
         await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
         const dialog = screen.getByRole("dialog");
         await typeTimestamp(user, dialog, "2634");
+
+        expect(timestampValue(dialog)).toBe("2633");
+        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("corrects a pasted timestamp later than the video duration", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching" } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
+        pasteTimestamp(dialog, "26:34");
+
+        expect(timestampValue(dialog)).toBe("2633");
+        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("does not accept a saved position later than the video duration", async () => {
+        const user = userEvent.setup();
+        // E.g. the duration was wrong when the position was saved.
+        renderCard({ link: { ...link, status: "watching", positionSeconds: 26 * 60 + 40 } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
 
         expect(within(dialog).getByRole("alert")).toHaveTextContent("The timestamp must not be later than 26:33.");
         expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
@@ -767,6 +800,33 @@ describe("LinkCard", () => {
 
         expect(timestampValue(dialog)).toBe("00100");
         expect(within(dialog).getByTestId("timestamp-duration")).toHaveTextContent("/ 1:02:05");
+    });
+
+    it("focuses the first digit that can still move the time forward", async () => {
+        const user = userEvent.setup();
+        // 16:27 of 19:52: the "1" could only go back to 06:27, so the "6" is focused.
+        renderCard({ link: { ...link, status: "watching", durationSeconds: 19 * 60 + 52, positionSeconds: 16 * 60 + 27 } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
+
+        await waitFor(() => expect(timestampBoxes(dialog)[1]).toHaveFocus());
+        await user.keyboard("8");
+        expect(timestampValue(dialog)).toBe("1827");
+    });
+
+    it("leaves the timestamp boxes once the last digit is typed", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, status: "watching" } });
+
+        await user.click(screen.getByRole("button", { name: "Continue watching from saved time" }));
+        const dialog = screen.getByRole("dialog");
+        await typeTimestamp(user, dialog, "2203");
+
+        expect(dialog).toBeInTheDocument();
+        for (const box of timestampBoxes(dialog)) {
+            expect(box).not.toHaveFocus();
+        }
     });
 
     it("refreshes duration for a watching video when it is missing", async () => {

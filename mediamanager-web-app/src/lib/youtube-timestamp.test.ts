@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+    applyTypedDigit,
+    firstIncreasableDigitIndex,
     formatYouTubeTimestamp,
     parseYouTubeTimestamp,
     secondsToTimestampDigits,
@@ -83,5 +85,46 @@ describe("timestampDigitsToSeconds", () => {
         ["15a8", 0],
     ])("rejects %s with %i hour digits", (digits, hourDigits) => {
         expect(timestampDigitsToSeconds(digits, hourDigits)).toBeNull();
+    });
+});
+
+describe("firstIncreasableDigitIndex", () => {
+    it.each([
+        // 26:27 would pass 19:52, so the minutes' second digit comes first.
+        ["1627", 0, 19 * 60 + 52, 1],
+        ["0627", 0, 19 * 60 + 52, 0],
+        // 9 cannot go up, and 20:30 is too late anyway, so the tens of seconds come next.
+        ["1930", 0, 19 * 60 + 52, 2],
+        // Tens of seconds would become 6, which is no valid time.
+        ["1950", 0, 19 * 60 + 52, 3],
+        // Already at the end: nothing can go up, so start at the first digit.
+        ["1952", 0, 19 * 60 + 52, 0],
+        // 2:01:00 and 1:11:00 would pass 1:02:05, 1:02:00 still fits.
+        ["10100", 1, 3725, 2],
+    ])("returns the first digit of %s that can go up", (digits, hourDigits, maxSeconds, expected) => {
+        expect(firstIncreasableDigitIndex(digits, hourDigits, maxSeconds)).toBe(expected);
+    });
+});
+
+describe("applyTypedDigit", () => {
+    const max = 19 * 60 + 52;
+
+    it.each([
+        // [digits, index, typed, hourDigits, maxSeconds, expected]
+        ["0727", 0, "2", 0, max, "1727"],
+        ["0727", 0, "1", 0, max, "1727"],
+        ["1727", 1, "9", 0, max, "1927"],
+        // Tens of seconds go up to 5 only.
+        ["1727", 2, "8", 0, null, "1757"],
+        // The 1 fits (10:00), but 19:59 would be too late, so the time becomes the maximum.
+        ["0959", 0, "1", 0, max, "1952"],
+        ["10100", 0, "3", 1, 3725, "10100"],
+        ["10100", 2, "9", 1, 3725, "10200"],
+    ])("puts %s[%i] = %s", (digits, index, typed, hourDigits, maxSeconds, expected) => {
+        expect(applyTypedDigit(digits.split(""), index, typed, hourDigits, maxSeconds).join("")).toBe(expected);
+    });
+
+    it("keeps empty boxes empty", () => {
+        expect(applyTypedDigit(["", "", "", ""], 0, "3", 0, max)).toEqual(["1", "", "", ""]);
     });
 });

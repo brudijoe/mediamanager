@@ -1,6 +1,7 @@
 import { useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/input";
+import { applyTypedDigit } from "@/lib/youtube-timestamp";
 
 /** Screen reader name of one box, e.g. "Minutes, digit 2". */
 function digitLabel(index: number, hourDigits: number): string {
@@ -33,6 +34,7 @@ export function TimestampDigitsInput({
     label,
     digits,
     hourDigits,
+    maxSeconds = null,
     invalid,
     onChange,
 }: {
@@ -40,6 +42,8 @@ export function TimestampDigitsInput({
     label: string;
     digits: string[];
     hourDigits: number;
+    /** Latest allowed time, e.g. the video duration. Typed and pasted digits are lowered to stay within it. */
+    maxSeconds?: number | null;
     invalid: boolean;
     onChange: (digits: string[]) => void;
 }) {
@@ -55,20 +59,35 @@ export function TimestampDigitsInput({
         input.select();
     }
 
-    function changeDigits(firstIndex: number, newDigits: string[]) {
-        const nextDigits = [];
+    /** The current digits with exactly one entry per box. */
+    function allDigits(): string[] {
+        const result = [];
         for (let index = 0; index < digitCount; index++) {
-            nextDigits.push(digits[index] ?? "");
+            result.push(digits[index] ?? "");
         }
-        newDigits.forEach((digit, offset) => {
-            if (firstIndex + offset < digitCount) nextDigits[firstIndex + offset] = digit;
-        });
+        return result;
+    }
+
+    function clearDigit(index: number) {
+        const nextDigits = allDigits();
+        nextDigits[index] = "";
         onChange(nextDigits);
     }
 
+    /** Focuses the box after `index`, or leaves the input after the last box. */
+    function moveOnFrom(index: number) {
+        if (index < digitCount - 1) {
+            focusDigit(index + 1);
+            return;
+        }
+
+        // The last digit finishes the time, so drop focus and selection to show it is done.
+        inputs.current[index]?.blur();
+    }
+
     function setDigitAndMoveOn(index: number, digit: string) {
-        changeDigits(index, [digit]);
-        if (index < digitCount - 1) focusDigit(index + 1);
+        onChange(applyTypedDigit(allDigits(), index, digit, hourDigits, maxSeconds));
+        moveOnFrom(index);
     }
 
     // Phone keyboards often do not report the pressed key in keydown, so typing also
@@ -76,7 +95,7 @@ export function TimestampDigitsInput({
     function handleChange(index: number, event: ChangeEvent<HTMLInputElement>) {
         const value = event.target.value;
         if (value === "") {
-            changeDigits(index, [""]);
+            clearDigit(index);
             return;
         }
 
@@ -115,7 +134,7 @@ export function TimestampDigitsInput({
         // In an empty box, Backspace clears the digit before it, like in a normal text field.
         if (event.key === "Backspace" && (digits[index] ?? "") === "" && index > 0) {
             event.preventDefault();
-            changeDigits(index - 1, [""]);
+            clearDigit(index - 1);
             focusDigit(index - 1);
         }
     }
@@ -126,8 +145,16 @@ export function TimestampDigitsInput({
         const pastedDigits = event.clipboardData.getData("text").replace(/\D/g, "").split("");
         if (pastedDigits.length === 0) return;
 
-        changeDigits(index, pastedDigits);
-        focusDigit(Math.min(index + pastedDigits.length, digitCount - 1));
+        // Put the digits in one by one, so each is corrected like a typed digit.
+        let nextDigits = allDigits();
+        pastedDigits.forEach((digit, offset) => {
+            const digitIndex = index + offset;
+            if (digitIndex < digitCount) {
+                nextDigits = applyTypedDigit(nextDigits, digitIndex, digit, hourDigits, maxSeconds);
+            }
+        });
+        onChange(nextDigits);
+        moveOnFrom(Math.min(index + pastedDigits.length - 1, digitCount - 1));
     }
 
     function renderDigit(index: number) {
