@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Trash2 } from "lucide-react";
 import type { YouTubeChannelDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -30,8 +31,16 @@ export function DeleteYouTubeChannelDialog({
 
     return (
         <>
-            <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(true)}>
-                Delete
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+                aria-label={`Delete ${channel.name}`}
+                title="Delete channel"
+                onClick={() => setOpen(true)}
+            >
+                <Trash2 aria-hidden="true" />
             </Button>
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent>

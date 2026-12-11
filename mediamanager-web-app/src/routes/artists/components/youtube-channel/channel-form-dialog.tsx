@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { Pencil, Plus } from "lucide-react";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,19 +47,36 @@ export function YouTubeChannelFormDialog({
         onSave(artistId, { url: trimmedUrl }, () => setOpen(false));
     }
 
-    return (
-        <>
+    function openDialog() {
+        setUrl(channel ? displayYouTubeChannelUrl(channel.url) : "");
+        setOpen(true);
+    }
+
+    // Editing sits inside a channel row, adding is the main action of the tab.
+    let trigger = (
+        <Button type="button" size="sm" onClick={openDialog}>
+            <Plus aria-hidden="true" />
+            Add YouTube channel
+        </Button>
+    );
+    if (channel) {
+        trigger = (
             <Button
                 type="button"
-                variant={channel ? "ghost" : "outline"}
-                size={channel ? "sm" : undefined}
-                onClick={() => {
-                    setUrl(channel ? displayYouTubeChannelUrl(channel.url) : "");
-                    setOpen(true);
-                }}
+                variant="ghost"
+                size="icon-sm"
+                aria-label={`Edit ${channel.name}`}
+                title="Edit channel"
+                onClick={openDialog}
             >
-                {channel ? "Edit" : "Add YouTube channel"}
+                <Pencil aria-hidden="true" />
             </Button>
+        );
+    }
+
+    return (
+        <>
+            {trigger}
             <Dialog open={open} onOpenChange={setOpen}>
                 <DialogContent className="sm:max-w-lg">
                     <form onSubmit={handleSubmit} className="grid gap-4">

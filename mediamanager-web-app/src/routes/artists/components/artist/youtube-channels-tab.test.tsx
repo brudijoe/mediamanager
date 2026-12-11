@@ -13,6 +13,7 @@ vi.mock("@/hooks/useArtists", () => ({
 
 const encodedUrl = "https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0/videos";
 const readableUrl = "https://www.youtube.com/@13년차신인김채연/videos";
+const channelName = "13년 차 신인 김채연 KimChaeYeon";
 const artist: ArtistWithMembersDto = {
   id: 1,
   name: "tripleS",
@@ -26,7 +27,7 @@ const artist: ArtistWithMembersDto = {
   youtubeChannels: [{
     id: 8,
     artistId: 1,
-    name: "13년 차 신인 김채연 KimChaeYeon",
+    name: channelName,
     url: encodedUrl,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
@@ -60,7 +61,7 @@ describe("YouTubeChannelsTab", () => {
   it("opens edit in one click with a readable URL and saves the change", async () => {
     const user = userEvent.setup();
     render(<YouTubeChannelsTab artist={artist} />);
-    await user.click(screen.getByRole("button", { name: "Edit" }));
+    await user.click(screen.getByRole("button", { name: `Edit ${channelName}` }));
     const dialog = screen.getByRole("dialog");
     const input = within(dialog).getByLabelText("YouTube channel URL");
     expect(input).toHaveValue(readableUrl);
@@ -76,7 +77,7 @@ describe("YouTubeChannelsTab", () => {
   it("confirms before deleting a channel", async () => {
     const user = userEvent.setup();
     render(<YouTubeChannelsTab artist={artist} />);
-    await user.click(screen.getByRole("button", { name: "Delete" }));
+    await user.click(screen.getByRole("button", { name: `Delete ${channelName}` }));
     expect(mocks.remove).not.toHaveBeenCalled();
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete" }));
     expect(mocks.remove).toHaveBeenCalledWith(8, expect.objectContaining({ onSuccess: expect.any(Function) }));
