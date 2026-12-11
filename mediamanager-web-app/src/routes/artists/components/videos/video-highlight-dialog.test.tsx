@@ -25,7 +25,6 @@ const link: LinkDto = {
     englishSubtitles: true,
     subtitleCheckedAt: null,
     subtitleCheckFailed: false,
-    playableInEmbed: null,
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,

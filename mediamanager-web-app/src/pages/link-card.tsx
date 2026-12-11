@@ -26,8 +26,6 @@ import {
 import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
-import { DialogVideoPlayer } from "@/routes/videos/components/dialog-video-player";
-import { getYouTubeVideoId } from "@/lib/youtube-video-id";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
@@ -201,7 +199,6 @@ export function LinkCard({
     onSaveDetails,
 }: LinkRowProps) {
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
-    const [playerOpen, setPlayerOpen] = useState(false);
     const durationRefreshAttemptedForId = useRef<number | null>(null);
     const title = link.title?.trim() || null;
     // The backend sends the remaining cooldown at fetch time. Turning it into a fixed point in
@@ -210,12 +207,6 @@ export function LinkCard({
     const channelUrl = link.channelId
         ? `https://www.youtube.com/channel/${encodeURIComponent(link.channelId)}`
         : null;
-    const videoId = getYouTubeVideoId(link.url);
-    // Only videos in progress play here, because only those have a position to remember.
-    // Videos whose uploader blocks embedding open on YouTube instead (null = not checked yet).
-    const canPlay = link.status === "watching"
-        && videoId !== null
-        && link.playableInEmbed !== false;
 
     useEffect(() => {
         if (
@@ -242,25 +233,25 @@ export function LinkCard({
 
     return (
         <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
-            <div className="space-y-2 p-3">
-                <div className="space-y-2">
-                    <DialogOpenYouTubeLink
-                        url={link.url}
-                        dialogTitle="Continue watching on YouTube?"
-                        dialogDescription={link.channelName
-                            ? `You are about to leave Mediamanager and open ${link.channelName} on YouTube.`
-                            : undefined}
-                        timestampInput={link.status === "watching" ? {
-                            positionSeconds: link.positionSeconds,
-                            isSaving: isSavingDetails,
-                            error: detailsError,
-                            onSave: (positionSeconds, onSuccess) => onSaveDetails(
-                                detailsWith(link, { positionSeconds }),
-                                onSuccess,
-                            ),
-                        } : undefined}
-                    >
-                        {(openDialog) => (
+            <DialogOpenYouTubeLink
+                url={link.url}
+                dialogTitle="Continue watching on YouTube?"
+                dialogDescription={link.channelName
+                    ? `You are about to leave Mediamanager and open ${link.channelName} on YouTube.`
+                    : undefined}
+                timestampInput={link.status === "watching" ? {
+                    positionSeconds: link.positionSeconds,
+                    isSaving: isSavingDetails,
+                    error: detailsError,
+                    onSave: (positionSeconds, onSuccess) => onSaveDetails(
+                        detailsWith(link, { positionSeconds }),
+                        onSuccess,
+                    ),
+                } : undefined}
+            >
+                {(openDialog) => (
+                    <>
+                        <div className="space-y-2 p-3">
                             <div className="space-y-2">
                                 <div className="flex items-start gap-2">
                                     <p className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
@@ -313,62 +304,43 @@ export function LinkCard({
                                     </div>
                                 </div>
                             </div>
+                            {refreshError && (
+                                <p role="alert" className="text-sm text-destructive">
+                                    {refreshError}
+                                </p>
+                            )}
+                            {!title && (
+                                <p className="truncate text-xs text-muted-foreground">{link.url}</p>
+                            )}
+                        </div>
+
+                        {link.thumbnailUrl && (
+                            <div className="relative mx-3 mb-3 overflow-hidden rounded-xl">
+                                {/* Only videos in progress have a position to continue from. */}
+                                {link.status === "watching" ? (
+                                    <PlayableThumbnail
+                                        title={title ?? "video"}
+                                        onPlay={() => openDialog({ withTimestamp: true })}
+                                    >
+                                        <HighQualityThumbnail
+                                            key={link.thumbnailUrl}
+                                            url={link.thumbnailUrl}
+                                            title={title ?? "Video title unavailable"}
+                                        />
+                                    </PlayableThumbnail>
+                                ) : (
+                                    <HighQualityThumbnail
+                                        key={link.thumbnailUrl}
+                                        url={link.thumbnailUrl}
+                                        title={title ?? "Video title unavailable"}
+                                    />
+                                )}
+                                {link.status === "watching" && <WatchProgressBar link={link} />}
+                            </div>
                         )}
-                    </DialogOpenYouTubeLink>
-                </div>
-                {refreshError && (
-                    <p role="alert" className="text-sm text-destructive">
-                        {refreshError}
-                    </p>
+                    </>
                 )}
-                {!title && (
-                    <p className="truncate text-xs text-muted-foreground">{link.url}</p>
-                )}
-            </div>
-
-            {link.thumbnailUrl && (
-                <div className="relative mx-3 mb-3 overflow-hidden rounded-xl">
-                    {canPlay ? (
-                        <PlayableThumbnail
-                            title={title ?? "video"}
-                            onPlay={() => setPlayerOpen(true)}
-                        >
-                            <HighQualityThumbnail
-                                key={link.thumbnailUrl}
-                                url={link.thumbnailUrl}
-                                title={title ?? "Video title unavailable"}
-                            />
-                        </PlayableThumbnail>
-                    ) : (
-                        <HighQualityThumbnail
-                            key={link.thumbnailUrl}
-                            url={link.thumbnailUrl}
-                            title={title ?? "Video title unavailable"}
-                        />
-                    )}
-                    {link.status === "watching" && <WatchProgressBar link={link} />}
-                </div>
-            )}
-
-            {playerOpen && videoId !== null && (
-                <DialogVideoPlayer
-                    url={link.url}
-                    videoId={videoId}
-                    title={title ?? "Video title unavailable"}
-                    positionSeconds={link.positionSeconds}
-                    saveError={detailsError}
-                    onOpenChange={setPlayerOpen}
-                    onSavePosition={(positionSeconds) => onSaveDetails(
-                        detailsWith(link, { positionSeconds }),
-                        () => undefined,
-                    )}
-                    onEnded={() => {
-                        // A finished video is ready to be marked as watched.
-                        setPlayerOpen(false);
-                        setDetailsDialogOpen(true);
-                    }}
-                />
-            )}
+            </DialogOpenYouTubeLink>
 
             {detailsDialogOpen && (
                 <DialogVideoDetails

@@ -1,13 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { YOUTUBE_PLAYER_STATE } from "@/lib/youtube-iframe-api";
-import {
-    FakeYouTubePlayer,
-    installFakeYouTubePlayer,
-    latestFakePlayer,
-    uninstallFakeYouTubePlayer,
-} from "@/testing/fake-youtube-player";
+import { describe, expect, it, vi } from "vitest";
 import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
 import { LinkCard } from "./link-card";
 
@@ -65,7 +58,6 @@ const link: LinkDto = {
     englishSubtitles: false,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
     subtitleCheckFailed: false,
-    playableInEmbed: null,
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,
@@ -740,88 +732,21 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("img", { name: /thumbnail/i })).not.toBeInTheDocument();
     });
 
-    describe("video player", () => {
-        const playableLink: LinkDto = {
-            ...link,
-            url: "https://www.youtube.com/watch?v=wfaL-baiNUo",
-            status: "watching",
-            positionSeconds: 60,
-        };
+    describe("play button", () => {
+        it("only shows the play button for videos that are being watched", () => {
+            renderCard({ link: { ...link, status: "to-watch" } });
 
-        afterEach(uninstallFakeYouTubePlayer);
+            expect(screen.queryByRole("button", { name: "Play First video" })).not.toBeInTheDocument();
+        });
 
-        async function playAndWaitForPlayer(user: ReturnType<typeof userEvent.setup>) {
+        it("asks to continue watching on YouTube", async () => {
+            const user = userEvent.setup();
+            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+
             await user.click(screen.getByRole("button", { name: "Play First video" }));
-            await waitFor(() => expect(FakeYouTubePlayer.instances).toHaveLength(1));
-            // Let the fake player report "ready".
-            await Promise.resolve();
-            return latestFakePlayer();
-        }
 
-        it("only lets videos that are being watched play in the app", () => {
-            renderCard({ link: { ...playableLink, status: "to-watch" } });
-
-            expect(screen.queryByRole("button", { name: "Play First video" })).not.toBeInTheDocument();
-        });
-
-        it("does not offer the player when the uploader blocks playing on other sites", () => {
-            renderCard({ link: { ...playableLink, playableInEmbed: false } });
-
-            expect(screen.queryByRole("button", { name: "Play First video" })).not.toBeInTheDocument();
-            // The timestamp dialog still leads to YouTube.
-            expect(screen.getByRole("button", { name: "Continue watching from timestamp" })).toBeInTheDocument();
-        });
-
-        it("offers the player while it is still unknown whether the video can play here", () => {
-            renderCard({ link: { ...playableLink, playableInEmbed: null } });
-
-            expect(screen.getByRole("button", { name: "Play First video" })).toBeInTheDocument();
-        });
-
-        it("does not offer the player when the URL has no YouTube video ID", () => {
-            renderCard({ link: { ...playableLink, url: "https://youtube.com/watch?v=first" } });
-
-            expect(screen.queryByRole("button", { name: "Play First video" })).not.toBeInTheDocument();
-        });
-
-        it("plays the video from the saved position and saves the new position on pause", async () => {
-            installFakeYouTubePlayer();
-            const user = userEvent.setup();
-            const { props } = renderCard({ link: playableLink });
-
-            const player = await playAndWaitForPlayer(user);
-            expect(within(screen.getByRole("dialog")).getByText("First video")).toBeInTheDocument();
-            expect(player.options.playerVars).toMatchObject({ start: 60 });
-
-            player.changeState(YOUTUBE_PLAYER_STATE.PLAYING);
-            player.currentTime = 95;
-            player.changeState(YOUTUBE_PLAYER_STATE.PAUSED);
-
-            expect(props.onSaveDetails).toHaveBeenCalledWith({
-                description: link.description,
-                publishedAt: link.publishedAt,
-                rating: link.rating,
-                status: "watching",
-                artistId: link.artistId,
-                isCollaboration: link.isCollaboration,
-                memberIds: [1],
-                keywords: link.keywords,
-                positionSeconds: 95,
-            }, expect.any(Function));
-        });
-
-        it("asks for the watched details once the video has ended", async () => {
-            installFakeYouTubePlayer();
-            const user = userEvent.setup();
-            renderCard({ link: playableLink });
-
-            const player = await playAndWaitForPlayer(user);
-            player.changeState(YOUTUBE_PLAYER_STATE.PLAYING);
-            player.currentTime = 1593;
-            player.changeState(YOUTUBE_PLAYER_STATE.ENDED);
-
-            expect(await screen.findByRole("radiogroup", { name: "Rating" })).toBeInTheDocument();
-            expect(player.destroyed).toBe(true);
+            const dialog = screen.getByRole("dialog", { name: "Continue watching on YouTube?" });
+            expect(within(dialog).getByRole("textbox", { name: "Timestamp" })).toHaveValue("01:00");
         });
     });
 });

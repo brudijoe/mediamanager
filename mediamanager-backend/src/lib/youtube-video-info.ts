@@ -3,9 +3,6 @@ import { getYouTubeVideoId, isDateOnly } from './youtube.js';
 const YOUTUBE_USER_AGENT = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
 type YouTubePlayerResponse = {
-    playabilityStatus?: {
-        playableInEmbed?: boolean;
-    };
     videoDetails?: {
         title?: string;
         author?: string;
@@ -35,7 +32,6 @@ export type YouTubeVideoInfo = {
     publishedAt: string | null;
     durationSeconds: number | null;
     englishSubtitles: boolean;
-    playableInEmbed: boolean | null;
 };
 
 export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoInfo> {
@@ -87,8 +83,5 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
             && track.vssId
             && !track.vssId.startsWith('a.'),
         ),
-        playableInEmbed: typeof player.playabilityStatus?.playableInEmbed === 'boolean'
-            ? player.playabilityStatus.playableInEmbed
-            : null,
     };
 }

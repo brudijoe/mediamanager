@@ -157,23 +157,9 @@ describe('YouTube helpers', () => {
                 publishedAt: '2026-11-30',
                 durationSeconds: 1593,
                 englishSubtitles: true,
-                playableInEmbed: null,
             },
         );
         assert.match(new Headers(request?.headers).get('user-agent') ?? '', /^Mozilla\/5\.0/);
-    });
-
-    it('reads whether the uploader allows the video to play on other sites', async (t) => {
-        const player = { playabilityStatus: { status: 'OK', playableInEmbed: false } };
-        t.mock.method(globalThis, 'fetch', async () => new Response(
-            `ytInitialPlayerResponse = ${JSON.stringify(player)};`,
-            { status: 200 },
-        ));
-
-        assert.equal(
-            (await fetchYouTubeVideoInfo('https://youtube.com/watch?v=wfaL-baiNUo')).playableInEmbed,
-            false,
-        );
     });
 
     it('does not count auto-generated English subtitles as available', async (t) => {
@@ -1164,7 +1150,7 @@ describe('backend routes', () => {
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             assert.equal(new URL(String(input)).hostname, 'www.youtube.com');
             return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","channelId":"UCExampleChannelId","lengthSeconds":"1593"},"playabilityStatus":{"playableInEmbed":false},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"en","vssId":".en"}]}}};',
+                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Channel name","channelId":"UCExampleChannelId","lengthSeconds":"1593"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"en","vssId":".en"}]}}};',
             );
         });
         t.mock.method(db, 'update', () => ({
@@ -1188,7 +1174,6 @@ describe('backend routes', () => {
             durationSeconds: updatedValues.durationSeconds,
             englishSubtitles: updatedValues.englishSubtitles,
             subtitleCheckFailed: updatedValues.subtitleCheckFailed,
-            playableInEmbed: updatedValues.playableInEmbed,
         }, {
             title: 'Video title',
             channelName: 'Channel name',
@@ -1196,7 +1181,6 @@ describe('backend routes', () => {
             durationSeconds: 1593,
             englishSubtitles: true,
             subtitleCheckFailed: false,
-            playableInEmbed: false,
         });
         const subtitleCheckedAt = updatedValues?.subtitleCheckedAt;
         assert.ok(subtitleCheckedAt instanceof Date);
@@ -1212,60 +1196,6 @@ describe('backend routes', () => {
             englishSubtitles: true,
             subtitleCheckedAt: subtitleCheckedAt.toISOString(),
             subtitleCheckFailed: false,
-            playableInEmbed: false,
-        });
-    });
-
-    describe('refresh keeps whether the video can play on other sites', () => {
-        // Refreshes a link that is known to be blocked and returns the saved value.
-        async function refreshBlockedLink(t: TestContext, videoPage: () => Response) {
-            const existingLink = {
-                id: 8,
-                url: 'https://www.youtube.com/watch?v=8X2fwIA-BAI',
-                title: 'Video title',
-                channelName: 'Channel name',
-                englishSubtitles: false,
-                subtitleCheckedAt: null,
-                subtitleCheckFailed: false,
-                playableInEmbed: false,
-            };
-            let updatedValues: Record<string, unknown> | undefined;
-            setYouTubeApiKey(t, undefined);
-            t.mock.method(db, 'select', () => ({
-                from: () => ({
-                    where: () => ({ limit: async () => [existingLink] }),
-                }),
-            }));
-            t.mock.method(globalThis, 'fetch', async () => videoPage());
-            t.mock.method(db, 'update', () => ({
-                set: (values: Record<string, unknown>) => {
-                    updatedValues = values;
-                    return {
-                        where: () => ({
-                            returning: async () => [{ ...existingLink, ...values }],
-                        }),
-                    };
-                },
-            }));
-
-            const response = await app.request('/links/8/refresh', { method: 'POST' });
-            assert.equal(response.status, 200);
-            return updatedValues?.playableInEmbed;
-        }
-
-        it('when YouTube leaves the field out', async (t) => {
-            const saved = await refreshBlockedLink(t, () => new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title"}};',
-            ));
-
-            assert.equal(saved, false);
-        });
-
-        it('when the video page cannot be loaded', async (t) => {
-            t.mock.method(console, 'error', () => undefined);
-            const saved = await refreshBlockedLink(t, () => new Response(null, { status: 503 }));
-
-            assert.equal(saved, false);
         });
     });
 

@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { describe, it, type TestContext } from 'node:test';
+import { describe, it } from 'node:test';
 import { db } from '../db/index.js';
 import { checkLink } from './subtitleChecker.js';
 
@@ -151,57 +151,5 @@ describe('subtitle checker', () => {
         assert.equal(updates.length, 1);
         assert.equal(requestedUrls.length, 1);
         assert.ok(requestedUrls[0].startsWith('https://www.youtube.com/'));
-    });
-
-    describe('whether the video can play on other sites', () => {
-        // Runs checkLink for a link with the given stored value and returns what was saved.
-        async function check(
-            t: TestContext,
-            storedValue: boolean | null,
-            playerResponse: string,
-        ) {
-            const link = {
-                id: 9,
-                url: 'https://www.youtube.com/watch?v=8X2fwIA-BAI',
-                title: 'Video title',
-                channelName: 'Example Channel',
-                englishSubtitles: false,
-                subtitleCheckFailed: false,
-                subtitleNotifiedAt: null,
-                playableInEmbed: storedValue,
-            };
-            t.mock.method(db, 'select', () => ({
-                from: () => ({
-                    where: () => ({ limit: async () => [link] }),
-                }),
-            }));
-            let updatedValues: Record<string, unknown> | undefined;
-            t.mock.method(db, 'update', () => ({
-                set: (values: Record<string, unknown>) => {
-                    updatedValues = values;
-                    return {
-                        where: () => ({ returning: async () => [{ ...link, ...values }] }),
-                    };
-                },
-            }));
-            t.mock.method(globalThis, 'fetch', async () => new Response(
-                `ytInitialPlayerResponse = ${playerResponse};`,
-            ));
-
-            await checkLink(link.id);
-            return updatedValues?.playableInEmbed;
-        }
-
-        it('fills in the value for a link that was not checked yet', async (t) => {
-            assert.equal(await check(t, null, '{"playabilityStatus":{"playableInEmbed":false}}'), false);
-        });
-
-        it('updates the value when the uploader changed the setting', async (t) => {
-            assert.equal(await check(t, false, '{"playabilityStatus":{"playableInEmbed":true}}'), true);
-        });
-
-        it('keeps the known value when YouTube leaves the field out', async (t) => {
-            assert.equal(await check(t, false, '{"videoDetails":{"title":"Video title"}}'), false);
-        });
     });
 });
