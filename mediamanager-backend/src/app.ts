@@ -1,5 +1,6 @@
 import { Hono } from 'hono';
 import { cors } from 'hono/cors';
+import { HTTPException } from 'hono/http-exception';
 import links from './links.js';
 import albums from './albums.js';
 import artists, { idols, members } from './artists.js';
@@ -13,6 +14,19 @@ app.use('*', cors({
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
 }));
+
+// One place for errors the routes do not handle themselves, always as `{ error }` like
+// every other API error. Nearly all of them come from the database, and the frontend
+// shows its "database is offline" hint for a 503.
+app.onError((error, context) => {
+    // Thrown by Hono itself, e.g. 400 for a body that is not valid JSON.
+    if (error instanceof HTTPException) {
+        return context.json({ error: error.message }, error.status);
+    }
+
+    console.error(`${context.req.method} ${context.req.path} failed:`, error);
+    return context.json({ error: 'The database is unavailable.' }, 503);
+});
 
 app.route('/health', health);
 app.route('/links', links);

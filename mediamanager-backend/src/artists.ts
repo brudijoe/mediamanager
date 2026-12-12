@@ -170,40 +170,36 @@ function databaseError(context: Context, error: unknown) {
     if (isUniqueViolation(error)) {
         return context.json({ error: 'An artist with this name already exists.' }, 409);
     }
-
-    return context.json({ error: 'The database is unavailable.' }, 503);
+    // Everything else is handled by app.onError.
+    throw error;
 }
 
 function youtubeChannelDatabaseError(context: Context, error: unknown) {
     if (isUniqueViolation(error)) {
         return context.json({ error: 'This YouTube channel has already been added to this artist.' }, 409);
     }
-
-    return context.json({ error: 'The database is unavailable.' }, 503);
+    // Everything else is handled by app.onError.
+    throw error;
 }
 
 app.get('/', async (context) => {
-    try {
-        const [artists, members, youtubeChannels] = await Promise.all([
-            db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
-            db.select().from(membersTable).orderBy(asc(membersTable.name)),
-            db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
-        ]);
-        return context.json({
-            artists: artists.map((artist) => ({
-                ...artist,
-                members: members
-                    .filter((member) => member.artistId === artist.id)
-                    .map((member) => ({
-                        ...member,
-                        otherGroups: findOtherGroups(member, members, artists),
-                    })),
-                youtubeChannels: youtubeChannels.filter((channel) => channel.artistId === artist.id),
-            })),
-        });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
+    const [artists, members, youtubeChannels] = await Promise.all([
+        db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
+        db.select().from(membersTable).orderBy(asc(membersTable.name)),
+        db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
+    ]);
+    return context.json({
+        artists: artists.map((artist) => ({
+            ...artist,
+            members: members
+                .filter((member) => member.artistId === artist.id)
+                .map((member) => ({
+                    ...member,
+                    otherGroups: findOtherGroups(member, members, artists),
+                })),
+            youtubeChannels: youtubeChannels.filter((channel) => channel.artistId === artist.id),
+        })),
+    });
 });
 
 // No UI for this on purpose: Claude imports new artists from kprofiles profiles through this route.
@@ -313,18 +309,14 @@ app.delete('/youtube-channels/:id', async (context) => {
         return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
     }
 
-    try {
-        const [channel] = await db
-            .delete(youtubeChannelsTable)
-            .where(eq(youtubeChannelsTable.id, id))
-            .returning({ id: youtubeChannelsTable.id });
-        if (!channel) {
-            return context.json({ error: 'YouTube channel not found.' }, 404);
-        }
-        return context.body(null, 204);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const [channel] = await db
+        .delete(youtubeChannelsTable)
+        .where(eq(youtubeChannelsTable.id, id))
+        .returning({ id: youtubeChannelsTable.id });
+    if (!channel) {
+        return context.json({ error: 'YouTube channel not found.' }, 404);
     }
+    return context.body(null, 204);
 });
 
 // No UI for this on purpose: members are imported from kprofiles profiles together with their artist.
@@ -384,12 +376,8 @@ members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name and u
 idols.post('/', jsonBody(idolSchema, 'Please provide an idol name (1 to 100 characters).'), async (context) => {
     const { name } = context.req.valid('json');
 
-    try {
-        const [idol] = await db.insert(idolsTable).values({ name }).returning();
-        return context.json(idol, 201);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
+    const [idol] = await db.insert(idolsTable).values({ name }).returning();
+    return context.json(idol, 201);
 });
 
 // Releases from YouTube Music, so albums can be imported without copying links.
@@ -399,25 +387,20 @@ app.get('/:id/discography', async (context) => {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
     }
 
-    let channels: Array<typeof youtubeChannelsTable.$inferSelect>;
-    try {
-        const [artist] = await db
-            .select({ id: artistsTable.id })
-            .from(artistsTable)
-            .where(eq(artistsTable.id, id))
-            .limit(1);
-        if (!artist) {
-            return context.json({ error: 'Artist not found.' }, 404);
-        }
-
-        channels = await db
-            .select()
-            .from(youtubeChannelsTable)
-            .where(eq(youtubeChannelsTable.artistId, id))
-            .orderBy(asc(youtubeChannelsTable.id));
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const [artist] = await db
+        .select({ id: artistsTable.id })
+        .from(artistsTable)
+        .where(eq(artistsTable.id, id))
+        .limit(1);
+    if (!artist) {
+        return context.json({ error: 'Artist not found.' }, 404);
     }
+
+    const channels = await db
+        .select()
+        .from(youtubeChannelsTable)
+        .where(eq(youtubeChannelsTable.artistId, id))
+        .orderBy(asc(youtubeChannelsTable.id));
 
     if (channels.length === 0) {
         return context.json({ error: 'Add a YouTube channel to this artist to load its releases.' }, 404);
@@ -453,25 +436,21 @@ app.get('/:id/discography', async (context) => {
         return context.json({ error: 'Could not find the YouTube channel ID of this artist.' }, 502);
     }
 
-    try {
-        const browseIds = releases.map((release) => release.browseId);
-        const importedAlbums = browseIds.length > 0
-            ? await db
-                .select({ browseId: albumsTable.youtubeBrowseId })
-                .from(albumsTable)
-                .where(inArray(albumsTable.youtubeBrowseId, browseIds))
-            : [];
-        const importedBrowseIds = new Set(importedAlbums.map((album) => album.browseId));
+    const browseIds = releases.map((release) => release.browseId);
+    const importedAlbums = browseIds.length > 0
+        ? await db
+            .select({ browseId: albumsTable.youtubeBrowseId })
+            .from(albumsTable)
+            .where(inArray(albumsTable.youtubeBrowseId, browseIds))
+        : [];
+    const importedBrowseIds = new Set(importedAlbums.map((album) => album.browseId));
 
-        return context.json({
-            releases: releases.map((release) => ({
-                ...release,
-                imported: importedBrowseIds.has(release.browseId),
-            })),
-        });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
+    return context.json({
+        releases: releases.map((release) => ({
+            ...release,
+            imported: importedBrowseIds.has(release.browseId),
+        })),
+    });
 });
 
 export default app;

@@ -141,17 +141,13 @@ async function loadReleaseDate(album: YouTubeMusicAlbum): Promise<string | null>
 // ---------------------------------------------------------------------------
 
 app.get('/', async (context) => {
-    try {
-        const [albums, tracks] = await Promise.all([
-            db.select().from(albumsTable).orderBy(asc(albumsTable.id)),
-            db.select().from(albumTracksTable),
-        ]);
-        return context.json({
-            albums: albums.map((album) => toAlbumDto(album, tracks)),
-        });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
+    const [albums, tracks] = await Promise.all([
+        db.select().from(albumsTable).orderBy(asc(albumsTable.id)),
+        db.select().from(albumTracksTable),
+    ]);
+    return context.json({
+        albums: albums.map((album) => toAlbumDto(album, tracks)),
+    });
 });
 
 app.get('/:id', async (context) => {
@@ -160,26 +156,18 @@ app.get('/:id', async (context) => {
         return context.json({ error: 'Album not found.' }, 404);
     }
 
-    try {
-        const album = await findAlbum(id);
-        if (!album) {
-            return context.json({ error: 'Album not found.' }, 404);
-        }
-        return context.json(toAlbumDto(album, await findAlbumTracks(id)));
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const album = await findAlbum(id);
+    if (!album) {
+        return context.json({ error: 'Album not found.' }, 404);
     }
+    return context.json(toAlbumDto(album, await findAlbumTracks(id)));
 });
 
 app.post('/', jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
     const input = context.req.valid('json');
 
-    try {
-        if (input.artistId !== null && !await artistExists(input.artistId)) {
-            return context.json({ error: 'The selected artist does not exist.' }, 404);
-        }
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    if (input.artistId !== null && !await artistExists(input.artistId)) {
+        return context.json({ error: 'The selected artist does not exist.' }, 404);
     }
 
     let album: YouTubeMusicAlbum;
@@ -193,53 +181,49 @@ app.post('/', jsonBody(createAlbumSchema, 'Please provide a YouTube Music album 
 
     const releaseDate = await loadReleaseDate(album);
 
-    try {
-        const savedAlbum = await db.transaction(async (transaction) => {
-            const [newAlbum] = await transaction
-                .insert(albumsTable)
-                .values({
-                    artistId: input.artistId,
-                    artistName: album.artistName,
-                    youtubeArtistChannelId: album.artistChannelId,
-                    title: album.title,
-                    type: album.type,
-                    releaseDate,
-                    // The exact date wins if both are known, so year and date always match.
-                    releaseYear: releaseDate ? Number(releaseDate.slice(0, 4)) : album.releaseYear,
-                    coverUrl: album.coverUrl,
-                    youtubeBrowseId: album.browseId,
-                    youtubePlaylistId: album.playlistId,
-                })
-                // Different playlist links can lead to the same album.
-                .onConflictDoNothing({ target: albumsTable.youtubeBrowseId })
-                .returning();
-            if (!newAlbum) {
-                return null;
-            }
-
-            let newTracks: AlbumTrack[] = [];
-            if (album.tracks.length > 0) {
-                newTracks = await transaction
-                    .insert(albumTracksTable)
-                    .values(album.tracks.map((track) => ({
-                        albumId: newAlbum.id,
-                        position: track.position,
-                        title: track.title,
-                        videoId: track.videoId,
-                        durationSeconds: track.durationSeconds,
-                    })))
-                    .returning();
-            }
-            return toAlbumDto(newAlbum, newTracks);
-        });
-
-        if (!savedAlbum) {
-            return context.json({ error: 'This album has already been added.' }, 409);
+    const savedAlbum = await db.transaction(async (transaction) => {
+        const [newAlbum] = await transaction
+            .insert(albumsTable)
+            .values({
+                artistId: input.artistId,
+                artistName: album.artistName,
+                youtubeArtistChannelId: album.artistChannelId,
+                title: album.title,
+                type: album.type,
+                releaseDate,
+                // The exact date wins if both are known, so year and date always match.
+                releaseYear: releaseDate ? Number(releaseDate.slice(0, 4)) : album.releaseYear,
+                coverUrl: album.coverUrl,
+                youtubeBrowseId: album.browseId,
+                youtubePlaylistId: album.playlistId,
+            })
+            // Different playlist links can lead to the same album.
+            .onConflictDoNothing({ target: albumsTable.youtubeBrowseId })
+            .returning();
+        if (!newAlbum) {
+            return null;
         }
-        return context.json(savedAlbum, 201);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+
+        let newTracks: AlbumTrack[] = [];
+        if (album.tracks.length > 0) {
+            newTracks = await transaction
+                .insert(albumTracksTable)
+                .values(album.tracks.map((track) => ({
+                    albumId: newAlbum.id,
+                    position: track.position,
+                    title: track.title,
+                    videoId: track.videoId,
+                    durationSeconds: track.durationSeconds,
+                })))
+                .returning();
+        }
+        return toAlbumDto(newAlbum, newTracks);
+    });
+
+    if (!savedAlbum) {
+        return context.json({ error: 'This album has already been added.' }, 409);
     }
+    return context.json(savedAlbum, 201);
 });
 
 app.patch('/:id', jsonBody(albumUpdateSchema, 'Please provide valid album details.'), async (context) => {
@@ -250,40 +234,36 @@ app.patch('/:id', jsonBody(albumUpdateSchema, 'Please provide valid album detail
 
     const input = context.req.valid('json');
 
-    try {
-        const album = await findAlbum(id);
-        if (!album) {
-            return context.json({ error: 'Album not found.' }, 404);
-        }
-
-        // Like videos: a listened album must belong to an artist.
-        const nextStatus = input.status ?? album.status;
-        const nextArtistId = input.artistId !== undefined ? input.artistId : album.artistId;
-        if (nextStatus === 'listened' && nextArtistId === null) {
-            return context.json({ error: 'An artist is required when an album is marked as listened.' }, 400);
-        }
-        if (typeof input.artistId === 'number' && !await artistExists(input.artistId)) {
-            return context.json({ error: 'The selected artist does not exist.' }, 404);
-        }
-
-        const changes: Partial<Album> = { ...input };
-        if (input.releaseDate) {
-            changes.releaseYear = Number(input.releaseDate.slice(0, 4));
-        }
-
-        const [updatedAlbum] = await db
-            .update(albumsTable)
-            .set(changes)
-            .where(eq(albumsTable.id, id))
-            .returning();
-        if (!updatedAlbum) {
-            return context.json({ error: 'Album not found.' }, 404);
-        }
-
-        return context.json(toAlbumDto(updatedAlbum, await findAlbumTracks(id)));
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const album = await findAlbum(id);
+    if (!album) {
+        return context.json({ error: 'Album not found.' }, 404);
     }
+
+    // Like videos: a listened album must belong to an artist.
+    const nextStatus = input.status ?? album.status;
+    const nextArtistId = input.artistId !== undefined ? input.artistId : album.artistId;
+    if (nextStatus === 'listened' && nextArtistId === null) {
+        return context.json({ error: 'An artist is required when an album is marked as listened.' }, 400);
+    }
+    if (typeof input.artistId === 'number' && !await artistExists(input.artistId)) {
+        return context.json({ error: 'The selected artist does not exist.' }, 404);
+    }
+
+    const changes: Partial<Album> = { ...input };
+    if (input.releaseDate) {
+        changes.releaseYear = Number(input.releaseDate.slice(0, 4));
+    }
+
+    const [updatedAlbum] = await db
+        .update(albumsTable)
+        .set(changes)
+        .where(eq(albumsTable.id, id))
+        .returning();
+    if (!updatedAlbum) {
+        return context.json({ error: 'Album not found.' }, 404);
+    }
+
+    return context.json(toAlbumDto(updatedAlbum, await findAlbumTracks(id)));
 });
 
 app.delete('/:id', async (context) => {
@@ -292,19 +272,15 @@ app.delete('/:id', async (context) => {
         return context.json({ error: 'Album not found.' }, 404);
     }
 
-    try {
-        // Tracks are deleted by the database (onDelete: 'cascade').
-        const [deletedAlbum] = await db
-            .delete(albumsTable)
-            .where(eq(albumsTable.id, id))
-            .returning({ id: albumsTable.id });
-        if (!deletedAlbum) {
-            return context.json({ error: 'Album not found.' }, 404);
-        }
-        return context.body(null, 204);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    // Tracks are deleted by the database (onDelete: 'cascade').
+    const [deletedAlbum] = await db
+        .delete(albumsTable)
+        .where(eq(albumsTable.id, id))
+        .returning({ id: albumsTable.id });
+    if (!deletedAlbum) {
+        return context.json({ error: 'Album not found.' }, 404);
     }
+    return context.body(null, 204);
 });
 
 app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null.'), async (context) => {
@@ -316,19 +292,15 @@ app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a 
 
     const input = context.req.valid('json');
 
-    try {
-        const [updatedTrack] = await db
-            .update(albumTracksTable)
-            .set({ rating: input.rating })
-            .where(and(eq(albumTracksTable.id, trackId), eq(albumTracksTable.albumId, albumId)))
-            .returning();
-        if (!updatedTrack) {
-            return context.json({ error: 'Track not found.' }, 404);
-        }
-        return context.json(updatedTrack);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const [updatedTrack] = await db
+        .update(albumTracksTable)
+        .set({ rating: input.rating })
+        .where(and(eq(albumTracksTable.id, trackId), eq(albumTracksTable.albumId, albumId)))
+        .returning();
+    if (!updatedTrack) {
+        return context.json({ error: 'Track not found.' }, 404);
     }
+    return context.json(updatedTrack);
 });
 
 app.delete('/:id/tracks/:trackId', async (context) => {
@@ -338,18 +310,14 @@ app.delete('/:id/tracks/:trackId', async (context) => {
         return context.json({ error: 'Track not found.' }, 404);
     }
 
-    try {
-        const [deletedTrack] = await db
-            .delete(albumTracksTable)
-            .where(and(eq(albumTracksTable.id, trackId), eq(albumTracksTable.albumId, albumId)))
-            .returning({ id: albumTracksTable.id });
-        if (!deletedTrack) {
-            return context.json({ error: 'Track not found.' }, 404);
-        }
-        return context.body(null, 204);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const [deletedTrack] = await db
+        .delete(albumTracksTable)
+        .where(and(eq(albumTracksTable.id, trackId), eq(albumTracksTable.albumId, albumId)))
+        .returning({ id: albumTracksTable.id });
+    if (!deletedTrack) {
+        return context.json({ error: 'Track not found.' }, 404);
     }
+    return context.body(null, 204);
 });
 
 export default app;

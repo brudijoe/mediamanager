@@ -35,39 +35,31 @@ async function findKeywordByName(name: string) {
 
 // All keywords with how often they are used, so rarely used ones are easy to spot.
 app.get('/', async (context) => {
-    try {
-        const [keywords, links, highlights] = await Promise.all([
-            db.select().from(keywordsTable).orderBy(asc(keywordsTable.name)),
-            db.select({ id: linksTable.id, keywords: linksTable.keywords }).from(linksTable),
-            db.select({ linkId: videoHighlightsTable.linkId, keywords: videoHighlightsTable.keywords })
-                .from(videoHighlightsTable),
-        ]);
-        const usage = countKeywordUsage(keywords.map((keyword) => keyword.name), links, highlights);
+    const [keywords, links, highlights] = await Promise.all([
+        db.select().from(keywordsTable).orderBy(asc(keywordsTable.name)),
+        db.select({ id: linksTable.id, keywords: linksTable.keywords }).from(linksTable),
+        db.select({ linkId: videoHighlightsTable.linkId, keywords: videoHighlightsTable.keywords })
+            .from(videoHighlightsTable),
+    ]);
+    const usage = countKeywordUsage(keywords.map((keyword) => keyword.name), links, highlights);
 
-        return context.json({
-            keywords: keywords.map((keyword) => ({
-                id: keyword.id,
-                name: keyword.name,
-                ...usage.get(keyword.name)!,
-            })),
-        });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
-    }
+    return context.json({
+        keywords: keywords.map((keyword) => ({
+            id: keyword.id,
+            name: keyword.name,
+            ...usage.get(keyword.name)!,
+        })),
+    });
 });
 
 app.post('/', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
     const { name } = context.req.valid('json');
 
-    try {
-        if (await findKeywordByName(name)) {
-            return context.json({ error: `The keyword "${name}" already exists.` }, 409);
-        }
-        const [keyword] = await db.insert(keywordsTable).values({ name }).returning();
-        return context.json({ id: keyword.id, name: keyword.name, videoCount: 0, highlightCount: 0 }, 201);
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    if (await findKeywordByName(name)) {
+        return context.json({ error: `The keyword "${name}" already exists.` }, 409);
     }
+    const [keyword] = await db.insert(keywordsTable).values({ name }).returning();
+    return context.json({ id: keyword.id, name: keyword.name, videoCount: 0, highlightCount: 0 }, 201);
 });
 
 // Renaming also renames the keyword on every video and highlight.
@@ -78,37 +70,33 @@ app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) =
     }
     const newName = context.req.valid('json').name;
 
-    try {
-        const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);
-        if (!keyword) {
-            return context.json({ error: 'Keyword not found.' }, 404);
-        }
-        const oldName = keyword.name;
-        if (newName !== oldName && await findKeywordByName(newName)) {
-            return context.json({ error: `The keyword "${newName}" already exists.` }, 409);
-        }
-
-        await db.transaction(async (transaction) => {
-            await transaction.update(keywordsTable).set({ name: newName }).where(eq(keywordsTable.id, id));
-            await transaction.update(linksTable)
-                .set({
-                    keywords: sql`array_replace(${linksTable.keywords}, ${oldName}::text, ${newName}::text)`,
-                    // A keyword rename is not an edit of the video, so its date stays.
-                    updatedAt: sql`${linksTable.updatedAt}`,
-                })
-                .where(sql`${oldName}::text = any(${linksTable.keywords})`);
-            await transaction.update(videoHighlightsTable)
-                .set({
-                    keywords: sql`array_replace(${videoHighlightsTable.keywords}, ${oldName}::text, ${newName}::text)`,
-                    updatedAt: sql`${videoHighlightsTable.updatedAt}`,
-                })
-                .where(sql`${oldName}::text = any(${videoHighlightsTable.keywords})`);
-        });
-
-        return context.json({ id, name: newName });
-    } catch {
-        return context.json({ error: 'The database is unavailable.' }, 503);
+    const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);
+    if (!keyword) {
+        return context.json({ error: 'Keyword not found.' }, 404);
     }
+    const oldName = keyword.name;
+    if (newName !== oldName && await findKeywordByName(newName)) {
+        return context.json({ error: `The keyword "${newName}" already exists.` }, 409);
+    }
+
+    await db.transaction(async (transaction) => {
+        await transaction.update(keywordsTable).set({ name: newName }).where(eq(keywordsTable.id, id));
+        await transaction.update(linksTable)
+            .set({
+                keywords: sql`array_replace(${linksTable.keywords}, ${oldName}::text, ${newName}::text)`,
+                // A keyword rename is not an edit of the video, so its date stays.
+                updatedAt: sql`${linksTable.updatedAt}`,
+            })
+            .where(sql`${oldName}::text = any(${linksTable.keywords})`);
+        await transaction.update(videoHighlightsTable)
+            .set({
+                keywords: sql`array_replace(${videoHighlightsTable.keywords}, ${oldName}::text, ${newName}::text)`,
+                updatedAt: sql`${videoHighlightsTable.updatedAt}`,
+            })
+            .where(sql`${oldName}::text = any(${videoHighlightsTable.keywords})`);
+    });
+
+    return context.json({ id, name: newName });
 });
 
 // There is no DELETE route on purpose: keywords cannot be deleted while the

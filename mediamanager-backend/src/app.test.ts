@@ -1453,3 +1453,30 @@ describe('backend routes', () => {
         assert.equal(await response.text(), '');
     });
 });
+
+describe('Error handling', () => {
+    it('answers an unexpected database error with 503 and logs it', async (t) => {
+        t.mock.method(db, 'select', () => {
+            throw new Error('connection refused');
+        });
+        const logged = t.mock.method(console, 'error', () => {});
+
+        const response = await app.request('/keywords');
+
+        assert.equal(response.status, 503);
+        // The same `{ error }` shape as every other error, so the frontend can show it.
+        assert.deepEqual(await response.json(), { error: 'The database is unavailable.' });
+        assert.equal(logged.mock.callCount(), 1);
+    });
+
+    it('answers a body that is not valid JSON with 400 and an error message', async () => {
+        const response = await app.request('/keywords', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: '{ not json',
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Malformed JSON in request body' });
+    });
+});
