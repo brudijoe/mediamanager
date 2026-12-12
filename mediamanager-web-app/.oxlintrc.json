@@ -71,6 +71,7 @@
     "typescript/no-explicit-any": "warn",
     "react/jsx-key": "error",
     "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "warn",
     "react/only-export-components": [
       "warn",
       {
