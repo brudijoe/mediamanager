@@ -225,6 +225,13 @@ describe("links API", () => {
         await expect(refreshLinkMetadata(3)).rejects.toThrow("Video metadata could not be refreshed.")
     })
 
+    it("shows the server's message when too many videos are added at once", async () => {
+        const message = "Too many requests to YouTube. Please wait a minute and try again."
+        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error: message }, { status: 429 })))
+
+        await expect(createLink({ url: "https://youtu.be/wfaL-baiNUo" })).rejects.toThrow(message)
+    })
+
     it("shows the server-provided cooldown error", async () => {
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
             Response.json({ error: "Refresh cooldown active.", refreshRemainingMs: 120_000 }, { status: 429 }),

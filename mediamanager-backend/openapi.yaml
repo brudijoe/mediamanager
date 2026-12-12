@@ -117,6 +117,8 @@ paths:
           description: Artist not found
         "409":
           description: YouTube channel already exists for this artist
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: YouTube channel name could not be retrieved
         "503":
@@ -149,6 +151,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: YouTube Music or the channel ID could not be loaded
           content:
@@ -186,6 +190,8 @@ paths:
           description: YouTube channel not found
         "409":
           description: YouTube channel already exists for this artist
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: YouTube channel name could not be retrieved
         "503":
@@ -291,6 +297,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
         "503":
           description: Database is unavailable
           content:
@@ -362,7 +370,9 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "429":
-          description: The refresh cooldown is active
+          description: >
+            The refresh cooldown of this link is active, or the shared budget of
+            30 YouTube requests per minute is used up.
           headers:
             Retry-After:
               schema:
@@ -538,6 +548,8 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: The album could not be loaded from YouTube Music
           content:
@@ -770,6 +782,19 @@ paths:
               schema:
                 $ref: "#/components/schemas/Health"
 components:
+  responses:
+    TooManyYouTubeRequests:
+      description: >
+        All routes that call YouTube share one budget of 30 requests per
+        minute. Retry-After says after how many seconds a request is allowed again.
+      headers:
+        Retry-After:
+          schema:
+            type: integer
+      content:
+        application/json:
+          schema:
+            $ref: "#/components/schemas/ApiError"
   parameters:
     ArtistId:
       name: id

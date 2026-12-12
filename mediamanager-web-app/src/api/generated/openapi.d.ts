@@ -671,7 +671,18 @@ export interface components {
             timestamp: string;
         };
     };
-    responses: never;
+    responses: {
+        /** @description All routes that call YouTube share one budget of 30 requests per minute. Retry-After says after how many seconds a request is allowed again. */
+        TooManyYouTubeRequests: {
+            headers: {
+                "Retry-After"?: number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ApiError"];
+            };
+        };
+    };
     parameters: {
         ArtistId: number;
         MemberId: number;
@@ -887,6 +898,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            429: components["responses"]["TooManyYouTubeRequests"];
             /** @description YouTube channel name could not be retrieved */
             502: {
                 headers: {
@@ -941,6 +953,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            429: components["responses"]["TooManyYouTubeRequests"];
             /** @description YouTube Music or the channel ID could not be loaded */
             502: {
                 headers: {
@@ -1040,6 +1053,7 @@ export interface operations {
                 };
                 content?: never;
             };
+            429: components["responses"]["TooManyYouTubeRequests"];
             /** @description YouTube channel name could not be retrieved */
             502: {
                 headers: {
@@ -1203,6 +1217,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            429: components["responses"]["TooManyYouTubeRequests"];
             /** @description Database is unavailable */
             503: {
                 headers: {
@@ -1316,7 +1331,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The refresh cooldown is active */
+            /** @description The refresh cooldown of this link is active, or the shared budget of 30 YouTube requests per minute is used up. */
             429: {
                 headers: {
                     "Retry-After"?: number;
@@ -1570,6 +1585,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            429: components["responses"]["TooManyYouTubeRequests"];
             /** @description The album could not be loaded from YouTube Music */
             502: {
                 headers: {

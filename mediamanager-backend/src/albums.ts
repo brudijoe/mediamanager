@@ -4,6 +4,7 @@ import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { youtubeRateLimit } from './lib/rate-limit.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
     fetchAlbumByLink,
@@ -163,7 +164,7 @@ app.get('/:id', async (context) => {
     return context.json(toAlbumDto(album, await findAlbumTracks(id)));
 });
 
-app.post('/', jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
+app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
     const input = context.req.valid('json');
 
     if (input.artistId !== null && !await artistExists(input.artistId)) {

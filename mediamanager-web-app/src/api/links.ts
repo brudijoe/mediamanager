@@ -26,7 +26,8 @@ export async function createLink(input: { url: string }): Promise<LinkDto> {
     });
 
     if (!response.ok) {
-        if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 503) {
+        // 429: the backend's shared limit for requests to YouTube is used up.
+        if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 429 || response.status === 503) {
             const result = await response.json() as { error: string };
             throw new ApiError(result.error, response.status);
         }

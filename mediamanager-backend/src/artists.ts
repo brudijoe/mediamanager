@@ -12,6 +12,7 @@ import {
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { youtubeRateLimit } from './lib/rate-limit.js';
 
 const app = new Hono();
 // Mounted at /idols (see app.ts).
@@ -248,7 +249,7 @@ app.patch('/:id', jsonBody(artistSchema, 'Please provide an artist name (1 to 10
     }
 });
 
-app.post('/:artistId/youtube-channels', jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
+app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
@@ -278,7 +279,7 @@ app.post('/:artistId/youtube-channels', jsonBody(youtubeChannelSchema, 'Please p
     }
 });
 
-app.patch('/youtube-channels/:id', jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
+app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
@@ -381,7 +382,7 @@ idols.post('/', jsonBody(idolSchema, 'Please provide an idol name (1 to 100 char
 });
 
 // Releases from YouTube Music, so albums can be imported without copying links.
-app.get('/:id/discography', async (context) => {
+app.get('/:id/discography', youtubeRateLimit, async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);

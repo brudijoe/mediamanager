@@ -21,6 +21,7 @@ import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
+import { youtubeRateLimit } from './lib/rate-limit.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -209,7 +210,7 @@ app.get('/', async (context) => {
 });
 
 // Add a YouTube video URL to PostgreSQL.
-app.post('/', jsonBody(newLinkSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
+app.post('/', youtubeRateLimit, jsonBody(newLinkSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
     const { url } = context.req.valid('json');
 
     const positionSeconds = getYouTubeTimestampSeconds(url);
@@ -512,7 +513,7 @@ app.delete('/:id/highlights/:highlightId', async (context) => {
 });
 
 // Refresh metadata and subtitle status for a saved link.
-app.post('/:id/refresh', async (context) => {
+app.post('/:id/refresh', youtubeRateLimit, async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Link not found.' }, 404);
