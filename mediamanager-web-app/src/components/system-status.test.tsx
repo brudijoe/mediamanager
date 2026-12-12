@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react"
+import { render, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { SystemStatus } from "./system-status"
@@ -104,6 +104,24 @@ describe("SystemStatus", () => {
         await user.click(screen.getByRole("button", { name: "System status" }))
         await user.click(screen.getByRole("button", { name: "Refresh system status" }))
 
+        expect(mocks.refetch).toHaveBeenCalledOnce()
+    })
+
+    it("keeps the spinner for about a second, even when the check answers at once", async () => {
+        mocks.refetch.mockResolvedValue(undefined)
+        const user = userEvent.setup()
+        render(<SystemStatus />)
+
+        await user.click(screen.getByRole("button", { name: "System status" }))
+        const refreshButton = screen.getByRole("button", { name: "Refresh system status" })
+        await user.click(refreshButton)
+
+        // The check has already answered, but the button still shows the spinner.
+        await new Promise((resolve) => setTimeout(resolve, 300))
+        expect(refreshButton).toBeDisabled()
+        expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
+
+        await waitFor(() => expect(refreshButton).toBeEnabled(), { timeout: 2000 })
         expect(mocks.refetch).toHaveBeenCalledOnce()
     })
 })

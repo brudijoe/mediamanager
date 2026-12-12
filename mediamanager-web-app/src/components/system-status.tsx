@@ -24,6 +24,30 @@ import { cn } from "cn"
 
 type Health = ReturnType<typeof useHealth>
 
+// A local health check answers in a few milliseconds. Without a minimum the
+// spinner only flickers and the button looks like it does nothing.
+const MIN_REFRESH_DURATION_MS = 1000
+
+function wait(milliseconds: number) {
+    return new Promise((resolve) => setTimeout(resolve, milliseconds))
+}
+
+/** Runs the health check again, but shows the spinner for at least one second. */
+function useManualRefresh(refetch: Health["refetch"]) {
+    const [isRefreshing, setIsRefreshing] = useState(false)
+
+    async function refresh() {
+        setIsRefreshing(true)
+        try {
+            await Promise.all([refetch(), wait(MIN_REFRESH_DURATION_MS)])
+        } finally {
+            setIsRefreshing(false)
+        }
+    }
+
+    return { isRefreshing, refresh }
+}
+
 // Traffic light: green = all online, amber = API reachable but a system is down, red = no connection.
 function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
     if (isChecking) return "bg-muted-foreground"
@@ -196,6 +220,7 @@ export function SystemStatusDialog({
     const health = useHealth()
     const isChecking = isHealthChecking(health)
     const isOperational = health.isOperational
+    const manualRefresh = useManualRefresh(health.refetch)
 
     const statusTitle = getStatusTitle(isChecking, isOperational, health.isError)
     const statusDescription = getStatusDescription(
@@ -230,8 +255,8 @@ export function SystemStatusDialog({
                         </div>
 
                         <RefreshButton
-                            isRefreshing={health.isFetching}
-                            onRefresh={() => void health.refetch()}
+                            isRefreshing={health.isFetching || manualRefresh.isRefreshing}
+                            onRefresh={() => void manualRefresh.refresh()}
                         />
                     </div>
 
