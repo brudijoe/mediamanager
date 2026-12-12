@@ -9,8 +9,8 @@ WORKDIR /app
 # Copied before the source so the npm ci layer stays cached until the
 # dependencies change.
 COPY package.json package-lock.json ./
-# Install dependencies
-RUN npm ci
+# Install dependencies. The cache mount keeps the npm cache out of the layer.
+RUN --mount=type=cache,target=/root/.npm npm ci
 # Copy the application source
 COPY . .
 # Build the application

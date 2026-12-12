@@ -9,8 +9,9 @@ WORKDIR /app
 # Copied before the source so the npm ci layer stays cached until the
 # dependencies change.
 COPY package.json package-lock.json ./
-# Install dependencies
-RUN npm ci
+# Install dependencies. The cache mount keeps the npm cache out of the image
+# (the migration image is based on this stage).
+RUN --mount=type=cache,target=/root/.npm npm ci
 
 # Copy the TypeScript configuration and application source
 COPY tsconfig.json ./
@@ -33,9 +34,10 @@ FROM node:22.24.0-alpine3.25 AS runtime
 ENV NODE_ENV=production
 WORKDIR /app
 
-# Copy package manifests and install production dependencies
+# Copy package manifests and install production dependencies.
+# The cache mount keeps the npm cache out of the image.
 COPY package.json package-lock.json ./
-RUN npm ci --omit=dev && npm cache clean --force
+RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
 # Copy the built application from the build stage
 COPY --from=build /app/dist ./dist
