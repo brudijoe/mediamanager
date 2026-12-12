@@ -125,7 +125,6 @@ export function VideoHighlightDialog({
                         id={`highlight-description-${link.id}-${highlight?.id ?? "new"}`}
                         required
                         maxLength={5000}
-                        rows={3}
                         value={description}
                         onChange={(event) => {
                             setDescription(event.target.value);

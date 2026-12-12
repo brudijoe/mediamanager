@@ -410,7 +410,6 @@ export function DialogVideoDetails({
                         id={`video-description-${link.id}`}
                         required={status === "watched"}
                         maxLength={5000}
-                        rows={4}
                         value={description}
                         onChange={(event) => {
                             setDescription(event.target.value);
