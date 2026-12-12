@@ -39,3 +39,14 @@ updates:
       github-actions:
         patterns:
           - "*"
+
+  # Keeps the base images in the Dockerfiles up to date.
+  - package-ecosystem: docker
+    directory: /mediamanager-backend
+    schedule:
+      interval: weekly
+
+  - package-ecosystem: docker
+    directory: /mediamanager-web-app
+    schedule:
+      interval: weekly
