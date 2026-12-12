@@ -1,4 +1,6 @@
-import { render, screen, within } from "@testing-library/react";
+// Loads the real styles, so the field heights can be measured in the browser.
+import "@/index.css";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Button } from "@/components/ui/button";
@@ -37,6 +39,17 @@ async function openDialog(album: AlbumDto = makeAlbum({ artistId: 4, status: "li
 }
 
 describe("EditAlbumDialog", () => {
+    it("shows the date field and the selects at the same height", async () => {
+        await openDialog();
+
+        const dateHeight = screen.getByLabelText("Release date").getBoundingClientRect().height;
+        const typeHeight = screen.getByRole("combobox", { name: "Type" }).getBoundingClientRect().height;
+
+        // shadcn decides the height; an override on one field would make the form uneven.
+        // toBeCloseTo: the dialog's open animation scales it, which leaves sub-pixel rounding.
+        expect(dateHeight).toBeCloseTo(typeHeight, 1);
+    });
+
     it("only sends the fields that changed", async () => {
         const user = await openDialog();
 
@@ -78,7 +91,8 @@ describe("EditAlbumDialog", () => {
         await user.click(screen.getByRole("button", { name: "Save album" }));
 
         expect(mocks.updateAlbum).not.toHaveBeenCalled();
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        // With the real styles the dialog plays its close animation before it unmounts.
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
     it("asks before deleting a song", async () => {

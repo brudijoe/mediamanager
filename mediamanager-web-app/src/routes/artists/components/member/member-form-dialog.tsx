@@ -130,7 +130,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                                 if (selectedStatus) setStatus(selectedStatus.value);
                             }}
                         >
-                            <SelectTrigger id="member-status" className="h-10 w-full">
+                            <SelectTrigger id="member-status" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>

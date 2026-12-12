@@ -93,7 +93,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
           <Field>
             <FieldLabel htmlFor="artist-gender">Gender/Type</FieldLabel>
             <Select value={gender} onValueChange={(value) => setGender(value as Gender)}>
-              <SelectTrigger id="artist-gender" className="h-10 w-full">
+              <SelectTrigger id="artist-gender" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
@@ -109,7 +109,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
           <Field>
             <FieldLabel htmlFor="artist-status">Status</FieldLabel>
             <Select value={status} onValueChange={(value) => setStatus(value as Status)}>
-              <SelectTrigger id="artist-status" className="h-10 w-full">
+              <SelectTrigger id="artist-status" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>

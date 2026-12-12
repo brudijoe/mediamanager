@@ -212,7 +212,7 @@ export function DialogVideoDetails({
                                 }
                             }}
                         >
-                            <SelectTrigger id={`video-status-${link.id}`} className="h-10 w-full">
+                            <SelectTrigger id={`video-status-${link.id}`} className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>
@@ -240,7 +240,6 @@ export function DialogVideoDetails({
                                 setPublishedAt(event.target.value);
                                 setValidationError("");
                             }}
-                            className="h-10"
                         />
                         <FieldDescription>YouTube did not provide a publication date.</FieldDescription>
                     </Field>
@@ -259,7 +258,7 @@ export function DialogVideoDetails({
                     >
                         <SelectTrigger
                             id={`video-artist-${link.id}`}
-                            className="h-10 w-full"
+                            className="w-full"
                             aria-required={status === "watched"}
                         >
                             <SelectValue />
@@ -337,7 +336,7 @@ export function DialogVideoDetails({
                                         }
                                     }}
                                 >
-                                    <SelectTrigger id={`video-add-artist-${link.id}`} className="h-10 w-full">
+                                    <SelectTrigger id={`video-add-artist-${link.id}`} className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false}>

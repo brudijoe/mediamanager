@@ -70,7 +70,7 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
                             onValueChange={(value) => setSelectedArtistId(value)}
                             disabled={artistsPending}
                         >
-                            <SelectTrigger id={`album-artist-${album.id}`} className="h-10 w-full" aria-required>
+                            <SelectTrigger id={`album-artist-${album.id}`} className="w-full" aria-required>
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>

@@ -30,9 +30,8 @@ export function SortButton({ label, direction, nextDirection, onClick }: SortBut
         <Button
             type="button"
             variant="ghost"
-            size="sm"
             // -ml-2 lines the label up with the cell text below it.
-            className="-ml-2 h-8"
+            className="-ml-2"
             aria-label={`Sort by ${label.toLowerCase()} ${nextLabel}`}
             onClick={onClick}
         >

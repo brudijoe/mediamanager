@@ -201,7 +201,7 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                                 if (selected) setStatus(selected.value);
                             }}
                         >
-                            <SelectTrigger id="album-status" className="h-10 w-full">
+                            <SelectTrigger id="album-status" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>
@@ -221,7 +221,7 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                                 if (selected) setType(selected.value);
                             }}
                         >
-                            <SelectTrigger id="album-type" className="h-10 w-full">
+                            <SelectTrigger id="album-type" className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>
@@ -236,7 +236,6 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                         <Input
                             id="album-release-date"
                             type="date"
-                            className="h-10"
                             value={releaseDate}
                             onChange={(event) => setReleaseDate(event.target.value)}
                         />
