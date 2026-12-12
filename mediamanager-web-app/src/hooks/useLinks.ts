@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { keywordsQueryKey } from "@/hooks/useKeywords";
+import { queryKeys } from "@/hooks/query-keys";
 import {
     createLink,
     deleteLink,
@@ -13,14 +13,14 @@ import {
 // Saving or deleting videos and highlights changes how often keywords are used.
 function invalidateLinksAndKeywords(queryClient: QueryClient) {
     return Promise.all([
-        queryClient.invalidateQueries({ queryKey: ["links"] }),
-        queryClient.invalidateQueries({ queryKey: keywordsQueryKey }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.links }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
     ]);
 }
 
 export function useLinks() {
     return useQuery({
-        queryKey: ["links"],
+        queryKey: queryKeys.links,
         queryFn: fetchLinks,
         refetchOnMount: false,
         refetchOnWindowFocus: false,
@@ -34,7 +34,7 @@ export function useCreateLink() {
 
     return useMutation({
         mutationFn: createLink,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.links }),
     });
 }
 
@@ -52,7 +52,7 @@ export function useRefreshLinkMetadata() {
 
     return useMutation({
         mutationFn: refreshLinkMetadata,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: ["links"] }),
+        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.links }),
     });
 }
 

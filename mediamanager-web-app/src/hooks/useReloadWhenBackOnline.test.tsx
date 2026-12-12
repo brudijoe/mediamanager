@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { queryKeys } from "@/hooks/query-keys"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -49,7 +50,7 @@ describe("useReloadWhenBackOnline", () => {
 
         fetchMock.mockResolvedValue(Response.json(operational))
         await act(async () => {
-            await queryClient.refetchQueries({ queryKey: ["health"] })
+            await queryClient.refetchQueries({ queryKey: queryKeys.health })
         })
 
         await waitFor(() => expect(loadLinks).toHaveBeenCalledTimes(2))
@@ -61,7 +62,7 @@ describe("useReloadWhenBackOnline", () => {
         await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce())
 
         await act(async () => {
-            await queryClient.refetchQueries({ queryKey: ["health"] })
+            await queryClient.refetchQueries({ queryKey: queryKeys.health })
         })
 
         expect(loadLinks).toHaveBeenCalledOnce()

@@ -1,6 +1,7 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { useHealth } from "@/hooks/useHealth"
+import { queryKeys } from "@/hooks/query-keys"
 
 /**
  * Reloads all data once the backend and database are back online.
@@ -26,7 +27,7 @@ export function useReloadWhenBackOnline() {
             wasOffline.current = false
             // Health itself is already fresh; reload everything else.
             void queryClient.invalidateQueries({
-                predicate: (query) => query.queryKey[0] !== "health",
+                predicate: (query) => query.queryKey[0] !== queryKeys.health[0],
             })
         }
     }, [isOperational, isPending, queryClient])

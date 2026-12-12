@@ -8,13 +8,11 @@ import {
     rateTrack,
     updateAlbum,
 } from "@/api/albums";
-
-const albumsQueryKey = ["albums"];
-const discographyQueryKey = ["discography"];
+import { queryKeys } from "@/hooks/query-keys";
 
 export function useAlbums() {
     return useQuery({
-        queryKey: albumsQueryKey,
+        queryKey: queryKeys.albums,
         queryFn: fetchAlbums,
         staleTime: Infinity,
     });
@@ -23,7 +21,7 @@ export function useAlbums() {
 /** Loads the artist's releases from YouTube Music, only while `enabled` (e.g. the dialog is open). */
 export function useDiscography(artistId: number, enabled: boolean) {
     return useQuery({
-        queryKey: [...discographyQueryKey, artistId],
+        queryKey: [...queryKeys.discography, artistId],
         queryFn: () => fetchDiscography(artistId),
         enabled,
         // YouTube Music errors (e.g. no channel) do not go away by asking again.
@@ -42,8 +40,8 @@ function useAlbumMutation<TInput, TResult>(mutationFn: (input: TInput) => Promis
     return useMutation({
         mutationFn,
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: albumsQueryKey });
-            queryClient.invalidateQueries({ queryKey: discographyQueryKey });
+            queryClient.invalidateQueries({ queryKey: queryKeys.albums });
+            queryClient.invalidateQueries({ queryKey: queryKeys.discography });
         },
     });
 }

@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
+import { queryKeys } from "@/hooks/query-keys"
 import { act, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
@@ -78,7 +79,7 @@ describe("PageErrorBoundary", () => {
 
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(operational)))
         await act(async () => {
-            await queryClient.refetchQueries({ queryKey: ["health"] })
+            await queryClient.refetchQueries({ queryKey: queryKeys.health })
         })
 
         expect(await screen.findByText("Page content")).toBeInTheDocument()

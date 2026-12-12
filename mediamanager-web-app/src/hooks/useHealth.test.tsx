@@ -1,4 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
+import { queryKeys } from "@/hooks/query-keys"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { PropsWithChildren } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
@@ -98,7 +99,7 @@ describe("useHealth", () => {
         })
         await waitFor(() => expect(result.current.data?.status).toBe("degraded"))
 
-        const query = queryClient.getQueryCache().find<HealthResponse>({ queryKey: ["health"] })!
+        const query = queryClient.getQueryCache().find<HealthResponse>({ queryKey: queryKeys.health })!
         expect(getHealthPollInterval(query)).toBe(HEALTH_POLL_INTERVAL_MS)
 
         fetchMock.mockResolvedValue(Response.json({

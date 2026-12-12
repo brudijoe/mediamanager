@@ -1,8 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createKeyword, fetchKeywords, renameKeyword } from "@/api/keywords";
 import { sortKeywordsByUsage } from "@/lib/usage-order";
-
-export const keywordsQueryKey = ["keywords"];
+import { queryKeys } from "@/hooks/query-keys";
 
 // Every keyword list shows the most used keywords first.
 // The counts change when videos or highlights are saved; those mutations
@@ -13,7 +12,7 @@ export const keywordsQueryKey = ["keywords"];
 export function useKeywords(options: { throwOnError?: boolean } = {}) {
     return useQuery({
         ...options,
-        queryKey: keywordsQueryKey,
+        queryKey: queryKeys.keywords,
         queryFn: fetchKeywords,
         select: sortKeywordsByUsage,
         staleTime: Infinity,
@@ -24,7 +23,7 @@ export function useCreateKeyword() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createKeyword,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: keywordsQueryKey }),
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
     });
 }
 
@@ -34,8 +33,8 @@ export function useRenameKeyword() {
     return useMutation({
         mutationFn: renameKeyword,
         onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({ queryKey: keywordsQueryKey }),
-            queryClient.invalidateQueries({ queryKey: ["links"] }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.links }),
         ]),
     });
 }

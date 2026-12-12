@@ -1,4 +1,5 @@
 import { useQuery, type Query } from "@tanstack/react-query"
+import { queryKeys } from "@/hooks/query-keys"
 
 export type HealthResponse = {
     status: "operational" | "degraded"
@@ -50,7 +51,7 @@ export function getHealthPollInterval(query: Query<HealthResponse, Error>): numb
 
 export function useHealth(enabled = true) {
     const query = useQuery({
-        queryKey: ["health"],
+        queryKey: queryKeys.health,
         queryFn: fetchHealth,
         enabled,
         staleTime: Infinity,
