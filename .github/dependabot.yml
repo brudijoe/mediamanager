@@ -29,3 +29,13 @@ updates:
         update-types:
           - minor
           - patch
+
+  # Keeps the actions in .github/workflows up to date.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

@@ -1,0 +1,107 @@
+# Builds the Docker images for the Raspberry Pi and pushes them to the GitHub
+# Container Registry. The Pi only pulls them, because building there takes
+# several minutes. The Ansible role in the homelab repo pulls the :latest tag.
+name: Docker images
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - mediamanager-backend/**
+      - mediamanager-web-app/**
+      - .github/workflows/docker-images.yml
+  # Allows a manual rebuild from the Actions tab, e.g. after a failed run.
+  workflow_dispatch:
+
+# A newer push builds all images again, so an older run can be cancelled.
+concurrency:
+  group: docker-images
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  backend:
+    # The Pi is 64-bit ARM. An ARM runner builds natively, which is much
+    # faster than emulating ARM on an x86 runner.
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # The source label links the image to this repository on GitHub.
+      - name: Build and push the backend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mediamanager-backend
+          target: runtime
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/mediamanager-backend:latest
+            ${{ env.IMAGE_PREFIX }}/mediamanager-backend:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+      # Shares the build stage with the backend image through the cache, so
+      # npm ci and the TypeScript build run only once.
+      - name: Build and push the migration image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mediamanager-backend
+          target: migrate
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/mediamanager-migrations:latest
+            ${{ env.IMAGE_PREFIX }}/mediamanager-migrations:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=backend
+          cache-to: type=gha,mode=max,scope=backend
+
+  frontend:
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to the GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push the frontend image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./mediamanager-web-app
+          target: runtime
+          platforms: linux/arm64
+          push: true
+          tags: |
+            ${{ env.IMAGE_PREFIX }}/mediamanager-frontend:latest
+            ${{ env.IMAGE_PREFIX }}/mediamanager-frontend:${{ github.sha }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+          cache-from: type=gha,scope=frontend
+          cache-to: type=gha,mode=max,scope=frontend

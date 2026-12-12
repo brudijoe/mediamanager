@@ -20,6 +20,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
   up a new Pi needs the full playbook (see the homelab README).
+- `.github/workflows/docker-images.yml` – builds the ARM64 Docker images on
+  every push to `main` and pushes them to `ghcr.io`; the Pi only pulls them.
+  Wait for this run to finish before `npm run deploy`.
 - `scripts/backup/` – PowerShell scripts that download daily database dumps
   from the Pi. The restore to the Pi is a playbook in the homelab repo
   (`restore-mediamanager.yml`).
