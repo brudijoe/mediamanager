@@ -246,9 +246,12 @@ describe("LinkCard", () => {
 
         const selectAll = screen.getByRole("checkbox", { name: "Select all members (5)" });
         expect(selectAll).toHaveAttribute("aria-checked", "mixed");
+        // A minus, not a check: a check would look like "all selected".
+        expect(selectAll.querySelector("svg")).toHaveClass("lucide-minus");
 
         await user.click(selectAll);
         expect(selectAll).toHaveAttribute("aria-checked", "true");
+        expect(selectAll.querySelector("svg")).toHaveClass("lucide-check");
         await user.click(selectAll);
         expect(selectAll).toHaveAttribute("aria-checked", "false");
         await user.click(selectAll);

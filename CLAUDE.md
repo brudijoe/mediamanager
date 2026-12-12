@@ -11,7 +11,11 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   style, built on **Base UI**, not Radix). TanStack Query for server state,
   React Router for routing.
   - `src/components/ui/` – shadcn components. Do not hand-edit; add new ones
-    with `npx shadcn@latest add <name>`.
+    with `npx shadcn@latest add <name>`. Check for drift with
+    `npx shadcn add <name> --dry-run --diff`. Known exceptions:
+    `checkbox.tsx` (minus icon for the indeterminate state, re-apply after
+    an update) and `scroll-area.tsx` (registry's unused `React` import
+    removed for the type check).
   - `src/routes/` – one folder per route; page-specific components live next to
     their page.
   - `src/pages/` – older components, still in use (link list/card). New code
