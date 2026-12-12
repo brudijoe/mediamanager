@@ -731,6 +731,27 @@ describe('backend routes', () => {
         assert.equal(artist.genre, 'K-Pop');
     });
 
+    it('saves an empty or missing genre as no genre', async (t) => {
+        const savedGenres: unknown[] = [];
+        t.mock.method(db, 'insert', () => ({
+            values: (values: { name: string; genre: string | null }) => {
+                savedGenres.push(values.genre);
+                return { onConflictDoNothing: () => ({ returning: async () => [{ id: 1, ...values }] }) };
+            },
+        }));
+
+        for (const body of [{ name: 'tripleS', genre: '  ' }, { name: 'tripleS' }]) {
+            const response = await app.request('/artists', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+            assert.equal(response.status, 201);
+        }
+
+        assert.deepEqual(savedGenres, [null, null]);
+    });
+
     it('saves the gender of an artist', async (t) => {
         let savedValues: Record<string, unknown> = {};
         t.mock.method(db, 'insert', () => ({

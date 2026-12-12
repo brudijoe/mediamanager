@@ -1,4 +1,5 @@
 import { Hono, type Context } from 'hono';
+import { z } from 'zod';
 import { asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
@@ -10,7 +11,7 @@ import {
 } from './db/schema.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
-import { isDateOnly } from './lib/youtube.js';
+import { databaseId, dateOnly, jsonBody } from './lib/validation.js';
 
 const app = new Hono();
 // Mounted at /idols (see app.ts).
@@ -18,23 +19,6 @@ export const idols = new Hono();
 // Mounted at /members (see app.ts) to match openapi.yaml and the frontend.
 // Inside the artists router these routes ended up at /artists/members/:id.
 export const members = new Hono();
-
-type ArtistInput = {
-    name: string;
-    genre: string | null;
-    gender?: 'female' | 'male' | 'mixed';
-    status?: 'active' | 'disbanded';
-    // undefined = keep the current date, e.g. when the edit dialog does not send it.
-    debutDate?: string | null;
-};
-
-type MemberInput = {
-    name: string;
-    status?: 'active' | 'former';
-    aliases: string[];
-    // undefined = keep the current link, null = unlink from the idol.
-    idolId?: number | null;
-};
 
 type Member = typeof membersTable.$inferSelect;
 type Artist = typeof artistsTable.$inferSelect;
@@ -52,57 +36,15 @@ type YouTubeChannelInput = {
     url: string;
 };
 
-function getArtistInput(body: unknown): ArtistInput | null {
-    if (!body || typeof body !== 'object' || !('name' in body) || typeof body.name !== 'string') {
-        return null;
-    }
-
-    const name = body.name.trim();
-    const genre = 'genre' in body && typeof body.genre === 'string'
-        ? body.genre.trim() || null
-        : null;
-
-    let gender: 'female' | 'male' | 'mixed' | undefined = undefined;
-    if ('gender' in body) {
-        if (body.gender === 'female' || body.gender === 'male' || body.gender === 'mixed') {
-            gender = body.gender;
-        } else {
-            return null;
-        }
-    }
-
-    let status: 'active' | 'disbanded' | undefined = undefined;
-    if ('status' in body) {
-        if (body.status === 'active' || body.status === 'disbanded') {
-            status = body.status;
-        } else {
-            return null;
-        }
-    }
-
-    let debutDate: string | null | undefined = undefined;
-    if ('debutDate' in body && body.debutDate !== undefined) {
-        if (body.debutDate === null) {
-            debutDate = null;
-        } else if (isDateOnly(body.debutDate)) {
-            debutDate = body.debutDate;
-        } else {
-            return null;
-        }
-    }
-
-    if (name.length === 0 || name.length > 100 || (genre?.length ?? 0) > 100) {
-        return null;
-    }
-
-    return { 
-        name, 
-        genre,
-        ...(gender ? { gender } : {}),
-        ...(status ? { status } : {}),
-        ...(debutDate !== undefined ? { debutDate } : {}),
-    };
-}
+const artistSchema = z.object({
+    name: z.string().trim().min(1).max(100),
+    // An empty genre means "no genre".
+    genre: z.string().trim().max(100).nullish().transform((genre) => genre || null),
+    gender: z.enum(['female', 'male', 'mixed']).optional(),
+    status: z.enum(['active', 'disbanded']).optional(),
+    // undefined = keep the current date, e.g. when the edit dialog does not send it.
+    debutDate: dateOnly.nullable().optional(),
+});
 
 function isUniqueViolation(error: unknown): boolean {
     return Boolean(
@@ -113,66 +55,23 @@ function isUniqueViolation(error: unknown): boolean {
     );
 }
 
-function getMemberInput(body: unknown): MemberInput | null {
-    if (!body || typeof body !== 'object' || !('name' in body) || typeof body.name !== 'string') {
-        return null;
-    }
-
-    const name = body.name.trim();
-    if ('status' in body && body.status !== 'active' && body.status !== 'former') {
-        return null;
-    }
-    const status = 'status' in body ? body.status : undefined;
-    if ('aliases' in body && body.aliases !== undefined && (
-        !Array.isArray(body.aliases) ||
-        body.aliases.some((alias) => typeof alias !== 'string')
-    )) {
-        return null;
-    }
-
-    const aliases = 'aliases' in body && Array.isArray(body.aliases)
-        ? body.aliases.map((alias) => alias.trim()).filter(Boolean)
-        : [];
-
-    if (
-        name.length === 0 ||
-        name.length > 100 ||
-        aliases.length > 20 ||
-        aliases.some((alias) => alias.length > 100)
-    ) {
-        return null;
-    }
-
-    let idolId: number | null | undefined = undefined;
-    if ('idolId' in body && body.idolId !== undefined) {
-        if (body.idolId === null) {
-            idolId = null;
-        } else if (typeof body.idolId === 'number' && Number.isSafeInteger(body.idolId) && body.idolId >= 1) {
-            idolId = body.idolId;
-        } else {
-            return null;
-        }
-    }
-
-    return {
-        name,
-        ...(status === 'active' || status === 'former' ? { status } : {}),
-        aliases: [...new Set(aliases.filter((alias) => alias.toLocaleLowerCase() !== name.toLocaleLowerCase()))],
-        ...(idolId !== undefined ? { idolId } : {}),
-    };
+// Empty and duplicate aliases add nothing to the search, and neither does the name itself.
+function cleanAliases(aliases: string[], name: string): string[] {
+    const usefulAliases = aliases.filter((alias) => alias && alias.toLocaleLowerCase() !== name.toLocaleLowerCase());
+    return [...new Set(usefulAliases)];
 }
 
-function getIdolName(body: unknown): string | null {
-    if (!body || typeof body !== 'object' || !('name' in body) || typeof body.name !== 'string') {
-        return null;
-    }
+const memberSchema = z.object({
+    name: z.string().trim().min(1).max(100),
+    status: z.enum(['active', 'former']).optional(),
+    aliases: z.array(z.string().trim().max(100)).max(20).default([]),
+    // undefined = keep the current link, null = unlink from the idol.
+    idolId: databaseId.nullable().optional(),
+}).transform((member) => ({ ...member, aliases: cleanAliases(member.aliases, member.name) }));
 
-    const name = body.name.trim();
-    if (name.length === 0 || name.length > 100) {
-        return null;
-    }
-    return name;
-}
+const idolSchema = z.object({
+    name: z.string().trim().min(1).max(100),
+});
 
 function isForeignKeyViolation(error: unknown): boolean {
     return Boolean(
@@ -216,21 +115,9 @@ function memberDatabaseError(context: Context, error: unknown) {
     return databaseError(context, error);
 }
 
-function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
-    if (
-        !body ||
-        typeof body !== 'object' ||
-        !('url' in body) ||
-        typeof body.url !== 'string'
-    ) {
-        return null;
-    }
-
-    const rawUrl = body.url.trim();
-    if (rawUrl.length > 2048) {
-        return null;
-    }
-
+// Turns the ways users paste a channel ("youtube.com/@name", ".../channel/UC…/videos")
+// into one form. Anything that is not a channel page returns null.
+function normalizeYouTubeChannelUrl(rawUrl: string): string | null {
     try {
         const url = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
         if (
@@ -249,11 +136,16 @@ function getYouTubeChannelInput(body: unknown): YouTubeChannelInput | null {
             return null;
         }
 
-        return { url: `https://www.youtube.com${path}/videos` };
+        return `https://www.youtube.com${path}/videos`;
     } catch {
         return null;
     }
 }
+
+const youtubeChannelSchema = z.object({
+    // pipe(z.string()) rejects the null that normalizeYouTubeChannelUrl returns for non-channel URLs.
+    url: z.string().trim().max(2048).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
+});
 
 function getYouTubeChannelUrlName(url: string): string {
     const path = new URL(url).pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
@@ -316,18 +208,8 @@ app.get('/', async (context) => {
 
 // No UI for this on purpose: Claude imports new artists from kprofiles profiles through this route.
 // Artists are never deleted, because videos, albums, and members depend on them.
-app.post('/', async (context) => {
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getArtistInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide an artist name (1 to 100 characters).' }, 400);
-    }
+app.post('/', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
+    const input = context.req.valid('json');
 
     try {
         const [artist] = await db
@@ -346,23 +228,13 @@ app.post('/', async (context) => {
     }
 });
 
-app.patch('/:id', async (context) => {
+app.patch('/:id', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getArtistInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide an artist name (1 to 100 characters).' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const [artist] = await db
@@ -380,23 +252,13 @@ app.patch('/:id', async (context) => {
     }
 });
 
-app.post('/:artistId/youtube-channels', async (context) => {
+app.post('/:artistId/youtube-channels', jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getYouTubeChannelInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide a valid YouTube channel URL.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const [artist] = await db
@@ -420,23 +282,13 @@ app.post('/:artistId/youtube-channels', async (context) => {
     }
 });
 
-app.patch('/youtube-channels/:id', async (context) => {
+app.patch('/youtube-channels/:id', jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getYouTubeChannelInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide a valid YouTube channel URL.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     const name = await resolveYouTubeChannelName(input);
 
@@ -476,23 +328,13 @@ app.delete('/youtube-channels/:id', async (context) => {
 });
 
 // No UI for this on purpose: members are imported from kprofiles profiles together with their artist.
-app.post('/:artistId/members', async (context) => {
+app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member name and up to 20 aliases.'), async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getMemberInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide a member name and up to 20 aliases.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const [artist] = await db
@@ -514,23 +356,13 @@ app.post('/:artistId/members', async (context) => {
     }
 });
 
-members.patch('/:id', async (context) => {
+members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name and up to 20 aliases.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid member id.' }, 400);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const input = getMemberInput(body);
-    if (!input) {
-        return context.json({ error: 'Please provide a member name and up to 20 aliases.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const [member] = await db
@@ -549,18 +381,8 @@ members.patch('/:id', async (context) => {
 
 // No UI for this on purpose: Claude links members of the same person (e.g. Yena in
 // IZ*ONE and YENA) by creating an idol and setting `idolId` on each member.
-idols.post('/', async (context) => {
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        body = null;
-    }
-
-    const name = getIdolName(body);
-    if (!name) {
-        return context.json({ error: 'Please provide an idol name (1 to 100 characters).' }, 400);
-    }
+idols.post('/', jsonBody(idolSchema, 'Please provide an idol name (1 to 100 characters).'), async (context) => {
+    const { name } = context.req.valid('json');
 
     try {
         const [idol] = await db.insert(idolsTable).values({ name }).returning();

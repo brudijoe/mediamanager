@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { keywordsTable, linksTable, videoHighlightsTable } from './db/schema.js';
@@ -8,6 +9,7 @@ import {
     findUnknownKeywords,
     normalizeKeywordName,
 } from './lib/keywords.js';
+import { jsonBody } from './lib/validation.js';
 
 const app = new Hono();
 
@@ -21,14 +23,10 @@ function parseId(value: string): number | null {
     return id;
 }
 
-async function readName(request: Request): Promise<string | null> {
-    try {
-        const body = await request.json() as { name?: unknown };
-        return normalizeKeywordName(body?.name);
-    } catch {
-        return null;
-    }
-}
+const keywordSchema = z.object({
+    // pipe(z.string()) rejects the null that normalizeKeywordName returns for unusable names.
+    name: z.string().transform(normalizeKeywordName).pipe(z.string()),
+});
 
 async function findKeywordByName(name: string) {
     const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.name, name)).limit(1);
@@ -58,11 +56,8 @@ app.get('/', async (context) => {
     }
 });
 
-app.post('/', async (context) => {
-    const name = await readName(context.req.raw);
-    if (!name) {
-        return context.json({ error: INVALID_NAME_ERROR }, 400);
-    }
+app.post('/', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
+    const { name } = context.req.valid('json');
 
     try {
         if (await findKeywordByName(name)) {
@@ -76,15 +71,12 @@ app.post('/', async (context) => {
 });
 
 // Renaming also renames the keyword on every video and highlight.
-app.patch('/:id', async (context) => {
+app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
     const id = parseId(context.req.param('id'));
     if (id === null) {
         return context.json({ error: 'Keyword not found.' }, 404);
     }
-    const newName = await readName(context.req.raw);
-    if (!newName) {
-        return context.json({ error: INVALID_NAME_ERROR }, 400);
-    }
+    const newName = context.req.valid('json').name;
 
     try {
         const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);

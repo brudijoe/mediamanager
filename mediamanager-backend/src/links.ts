@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { z } from 'zod';
 import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
@@ -13,21 +14,16 @@ import {
     getYouTubeThumbnailUrl,
     getYouTubeTimestampSeconds,
     getYouTubeVideoId,
-    isDateOnly,
 } from './lib/youtube.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
+import { databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
 import { findMissingKeywords } from './keywords.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
 const MAX_HIGHLIGHTS_PER_LINK = 100;
-
-// Keywords are checked against the keywords table in the handlers; here only the shape.
-function isKeywordList(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every((keyword) => typeof keyword === 'string');
-}
 
 function unknownKeywordsError(names: string[]) {
     return { error: `Unknown keywords: ${names.join(', ')}.` };
@@ -57,75 +53,32 @@ type LinkMetadata = {
     subtitleCheckFailed: boolean;
 };
 
-type LinkDetailsInput = {
-    description: string | null;
-    publishedAt: string | null;
-    rating: number | null;
-    status: 'to-watch' | 'watching' | 'watched';
-    artistId: number | null;
-    isCollaboration: boolean;
-    memberIds: number[];
-    keywords: string[];
-    positionSeconds?: number | null;
-};
+// Keywords are checked against the keywords table in the handlers; here only the shape.
+const keywordList = z.array(z.string());
 
-type HighlightInput = {
-    description: string;
-    positionSeconds: number;
-    memberIds: number[];
-    keywords: string[];
-};
+const newLinkSchema = z.object({
+    url: z.string().trim().refine((url) => getYouTubeVideoId(url) !== null),
+});
 
-function isHighlightInput(value: unknown): value is HighlightInput {
-    if (!value || typeof value !== 'object') {
-        return false;
-    }
+const linkDetailsSchema = z.object({
+    description: z.string().max(5000).nullable(),
+    publishedAt: dateOnly.nullable(),
+    rating: z.int().min(1).max(10).nullable(),
+    status: z.enum(['to-watch', 'watching', 'watched']),
+    artistId: databaseId.nullable(),
+    isCollaboration: z.boolean(),
+    memberIds: z.array(databaseId),
+    keywords: keywordList,
+    // Optional: only the resume dialog sends a new watch position.
+    positionSeconds: positionSeconds.nullable().optional(),
+});
 
-    const highlight = value as Record<string, unknown>;
-    return typeof highlight.description === 'string'
-        && highlight.description.trim().length > 0
-        && highlight.description.length <= 5000
-        && typeof highlight.positionSeconds === 'number'
-        && Number.isSafeInteger(highlight.positionSeconds)
-        && highlight.positionSeconds >= 0
-        && highlight.positionSeconds <= 2_147_483_647
-        && Array.isArray(highlight.memberIds)
-        && highlight.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
-        && isKeywordList(highlight.keywords);
-}
-
-function isLinkDetailsInput(value: unknown): value is LinkDetailsInput {
-    if (!value || typeof value !== 'object') {
-        return false;
-    }
-
-    const details = value as Record<string, unknown>;
-    return (details.description === null
-            || (typeof details.description === 'string' && details.description.length <= 5000))
-        && (details.publishedAt === null || isDateOnly(details.publishedAt))
-        && (details.rating === null
-            || (typeof details.rating === 'number'
-                && Number.isInteger(details.rating)
-                && details.rating >= 1
-                && details.rating <= 10))
-        && (details.status === 'to-watch'
-            || details.status === 'watching'
-            || details.status === 'watched')
-        && (details.artistId === null
-            || (typeof details.artistId === 'number'
-                && Number.isSafeInteger(details.artistId)
-                && details.artistId > 0))
-        && typeof details.isCollaboration === 'boolean'
-        && Array.isArray(details.memberIds)
-        && details.memberIds.every((id) => typeof id === 'number' && Number.isSafeInteger(id) && id > 0)
-        && isKeywordList(details.keywords)
-        && (details.positionSeconds === undefined
-            || details.positionSeconds === null
-            || (typeof details.positionSeconds === 'number'
-                && Number.isSafeInteger(details.positionSeconds)
-                && details.positionSeconds >= 0
-                && details.positionSeconds <= 2_147_483_647));
-}
+const highlightSchema = z.object({
+    description: z.string().max(5000).refine((description) => description.trim().length > 0),
+    positionSeconds,
+    memberIds: z.array(databaseId),
+    keywords: keywordList,
+});
 
 async function fetchLinkMetadata(
     url: string,
@@ -253,27 +206,8 @@ app.get('/', async (context) => {
 });
 
 // Add a YouTube video URL to PostgreSQL.
-app.post('/', async (context) => {
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        return context.json({ error: 'Please provide a valid YouTube video URL.' }, 400);
-    }
-
-    if (
-        !body ||
-        typeof body !== 'object' ||
-        !('url' in body) ||
-        typeof body.url !== 'string'
-    ) {
-        return context.json({ error: 'Please provide a valid YouTube video URL.' }, 400);
-    }
-
-    const url = body.url.trim();
-    if (!getYouTubeVideoId(url)) {
-        return context.json({ error: 'Please provide a valid YouTube video URL.' }, 400);
-    }
+app.post('/', jsonBody(newLinkSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
+    const { url } = context.req.valid('json');
 
     try {
         const positionSeconds = getYouTubeTimestampSeconds(url);
@@ -331,23 +265,13 @@ app.post('/', async (context) => {
 });
 
 // Update user-managed video details.
-app.patch('/:id', async (context) => {
+app.patch('/:id', jsonBody(linkDetailsSchema, 'Please provide valid video details.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Link not found.' }, 404);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        return context.json({ error: 'Please provide valid video details.' }, 400);
-    }
-
-    if (!isLinkDetailsInput(body)) {
-        return context.json({ error: 'Please provide valid video details.' }, 400);
-    }
-
+    const body = context.req.valid('json');
     const { rating, status, artistId, memberIds, isCollaboration, keywords } = body;
     if (status === 'watched' && rating === null) {
         return context.json({ error: 'A rating is required when a video is marked as watched.' }, 400);
@@ -438,21 +362,13 @@ app.patch('/:id', async (context) => {
     }
 });
 
-app.post('/:id/highlights', async (context) => {
+app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
     const linkId = Number(context.req.param('id'));
     if (!Number.isSafeInteger(linkId) || linkId < 1) {
         return context.json({ error: 'Link not found.' }, 404);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        return context.json({ error: 'Please provide valid highlight details.' }, 400);
-    }
-    if (!isHighlightInput(body)) {
-        return context.json({ error: 'Please provide valid highlight details.' }, 400);
-    }
+    const body = context.req.valid('json');
 
     try {
         const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);
@@ -521,22 +437,14 @@ app.post('/:id/highlights', async (context) => {
     }
 });
 
-app.patch('/:id/highlights/:highlightId', async (context) => {
+app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
     const linkId = Number(context.req.param('id'));
     const highlightId = Number(context.req.param('highlightId'));
     if (!Number.isSafeInteger(linkId) || linkId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
         return context.json({ error: 'Highlight not found.' }, 404);
     }
 
-    let body: unknown;
-    try {
-        body = await context.req.json();
-    } catch {
-        return context.json({ error: 'Please provide valid highlight details.' }, 400);
-    }
-    if (!isHighlightInput(body)) {
-        return context.json({ error: 'Please provide valid highlight details.' }, 400);
-    }
+    const body = context.req.valid('json');
 
     try {
         const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);

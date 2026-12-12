@@ -1,8 +1,9 @@
-import { Hono, type Context } from 'hono';
+import { Hono } from 'hono';
+import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
-import { isDateOnly } from './lib/youtube.js';
+import { databaseId, dateOnly, jsonBody } from './lib/validation.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
     fetchAlbumByLink,
@@ -16,22 +17,8 @@ const app = new Hono();
 const albumStatuses = ['to-listen', 'listening', 'listened'] as const;
 const releaseTypes = ['album', 'ep', 'single'] as const;
 
-type AlbumStatus = typeof albumStatuses[number];
-type ReleaseType = typeof releaseTypes[number];
 type Album = typeof albumsTable.$inferSelect;
 type AlbumTrack = typeof albumTracksTable.$inferSelect;
-
-type CreateAlbumInput = {
-    link: AlbumLink;
-    artistId: number | null;
-};
-
-type AlbumUpdateInput = {
-    status?: AlbumStatus;
-    type?: ReleaseType;
-    releaseDate?: string | null;
-    artistId?: number | null;
-};
 
 // ---------------------------------------------------------------------------
 // Response helpers
@@ -83,89 +70,32 @@ function parseId(value: string | undefined): number | null {
     return Number.isSafeInteger(id) && id > 0 ? id : null;
 }
 
-function isArtistId(value: unknown): value is number {
-    return typeof value === 'number' && Number.isSafeInteger(value) && value > 0;
-}
+const artistIdField = databaseId.nullish().transform((artistId) => artistId ?? null);
 
-async function readJson(context: Context): Promise<unknown> {
-    try {
-        return await context.req.json();
-    } catch {
-        return null;
-    }
-}
+// The album comes either from a pasted link or, as browseId, from an artist's discography.
+const createAlbumSchema = z.union([
+    z.object({
+        // pipe() rejects the null that parseAlbumLink returns for links that are not albums or playlists.
+        url: z.string().trim().transform(parseAlbumLink).pipe(z.custom<AlbumLink>((link) => link !== null)),
+        artistId: artistIdField,
+    }).transform(({ url, artistId }) => ({ link: url, artistId })),
+    z.object({
+        browseId: z.string().regex(/^MPREb_[\w-]+$/),
+        artistId: artistIdField,
+    }).transform(({ browseId, artistId }) => ({ link: { kind: 'album', browseId } as AlbumLink, artistId })),
+]);
 
-// Either { url } (album or playlist link) or { browseId } from an artist's discography.
-function getCreateAlbumInput(body: unknown): CreateAlbumInput | null {
-    if (!body || typeof body !== 'object') {
-        return null;
-    }
-    const input = body as Record<string, unknown>;
+// Only the fields that are sent are changed, but at least one has to be sent.
+const albumUpdateSchema = z.object({
+    status: z.enum(albumStatuses).optional(),
+    type: z.enum(releaseTypes).optional(),
+    releaseDate: dateOnly.nullable().optional(),
+    artistId: databaseId.nullable().optional(),
+}).refine((update) => Object.keys(update).length > 0);
 
-    let artistId: number | null = null;
-    if (input.artistId !== undefined && input.artistId !== null) {
-        if (!isArtistId(input.artistId)) {
-            return null;
-        }
-        artistId = input.artistId;
-    }
-
-    if (typeof input.url === 'string') {
-        const link = parseAlbumLink(input.url.trim());
-        return link ? { link, artistId } : null;
-    }
-
-    if (typeof input.browseId === 'string' && /^MPREb_[\w-]+$/.test(input.browseId)) {
-        return { link: { kind: 'album', browseId: input.browseId }, artistId };
-    }
-
-    return null;
-}
-
-// Only the fields that are sent are changed.
-function getAlbumUpdateInput(body: unknown): AlbumUpdateInput | null {
-    if (!body || typeof body !== 'object') {
-        return null;
-    }
-    const input = body as Record<string, unknown>;
-    const update: AlbumUpdateInput = {};
-
-    if (input.status !== undefined) {
-        if (!albumStatuses.some((status) => status === input.status)) return null;
-        update.status = input.status as AlbumStatus;
-    }
-    if (input.type !== undefined) {
-        if (!releaseTypes.some((type) => type === input.type)) return null;
-        update.type = input.type as ReleaseType;
-    }
-    if (input.releaseDate !== undefined) {
-        if (input.releaseDate !== null && !isDateOnly(input.releaseDate)) return null;
-        update.releaseDate = input.releaseDate;
-    }
-    if (input.artistId !== undefined) {
-        if (input.artistId !== null && !isArtistId(input.artistId)) return null;
-        update.artistId = input.artistId;
-    }
-
-    if (Object.keys(update).length === 0) {
-        return null;
-    }
-    return update;
-}
-
-function getTrackRating(body: unknown): { rating: number | null } | null {
-    if (!body || typeof body !== 'object' || !('rating' in body)) {
-        return null;
-    }
-    const rating = body.rating;
-    if (rating === null) {
-        return { rating: null };
-    }
-    if (typeof rating === 'number' && Number.isInteger(rating) && rating >= 1 && rating <= 10) {
-        return { rating };
-    }
-    return null;
-}
+const trackRatingSchema = z.object({
+    rating: z.int().min(1).max(10).nullable(),
+});
 
 // ---------------------------------------------------------------------------
 // Database helpers
@@ -241,11 +171,8 @@ app.get('/:id', async (context) => {
     }
 });
 
-app.post('/', async (context) => {
-    const input = getCreateAlbumInput(await readJson(context));
-    if (!input) {
-        return context.json({ error: 'Please provide a YouTube Music album link.' }, 400);
-    }
+app.post('/', jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
+    const input = context.req.valid('json');
 
     try {
         if (input.artistId !== null && !await artistExists(input.artistId)) {
@@ -315,16 +242,13 @@ app.post('/', async (context) => {
     }
 });
 
-app.patch('/:id', async (context) => {
+app.patch('/:id', jsonBody(albumUpdateSchema, 'Please provide valid album details.'), async (context) => {
     const id = parseId(context.req.param('id'));
     if (id === null) {
         return context.json({ error: 'Album not found.' }, 404);
     }
 
-    const input = getAlbumUpdateInput(await readJson(context));
-    if (!input) {
-        return context.json({ error: 'Please provide valid album details.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const album = await findAlbum(id);
@@ -383,17 +307,14 @@ app.delete('/:id', async (context) => {
     }
 });
 
-app.patch('/:id/tracks/:trackId', async (context) => {
+app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null.'), async (context) => {
     const albumId = parseId(context.req.param('id'));
     const trackId = parseId(context.req.param('trackId'));
     if (albumId === null || trackId === null) {
         return context.json({ error: 'Track not found.' }, 404);
     }
 
-    const input = getTrackRating(await readJson(context));
-    if (!input) {
-        return context.json({ error: 'Please provide a rating from 1 to 10, or null.' }, 400);
-    }
+    const input = context.req.valid('json');
 
     try {
         const [updatedTrack] = await db

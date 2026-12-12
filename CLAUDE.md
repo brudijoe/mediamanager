@@ -6,7 +6,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 ## Project layout
 
 - `mediamanager-backend/` – Hono + Drizzle (PostgreSQL) API. Contract lives in
-  `openapi.yaml`.
+  `openapi.yaml`. Request bodies are checked with a Zod schema through
+  `jsonBody(schema, message)` from `src/lib/validation.ts`; read them with
+  `context.req.valid('json')`, never with `context.req.json()`.
 - `mediamanager-web-app/` – React 19 + Vite + Tailwind v4 + shadcn (`base-nova`
   style, built on **Base UI**, not Radix). TanStack Query for server state,
   React Router for routing.
