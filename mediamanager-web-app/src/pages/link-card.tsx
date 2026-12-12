@@ -218,9 +218,10 @@ function WatchTimeline({ link }: { link: WatchPosition }) {
             aria-label="Watch progress"
             // Progress does not forward classes to its track/indicator, so style them via data-slot.
             className={cn(
-                // Hovering and clicking the timeline belong to the play button underneath.
+                // Hovering and clicking the timeline belong to the play button underneath; the
+                // `pointer-events-none` of ThumbnailControls is inherited, so it is not repeated here.
                 // No bottom padding: the hover area has to end exactly at the bar's lower edge.
-                "pointer-events-none gap-0 px-3 pt-1.5",
+                "gap-0 px-3 pt-1.5",
                 "[&_[data-slot=progress-track]]:bg-foreground/30",
                 // Grows upwards with a transform, so the bar's lower edge and the row below do not move.
                 "[&_[data-slot=progress-track]]:origin-bottom [&_[data-slot=progress-track]]:transition-transform",
