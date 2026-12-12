@@ -6,6 +6,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import {
     Dialog,
+    DialogClose,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
@@ -108,9 +109,7 @@ export function VideoHighlightDialog({
                 onSubmit={submit}
                 footer={
                     <>
-                        <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                            Cancel
-                        </Button>
+                        <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={isPending || !description.trim() || positionSeconds === null}>
                             {submitLabel}
                         </Button>

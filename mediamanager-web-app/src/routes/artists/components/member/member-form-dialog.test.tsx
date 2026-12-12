@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import type { MemberDto } from "@/api/artists";
@@ -29,6 +29,21 @@ function renderDialog(props: { member?: MemberDto; isPending?: boolean } = {}) {
 }
 
 describe("MemberFormDialog", () => {
+    it("discards unsaved input when the user cancels", async () => {
+        const { onSave, user } = renderDialog({ member: soomin });
+
+        await user.click(screen.getByRole("button", { name: "Edit" }));
+        await user.clear(within(screen.getByRole("dialog")).getByLabelText("Display name"));
+        await user.type(within(screen.getByRole("dialog")).getByLabelText("Display name"), "Typo");
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+        // Opening again shows the saved name, not the cancelled input.
+        await user.click(screen.getByRole("button", { name: "Edit" }));
+        expect(within(screen.getByRole("dialog")).getByLabelText("Display name")).toHaveValue("SooMin");
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
     it("names the submit button after adding a member", async () => {
         const { onSave, user } = renderDialog();
 

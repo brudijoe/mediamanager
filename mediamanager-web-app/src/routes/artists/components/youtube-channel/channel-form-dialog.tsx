@@ -4,6 +4,7 @@ import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
+    DialogClose,
     DialogContent,
     DialogDescription,
     DialogFooter,
@@ -103,9 +104,7 @@ export function YouTubeChannelFormDialog({
                         </Field>
                         <FieldError>{error}</FieldError>
                         <DialogFooter>
-                            <Button type="button" variant="outline" onClick={() => setOpen(false)}>
-                                Cancel
-                            </Button>
+                            <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                             <Button type="submit" disabled={isPending || !url.trim()}>
                                 {submitLabel}
                             </Button>
