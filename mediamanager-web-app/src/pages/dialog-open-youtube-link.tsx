@@ -241,6 +241,7 @@ export function DialogOpenYouTubeLink({
                                 id="resume-time-link"
                                 type="url"
                                 inputMode="url"
+                                maxLength={2048}
                                 placeholder="https://www.youtube.com/watch?v=…&t=926s"
                                 value={timeLink}
                                 aria-invalid={timeLinkError !== null}

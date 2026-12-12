@@ -11,7 +11,7 @@ import {
 } from './db/schema.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
-import { databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
 
 const app = new Hono();
 // Mounted at /idols (see app.ts).
@@ -144,7 +144,7 @@ function normalizeYouTubeChannelUrl(rawUrl: string): string | null {
 
 const youtubeChannelSchema = z.object({
     // pipe(z.string()) rejects the null that normalizeYouTubeChannelUrl returns for non-channel URLs.
-    url: z.string().trim().max(2048).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
+    url: z.string().trim().max(MAX_URL_LENGTH).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
 });
 
 function getYouTubeChannelUrlName(url: string): string {

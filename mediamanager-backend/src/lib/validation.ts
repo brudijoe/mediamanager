@@ -15,6 +15,10 @@ export function jsonBody<T extends z.ZodType>(schema: T, message: string) {
     });
 }
 
+// Longer than any real YouTube link. Checked before a link is parsed, so a huge
+// string never reaches the URL parser or a regex.
+export const MAX_URL_LENGTH = 2048;
+
 // z.int() only accepts safe integers, so no id can lose precision.
 export const databaseId = z.int().positive();
 

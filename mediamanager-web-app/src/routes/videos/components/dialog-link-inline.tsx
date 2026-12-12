@@ -55,6 +55,7 @@ export function DialogLinkInline() {
                                 name="link"
                                 type="text"
                                 inputMode="url"
+                                maxLength={2048}
                                 placeholder="https://www.youtube.com/watch?v=..."
                                 required
                                 value={link}

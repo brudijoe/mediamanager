@@ -6,6 +6,7 @@ import { calculateAlbumRating, toAlbumDto } from './albums.js';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable, youtubeChannelsTable } from './db/schema.js';
 import { parseDiscographyShelves } from './lib/youtube-music.js';
+import { MAX_URL_LENGTH } from './lib/validation.js';
 
 // Real (trimmed) YouTube Music responses for tripleS – <LOVE&POP> pt.1.
 function loadFixture(name: string): unknown {
@@ -299,6 +300,9 @@ describe('album routes', () => {
             { url: 'https://www.youtube.com/watch?v=gFyymeY7-7A' },
             { url: 'https://www.youtube.com/playlist?list=PLx0sYbCqOb8TBPRdmBHs5Iftvv9TPboYG' },
             { browseId: 'not-an-album' },
+            // A real album link, but longer than any real link may be.
+            { url: `https://music.youtube.com/playlist?list=OLAK5uy_example&x=${'a'.repeat(MAX_URL_LENGTH)}` },
+            { browseId: `MPREb_${'a'.repeat(100)}` },
             {},
         ]) {
             const response = await app.request('/albums', jsonRequest('POST', body));

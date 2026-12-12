@@ -1,4 +1,5 @@
 import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
 import links from './links.js';
@@ -13,6 +14,15 @@ app.use('*', cors({
     origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
     allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
+}));
+
+// The largest real body (a 5000-character description plus ids) stays far below this.
+// Bigger bodies are rejected before they are read into memory.
+export const MAX_BODY_BYTES = 100 * 1024;
+
+app.use('*', bodyLimit({
+    maxSize: MAX_BODY_BYTES,
+    onError: (context) => context.json({ error: 'The request is too large.' }, 413),
 }));
 
 // One place for errors the routes do not handle themselves, always as `{ error }` like

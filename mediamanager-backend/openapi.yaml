@@ -2,7 +2,10 @@ openapi: 3.0.3
 info:
   title: Mediamanager API
   version: 1.0.0
-  description: API for saved YouTube video links and music albums.
+  description: >
+    API for saved YouTube video links and music albums.
+    Every request body may be at most 100 KB; a larger one is answered with
+    413 and `{ error }`, like every other error.
 paths:
   /artists:
     get:
@@ -870,6 +873,7 @@ components:
       properties:
         url:
           type: string
+          maxLength: 2048
     LinkDetailsInput:
       type: object
       required:
@@ -910,13 +914,16 @@ components:
         memberIds:
           type: array
           description: Must contain at least one member when status is watched.
+          maxItems: 50
           items:
             type: integer
         keywords:
           type: array
           uniqueItems: true
+          maxItems: 50
           items:
             type: string
+            maxLength: 40
             description: Name of a keyword from GET /keywords.
         positionSeconds:
           type: integer
@@ -1382,13 +1389,16 @@ components:
         memberIds:
           type: array
           uniqueItems: true
+          maxItems: 50
           items:
             type: integer
         keywords:
           type: array
           uniqueItems: true
+          maxItems: 50
           items:
             type: string
+            maxLength: 40
             description: Name of a keyword from GET /keywords.
     VideoHighlight:
       type: object
@@ -1439,11 +1449,13 @@ components:
       properties:
         url:
           type: string
+          maxLength: 2048
           description: >
             Album playlist (list=OLAK5uy_…) on youtube.com or music.youtube.com,
             or an album page (music.youtube.com/browse/MPREb_…).
         browseId:
           type: string
+          maxLength: 100
           description: YouTube Music album ID (MPREb_…), e.g. from the discography.
         artistId:
           type: integer

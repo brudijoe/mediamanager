@@ -43,6 +43,15 @@ describe("DialogLinkInline", () => {
         expect(screen.getByLabelText("YouTube URL")).toHaveValue("")
     })
 
+    it("accepts no URL longer than the backend allows", async () => {
+        const user = userEvent.setup()
+        render(<DialogLinkInline />)
+
+        await user.click(screen.getByRole("button", { name: "Add link" }))
+
+        expect(screen.getByLabelText("YouTube URL")).toHaveAttribute("maxlength", "2048")
+    })
+
     it("keeps Add link disabled while the URL is empty", async () => {
         const user = userEvent.setup()
         render(<DialogLinkInline />)

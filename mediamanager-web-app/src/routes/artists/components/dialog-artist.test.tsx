@@ -10,15 +10,16 @@ vi.mock("@/hooks/useArtists", () => ({
     useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
 }));
 
+const artist = {
+    id: 7,
+    name: "IZ*ONE",
+    genre: "K-Pop",
+    gender: "female",
+    status: "active",
+} as const;
+
 describe("DialogArtist", () => {
     it("saves a changed status when editing an artist", async () => {
-        const artist = {
-            id: 7,
-            name: "IZ*ONE",
-            genre: "K-Pop",
-            gender: "female",
-            status: "active",
-        } as const;
         mocks.updateArtist.mockImplementation((_input, options) => {
             options.onSuccess({ ...artist, status: "disbanded" });
         });
@@ -35,5 +36,16 @@ describe("DialogArtist", () => {
             { id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "disbanded" },
             expect.anything(),
         );
+    });
+
+    it("accepts no name or genre longer than the backend allows", async () => {
+        const user = userEvent.setup();
+        render(<DialogArtist artist={artist as never} trigger={<Button>Edit IZ*ONE</Button>} />);
+
+        await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
+        const dialog = await screen.findByRole("dialog");
+
+        expect(within(dialog).getByLabelText("Artist name *")).toHaveAttribute("maxlength", "100");
+        expect(within(dialog).getByLabelText("Genre")).toHaveAttribute("maxlength", "100");
     });
 });

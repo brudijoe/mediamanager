@@ -37,6 +37,15 @@ describe("DialogMusic", () => {
         );
     });
 
+    it("accepts no link longer than the backend allows", async () => {
+        const user = userEvent.setup();
+        render(<DialogMusic />);
+
+        await user.click(screen.getByRole("button", { name: "Add music" }));
+
+        expect(screen.getByLabelText("Album link")).toHaveAttribute("maxlength", "2048");
+    });
+
     it("shows the error from the backend", async () => {
         mocks.createAlbum = { ...mocks.createAlbum, isError: true, error: new Error("This album has already been added.") };
         const user = userEvent.setup();

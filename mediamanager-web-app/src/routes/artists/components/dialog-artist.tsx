@@ -73,6 +73,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               id="artist-name"
               name="name"
               type="text"
+              maxLength={100}
               placeholder="e.g., fromis_9"
               required
               value={name}
@@ -85,6 +86,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               id="artist-genre"
               name="genre"
               type="text"
+              maxLength={100}
               placeholder="e.g., K-Pop, K-Rap"
               value={genre}
               onChange={(event) => setGenre(event.target.value)}

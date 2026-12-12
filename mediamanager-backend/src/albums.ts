@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
-import { databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
     fetchAlbumByLink,
@@ -76,11 +76,11 @@ const artistIdField = databaseId.nullish().transform((artistId) => artistId ?? n
 const createAlbumSchema = z.union([
     z.object({
         // pipe() rejects the null that parseAlbumLink returns for links that are not albums or playlists.
-        url: z.string().trim().transform(parseAlbumLink).pipe(z.custom<AlbumLink>((link) => link !== null)),
+        url: z.string().trim().max(MAX_URL_LENGTH).transform(parseAlbumLink).pipe(z.custom<AlbumLink>((link) => link !== null)),
         artistId: artistIdField,
     }).transform(({ url, artistId }) => ({ link: url, artistId })),
     z.object({
-        browseId: z.string().regex(/^MPREb_[\w-]+$/),
+        browseId: z.string().max(100).regex(/^MPREb_[\w-]+$/),
         artistId: artistIdField,
     }).transform(({ browseId, artistId }) => ({ link: { kind: 'album', browseId } as AlbumLink, artistId })),
 ]);

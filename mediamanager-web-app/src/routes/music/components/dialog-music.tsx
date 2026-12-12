@@ -59,6 +59,7 @@ export function DialogMusic() {
                 name="link"
                 type="text"
                 inputMode="url"
+                maxLength={2048}
                 placeholder="https://music.youtube.com/playlist?list=..."
                 required
                 value={link}

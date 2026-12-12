@@ -18,7 +18,8 @@ import {
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
-import { databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
+import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
 
 const app = new Hono();
@@ -53,11 +54,17 @@ type LinkMetadata = {
     subtitleCheckFailed: boolean;
 };
 
+// Far above real use, but they keep one request from sending thousands of
+// ids or keywords to the database.
+export const MAX_MEMBERS_PER_ITEM = 50;
+export const MAX_KEYWORDS_PER_ITEM = 50;
+
 // Keywords are checked against the keywords table in the handlers; here only the shape.
-const keywordList = z.array(z.string());
+const keywordList = z.array(z.string().max(MAX_KEYWORD_LENGTH)).max(MAX_KEYWORDS_PER_ITEM);
+const memberIdList = z.array(databaseId).max(MAX_MEMBERS_PER_ITEM);
 
 const newLinkSchema = z.object({
-    url: z.string().trim().refine((url) => getYouTubeVideoId(url) !== null),
+    url: z.string().trim().max(MAX_URL_LENGTH).refine((url) => getYouTubeVideoId(url) !== null),
 });
 
 const linkDetailsSchema = z.object({
@@ -67,7 +74,7 @@ const linkDetailsSchema = z.object({
     status: z.enum(['to-watch', 'watching', 'watched']),
     artistId: databaseId.nullable(),
     isCollaboration: z.boolean(),
-    memberIds: z.array(databaseId),
+    memberIds: memberIdList,
     keywords: keywordList,
     // Optional: only the resume dialog sends a new watch position.
     positionSeconds: positionSeconds.nullable().optional(),
@@ -76,7 +83,7 @@ const linkDetailsSchema = z.object({
 const highlightSchema = z.object({
     description: z.string().max(5000).refine((description) => description.trim().length > 0),
     positionSeconds,
-    memberIds: z.array(databaseId),
+    memberIds: memberIdList,
     keywords: keywordList,
 });
 
