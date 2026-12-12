@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
 
 type SubtitlePillProps = {
@@ -74,11 +74,8 @@ export function SubtitlePill({
                 role="img"
                 aria-label={status.label}
                 title={status.label}
-                className={cn(
-                    // Looks like the `size="sm"` button below (28px high, 14px icons), but is not clickable.
-                    "inline-flex h-7 shrink-0 items-center gap-1 rounded-lg border px-2.5 text-muted-foreground [&_svg:not([class*='size-'])]:size-3.5",
-                    className,
-                )}
+                // Looks like the refresh button below, but is not clickable.
+                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-muted-foreground", className)}
             >
                 <Captions aria-hidden="true" />
                 <StatusIcon aria-hidden="true" className={status.className} />

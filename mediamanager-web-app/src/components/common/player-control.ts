@@ -6,6 +6,4 @@
  */
 // The `dark:` prefixes are needed: shadcn's outline button and select set their background
 // with `dark:`, and `cn()` only replaces a class that has the same prefix.
-// `h-7` matches the 28px of the buttons and is needed for the watch position, a plain <span>.
-export const playerControlClassName =
-    "h-7 dark:bg-player-control dark:hover:bg-player-control-hover";
+export const playerControlClassName = "dark:bg-player-control dark:hover:bg-player-control-hover";

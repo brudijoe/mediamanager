@@ -952,7 +952,7 @@ describe("LinkCard", () => {
             within(actions).getByRole("button", { name: "No English subtitles found" }),
         ];
         for (const control of controls) {
-            expect(control).toHaveClass("h-7", "dark:bg-player-control");
+            expect(control).toHaveClass("dark:bg-player-control");
         }
     });
 

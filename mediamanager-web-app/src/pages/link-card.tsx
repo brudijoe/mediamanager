@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, Trash2 } from "lucide-react";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -446,9 +446,10 @@ export function LinkCard({
                                         <span
                                             title="Saved watch position"
                                             className={cn(
-                                                playerControlClassName,
                                                 // Boxed like the controls next to it, so the background has a shape.
-                                                "flex items-center rounded-lg border px-2.5 text-xs font-medium text-foreground tabular-nums",
+                                                buttonVariants({ variant: "outline", size: "sm" }),
+                                                playerControlClassName,
+                                                "tabular-nums",
                                             )}
                                         >
                                             <ThumbnailWatchPosition link={link} />
