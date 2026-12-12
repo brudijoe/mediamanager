@@ -9,7 +9,16 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import { getHighlightKeywords } from "@/lib/video-keywords";
 import { Input } from "@/components/ui/input";
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import {
+    Field,
+    FieldContent,
+    FieldDescription,
+    FieldError,
+    FieldLabel,
+    FieldLegend,
+    FieldSet,
+    FieldTitle,
+} from "@/components/ui/field";
 import {
     Dialog,
 } from "@/components/ui/dialog";
@@ -374,20 +383,24 @@ export function DialogVideoDetails({
                         }}
                         className="grid grid-cols-2 gap-2 sm:grid-cols-4"
                     >
+                        {/* shadcn's choice card: the whole card is the label of its radio. */}
                         {ratingOptions.map((option) => (
-                            <RadioGroupItem
-                                key={option.value}
-                                value={String(option.value)}
-                                aria-label={`${option.value} ${option.label}`}
-                                // The border already marks the choice, so the radio dot is hidden.
-                                className="h-auto min-h-[4.25rem] w-full cursor-pointer justify-start gap-2 rounded-lg border p-3 text-left text-sm text-foreground hover:bg-muted/30 data-checked:border-primary data-checked:bg-primary/5 *:data-[slot=radio-group-indicator]:hidden"
-                            >
-                                <span>
-                                    {/* Same badge as in the video table, so users learn the colors here. */}
-                                    <RatingBadge rating={option.value} />
-                                    <span className="mt-1 block text-muted-foreground">{option.label}</span>
-                                </span>
-                            </RadioGroupItem>
+                            <FieldLabel key={option.value} htmlFor={`video-rating-${link.id}-${option.value}`}>
+                                <Field orientation="horizontal">
+                                    <FieldContent>
+                                        <FieldTitle>
+                                            {/* Same badge as in the video table, so users learn the colors here. */}
+                                            <RatingBadge rating={option.value} />
+                                        </FieldTitle>
+                                        <FieldDescription>{option.label}</FieldDescription>
+                                    </FieldContent>
+                                    <RadioGroupItem
+                                        id={`video-rating-${link.id}-${option.value}`}
+                                        value={String(option.value)}
+                                        aria-label={`${option.value} ${option.label}`}
+                                    />
+                                </Field>
+                            </FieldLabel>
                         ))}
                     </RadioGroup>
                 </FieldSet>

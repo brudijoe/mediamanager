@@ -189,11 +189,23 @@ describe("LinkCard", () => {
         expect(ratingOptions).toHaveLength(4);
         expect(ratingOptions[0]).toHaveAccessibleName("7 Gut");
         // The options use the same rating badge as the artist video table.
-        expect(within(ratingOptions[3]).getByLabelText("Rating 10")).toHaveAttribute("data-slot", "badge");
-        expect(screen.getByRole("radiogroup", { name: "Rating" })).toHaveAttribute("aria-required", "true");
+        const ratingGroup = screen.getByRole("radiogroup", { name: "Rating" });
+        expect(within(ratingGroup).getByLabelText("Rating 10")).toHaveAttribute("data-slot", "badge");
+        expect(ratingGroup).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Artist")).toHaveAttribute("aria-required", "true");
         expect(screen.getByLabelText("Description")).toBeRequired();
         expect(props.onSaveDetails).not.toHaveBeenCalled();
+    });
+
+    it("selects a rating by clicking anywhere on its card", async () => {
+        const user = userEvent.setup();
+        renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+
+        await chooseOption(user, "Change status", "Watched");
+        // The text, not the small radio circle.
+        await user.click(within(screen.getByRole("radiogroup", { name: "Rating" })).getByText("Perfekt"));
+
+        expect(screen.getByRole("radio", { name: "9 Perfekt" })).toBeChecked();
     });
 
     it("requires at least one member before saving a watched video", async () => {
