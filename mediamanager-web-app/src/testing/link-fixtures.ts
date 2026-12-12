@@ -1,0 +1,36 @@
+import type { LinkDto } from "@/types/types";
+
+// Shared test data: one video of tripleS, as the backend returns it.
+export const testLink: LinkDto = {
+    id: 1,
+    url: "https://youtube.com/watch?v=first",
+    thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
+    refreshRemainingMs: 0,
+    title: "First video",
+    description: "A funny clip",
+    channelName: "Example Channel",
+    channelId: "UCExampleChannelId",
+    publishedAt: "2026-11-30",
+    englishSubtitles: false,
+    subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
+    subtitleCheckFailed: false,
+    positionSeconds: null,
+    durationSeconds: 1593,
+    rating: 8,
+    status: "to-watch",
+    artistId: 1,
+    artistName: "tripleS",
+    artistGenre: "K-Pop",
+    isCollaboration: true,
+    keywords: ["funny"],
+    members: [{
+        id: 1,
+        name: "SooMin",
+        status: "active",
+        aliases: ["Soomin"],
+        artistName: "tripleS",
+    }],
+    highlights: [],
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+};

@@ -1,8 +1,9 @@
 // Real Tailwind styles, so the alignment test can measure the layout.
 import "@/index.css";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { page } from "vitest/browser";
 import { Dialog } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "./scrollable-dialog-content";
 
@@ -67,7 +68,8 @@ describe("ScrollableDialogContent", () => {
         expect(Math.abs(fieldRight - buttonRight)).toBeLessThan(1);
     });
 
-    it("uses the wide size for lists", () => {
+    it("uses the wide size for lists", async () => {
+        await page.viewport(1280, 800);
         render(
             <Dialog open>
                 <ScrollableDialogContent title="Import releases" description="Pick releases." footer={null} size="4xl">
@@ -76,6 +78,8 @@ describe("ScrollableDialogContent", () => {
             </Dialog>,
         );
 
-        expect(screen.getByRole("dialog")).toHaveClass("sm:max-w-4xl");
+        // 4xl = 56rem = 896px, much wider than the 384px default dialog.
+        // waitFor: the open animation starts the dialog at 95% of its size.
+        await waitFor(() => expect(screen.getByRole("dialog").getBoundingClientRect().width).toBe(896));
     });
 });

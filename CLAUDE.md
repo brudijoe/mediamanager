@@ -226,5 +226,17 @@ needs no error code of its own.
 - Frontend tests run with Vitest in headless Chromium
   (`@vitest/browser-playwright`). Test files sit next to the component
   (`*.test.tsx`).
+- Test behavior, not styling: what the user sees, clicks, or hears, found by
+  role and name. Do not assert layout utilities (`toHaveClass("px-3")`,
+  `"h-7"`, `[&_…]` selectors); they break on every design change.
+  `toHaveClass` is fine only for theme tokens that carry meaning, e.g. a
+  status color (`text-success`) or `sr-only`.
+- Tests that need the real CSS (sizes, hit testing, hover, computed colors)
+  go into their own `*.layout.test.tsx` that imports `@/index.css` at the
+  top, e.g. `link-card.layout.test.tsx`. Never import the CSS halfway through
+  a file: it stays loaded for all later tests in that file. `setup.ts` puts
+  `dark` on `<html>`, so the color tokens exist. Measure with
+  `getBoundingClientRect()` / `getComputedStyle()`, and wait for dialog
+  animations (`waitFor`, or `expect.poll` after a real browser hover).
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   the `test` script in `mediamanager-backend/package.json`.

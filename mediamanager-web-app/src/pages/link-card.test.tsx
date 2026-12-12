@@ -1,8 +1,8 @@
 import { createEvent, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { userEvent as browserUserEvent } from "vitest/browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { LinkDetailsInput, LinkDto, LinkRowProps } from "@/types/types";
+import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
+import { testLink as link } from "@/testing/link-fixtures";
 import { LinkCard } from "./link-card";
 
 function timestampBoxes(dialog: HTMLElement) {
@@ -70,40 +70,6 @@ vi.mock("@/hooks/useArtists", () => ({
     }),
 }));
 
-const link: LinkDto = {
-    id: 1,
-    url: "https://youtube.com/watch?v=first",
-    thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",
-    refreshRemainingMs: 0,
-    title: "First video",
-    description: "A funny clip",
-    channelName: "Example Channel",
-    channelId: "UCExampleChannelId",
-    publishedAt: "2026-11-30",
-    englishSubtitles: false,
-    subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
-    subtitleCheckFailed: false,
-    positionSeconds: null,
-    durationSeconds: 1593,
-    rating: 8,
-    status: "to-watch",
-    artistId: 1,
-    artistName: "tripleS",
-    artistGenre: "K-Pop",
-    isCollaboration: true,
-    keywords: ["funny"],
-    members: [{
-        id: 1,
-        name: "SooMin",
-        status: "active",
-        aliases: ["Soomin"],
-        artistName: "tripleS",
-    }],
-    highlights: [],
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-};
-
 function renderCard(overrides: Partial<LinkRowProps> = {}) {
     const props: LinkRowProps = {
         link,
@@ -166,14 +132,6 @@ describe("LinkCard", () => {
         expect(writeText).toHaveBeenCalledWith("https://youtube.com/watch?v=first");
         expect(await within(actions).findByRole("button", { name: "Link copied" })).toBeInTheDocument();
         writeText.mockRestore();
-    });
-
-    it("uses the YouTube red for the watch progress bar", () => {
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-
-        const progress = screen.getByRole("progressbar", { name: "Watch progress" });
-        // Tests run without the app stylesheet, so check the class instead of the computed color.
-        expect(progress).toHaveClass("[&_[data-slot=progress-indicator]]:bg-youtube");
     });
 
     it("shows available subtitles as a non-clickable pill", () => {
@@ -1012,84 +970,14 @@ describe("LinkCard", () => {
         expect(screen.queryByRole("img", { name: /thumbnail/i })).not.toBeInTheDocument();
     });
 
-    describe("timeline", () => {
-        it("sits above the controls with margins and rounded ends", () => {
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const actions = screen.getByTestId("link-card-actions");
-            const timeline = within(actions).getByRole("progressbar", { name: "Watch progress" });
+    // Hit testing, hover, and colors of the timeline need the real styles: link-card.layout.test.tsx.
+    it("puts the timeline above the controls", () => {
+        renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+        const actions = screen.getByTestId("link-card-actions");
+        const timeline = within(actions).getByRole("progressbar", { name: "Watch progress" });
 
-            expect(timeline).toHaveClass("px-3");
-            expect(timeline.compareDocumentPosition(within(actions).getByLabelText("Change status")))
-                .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-            expect(timeline).toHaveClass("[&_[data-slot=progress-indicator]]:rounded-full");
-        });
-
-        it("lets hover and clicks on the timeline and above it reach the play button", () => {
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const actions = screen.getByTestId("link-card-actions");
-            const controlsRow = within(actions).getByLabelText("Change status").closest(".flex-wrap");
-
-            // Tests run without the app stylesheet, so check the classes instead of the computed style.
-            expect(actions).toHaveClass("pointer-events-none");
-            expect(screen.getByRole("progressbar", { name: "Watch progress" })).toHaveClass("pointer-events-none");
-            expect(controlsRow).toHaveClass("pointer-events-auto");
-        });
-
-        it("ends the play area exactly at the lower edge of the timeline", async () => {
-            // Real hit testing needs the real layout, so load the app styles for this test only.
-            await import("@/index.css");
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const playButton = screen.getByRole("button", { name: "Play First video" });
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const { bottom, left, width } = track.getBoundingClientRect();
-            const x = left + width / 2;
-
-            expect(playButton).toContainElement(document.elementFromPoint(x, bottom - 1) as HTMLElement);
-            expect(playButton).not.toContainElement(document.elementFromPoint(x, bottom + 1) as HTMLElement);
-        });
-
-        it("keeps the edges around the controls row out of the play area", async () => {
-            await import("@/index.css");
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const playButton = screen.getByRole("button", { name: "Play First video" });
-            const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const belowTimeline = track.getBoundingClientRect().bottom + 1;
-
-            const edgePoints = [
-                { x: thumbnail.left + 1, y: belowTimeline },
-                { x: thumbnail.right - 1, y: belowTimeline },
-                { x: thumbnail.left + 1, y: thumbnail.bottom - 1 },
-                { x: thumbnail.left + thumbnail.width / 2, y: thumbnail.bottom - 1 },
-                { x: thumbnail.right - 1, y: thumbnail.bottom - 1 },
-            ];
-            for (const { x, y } of edgePoints) {
-                expect(playButton).not.toContainElement(document.elementFromPoint(x, y) as HTMLElement);
-            }
-        });
-
-        it("doubles the timeline height upwards while the play area is hovered", async () => {
-            await import("@/index.css");
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const before = track.getBoundingClientRect();
-
-            // The real browser mouse, because only it triggers the CSS :hover state.
-            await browserUserEvent.hover(screen.getByRole("button", { name: "Play First video" }));
-            // Wait for the transition to finish before measuring.
-            await waitFor(() => expect(track.getBoundingClientRect().height).toBeCloseTo(before.height * 2, 0));
-            expect(track.getBoundingClientRect().bottom).toBeCloseTo(before.bottom, 0);
-        });
-
-        it("turns the play icon red while the play area is hovered", () => {
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-            const playIcon = screen.getByRole("button", { name: "Play First video" }).querySelector("svg")?.parentElement;
-
-            expect(playIcon).toHaveClass("group-hover/play:bg-youtube");
-        });
+        expect(timeline.compareDocumentPosition(within(actions).getByLabelText("Change status")))
+            .toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     });
 
     describe("play button", () => {
