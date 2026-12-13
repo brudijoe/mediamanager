@@ -18,6 +18,22 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
     };
 }
 
+type MemberDto = ArtistWithMembersDto["members"][number];
+
+/** A member as part of `GET /artists`: active, in no other group, unless overridden. */
+export function makeMember(overrides: Partial<MemberDto> & Pick<MemberDto, "id" | "name">): MemberDto {
+    return {
+        artistId: 4,
+        idolId: null,
+        status: "active",
+        aliases: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        otherGroups: [],
+        ...overrides,
+    };
+}
+
 /** Answers the artist list, e.g. for artist selects and the artist pages. */
 export function artistsHandler(artists: ArtistWithMembersDto[]) {
     return http.get("/artists", ({ response }) => response(200).json({ artists }));

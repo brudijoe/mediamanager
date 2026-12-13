@@ -1,40 +1,19 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
+import type { SetupWorker } from "msw/browser";
 import { page } from "vitest/browser";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect } from "vitest";
 import type { LinkDto } from "@/types/types";
 import { pageContainerClassName } from "@/components/layout/page-container";
+import { queryKeys } from "@/hooks/query-keys";
+import { testKeywords } from "@/testing/keyword-fixtures";
+import { artistsHandler, makeArtist, makeMember } from "@/testing/msw/artists";
+import { http } from "@/testing/msw/http";
+import { createKeywordBackend } from "@/testing/msw/keywords";
+import { createLinkBackend } from "@/testing/msw/links";
+import { test } from "@/testing/msw/test";
+import { createTestQueryClient, renderWithQueryClient } from "@/testing/render-with-query-client";
 import { LinkList } from "./link-list";
-
-vi.mock("@/hooks/useKeywords", async () => {
-    const { testKeywords } = await import("@/testing/keyword-fixtures");
-    return { useKeywords: () => ({ data: testKeywords, isPending: false, isError: false }) };
-});
-
-const mocks = vi.hoisted(() => ({
-    useDeleteLink: vi.fn(),
-    useLinks: vi.fn(),
-    useRefreshLinkMetadata: vi.fn(),
-    useUpdateLinkDetails: vi.fn(),
-    deleteLink: vi.fn(),
-    refreshLink: vi.fn(),
-    updateDetails: vi.fn(),
-}));
-
-vi.mock("@/hooks/useLinks", () => ({
-    useDeleteLink: mocks.useDeleteLink,
-    useLinks: mocks.useLinks,
-    useRefreshLinkMetadata: mocks.useRefreshLinkMetadata,
-    useUpdateLinkDetails: mocks.useUpdateLinkDetails,
-}));
-
-vi.mock("@/hooks/useArtists", () => ({
-    useArtists: () => ({
-        data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [] }],
-        isPending: false,
-        isError: false,
-    }),
-}));
 
 const link: LinkDto = {
     id: 1,
@@ -70,120 +49,109 @@ const link: LinkDto = {
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function configureHooks(linksState: object, deleteState = {}, refreshState = {}) {
-    mocks.useLinks.mockReturnValue({ dataUpdatedAt: Date.now(), ...linksState });
-    mocks.useDeleteLink.mockReturnValue({ mutate: mocks.deleteLink, ...deleteState });
-    mocks.useRefreshLinkMetadata.mockReturnValue({ mutate: mocks.refreshLink, ...refreshState });
-    mocks.useUpdateLinkDetails.mockReturnValue({ mutate: mocks.updateDetails });
-}
-
-beforeEach(() => {
-    configureHooks({ data: [], isPending: false, isError: false });
-    mocks.deleteLink.mockReset();
-    mocks.refreshLink.mockReset();
-    mocks.updateDetails.mockReset();
+const tripleS = makeArtist({
+    id: 1,
+    members: [makeMember({ id: 1, artistId: 1, name: "SooMin", aliases: ["Kim Soo-min"] })],
 });
 
-describe("LinkList", () => {
-    it("shows the videos of a tab without a search field", () => {
-        configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList filterStatus="to-watch" />);
+// Starts the fake backend with these videos, plus the keywords and artists the dialogs load.
+function startBackend(worker: SetupWorker, links: LinkDto[]) {
+    const backend = createLinkBackend(links);
+    worker.use(...backend.handlers, ...createKeywordBackend(testKeywords).handlers, artistsHandler([tripleS]));
+    return backend;
+}
 
-        expect(screen.getByTestId("link-card-1")).toBeInTheDocument();
+describe("LinkList", () => {
+    test("shows the videos of a tab without a search field", async ({ worker }) => {
+        startBackend(worker, [link]);
+        renderWithQueryClient(<LinkList filterStatus="to-watch" />);
+
+        expect(await screen.findByTestId("link-card-1")).toBeInTheDocument();
         expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
     });
 
-    it("shows loading cards while links are pending", () => {
-        configureHooks({ data: undefined, isPending: true, isError: false });
+    test("shows loading cards while links are pending", async ({ worker }) => {
+        worker.use(http.get("/links", () => delay("infinite")));
 
-        render(<LinkList filterStatus="to-watch" />);
+        renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
-        const loading = screen.getByRole("status", { name: "Loading links" });
+        const loading = await screen.findByRole("status", { name: "Loading links" });
         expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
     });
 
-    it("shows an empty state when there are no videos", () => {
-        configureHooks({ data: [], isPending: false, isError: false });
-        render(<LinkList filterStatus="to-watch" />);
+    test("shows an empty state when there are no videos", async ({ worker }) => {
+        startBackend(worker, []);
+        renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
-        expect(screen.getByText("No videos yet")).toBeInTheDocument();
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
     });
 
-    it("renders links and deletes only after confirmation", async () => {
-        const user = userEvent.setup();
-        configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList filterStatus="to-watch" />);
+    test("renders links and deletes only after confirmation", async ({ worker }) => {
+        const backend = startBackend(worker, [link]);
+        const { user } = renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
-        const card = screen.getByTestId("link-card-1");
+        const card = await screen.findByTestId("link-card-1");
         expect(within(card).getByText("First video")).toBeInTheDocument();
         expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
 
         await user.click(within(card).getByRole("button", { name: "Delete link" }));
-        expect(mocks.deleteLink).not.toHaveBeenCalled();
+        expect(backend.links).toHaveLength(1);
 
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete link" }));
-        expect(mocks.deleteLink).toHaveBeenCalledWith(link.id);
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+        expect(backend.links).toEqual([]);
     });
 
-    it("keeps the refresh countdown when cached links are shown again", () => {
-        configureHooks({
-            data: [{ ...link, refreshRemainingMs: 300_000 }],
-            dataUpdatedAt: Date.now() - 60_000,
-            isPending: false,
-            isError: false,
+    test("keeps the refresh countdown when cached links are shown again", () => {
+        // Loaded a minute ago with 5 minutes left, so 4 minutes are left now.
+        const queryClient = createTestQueryClient();
+        queryClient.setQueryData(queryKeys.links, [{ ...link, refreshRemainingMs: 300_000 }], {
+            updatedAt: Date.now() - 60_000,
         });
-        render(<LinkList filterStatus="to-watch" />);
+        renderWithQueryClient(<LinkList filterStatus="to-watch" />, queryClient);
 
         expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
     });
 
-    it("rechecks metadata for an individual saved link", async () => {
-        const user = userEvent.setup();
-        configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList filterStatus="to-watch" />);
+    test("rechecks metadata for an individual saved link", async ({ worker }) => {
+        startBackend(worker, [link]);
+        const { user } = renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
-        await user.click(screen.getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
+        await user.click(await screen.findByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
 
-        expect(mocks.refreshLink).toHaveBeenCalledWith(link.id);
+        // The fake backend finds English subtitles; the reloaded list shows them.
+        expect(await screen.findByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
     });
 
-    it("moves a video to watched after collecting its description, rating, and artist", async () => {
-        const user = userEvent.setup();
-        configureHooks({ data: [link], isPending: false, isError: false });
-        render(<LinkList filterStatus="to-watch" />);
+    test("moves a video to watched after collecting its description, rating, and artist", async ({ worker }) => {
+        const backend = startBackend(worker, [link]);
+        const { user } = renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
-        await user.click(screen.getByLabelText("Change status"));
+        await user.click(await screen.findByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watched" }));
         fireEvent.change(screen.getByLabelText("Published on"), { target: { value: "2025-12-01" } });
         await user.type(screen.getByLabelText("Description"), "Funny moment");
         await user.click(screen.getByRole("radio", { name: "8 Sehr gut" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
-        expect(mocks.updateDetails).toHaveBeenCalledWith({
-            id: link.id,
-            details: {
-                description: "Funny moment",
-                publishedAt: "2025-12-01",
-                rating: 8,
-                status: "watched",
-                artistId: 1,
-                isCollaboration: false,
-                memberIds: [1],
-                keywords: [],
-            },
-        }, { onSuccess: expect.any(Function) });
+        // Watched videos leave the To-Watch list.
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+        expect(backend.links[0]).toMatchObject({
+            description: "Funny moment",
+            publishedAt: "2025-12-01",
+            rating: 8,
+            status: "watched",
+            artistId: 1,
+            members: [expect.objectContaining({ id: 1 })],
+        });
     });
 
-    it("keeps watched videos out of the To-Watch list", () => {
-        configureHooks({
-            data: [{ ...link, status: "watched" }],
-            isPending: false,
-            isError: false,
-        });
-        render(<LinkList filterStatus="to-watch" />);
+    test("keeps watched videos out of the To-Watch list", async ({ worker }) => {
+        startBackend(worker, [{ ...link, status: "watched" }]);
+        renderWithQueryClient(<LinkList filterStatus="to-watch" />);
 
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(screen.queryByTestId("link-card-1")).not.toBeInTheDocument();
-        expect(screen.getByText("No videos yet")).toBeInTheDocument();
     });
 });
 
@@ -209,17 +177,17 @@ describe("LinkList layout on different screens", () => {
     });
 
     /** Renders the list like on the page (with its padding) at the given screen width. */
-    async function renderOnScreen(width: number) {
+    async function renderOnScreen(worker: SetupWorker, width: number) {
         // Sizes and hiding need the real layout, so load the app styles.
         await import("@/index.css");
         await page.viewport(width, 900);
-        configureHooks({ data: [watchingLink, { ...watchingLink, id: 2 }], isPending: false, isError: false });
-        render(
+        startBackend(worker, [watchingLink, { ...watchingLink, id: 2 }]);
+        renderWithQueryClient(
             <div className={pageContainerClassName}>
                 <LinkList filterStatus="watching" />
             </div>,
         );
-        for (const image of screen.getAllByRole("img", { name: "Thumbnail for First video" }) as HTMLImageElement[]) {
+        for (const image of await screen.findAllByRole("img", { name: "Thumbnail for First video" }) as HTMLImageElement[]) {
             await waitFor(() => expect(image.naturalWidth).toBeGreaterThan(0));
         }
         return screen.getAllByTestId("link-card-actions")[0];
@@ -229,8 +197,8 @@ describe("LinkList layout on different screens", () => {
         return element.getBoundingClientRect().top;
     }
 
-    it("combines copy link and subtitles into one button on a 320px phone, in one row", async () => {
-        const actions = await renderOnScreen(320);
+    test("combines copy link and subtitles into one button on a 320px phone, in one row", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 320);
         const status = within(actions).getByRole("combobox", { name: "Change status" });
         const subtitleMenu = within(actions).getByRole("button", { name: "No English subtitles found" });
 
@@ -242,8 +210,8 @@ describe("LinkList layout on different screens", () => {
         expect(within(actions).getByText(/1:26:33/)).not.toBeVisible();
     });
 
-    it("keeps the play icon above the timeline on a 320px phone", async () => {
-        await renderOnScreen(320);
+    test("keeps the play icon above the timeline on a 320px phone", async ({ worker }) => {
+        await renderOnScreen(worker, 320);
 
         const card = screen.getByTestId("link-card-1");
         const playIcon = within(card).getByTestId("play-icon-area").firstElementChild as HTMLElement;
@@ -252,11 +220,11 @@ describe("LinkList layout on different screens", () => {
         expect(playIcon.getBoundingClientRect().bottom).toBeLessThan(track.getBoundingClientRect().top);
     });
 
-    it.each([
+    test.for([
         { width: 640, columns: 1 },
         { width: 1024, columns: 2 },
-    ])("shows separate buttons and the full time in one row at $width px ($columns column(s))", async ({ width, columns }) => {
-        const actions = await renderOnScreen(width);
+    ])("shows separate buttons and the full time in one row at $width px ($columns column(s))", async ({ width, columns }, { worker }) => {
+        const actions = await renderOnScreen(worker, width);
         const status = within(actions).getByRole("combobox", { name: "Change status" });
         const subtitlePill = within(actions).getByRole("button", { name: /available in 02:00/ });
 
@@ -271,8 +239,8 @@ describe("LinkList layout on different screens", () => {
     });
 
     // The player look only changes the background: icons keep shadcn's size for each button size.
-    it("keeps shadcn's icon sizes in the controls on the thumbnail", async () => {
-        const actions = await renderOnScreen(1024);
+    test("keeps shadcn's icon sizes in the controls on the thumbnail", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 1024);
 
         const icons = within(actions).getByRole("button", { name: "Copy link to First video" }).querySelectorAll("svg");
         expect(icons).toHaveLength(1);

@@ -280,6 +280,10 @@ needs no error code of its own.
   - Only when *what* is sent is the behavior (e.g. "only changed fields"),
     note the body in a handler before the backend that reads
     `request.clone().json()` and returns nothing, so the request goes on.
+  - Data now arrives a moment after rendering. Wait for it (`findBy…`, or
+    a control that is disabled while loading to become enabled) before
+    clicking or checking. This matters most for "is not shown" checks,
+    which always pass while the data is still loading.
   - Loading states use `delay("infinite")`. The worker is never stopped,
     because `stop()` would wait for such a request forever.
   - Older tests still mock hooks; switch them to MSW when you touch them.
