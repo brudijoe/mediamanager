@@ -1,0 +1,113 @@
+# Runs tests, lint, type check and knip for both packages.
+# docker-images.yml calls this workflow before it builds the images, so a red
+# check never ends up as :latest on the Pi. Pull requests (e.g. from
+# Dependabot) and pushes to other branches run it directly.
+name: CI
+
+on:
+  # main is not listed: there docker-images.yml calls this workflow, and a
+  # second run for the same commit would only cost time.
+  push:
+    branches-ignore:
+      - main
+  pull_request:
+  workflow_call:
+  # Allows a manual run from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mediamanager-backend
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Same major version as the Docker images.
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mediamanager-backend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # tsc is the type check; the backend has no separate one.
+      - name: Type check
+        run: npm run build
+
+      # The tests mock the database, so no PostgreSQL service is needed.
+      - name: Test
+        run: npm test
+
+      - name: Find unused files, exports and dependencies
+        run: npm run knip
+
+  frontend:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: mediamanager-web-app
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mediamanager-web-app/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Type check and build
+        run: npm run build
+
+      # The tests run in headless Chromium; --with-deps adds the system
+      # libraries the runner is missing.
+      - name: Install Chromium for the tests
+        run: npx playwright install --with-deps chromium
+
+      - name: Test
+        run: npm run test:run
+
+      - name: Find unused files, exports and dependencies
+        run: npm run knip
+
+  api-types:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Fails when openapi.yaml changed but the frontend types were not
+      # regenerated, so frontend and backend cannot drift apart.
+      - name: Check that the generated API types are up to date
+        run: |
+          npm run openapi:types
+          if ! git diff --exit-code -- mediamanager-web-app/src/api/generated/openapi.d.ts; then
+            echo "::error::openapi.d.ts is out of date. Run 'npm run openapi:types' and commit the result."
+            exit 1
+          fi

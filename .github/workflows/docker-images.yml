@@ -1,16 +1,22 @@
 # Builds the Docker images for the Raspberry Pi and pushes them to the GitHub
 # Container Registry. The Pi only pulls them, because building there takes
 # several minutes. The Ansible role in the homelab repo pulls the :latest tag.
+# The images are only built after ci.yml has passed.
 name: Docker images
 
 on:
   push:
     branches:
       - main
+    # The root package files and ci.yml are listed so that changes to them are
+    # checked too: on main, CI only runs through this workflow.
     paths:
       - mediamanager-backend/**
       - mediamanager-web-app/**
+      - package.json
+      - package-lock.json
       - .github/workflows/docker-images.yml
+      - .github/workflows/ci.yml
   # Allows a manual rebuild from the Actions tab, e.g. after a failed run.
   workflow_dispatch:
 
@@ -27,7 +33,11 @@ env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
 
 jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
   backend:
+    needs: ci
     # The Pi is 64-bit ARM. An ARM runner builds natively, which is much
     # faster than emulating ARM on an x86 runner.
     runs-on: ubuntu-24.04-arm
@@ -96,6 +106,7 @@ jobs:
           cache-to: type=gha,mode=max,scope=backend
 
   frontend:
+    needs: ci
     runs-on: ubuntu-24.04-arm
     permissions:
       contents: read
