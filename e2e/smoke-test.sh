@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# End-to-end smoke test: starts the whole stack (PostgreSQL, backend, nginx with
+# the frontend) with an empty database and checks through nginx that the parts
+# work together: migrations, the /api proxy, the SPA fallback and the database.
+# It does not call YouTube, so it does not depend on YouTube or its quota.
+#
+# Usage: bash e2e/smoke-test.sh   (needs Docker and curl)
+set -euo pipefail
+cd "$(dirname "$0")"
+
+BASE_URL="http://localhost:${E2E_PORT:-8090}"
+COMPOSE=(docker compose --file compose.yml)
+BODY_FILE=$(mktemp)
+failures=0
+
+cleanup() {
+    local exit_code=$?
+    # The backend log usually says why a check failed.
+    if [ "$exit_code" -ne 0 ]; then
+        echo "--- backend log ---"
+        "${COMPOSE[@]}" logs --no-color mediamanager-backend | tail -40
+    fi
+    "${COMPOSE[@]}" down --volumes --remove-orphans >/dev/null 2>&1
+    rm -f "$BODY_FILE"
+}
+trap cleanup EXIT
+
+# Sends a request; afterwards $status_code and $body hold the answer.
+request() {
+    local method=$1 path=$2 data=${3:-}
+    local args=(--silent --output "$BODY_FILE" --write-out '%{http_code}' --request "$method")
+    if [ -n "$data" ]; then
+        args+=(--header 'Content-Type: application/json' --data "$data")
+    fi
+    status_code=$(curl "${args[@]}" "$BASE_URL$path" || true)
+    body=$(cat "$BODY_FILE")
+}
+
+# Usage: expect "description" <status> "text the body must contain"
+expect() {
+    local description=$1 expected_status=$2 expected_text=$3
+    if [ "$status_code" = "$expected_status" ] && [[ "$body" == *"$expected_text"* ]]; then
+        echo "ok   $description"
+    else
+        echo "FAIL $description: HTTP $status_code, body: ${body:0:200}"
+        failures=$((failures + 1))
+    fi
+}
+
+echo "Building and starting the stack…"
+"${COMPOSE[@]}" up --build --detach --quiet-pull
+
+# The backend applies the migrations before it listens, so a healthy backend
+# also means the migrations ran.
+echo "Waiting for /health…"
+for attempt in $(seq 1 60); do
+    request GET /health
+    if [ "$status_code" = "200" ]; then
+        break
+    fi
+    if [ "$attempt" -eq 60 ]; then
+        echo "FAIL the stack did not become healthy within 2 minutes"
+        exit 1
+    fi
+    sleep 2
+done
+
+request GET /health
+expect "health check reports the database as ok" 200 '"database":"ok"'
+
+request GET /
+expect "nginx serves the app" 200 '<div id="root">'
+
+request GET /artists
+expect "nginx falls back to index.html for app routes" 200 '<div id="root">'
+
+request GET /api/links
+expect "/api is forwarded to the backend (empty database)" 200 '"links":[]'
+
+request GET /api/keywords
+expect "startup created the default keywords" 200 '"name"'
+
+request POST /api/artists '{"name":"E2E Artist"}'
+expect "an artist can be created" 201 '"name":"E2E Artist"'
+
+request POST /api/artists '{"name":"E2E Artist"}'
+expect "the unique index from the migration rejects a duplicate" 409 'already exists'
+
+request GET /api/artists
+expect "the artist is read back from the database" 200 '"name":"E2E Artist"'
+
+expected_migrations=$(find ../mediamanager-backend/drizzle -name migration.sql | wc -l | tr -d ' ')
+applied_migrations=$("${COMPOSE[@]}" exec -T db \
+    psql -U mediamanager -d mediamanager -Atc 'select count(*) from drizzle.__drizzle_migrations')
+if [ "$applied_migrations" = "$expected_migrations" ]; then
+    echo "ok   all $expected_migrations migrations are recorded as applied"
+else
+    echo "FAIL $applied_migrations of $expected_migrations migrations are recorded as applied"
+    failures=$((failures + 1))
+fi
+
+if [ "$failures" -gt 0 ]; then
+    echo "$failures check(s) failed."
+    exit 1
+fi
+echo "All checks passed."

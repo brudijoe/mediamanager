@@ -8,8 +8,8 @@ on:
   push:
     branches:
       - main
-    # The root package files and ci.yml are listed so that changes to them are
-    # checked too: on main, CI only runs through this workflow.
+    # The root package files, ci.yml and e2e/ are listed so that changes to them
+    # are checked too: on main, CI only runs through this workflow.
     paths:
       - mediamanager-backend/**
       - mediamanager-web-app/**
@@ -17,6 +17,7 @@ on:
       - package-lock.json
       - .github/workflows/docker-images.yml
       - .github/workflows/ci.yml
+      - e2e/**
   # Allows a manual rebuild from the Actions tab, e.g. after a failed run.
   workflow_dispatch:
 

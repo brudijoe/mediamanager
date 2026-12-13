@@ -220,6 +220,15 @@ Frontend tests use headless Chromium. Install the browser once if needed:
 npm --prefix mediamanager-web-app exec -- playwright install chromium
 ```
 
+The end-to-end smoke test builds the Docker images, starts PostgreSQL, backend
+and frontend with an empty database, and checks through nginx that they work
+together (migrations, `/api` proxy, app routes, database). It needs Docker
+and runs in Git Bash or Linux; CI runs it as well:
+
+```bash
+bash e2e/smoke-test.sh
+```
+
 The backend contract is in `mediamanager-backend/openapi.yaml`. Regenerate the
 frontend TypeScript types after changing it:
 

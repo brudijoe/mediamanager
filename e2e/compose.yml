@@ -1,0 +1,37 @@
+# Full stack for the end-to-end smoke test (e2e/smoke-test.sh): built from the
+# same Dockerfiles as the images on the Pi, with an empty database.
+name: mediamanager-e2e
+
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mediamanager
+      POSTGRES_PASSWORD: e2e
+      POSTGRES_DB: mediamanager
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "mediamanager", "-d", "mediamanager"]
+      interval: 2s
+      retries: 30
+
+  # nginx.conf forwards /api and /health to this host name, as on the Pi.
+  mediamanager-backend:
+    build:
+      context: ../mediamanager-backend
+      target: runtime
+    environment:
+      DATABASE_URL: postgresql://mediamanager:e2e@db:5432/mediamanager
+      PORT: "3000"
+      CORS_ORIGIN: http://localhost:${E2E_PORT:-8090}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ../mediamanager-web-app
+      target: runtime
+    ports:
+      - "${E2E_PORT:-8090}:80"
+    depends_on:
+      - mediamanager-backend

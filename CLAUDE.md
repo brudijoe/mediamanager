@@ -34,8 +34,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
   up a new Pi needs the full playbook (see the homelab README).
-- `.github/workflows/ci.yml` – tests, lint, type check, knip and a check that
-  `openapi.d.ts` matches `openapi.yaml`. Runs on pull requests and other
+- `.github/workflows/ci.yml` – tests, lint, type check, knip, a check that
+  `openapi.d.ts` matches `openapi.yaml`, and the end-to-end smoke test
+  (`e2e/`: whole stack in Docker, checked with curl, no YouTube calls). Runs on pull requests and other
   branches; on `main` it is called by `docker-images.yml`.
 - `.github/workflows/docker-images.yml` – runs `ci.yml` first, then builds
   the ARM64 Docker images on every push to `main` and pushes them to
@@ -53,6 +54,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | All tests | `npm test` |
 | Frontend tests only | `npm --prefix mediamanager-web-app run test:run` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
+| End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
 | Unused files/exports/dependencies | `npm run knip` (both) or `npm --prefix <package> run knip` |
