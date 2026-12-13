@@ -34,6 +34,10 @@ export type YouTubeVideoInfo = {
     englishSubtitles: boolean;
 };
 
+// YouTube answers with HTTP 429 when it throttles our IP address. The video
+// itself is fine then, so callers must not treat it as a broken video.
+export class YouTubeRateLimitError extends Error {}
+
 export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoInfo> {
     const videoId = getYouTubeVideoId(url);
     if (!videoId) {
@@ -44,9 +48,12 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
         headers: { 'User-Agent': YOUTUBE_USER_AGENT },
         signal: AbortSignal.timeout(10_000),
     });
+    const message = `Could not load the YouTube video (HTTP ${response.status}).`;
+    if (response.status === 429) {
+        throw new YouTubeRateLimitError(message);
+    }
     if (!response.ok) {
-        // The status tells a missing video (404) apart from YouTube throttling the Pi (429).
-        throw new Error(`Could not load the YouTube video (HTTP ${response.status}).`);
+        throw new Error(message);
     }
 
     const html = await response.text();

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { db } from '../db/index.js';
-import { checkLink } from './subtitleChecker.js';
+import { checkLink, millisecondsUntilNextCheck, needsSubtitleCheck } from './subtitleChecker.js';
+
+const MINUTE = 60 * 1000;
+const HOUR = 60 * MINUTE;
 
 describe('subtitle checker', () => {
     it('updates subtitle information and sends one notification when English subtitles are found', async (t) => {
@@ -110,6 +113,58 @@ describe('subtitle checker', () => {
 
         await assert.rejects(checkLink(link.id), /YouTube is unavailable/);
         assert.deepEqual(updatedValues, { subtitleCheckFailed: true });
+    });
+
+    it('does not mark the link as failed when YouTube throttles the requests', async (t) => {
+        const link = {
+            id: 11,
+            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
+        };
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [link] }),
+            }),
+        }));
+        const update = t.mock.method(db, 'update', () => {
+            throw new Error('The link must not be updated.');
+        });
+        t.mock.method(globalThis, 'fetch', async () => new Response('Too Many Requests', { status: 429 }));
+
+        await assert.rejects(checkLink(link.id), /HTTP 429/);
+        assert.equal(update.mock.callCount(), 0);
+    });
+
+    it('checks only videos that are not watched and have no English subtitles yet', () => {
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: null }), true);
+        assert.equal(needsSubtitleCheck({ status: 'watching', englishSubtitles: false }), true);
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: true }), false);
+        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: false }), false);
+        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: null }), false);
+    });
+
+    // Dates are built in local time, like the scheduler works, so the tests pass in every time zone.
+    it('schedules the check for 6:00 the same day when it is earlier', () => {
+        assert.equal(millisecondsUntilNextCheck(new Date(2026, 11, 13, 5, 30)), 30 * MINUTE);
+    });
+
+    it('schedules the check for 6:00 the next day when it is 6:00 or later', () => {
+        assert.equal(millisecondsUntilNextCheck(new Date(2026, 11, 13, 6, 0)), 24 * HOUR);
+        assert.equal(millisecondsUntilNextCheck(new Date(2026, 11, 13, 23, 0)), 7 * HOUR);
+    });
+
+    it('stays at 6:00 Berlin time when daylight saving time starts', (t) => {
+        const previousTimeZone = process.env.TZ;
+        process.env.TZ = 'Europe/Berlin';
+        t.after(() => {
+            if (previousTimeZone === undefined) {
+                delete process.env.TZ;
+            } else {
+                process.env.TZ = previousTimeZone;
+            }
+        });
+
+        // The clocks jump from 2:00 to 3:00 on 29 March 2026, so the night is one hour shorter.
+        assert.equal(millisecondsUntilNextCheck(new Date(2026, 2, 28, 23, 0)), 6 * HOUR);
     });
 
     it('marks subtitles named in the title as available without sending a notification', async (t) => {
