@@ -2,11 +2,14 @@ import path from "path"
 import tailwindcss from "@tailwindcss/vite"
 import react from "@vitejs/plugin-react"
 import { playwright } from "@vitest/browser-playwright"
+import { msw } from "msw/vite"
 import { defineConfig } from "vitest/config"
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // msw() serves the Mock Service Worker script for the tests. It stays out of
+  // the production build, because no app code imports `virtual:msw`.
+  plugins: [react(), tailwindcss(), msw()],
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "./src"),

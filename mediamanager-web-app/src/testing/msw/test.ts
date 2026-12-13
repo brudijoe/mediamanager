@@ -1,0 +1,29 @@
+import { setupWorker } from "msw/browser";
+import { test as baseTest } from "vitest";
+
+/**
+ * Use this `test` instead of Vitest's in tests that talk to the backend.
+ * It intercepts the app's requests in the browser, so the real hooks and API
+ * functions run against a fake backend. Each test adds the responses it needs
+ * with `worker.use(...)`. The worker script is served by the `msw()` plugin in
+ * vite.config.ts.
+ */
+export const test = baseTest
+    // Started once per test file: MSW refuses a second start().
+    // Vitest requires the `{}` pattern for a fixture that needs no other fixture.
+    // oxlint-disable-next-line no-empty-pattern
+    .extend("worker", { scope: "file", auto: true }, async ({}, { onCleanup }) => {
+        const worker = setupWorker();
+        await worker.start({
+            quiet: true,
+            // A request without a handler is a mistake in the test; fail instead
+            // of sending it to a backend that does not exist.
+            onUnhandledFrame: "error",
+        });
+        onCleanup(() => worker.stop());
+        return worker;
+    })
+    // Every test starts without the responses an earlier test added.
+    .extend("resetHandlers", { auto: true }, async ({ worker }, { onCleanup }) => {
+        onCleanup(() => worker.resetHandlers());
+    });

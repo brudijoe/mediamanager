@@ -43,6 +43,8 @@
     "@vitest/browser-playwright": "^5.1.2",
     "@vitest/coverage-v8": "^5.1.2",
     "knip": "^6.55.0",
+    "msw": "^3.0.10",
+    "openapi-msw": "^2.1.1",
     "oxlint": "^1.97.0",
     "playwright": "^1.66.0",
     "typescript": "~6.0.2",

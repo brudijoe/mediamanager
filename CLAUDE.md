@@ -259,5 +259,23 @@ needs no error code of its own.
   `dark` on `<html>`, so the color tokens exist. Measure with
   `getBoundingClientRect()` / `getComputedStyle()`, and wait for dialog
   animations (`waitFor`, or `expect.poll` after a real browser hover).
+- Tests that load, save, or delete data use **MSW** (Mock Service Worker)
+  as a fake backend, so the real hooks and API functions run. Do not mock
+  hooks (`vi.mock("@/hooks/…")`) or replace `fetch` for this.
+  - Import `test` from `@/testing/msw/test` (starts the worker, resets
+    handlers after each test) and add responses with `worker.use(...)`.
+  - Write handlers with the typed `http` from `@/testing/msw/http`: paths as
+    in `openapi.yaml` (`/albums/{id}`, no `/api`), answers with
+    `response(200).json(…)`. A handler that does not match the API then
+    fails the type check.
+  - Shared fake backends per area live in `src/testing/msw/`, e.g.
+    `albumHandlers(albums)`, which remembers deletes and changes. For an
+    error, put a single handler *before* them (the first match answers).
+  - Render with `renderWithQueryClient` from
+    `@/testing/render-with-query-client`. Check what the user sees after
+    the reload, not which request was sent.
+  - Older tests still mock hooks; switch them to MSW when you touch them.
+    Mocking a hook is fine only when it has nothing to do with what the
+    test checks.
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   the `test` script in `mediamanager-backend/package.json`.
