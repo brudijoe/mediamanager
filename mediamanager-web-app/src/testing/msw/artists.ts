@@ -1,4 +1,4 @@
-import type { ArtistWithMembersDto } from "@/api/artists";
+import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
 import { http } from "./http";
 
 /** An artist as `GET /artists` returns it: tripleS, unless overridden. */
@@ -37,4 +37,111 @@ export function makeMember(overrides: Partial<MemberDto> & Pick<MemberDto, "id" 
 /** Answers the artist list, e.g. for artist selects and the artist pages. */
 export function artistsHandler(artists: ArtistWithMembersDto[]) {
     return http.get("/artists", ({ response }) => response(200).json({ artists }));
+}
+
+/**
+ * A fake artists backend that remembers changes, like the real one: after
+ * editing an artist, a member, or a YouTube channel, the next `GET /artists`
+ * returns the new state. Tests add `backend.handlers` to the worker and can
+ * check `backend.artists` to see what was saved.
+ */
+export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
+    let artists = [...initialArtists];
+    let nextChannelId = 100;
+
+    function updateArtistWhere(
+        matches: (artist: ArtistWithMembersDto) => boolean,
+        change: (artist: ArtistWithMembersDto) => ArtistWithMembersDto,
+    ) {
+        artists = artists.map((artist) => (matches(artist) ? change(artist) : artist));
+    }
+
+    function findChannel(id: number) {
+        return artists.flatMap((artist) => artist.youtubeChannels).find((channel) => channel.id === id);
+    }
+
+    const handlers = [
+        http.get("/artists", ({ response }) => response(200).json({ artists })),
+
+        http.patch("/artists/{id}", async ({ params, request, response }) => {
+            const id = Number(params.id);
+            const artist = artists.find((item) => item.id === id);
+            if (!artist) {
+                return response(404).json({ error: "Artist not found" });
+            }
+            const input = await request.json();
+            const updated = { ...artist, ...input };
+            updateArtistWhere((item) => item.id === id, () => updated);
+            return response(200).json(updated);
+        }),
+
+        http.patch("/members/{id}", async ({ params, request, response }) => {
+            const id = Number(params.id);
+            const member = artists.flatMap((artist) => artist.members).find((item) => item.id === id);
+            if (!member) {
+                return response(404).json({ error: "Member not found" });
+            }
+            const input = await request.json();
+            const updated = { ...member, ...input };
+            updateArtistWhere(
+                (artist) => artist.id === member.artistId,
+                (artist) => ({
+                    ...artist,
+                    members: artist.members.map((item) => (item.id === id ? updated : item)),
+                }),
+            );
+            return response(200).json(updated);
+        }),
+
+        http.post("/artists/{artistId}/youtube-channels", async ({ params, request, response }) => {
+            const artistId = Number(params.artistId);
+            const { url } = await request.json();
+            const channel: YouTubeChannelDto = {
+                id: nextChannelId++,
+                artistId,
+                name: "New channel",
+                url,
+                createdAt: "2026-01-01T00:00:00.000Z",
+                updatedAt: "2026-01-01T00:00:00.000Z",
+            };
+            updateArtistWhere(
+                (artist) => artist.id === artistId,
+                (artist) => ({ ...artist, youtubeChannels: [...artist.youtubeChannels, channel] }),
+            );
+            return response(201).json(channel);
+        }),
+
+        http.patch("/artists/youtube-channels/{id}", async ({ params, request, response }) => {
+            const channel = findChannel(Number(params.id));
+            if (!channel) {
+                return response(404).json({ error: "YouTube channel not found" });
+            }
+            const { url } = await request.json();
+            const updated = { ...channel, url };
+            updateArtistWhere(
+                (artist) => artist.id === channel.artistId,
+                (artist) => ({
+                    ...artist,
+                    youtubeChannels: artist.youtubeChannels.map((item) => (item.id === channel.id ? updated : item)),
+                }),
+            );
+            return response(200).json(updated);
+        }),
+
+        http.delete("/artists/youtube-channels/{id}", ({ params, response }) => {
+            const id = Number(params.id);
+            artists = artists.map((artist) => ({
+                ...artist,
+                youtubeChannels: artist.youtubeChannels.filter((channel) => channel.id !== id),
+            }));
+            return response(204).empty();
+        }),
+    ];
+
+    return {
+        handlers,
+        get artists() {
+            return artists;
+        },
+    };
 }

@@ -1,14 +1,15 @@
 import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ArtistWithMembersDto, MemberWithGroupsDto, OtherGroupDto } from "@/api/artists";
+import { describe, expect, it } from "vitest";
+import type { MemberWithGroupsDto, OtherGroupDto } from "@/api/artists";
+import { testLink } from "@/testing/link-fixtures";
+import { makeArtist } from "@/testing/msw/artists";
+import { createLinkBackend } from "@/testing/msw/links";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MemberList } from "./member-list";
 import { getOtherGroupLabel } from "./other-group-label";
 import { OtherGroups } from "./other-groups";
-
-const mocks = vi.hoisted(() => ({ useLinks: vi.fn() }));
-
-vi.mock("@/hooks/useLinks", () => ({ useLinks: mocks.useLinks }));
 
 function group(artistName: string, overrides: Partial<OtherGroupDto> = {}): OtherGroupDto {
     return {
@@ -34,10 +35,6 @@ function member(id: number, name: string, otherGroups: OtherGroupDto[]): MemberW
         updatedAt: "2026-01-01T00:00:00.000Z",
     };
 }
-
-beforeEach(() => {
-    mocks.useLinks.mockReturnValue({ data: [] });
-});
 
 describe("getOtherGroupLabel", () => {
     it("shows an active group by its name", () => {
@@ -72,23 +69,28 @@ describe("OtherGroups", () => {
 });
 
 describe("MemberList", () => {
-    it("shows the other groups on the member card", () => {
-        const artist = {
+    test("shows the other groups on the member card", async ({ worker }) => {
+        // The cards count the videos of each member.
+        const video = { ...testLink, members: [{ id: 10, name: "Wonyoung", status: "active" as const, aliases: [], artistName: "IZ*ONE" }] };
+        worker.use(...createLinkBackend([video]).handlers);
+        const artist = makeArtist({
             id: 1,
             name: "IZ*ONE",
             members: [
                 member(10, "Wonyoung", [group("IVE")]),
                 member(11, "Hitomi", []),
             ],
-        } as unknown as ArtistWithMembersDto;
+        });
 
-        render(
+        renderWithQueryClient(
             <MemoryRouter>
                 <MemberList artist={artist} showFormer={false} />
             </MemoryRouter>,
         );
 
         const wonyoungCard = screen.getByRole("link", { name: "Open Wonyoung" });
+        // Wait for the videos, so the card shows its final content.
+        expect(await within(wonyoungCard).findByText(/1 total video ·/)).toBeInTheDocument();
         expect(within(wonyoungCard).getByRole("list", { name: "Other groups" })).toHaveTextContent("IVE");
         const hitomiCard = screen.getByRole("link", { name: "Open Hitomi" });
         expect(within(hitomiCard).queryByRole("list", { name: "Other groups" })).not.toBeInTheDocument();

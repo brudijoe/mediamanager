@@ -1,13 +1,12 @@
-import { act, render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { act, screen, waitFor, within } from "@testing-library/react";
+import type { SetupWorker } from "msw/browser";
+import { describe, expect, vi } from "vitest";
+import { testKeywords } from "@/testing/keyword-fixtures";
+import { createKeywordBackend } from "@/testing/msw/keywords";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { LinkDto, VideoHighlightDto } from "@/types/types";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
-
-vi.mock("@/hooks/useKeywords", async () => {
-    const { testKeywords } = await import("@/testing/keyword-fixtures");
-    return { useKeywords: () => ({ data: testKeywords, isPending: false, isError: false }) };
-});
 
 const soomin = { id: 1, name: "SooMin", status: "active" as const, aliases: [], artistName: "tripleS" };
 const nakyoung = { id: 2, name: "NaKyoung", status: "active" as const, aliases: [], artistName: "tripleS" };
@@ -51,19 +50,27 @@ const highlight: VideoHighlightDto = {
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-function renderDialog(props: Partial<Parameters<typeof VideoHighlightDialog>[0]> = {}) {
+function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof VideoHighlightDialog>[0]> = {}) {
+    worker.use(...createKeywordBackend(testKeywords).handlers);
     const onSave = vi.fn();
-    render(<VideoHighlightDialog link={link} isPending={false} onSave={onSave} {...props} />);
-    return { onSave };
+    const { user } = renderWithQueryClient(<VideoHighlightDialog link={link} isPending={false} onSave={onSave} {...props} />);
+
+    // Opens the dialog and waits for the keywords, which the dialog loads itself.
+    async function openDialog(buttonName: string) {
+        await user.click(screen.getByRole("button", { name: buttonName }));
+        const dialog = screen.getByRole("dialog");
+        await within(dialog).findByRole("checkbox", { name: "cute" });
+        return dialog;
+    }
+
+    return { onSave, user, openDialog };
 }
 
 describe("VideoHighlightDialog", () => {
-    it("adds a highlight with description, timestamp, members and keywords", async () => {
-        const user = userEvent.setup();
-        const { onSave } = renderDialog();
+    test("adds a highlight with description, timestamp, members and keywords", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker);
 
-        await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
-        const dialog = screen.getByRole("dialog");
+        const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Description"), "  Dance break  ");
         await user.type(within(dialog).getByLabelText("Time"), "05:25");
         await user.click(within(dialog).getByRole("checkbox", { name: "NaKyoung" }));
@@ -84,12 +91,10 @@ describe("VideoHighlightDialog", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
-    it("prefills an existing highlight and saves it under its ID", async () => {
-        const user = userEvent.setup();
-        const { onSave } = renderDialog({ highlight });
+    test("prefills an existing highlight and saves it under its ID", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker, { highlight });
 
-        await user.click(screen.getByRole("button", { name: "Edit highlight Funny face" }));
-        const dialog = screen.getByRole("dialog");
+        const dialog = await openDialog("Edit highlight Funny face");
         expect(within(dialog).getByLabelText("Description")).toHaveValue("Funny face");
         expect(within(dialog).getByLabelText("Time")).toHaveValue("05:25");
         expect(within(dialog).getByRole("checkbox", { name: "SooMin" })).toBeChecked();
@@ -106,12 +111,10 @@ describe("VideoHighlightDialog", () => {
         }, expect.any(Function));
     });
 
-    it("blocks saving while the timestamp is invalid", async () => {
-        const user = userEvent.setup();
-        const { onSave } = renderDialog();
+    test("blocks saving while the timestamp is invalid", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker);
 
-        await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
-        const dialog = screen.getByRole("dialog");
+        const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Description"), "Dance break");
         await user.type(within(dialog).getByLabelText("Time"), "05:61");
 
@@ -120,12 +123,10 @@ describe("VideoHighlightDialog", () => {
         expect(onSave).not.toHaveBeenCalled();
     });
 
-    it("shows the save error from the server and the pending state", async () => {
-        const user = userEvent.setup();
-        renderDialog({ highlight, isPending: true, error: "Could not save this highlight" });
+    test("shows the save error from the server and the pending state", async ({ worker }) => {
+        const { openDialog } = renderDialog(worker, { highlight, isPending: true, error: "Could not save this highlight" });
 
-        await user.click(screen.getByRole("button", { name: "Edit highlight Funny face" }));
-        const dialog = screen.getByRole("dialog");
+        const dialog = await openDialog("Edit highlight Funny face");
 
         expect(within(dialog).getByRole("alert")).toHaveTextContent("Could not save this highlight");
         expect(within(dialog).getByRole("button", { name: "Saving…" })).toBeDisabled();

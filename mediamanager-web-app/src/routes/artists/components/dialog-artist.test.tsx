@@ -1,30 +1,23 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import type { SetupWorker } from "msw/browser";
+import { describe, expect } from "vitest";
 import { Button } from "@/components/ui/button";
+import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { DialogArtist } from "./dialog-artist";
 
-const mocks = vi.hoisted(() => ({ updateArtist: vi.fn() }));
+const artist = makeArtist({ id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "active" });
 
-vi.mock("@/hooks/useArtists", () => ({
-    useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
-}));
-
-const artist = {
-    id: 7,
-    name: "IZ*ONE",
-    genre: "K-Pop",
-    gender: "female",
-    status: "active",
-} as const;
+function renderDialog(worker: SetupWorker) {
+    const backend = createArtistBackend([artist]);
+    worker.use(...backend.handlers);
+    return { ...renderWithQueryClient(<DialogArtist artist={artist} trigger={<Button>Edit IZ*ONE</Button>} />), backend };
+}
 
 describe("DialogArtist", () => {
-    it("saves a changed status when editing an artist", async () => {
-        mocks.updateArtist.mockImplementation((_input, options) => {
-            options.onSuccess({ ...artist, status: "disbanded" });
-        });
-        const user = userEvent.setup();
-        render(<DialogArtist artist={artist as never} trigger={<Button>Edit IZ*ONE</Button>} />);
+    test("saves a changed status when editing an artist", async ({ worker }) => {
+        const { user, backend } = renderDialog(worker);
 
         await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
         const dialog = await screen.findByRole("dialog");
@@ -32,15 +25,13 @@ describe("DialogArtist", () => {
         await user.click(await screen.findByRole("option", { name: "Disbanded" }));
         await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
-        expect(mocks.updateArtist).toHaveBeenCalledWith(
-            { id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "disbanded" },
-            expect.anything(),
-        );
+        // The dialog closes after saving.
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0]).toMatchObject({ id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "disbanded" });
     });
 
-    it("accepts no name or genre longer than the backend allows", async () => {
-        const user = userEvent.setup();
-        render(<DialogArtist artist={artist as never} trigger={<Button>Edit IZ*ONE</Button>} />);
+    test("accepts no name or genre longer than the backend allows", async ({ worker }) => {
+        const { user } = renderDialog(worker);
 
         await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
         const dialog = await screen.findByRole("dialog");

@@ -1,54 +1,50 @@
-import { render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen } from "@testing-library/react";
+import { delay } from "msw";
+import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import type { ArtistWithMembersDto } from "@/api/artists";
+import { describe, expect } from "vitest";
+import { createAlbumBackend } from "@/testing/msw/albums";
+import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
+import { http } from "@/testing/msw/http";
+import { createLinkBackend } from "@/testing/msw/links";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistTabs } from "./artist-tabs";
 
-function artist(
-    id: number,
-    name: string,
-    status: "active" | "disbanded",
-    gender: "female" | "male" | null = "female",
-): ArtistWithMembersDto {
-    return {
-        id,
-        name,
-        genre: "K-Pop",
-        gender,
-        status,
-        members: [],
-        youtubeChannels: [],
-    } as unknown as ArtistWithMembersDto;
-}
-
 const testArtists = [
-    artist(1, "tripleS", "active"),
-    artist(2, "IZ*ONE", "disbanded"),
-    artist(3, "ARTMS", "active"),
-    artist(4, "BTS", "active", "male"),
-    artist(5, "KARD", "active", null),
+    makeArtist({ id: 1, name: "tripleS" }),
+    makeArtist({ id: 2, name: "IZ*ONE", status: "disbanded" }),
+    makeArtist({ id: 3, name: "ARTMS" }),
+    makeArtist({ id: 4, name: "BTS", gender: "male" }),
+    makeArtist({ id: 5, name: "KARD", gender: "mixed" }),
 ];
 
-const mocks = vi.hoisted(() => ({ useArtists: vi.fn() }));
-vi.mock("@/hooks/useArtists", () => ({ useArtists: mocks.useArtists }));
+function startBackend(worker: SetupWorker) {
+    worker.use(
+        ...createArtistBackend(testArtists).handlers,
+        ...createLinkBackend([]).handlers,
+        ...createAlbumBackend([]).handlers,
+    );
+}
 
-beforeEach(() => {
-    mocks.useArtists.mockReturnValue({ data: testArtists, isPending: false, isError: false });
-});
-vi.mock("@/hooks/useLinks", () => ({ useLinks: () => ({ data: [] }) }));
-vi.mock("@/hooks/useAlbums", () => ({ useAlbums: () => ({ data: [] }) }));
+function renderTabs(worker: SetupWorker) {
+    startBackend(worker);
+    return renderTabsOnly();
+}
+
+function renderTabsOnly() {
+    return renderWithQueryClient(
+        <MemoryRouter>
+            <ArtistTabs />
+        </MemoryRouter>,
+    );
+}
 
 describe("ArtistTabs", () => {
-    it("shows only active artists by default and only disbanded ones when the switch is on", async () => {
-        const user = userEvent.setup();
-        render(
-            <MemoryRouter>
-                <ArtistTabs />
-            </MemoryRouter>,
-        );
+    test("shows only active artists by default and only disbanded ones when the switch is on", async ({ worker }) => {
+        const { user } = renderTabs(worker);
 
-        expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open IZ*ONE" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("switch", { name: "Only disbanded" }));
@@ -57,16 +53,11 @@ describe("ArtistTabs", () => {
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 
-    it("shows the number of artists on each tab and updates it with the switch", async () => {
-        const user = userEvent.setup();
-        render(
-            <MemoryRouter>
-                <ArtistTabs />
-            </MemoryRouter>,
-        );
+    test("shows the number of artists on each tab and updates it with the switch", async ({ worker }) => {
+        const { user } = renderTabs(worker);
 
+        await screen.findByRole("link", { name: "Open tripleS" });
         const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
-        // Artists without a gender count as mixed.
         expect(tabNames()).toEqual(["Female 2", "Male 1", "Mixed 1"]);
 
         await user.click(screen.getByRole("switch", { name: "Only disbanded" }));
@@ -74,14 +65,10 @@ describe("ArtistTabs", () => {
         expect(tabNames()).toEqual(["Female 1", "Male 0", "Mixed 0"]);
     });
 
-    it("finds a group by a case-insensitive name and shows the matches per tab", async () => {
-        const user = userEvent.setup();
-        render(
-            <MemoryRouter>
-                <ArtistTabs />
-            </MemoryRouter>,
-        );
+    test("finds a group by a case-insensitive name and shows the matches per tab", async ({ worker }) => {
+        const { user } = renderTabs(worker);
 
+        await screen.findByRole("link", { name: "Open tripleS" });
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "triples");
 
         expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
@@ -90,29 +77,22 @@ describe("ArtistTabs", () => {
         expect(tabNames).toEqual(["Female 1", "Male 0", "Mixed 0"]);
     });
 
-    it("shows a hint when no group matches the search", async () => {
-        const user = userEvent.setup();
-        render(
-            <MemoryRouter>
-                <ArtistTabs />
-            </MemoryRouter>,
-        );
+    test("shows a hint when no group matches the search", async ({ worker }) => {
+        const { user } = renderTabs(worker);
 
+        await screen.findByRole("link", { name: "Open tripleS" });
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "unknown");
 
         expect(screen.getByText("No artists match your search.")).toBeInTheDocument();
     });
 
-    it("shows loading cards instead of an empty list while artists load", () => {
-        mocks.useArtists.mockReturnValue({ data: undefined, isPending: true, isError: false });
-        render(
-            <MemoryRouter>
-                <ArtistTabs />
-            </MemoryRouter>,
-        );
+    test("shows loading cards instead of an empty list while artists load", async ({ worker }) => {
+        startBackend(worker);
+        // Added last, so it answers before the backend.
+        worker.use(http.get("/artists", () => delay("infinite")));
+        renderTabsOnly();
 
-        expect(screen.getByRole("status", { name: "Loading artists" })).toBeInTheDocument();
+        expect(await screen.findByRole("status", { name: "Loading artists" })).toBeInTheDocument();
         expect(screen.queryByText("No artists in this category yet.")).not.toBeInTheDocument();
     });
-
 });

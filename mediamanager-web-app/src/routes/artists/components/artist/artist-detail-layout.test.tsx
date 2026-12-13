@@ -1,35 +1,76 @@
-import { render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
+import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect } from "vitest";
 import { ArtistDetailLayout } from "./artist-detail-layout";
 import { ArtistDetailPage } from "./artist-detail-page";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { ArtistMusicPage } from "../music/artist-music-page";
 import { MemberDetailPage } from "../members/member-detail-page";
 import { KeywordDetailPage } from "../keywords/keyword-detail-page";
-import type { LinkDto } from "@/types/types";
+import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
+import { queryKeys } from "@/hooks/query-keys";
+import { testLink } from "@/testing/link-fixtures";
+import { createAlbumBackend } from "@/testing/msw/albums";
+import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
+import { http } from "@/testing/msw/http";
+import { createLinkBackend } from "@/testing/msw/links";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import type { LinkDto, VideoHighlightDto } from "@/types/types";
 
-const mocks = vi.hoisted(() => ({ useArtists: vi.fn(), useLinks: vi.fn(), updateArtist: vi.fn(), updateMember: vi.fn() }));
+type LinkMemberDto = LinkDto["members"][number];
 
-vi.mock("@/hooks/useAlbums", () => ({
-    useAlbums: () => ({ data: [], isPending: false, isError: false }),
-    useDiscography: () => ({ data: [], isPending: false, isError: false }),
-    useCreateAlbum: () => ({ mutateAsync: vi.fn() }),
-}));
+const tripleS = makeArtist({ id: 1, name: "tripleS", genre: "K-Pop", gender: "female", status: "active" });
 
-vi.mock("@/hooks/useArtists", () => ({
-    useArtists: mocks.useArtists,
-    useUpdateArtist: () => ({ mutate: mocks.updateArtist, reset: vi.fn(), isPending: false, isError: false }),
-    useUpdateMember: () => ({ mutate: mocks.updateMember, isPending: false }),
-}));
-vi.mock("@/hooks/useLinks", () => ({
-    useLinks: mocks.useLinks,
-    useDeleteLink: () => ({}),
-    useUpdateLinkDetails: () => ({}),
-    useSaveVideoHighlight: () => ({}),
-    useDeleteVideoHighlight: () => ({}),
-}));
+function member(overrides: Partial<MemberWithGroupsDto> & Pick<MemberWithGroupsDto, "id" | "name">) {
+    return makeMember({ artistId: 1, ...overrides });
+}
+
+/** The same member as it appears on a video. */
+function onVideo({ id, name, status, aliases }: MemberWithGroupsDto): LinkMemberDto {
+    return { id, name, status, aliases, artistName: "tripleS" };
+}
+
+function video(overrides: Partial<LinkDto>): LinkDto {
+    return {
+        ...testLink,
+        id: 21,
+        url: "https://youtube.com/watch?v=example",
+        thumbnailUrl: null,
+        title: "Video",
+        description: "Video description",
+        channelName: "tripleS",
+        publishedAt: "2026-01-01T00:00:00.000Z",
+        status: "watched",
+        isCollaboration: false,
+        keywords: [],
+        members: [],
+        ...overrides,
+    };
+}
+
+function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDto, "id" | "description">): VideoHighlightDto {
+    return {
+        linkId: 21,
+        positionSeconds: 0,
+        keywords: [],
+        members: [],
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        ...overrides,
+    };
+}
+
+function startBackend(
+    worker: SetupWorker,
+    { artists = [tripleS], links = [] }: { artists?: ArtistWithMembersDto[]; links?: LinkDto[] } = {},
+) {
+    const artistBackend = createArtistBackend(artists);
+    worker.use(...artistBackend.handlers, ...createLinkBackend(links).handlers, ...createAlbumBackend([]).handlers);
+    return artistBackend;
+}
 
 function CurrentPath() {
     const location = useLocation();
@@ -41,8 +82,8 @@ function CurrentPath() {
     );
 }
 
-function renderRoute(path: string) {
-    return render(
+function renderRouteWithoutWaiting(path: string) {
+    return renderWithQueryClient(
         <MemoryRouter initialEntries={[path]}>
             <CurrentPath />
             <Routes>
@@ -58,37 +99,43 @@ function renderRoute(path: string) {
     );
 }
 
-beforeEach(() => {
-    mocks.useLinks.mockReturnValue({ data: [], isPending: false, isError: false });
-    mocks.useArtists.mockReturnValue({
-        data: [{ id: 1, name: "tripleS", genre: "K-Pop", gender: "female", status: "active", members: [], youtubeChannels: [] }],
-        isPending: false,
-        isError: false,
-    });
-});
+/**
+ * Renders the route and waits until everything the page asked for is loaded.
+ * Most pages show no loading state for the videos, so without this a check
+ * like "is not shown" would pass before the data even arrived.
+ */
+async function renderRoute(path: string) {
+    const result = renderRouteWithoutWaiting(path);
+    // Longer than the default second: under load (many test files at once) the
+    // first requests of a page can take a moment.
+    await waitFor(() => {
+        expect(result.queryClient.getQueryData(queryKeys.artists)).toBeDefined();
+        expect(result.queryClient.isFetching()).toBe(0);
+    }, { timeout: 3000 });
+    return result;
+}
 
 describe("ArtistDetailLayout", () => {
-    it.each(["/artists/triples", "/artists/tripleS"])("renders the artist at %s", (path) => {
-        renderRoute(path);
+    test.for(["/artists/triples", "/artists/tripleS"])("renders the artist at %s", async (path, { worker }) => {
+        startBackend(worker);
+        await renderRoute(path);
 
         expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument();
         expect(screen.getByRole("tablist")).toBeInTheDocument();
     });
 
-    it("shows an edit button instead of back or delete buttons", () => {
-        renderRoute("/artists/triples");
+    test("shows an edit button instead of back or delete buttons", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples");
 
         expect(screen.getByRole("button", { name: "Edit artist" })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
     });
 
-    it("edits the artist with a prefilled form and follows the new name in the URL", async () => {
-        mocks.updateArtist.mockImplementation((_input, options) => {
-            options.onSuccess({ id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "female" });
-        });
-        const user = userEvent.setup();
-        renderRoute("/artists/triples/videos");
+    test("edits the artist with a prefilled form and follows the new name in the URL", async ({ worker }) => {
+        const backend = startBackend(worker);
+        const { user } = await renderRoute("/artists/triples/videos");
 
         await user.click(screen.getByRole("button", { name: "Edit artist" }));
         const dialog = await screen.findByRole("dialog");
@@ -100,49 +147,30 @@ describe("ArtistDetailLayout", () => {
         await user.type(nameInput, "tripleS Renamed");
         await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
-        expect(mocks.updateArtist).toHaveBeenCalledWith(
-            { id: 1, name: "tripleS Renamed", genre: "K-Pop", gender: "female", status: "active" },
-            expect.anything(),
-        );
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/videos");
+        await waitFor(() => {
+            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/videos");
+        });
+        expect(backend.artists[0]).toMatchObject({
+            id: 1,
+            name: "tripleS Renamed",
+            genre: "K-Pop",
+            gender: "female",
+            status: "active",
+        });
+        // The renamed artist is found under its new URL.
+        expect(await screen.findByRole("heading", { name: "tripleS Renamed" })).toBeInTheDocument();
     });
 
-    it("navigates to the videos route", () => {
-        const { unmount } = renderRoute("/artists/triples/videos");
+    test("navigates to the videos route", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/videos");
+
         expect(screen.getByText("No watched videos found for tripleS")).toBeInTheDocument();
-        unmount();
     });
 
-    it("shows the video table when a year is expanded in the Videos tab", async () => {
-        mocks.useLinks.mockReturnValue({ data: [{
-            id: 21,
-            url: "https://youtube.com/watch?v=example",
-            thumbnailUrl: null,
-            refreshRemainingMs: 0,
-            title: "Video",
-            description: "Video description",
-            channelName: "tripleS",
-            channelId: null,
-            publishedAt: "2026-01-01T00:00:00.000Z",
-            englishSubtitles: null,
-            subtitleCheckedAt: null,
-            subtitleCheckFailed: false,
-            positionSeconds: null,
-            durationSeconds: null,
-            rating: 8,
-            status: "watched",
-            artistId: 1,
-            artistName: "tripleS",
-            artistGenre: "K-Pop",
-            isCollaboration: false,
-            keywords: [],
-            members: [],
-            highlights: [],
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        }], isPending: false, isError: false });
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+    test("shows the video table when a year is expanded in the Videos tab", async ({ worker }) => {
+        startBackend(worker, { links: [video({})] });
+        const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
         expect(screen.getByRole("table", { name: "tripleS videos from 2026" })).toBeInTheDocument();
@@ -160,37 +188,15 @@ describe("ArtistDetailLayout", () => {
             .toHaveAttribute("aria-expanded", "false");
     });
 
-    it("shows all videos of every year in one box above the years", async () => {
-        const baseVideo = {
-            url: "https://youtube.com/watch?v=example",
-            thumbnailUrl: null,
-            refreshRemainingMs: 0,
-            channelName: "tripleS",
-            channelId: null,
-            englishSubtitles: null,
-            subtitleCheckedAt: null,
-            subtitleCheckFailed: false,
-            positionSeconds: null,
-            durationSeconds: null,
-            rating: 8,
-            status: "watched",
-            artistId: 1,
-            artistName: "tripleS",
-            artistGenre: "K-Pop",
-            isCollaboration: false,
-            keywords: [],
-            members: [],
-            highlights: [],
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        };
-        mocks.useLinks.mockReturnValue({ data: [
-            { ...baseVideo, id: 31, title: "New", description: "New video", publishedAt: "2026-03-01T00:00:00.000Z" },
-            { ...baseVideo, id: 32, title: "Old", description: "Old video", publishedAt: "2024-03-01T00:00:00.000Z" },
-            { ...baseVideo, id: 33, title: "Planned", description: "Not watched", status: "planned", publishedAt: "2025-03-01T00:00:00.000Z" },
-        ], isPending: false, isError: false });
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+    test("shows all videos of every year in one box above the years", async ({ worker }) => {
+        startBackend(worker, {
+            links: [
+                video({ id: 31, title: "New", description: "New video", publishedAt: "2026-03-01T00:00:00.000Z" }),
+                video({ id: 32, title: "Old", description: "Old video", publishedAt: "2024-03-01T00:00:00.000Z" }),
+                video({ id: 33, title: "Planned", description: "Not watched", status: "to-watch", publishedAt: "2025-03-01T00:00:00.000Z" }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples");
 
         // "All videos" comes first, then the years from newest to oldest.
         const boxNames = screen.getAllByRole("button", { name: /videos \(\d+\)$/ })
@@ -204,86 +210,87 @@ describe("ArtistDetailLayout", () => {
         expect(within(table).queryByText("Not watched")).not.toBeInTheDocument();
     });
 
-    it("shows music in its tab without an extra navigation button", async () => {
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+    test("shows music in its tab without an extra navigation button", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("tab", { name: "Music" }));
-        expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
+        expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "View All Music" })).not.toBeInTheDocument();
     });
 
-    it("keeps the selected tab in the URL", async () => {
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+    test("keeps the selected tab in the URL", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("tab", { name: "Music" }));
         expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music");
+        // Wait for the albums, so the request does not outlive the test.
+        await screen.findByText("No listened releases of tripleS yet");
 
         // Videos is the default, so it needs no parameter.
         await user.click(screen.getByRole("tab", { name: "Videos" }));
         expect(screen.getByTestId("current-search")).toBeEmptyDOMElement();
     });
 
-    it.each([
+    test.for([
         ["/artists/triples?tab=members", "Members"],
         ["/artists/triples?tab=music", "Music"],
         ["/artists/triples?tab=unknown", "Videos"],
-    ])("opens the tab from %s", (path, tabName) => {
-        renderRoute(path);
+    ])("opens the tab from %s", async ([path, tabName], { worker }) => {
+        startBackend(worker);
+        await renderRoute(path);
 
         expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
     });
 
-    it("hides the related tab and opens videos instead when there are no related artists", () => {
-        renderRoute("/artists/triples?tab=related");
+    test("hides the related tab and opens videos instead when there are no related artists", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples?tab=related");
 
         expect(screen.queryByRole("tab", { name: "Related" })).not.toBeInTheDocument();
         expect(screen.getByRole("tab", { name: "Videos" })).toHaveAttribute("aria-selected", "true");
     });
 
-    it("hides the only former switch when there are no former members", () => {
-        renderRoute("/artists/triples?tab=members");
+    test("hides the only former switch when there are no former members", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples?tab=members");
 
         expect(screen.queryByRole("switch", { name: "Only former" })).not.toBeInTheDocument();
     });
 
-    it("opens the related tab when an artist shares a member", () => {
-        const otherGroup = { artistId: 2, artistName: "ARTMS", artistStatus: "active" as const, memberName: "HeeJin", memberStatus: "active" as const };
-        const heeJin = { id: 22, name: "HeeJin", status: "active" as const, aliases: [], otherGroups: [otherGroup], artistName: "tripleS" };
-        mocks.useArtists.mockReturnValue({
-            data: [
-                { id: 1, name: "tripleS", genre: "K-Pop", status: "active", members: [heeJin], youtubeChannels: [] },
-                { id: 2, name: "ARTMS", genre: "K-Pop", status: "active", members: [], youtubeChannels: [] },
-            ],
-            isPending: false,
-            isError: false,
+    test("opens the related tab when an artist shares a member", async ({ worker }) => {
+        const heeJin = member({
+            id: 22,
+            name: "HeeJin",
+            otherGroups: [{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }],
         });
-        renderRoute("/artists/triples?tab=related");
+        startBackend(worker, {
+            artists: [
+                { ...tripleS, members: [heeJin] },
+                makeArtist({ id: 2, name: "ARTMS" }),
+            ],
+        });
+        await renderRoute("/artists/triples?tab=related");
 
         expect(screen.getByRole("tab", { name: "Related" })).toHaveAttribute("aria-selected", "true");
         expect(screen.getByRole("link", { name: /ARTMS/ })).toBeInTheDocument();
     });
 
-    it("shows active members with their counts and only former ones when the switch is on", async () => {
-        const chaeWon = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
-        const former = { ...chaeWon, id: 23, name: "Former One", status: "former" as const };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [chaeWon, former], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
+    test("shows active members with their counts and only former ones when the switch is on", async ({ worker }) => {
+        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        const former = member({ id: 23, name: "Former One", status: "former" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [chaeWon, former] }],
+            links: [video({
+                members: [onVideo(chaeWon)],
+                highlights: [
+                    highlight({ id: 10, description: "First", members: [onVideo(chaeWon)] }),
+                    highlight({ id: 11, description: "Second", members: [onVideo(chaeWon)] }),
+                ],
+            })],
         });
-        mocks.useLinks.mockReturnValue({
-            data: [{
-                id: 21,
-                members: [chaeWon],
-                highlights: [{ id: 10, linkId: 21, members: [chaeWon] }, { id: 11, linkId: 21, members: [chaeWon] }],
-            }],
-            isPending: false,
-            isError: false,
-        });
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+        const { user } = await renderRoute("/artists/triples");
 
         // The switch only belongs to the Members tab.
         expect(screen.queryByRole("switch", { name: "Only former" })).not.toBeInTheDocument();
@@ -300,90 +307,56 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("link", { name: "Open ChaeWon" })).not.toBeInTheDocument();
     });
 
-    it("shows member highlights in the video highlight layout and plays their saved timestamp", async () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
-        const otherMember = { ...member, id: 23, name: "Other" };
-        const video: LinkDto = {
-            id: 21,
-            url: "https://youtube.com/watch?v=example&t=10",
-            thumbnailUrl: null,
-            refreshRemainingMs: 0,
-            title: "Video",
-            description: "Video description",
-            channelName: "tripleS",
-            channelId: null,
-            publishedAt: "2026-01-01",
-            englishSubtitles: null,
-            subtitleCheckedAt: null,
-            subtitleCheckFailed: false,
-            positionSeconds: null,
-            durationSeconds: null,
-            rating: 8,
-            status: "watched",
-            artistId: 1,
-            artistName: "tripleS",
-            artistGenre: "K-Pop",
-            isCollaboration: false,
-            keywords: [],
-            members: [member, otherMember],
-            highlights: [{
-                id: 10,
-                linkId: 21,
-                description: "Funny Face",
-                positionSeconds: 532,
-                keywords: ["funny"],
-                members: [member, otherMember],
-                createdAt: "2026-01-01T00:00:00.000Z",
-                updatedAt: "2026-01-01T00:00:00.000Z",
-            }, {
-                id: 11,
-                linkId: 21,
-                description: "Other highlight",
-                positionSeconds: 20,
-                keywords: [],
-                members: [otherMember],
-                createdAt: "2026-01-01T00:00:00.000Z",
-                updatedAt: "2026-01-01T00:00:00.000Z",
-            }],
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
+    test("shows member highlights in the video highlight layout and plays their saved timestamp", async ({ worker }) => {
+        const yeonJi = member({ id: 22, name: "YeonJi" });
+        const other = member({ id: 23, name: "Other" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [yeonJi] }],
+            links: [video({
+                url: "https://youtube.com/watch?v=example&t=10",
+                publishedAt: "2026-01-01",
+                members: [onVideo(yeonJi), onVideo(other)],
+                highlights: [
+                    highlight({
+                        id: 10,
+                        description: "Funny Face",
+                        positionSeconds: 532,
+                        keywords: ["funny"],
+                        members: [onVideo(yeonJi), onVideo(other)],
+                    }),
+                    highlight({ id: 11, description: "Other highlight", positionSeconds: 20, members: [onVideo(other)] }),
+                ],
+            })],
         });
-        mocks.useLinks.mockReturnValue({ data: [video], isPending: false, isError: false });
-        const user = userEvent.setup();
-        const { unmount } = renderRoute("/artists/triples/members/yeonji");
+        const { user, unmount } = await renderRoute("/artists/triples/members/yeonji");
 
         // Video 21 is the only video, with one of its two highlights featuring YeonJi.
         expect(screen.getByText("Total videos: 1 · Total highlights: 1")).toBeInTheDocument();
         const year = screen.getByRole("button", { name: "2026 highlights (1)" });
         await user.click(year);
-        const highlight = screen.getByRole("listitem");
-        expect(within(highlight).getByText("Funny Face")).toBeInTheDocument();
+        const highlightItem = screen.getByRole("listitem");
+        expect(within(highlightItem).getByText("Funny Face")).toBeInTheDocument();
         // The open member is grayed out, the other member links to their own page.
-        expect(within(highlight).getByText("YeonJi")).toHaveAttribute("aria-current", "page");
-        expect(within(highlight).getByRole("link", { name: "Other" })).toHaveAttribute(
+        expect(within(highlightItem).getByText("YeonJi")).toHaveAttribute("aria-current", "page");
+        expect(within(highlightItem).getByRole("link", { name: "Other" })).toHaveAttribute(
             "href",
             "/artists/triples/members/other",
         );
-        expect(within(highlight).getByText("funny")).toBeInTheDocument();
-        expect(within(highlight).getByText("08:52")).toBeInTheDocument();
-        expect(within(highlight).queryByText("Video")).not.toBeInTheDocument();
-        expect(within(highlight).getAllByRole("link")).toHaveLength(1);
+        expect(within(highlightItem).getByText("funny")).toBeInTheDocument();
+        expect(within(highlightItem).getByText("08:52")).toBeInTheDocument();
+        expect(within(highlightItem).queryByText("Video")).not.toBeInTheDocument();
+        expect(within(highlightItem).getAllByRole("link")).toHaveLength(1);
         expect(screen.queryByText("Other highlight")).not.toBeInTheDocument();
-        expect(within(highlight).queryByRole("button", { name: /edit|delete/i })).not.toBeInTheDocument();
+        expect(within(highlightItem).queryByRole("button", { name: /edit|delete/i })).not.toBeInTheDocument();
 
-        await user.click(within(highlight).getByRole("button", { name: "Open Funny Face at 08:52 on YouTube" }));
+        await user.click(within(highlightItem).getByRole("button", { name: "Open Funny Face at 08:52 on YouTube" }));
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" }))
             .toHaveAttribute("href", "https://youtube.com/watch?v=example&t=532");
         expect(within(dialog).queryByRole("group", { name: "Resume time" })).not.toBeInTheDocument();
 
         unmount();
-        renderRoute("/artists/triples");
+        await renderRoute("/artists/triples");
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
         await user.click(screen.getByRole("button", { name: "Show details for Video" }));
         const videoHighlights = screen.getByRole("region", { name: "Video highlights" });
@@ -397,52 +370,24 @@ describe("ArtistDetailLayout", () => {
         expect(within(videoHighlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
     });
 
-    it("opens the member and keyword pages from the badges in the video table", async () => {
-        const member = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
-        const video: LinkDto = {
-            id: 21,
-            url: "https://youtube.com/watch?v=example",
-            thumbnailUrl: null,
-            refreshRemainingMs: 0,
-            title: "Video",
-            description: "Video description",
-            channelName: "tripleS",
-            channelId: null,
-            publishedAt: "2026-01-01",
-            englishSubtitles: null,
-            subtitleCheckedAt: null,
-            subtitleCheckFailed: false,
-            positionSeconds: null,
-            durationSeconds: null,
-            rating: 8,
-            status: "watched",
-            artistId: 1,
-            artistName: "tripleS",
-            artistGenre: "K-Pop",
-            isCollaboration: false,
-            keywords: ["funny", "cute"],
-            members: [member],
-            highlights: [{
-                id: 10,
-                linkId: 21,
-                description: "Funny Face",
-                positionSeconds: 532,
-                keywords: ["funny", "sad"],
-                members: [member],
-                createdAt: "2026-01-01T00:00:00.000Z",
-                updatedAt: "2026-01-01T00:00:00.000Z",
-            }],
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
+    test("opens the member and keyword pages from the badges in the video table", async ({ worker }) => {
+        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [chaeWon] }],
+            links: [video({
+                publishedAt: "2026-01-01",
+                keywords: ["funny", "cute"],
+                members: [onVideo(chaeWon)],
+                highlights: [highlight({
+                    id: 10,
+                    description: "Funny Face",
+                    positionSeconds: 532,
+                    keywords: ["funny", "sad"],
+                    members: [onVideo(chaeWon)],
+                })],
+            })],
         });
-        mocks.useLinks.mockReturnValue({ data: [video], isPending: false, isError: false });
-        const user = userEvent.setup();
-        const { unmount } = renderRoute("/artists/triples");
+        const { user, unmount } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
         // "sad" is only on the highlight, but still shown as a keyword of the video.
@@ -452,7 +397,7 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("heading", { name: "ChaeWon" })).toBeInTheDocument();
 
         unmount();
-        renderRoute("/artists/triples");
+        await renderRoute("/artists/triples");
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
         await user.click(screen.getByRole("link", { name: "funny" }));
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/keywords/funny");
@@ -475,22 +420,17 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getAllByText("Funny Face")).toHaveLength(2);
     });
 
-    it("shows an empty state for a keyword without videos", () => {
-        renderRoute("/artists/triples/keywords/bickering");
+    test("shows an empty state for a keyword without videos", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/keywords/bickering");
 
         expect(screen.getByRole("heading", { level: 1, name: "bickering" })).toBeInTheDocument();
         expect(screen.getByText("No videos with this keyword")).toBeInTheDocument();
     });
 
-    it("links members by name and opens them from that URL", async () => {
-        const member = { id: 22, name: "Chae Won", status: "active" as const, aliases: [], otherGroups: [], artistName: "tripleS" };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
-        });
-        const user = userEvent.setup();
-        renderRoute("/artists/triples");
+    test("links members by name and opens them from that URL", async ({ worker }) => {
+        startBackend(worker, { artists: [{ ...tripleS, members: [member({ id: 22, name: "Chae Won" })] }] });
+        const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("tab", { name: "Members" }));
         const link = screen.getByRole("link", { name: /Chae Won/ });
@@ -501,14 +441,10 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
     });
 
-    it("shows the member instead of the artist in the page header", () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지", "Kong Yeonji"], otherGroups: [], artistName: "tripleS" };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
-        });
-        renderRoute("/artists/triples/members/yeonji");
+    test("shows the member instead of the artist in the page header", async ({ worker }) => {
+        const yeonJi = member({ id: 22, name: "YeonJi", aliases: ["연지", "Kong Yeonji"] });
+        startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
+        await renderRoute("/artists/triples/members/yeonji");
 
         expect(screen.getByRole("heading", { level: 1, name: "YeonJi" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
@@ -522,16 +458,10 @@ describe("ArtistDetailLayout", () => {
         expect(within(aliases).getByText("Kong Yeonji")).toBeInTheDocument();
     });
 
-    it("edits the member with a prefilled form and follows the new name in the URL", async () => {
-        const member = { id: 22, name: "YeonJi", status: "active" as const, aliases: ["연지"], otherGroups: [], artistName: "tripleS" };
-        mocks.useArtists.mockReturnValue({
-            data: [{ id: 1, name: "tripleS", genre: "K-Pop", members: [member], youtubeChannels: [] }],
-            isPending: false,
-            isError: false,
-        });
-        mocks.updateMember.mockImplementation((_input, options) => options.onSuccess());
-        const user = userEvent.setup();
-        renderRoute("/artists/triples/members/yeonji");
+    test("edits the member with a prefilled form and follows the new name in the URL", async ({ worker }) => {
+        const yeonJi = member({ id: 22, name: "YeonJi", aliases: ["연지"] });
+        const backend = startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
+        const { user } = await renderRoute("/artists/triples/members/yeonji");
 
         await user.click(screen.getByRole("button", { name: "Edit member" }));
         const dialog = await screen.findByRole("dialog");
@@ -543,26 +473,34 @@ describe("ArtistDetailLayout", () => {
         await user.type(nameInput, "Kong YeonJi");
         await user.click(within(dialog).getByRole("button", { name: "Save member" }));
 
-        expect(mocks.updateMember).toHaveBeenCalledWith(
-            { id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] },
-            expect.anything(),
-        );
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji");
+        await waitFor(() => {
+            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji");
+        });
+        expect(backend.artists[0].members[0]).toMatchObject({ id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] });
+        // The renamed member is found under the new URL.
+        expect(await screen.findByRole("heading", { level: 1, name: "Kong YeonJi" })).toBeInTheDocument();
     });
 
-    it("shows not found for an unknown member slug", () => {
-        renderRoute("/artists/triples/members/nobody");
+    test("shows not found for an unknown member slug", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/members/nobody");
+
         expect(screen.getByText("Member not found")).toBeInTheDocument();
     });
 
-    it("keeps the existing music route available", () => {
-        renderRoute("/artists/triples/music");
-        expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
+    test("keeps the existing music route available", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/music");
+
+        expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
     });
 
-    it("shows loading instead of claiming the artist is missing", () => {
-        mocks.useArtists.mockReturnValue({ isPending: true, isError: false });
-        renderRoute("/artists/triples");
-        expect(screen.getByRole("status")).toHaveTextContent("Loading artists");
+    test("shows loading instead of claiming the artist is missing", async ({ worker }) => {
+        startBackend(worker);
+        // Added last, so it answers before the backend.
+        worker.use(http.get("/artists", () => delay("infinite")));
+        renderRouteWithoutWaiting("/artists/triples");
+
+        expect(await screen.findByRole("status")).toHaveTextContent("Loading artists");
     });
 });

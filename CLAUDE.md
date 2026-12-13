@@ -271,7 +271,9 @@ needs no error code of its own.
   - Shared fake backends per area live in `src/testing/msw/`, e.g.
     `createAlbumBackend(albums)`: add `backend.handlers` to the worker; it
     remembers adds, deletes, and changes. For an error, put a single handler
-    *before* them (the first match answers).
+    *before* them (the first match answers). Each `worker.use(...)` call puts
+    its handlers in front of the earlier ones, so add such a handler *after*
+    the call that adds the backend.
   - Render with `renderWithQueryClient` from
     `@/testing/render-with-query-client`. Check what the user sees after
     the reload, not which request was sent. When a component cannot show
@@ -283,7 +285,8 @@ needs no error code of its own.
   - Data now arrives a moment after rendering. Wait for it (`findBy…`, or
     a control that is disabled while loading to become enabled) before
     clicking or checking. This matters most for "is not shown" checks,
-    which always pass while the data is still loading.
+    which always pass while the data is still loading. If the page shows
+    no loading state, wait until `queryClient.isFetching()` is `0`.
   - Loading states use `delay("infinite")`. The worker is never stopped,
     because `stop()` would wait for such a request forever.
   - Older tests still mock hooks; switch them to MSW when you touch them.

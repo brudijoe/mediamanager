@@ -1,42 +1,44 @@
-import { render, screen, within } from "@testing-library/react";
+import { screen, within } from "@testing-library/react";
+import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
-import type { ArtistWithMembersDto } from "@/api/artists";
 import { makeAlbum } from "@/testing/album-fixtures";
+import { testLink } from "@/testing/link-fixtures";
+import { makeArtist } from "@/testing/msw/artists";
+import { createAlbumBackend } from "@/testing/msw/albums";
+import { createLinkBackend } from "@/testing/msw/links";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import type { AlbumDto, LinkDto } from "@/types/types";
 
-const mocks = vi.hoisted(() => ({ useLinks: vi.fn(), useAlbums: vi.fn() }));
-
-vi.mock("@/hooks/useLinks", () => ({ useLinks: mocks.useLinks }));
-vi.mock("@/hooks/useAlbums", () => ({ useAlbums: mocks.useAlbums }));
-
-function artist(id: number, name: string): ArtistWithMembersDto {
-  return { id, name, genre: "K-Pop", members: [], youtubeChannels: [] } as unknown as ArtistWithMembersDto;
+function artist(id: number, name: string) {
+  return makeArtist({ id, name, genre: "K-Pop" });
 }
 
-// Only the fields the list reads are needed here.
-function video(artistId: number, status = "watched") {
-  return { artistId, status };
+let nextVideoId = 1;
+function video(artistId: number, status: LinkDto["status"] = "watched"): LinkDto {
+  return { ...testLink, id: nextVideoId++, artistId, status };
 }
 
-beforeEach(() => {
-  mocks.useAlbums.mockReturnValue({ data: [] });
-  mocks.useLinks.mockReturnValue({
-    data: [
-      video(1),
-      video(2),
-      video(2),
-      video(2),
-      video(3),
-      // Not watched yet, so it must not count.
-      video(4, "unwatched"),
-    ],
-  });
-});
+const videos = [
+  video(1),
+  video(2),
+  video(2),
+  video(2),
+  video(3),
+  // Not watched yet, so it must not count.
+  video(4, "to-watch"),
+];
+
+function startBackend(worker: SetupWorker, albums: AlbumDto[] = []) {
+  worker.use(...createLinkBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+}
 
 describe("ArtistList", () => {
-  it("sorts by video count first, then alphabetically", () => {
-    render(
+  test("sorts by video count first, then alphabetically", async ({ worker }) => {
+    startBackend(worker);
+    renderWithQueryClient(
       <MemoryRouter>
         <ArtistList
           artists={[
@@ -50,6 +52,9 @@ describe("ArtistList", () => {
       </MemoryRouter>
     );
 
+    // The order only changes once the videos are loaded.
+    const triples = screen.getByRole("link", { name: "Open tripleS" });
+    expect(await within(triples).findByText("K-Pop · 3 videos")).toBeInTheDocument();
     const names = screen
       .getAllByRole("link")
       .map((link) => link.getAttribute("aria-label"));
@@ -62,23 +67,21 @@ describe("ArtistList", () => {
     ]);
   });
 
-  it("shows the number of listened releases", () => {
-    mocks.useAlbums.mockReturnValue({
-      data: [
-        makeAlbum({ id: 1, artistId: 2, status: "listened" }),
-        makeAlbum({ id: 2, artistId: 2, status: "listened" }),
-        // Still being listened to, so it is not part of the discography yet.
-        makeAlbum({ id: 3, artistId: 2, status: "listening" }),
-      ],
-    });
-    render(
+  test("shows the number of listened releases", async ({ worker }) => {
+    startBackend(worker, [
+      makeAlbum({ id: 1, artistId: 2, status: "listened" }),
+      makeAlbum({ id: 2, artistId: 2, status: "listened" }),
+      // Still being listened to, so it is not part of the discography yet.
+      makeAlbum({ id: 3, artistId: 2, status: "listening" }),
+    ]);
+    renderWithQueryClient(
       <MemoryRouter>
         <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa")]} />
       </MemoryRouter>
     );
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(within(triples).getByText("K-Pop · 3 videos · 2 releases")).toBeInTheDocument();
+    expect(await within(triples).findByText("K-Pop · 3 videos · 2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("K-Pop · 1 video")).toBeInTheDocument();
   });
