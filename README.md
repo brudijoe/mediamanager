@@ -90,13 +90,6 @@ frontend TypeScript types after changing it:
 npm run openapi:types
 ```
 
-Regenerate the peer-dependency report after changing package manifests or lock
-files:
-
-```powershell
-npm run deps:peers
-```
-
 ## Commit messages
 
 Follow the [commit message convention](./COMMIT_CONVENTION.md). VS Code
