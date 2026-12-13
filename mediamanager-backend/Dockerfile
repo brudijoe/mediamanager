@@ -9,23 +9,14 @@ WORKDIR /app
 # Copied before the source so the npm ci layer stays cached until the
 # dependencies change.
 COPY package.json package-lock.json ./
-# Install dependencies. The cache mount keeps the npm cache out of the image
-# (the migration image is based on this stage).
+# Install dependencies. The cache mount keeps the npm cache out of the layer.
 RUN --mount=type=cache,target=/root/.npm npm ci
 
 # Copy the TypeScript configuration and application source
 COPY tsconfig.json ./
 COPY src ./src
-COPY drizzle.config.ts ./
 # Build the application
 RUN npm run build
-
-# Image that applies the database schema.
-# db:push needs drizzle-kit, a dev dependency, so migrations run from the
-# build stage instead of the slimmer runtime image.
-FROM build AS migrate
-
-CMD ["npm", "run", "db:push"]
 
 # Use an official Node runtime as a parent image for production
 FROM node:22.24.0-alpine3.25 AS runtime

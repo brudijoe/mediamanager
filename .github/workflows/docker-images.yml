@@ -81,30 +81,6 @@ jobs:
           cache-from: type=gha,scope=backend
           cache-to: type=gha,mode=max,scope=backend
 
-      # The migration image is a different build, so it needs its own tags.
-      - name: Generate migration image metadata
-        id: migrations-meta
-        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
-        with:
-          images: ${{ env.IMAGE_PREFIX }}/mediamanager-migrations
-          tags: |
-            type=raw,value=latest,enable={{is_default_branch}}
-            type=sha,format=long
-
-      # Shares the build stage with the backend image through the cache, so
-      # npm ci and the TypeScript build run only once.
-      - name: Build and push the migration image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: ./mediamanager-backend
-          target: migrate
-          platforms: linux/arm64
-          push: true
-          tags: ${{ steps.migrations-meta.outputs.tags }}
-          labels: ${{ steps.migrations-meta.outputs.labels }}
-          cache-from: type=gha,scope=backend
-          cache-to: type=gha,mode=max,scope=backend
-
   frontend:
     needs: ci
     runs-on: ubuntu-24.04-arm
