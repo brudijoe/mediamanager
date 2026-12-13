@@ -42,8 +42,16 @@ paths:
                 $ref: "#/components/schemas/Artist"
         "400":
           description: Invalid artist data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: Artist name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{id}:
     patch:
       operationId: updateArtist
@@ -65,10 +73,22 @@ paths:
                 $ref: "#/components/schemas/Artist"
         "400":
           description: Invalid artist data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Artist not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: Artist name already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{artistId}/members:
     post:
       operationId: createArtistMember
@@ -90,8 +110,16 @@ paths:
                 $ref: "#/components/schemas/Member"
         "400":
           description: Invalid member data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Artist not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{artistId}/youtube-channels:
     post:
       operationId: createArtistYouTubeChannel
@@ -113,16 +141,32 @@ paths:
                 $ref: "#/components/schemas/YouTubeChannel"
         "400":
           description: Invalid YouTube channel data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Artist not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: YouTube channel already exists for this artist
         "429":
           $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: YouTube channel name could not be retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{artistId}/discography:
     get:
       operationId: getArtistDiscography
@@ -186,16 +230,32 @@ paths:
                 $ref: "#/components/schemas/YouTubeChannel"
         "400":
           description: Invalid YouTube channel data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: YouTube channel not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: YouTube channel already exists for this artist
         "429":
           $ref: "#/components/responses/TooManyYouTubeRequests"
         "502":
           description: YouTube channel name could not be retrieved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
     delete:
       operationId: deleteYouTubeChannel
       summary: Delete a YouTube channel
@@ -206,8 +266,16 @@ paths:
           description: YouTube channel deleted
         "404":
           description: YouTube channel not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /members/{id}:
     patch:
       operationId: updateMember
@@ -229,8 +297,16 @@ paths:
                 $ref: "#/components/schemas/Member"
         "400":
           description: Invalid member data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /idols:
     post:
       operationId: createIdol
@@ -250,8 +326,16 @@ paths:
                 $ref: "#/components/schemas/Idol"
         "400":
           description: Invalid idol data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /links:
     get:
       operationId: getLinks
@@ -715,6 +799,10 @@ paths:
                 $ref: "#/components/schemas/KeywordList"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
     post:
       operationId: createKeyword
       summary: Create a keyword
@@ -733,10 +821,22 @@ paths:
                 $ref: "#/components/schemas/Keyword"
         "400":
           description: Invalid keyword name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: Keyword already exists
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /keywords/{id}:
     patch:
       operationId: renameKeyword
@@ -758,12 +858,28 @@ paths:
                 $ref: "#/components/schemas/RenamedKeyword"
         "400":
           description: Invalid keyword name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "404":
           description: Keyword not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "409":
           description: Another keyword already has this name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
         "503":
           description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /health:
     get:
       operationId: getHealth
