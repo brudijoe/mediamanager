@@ -1,30 +1,32 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { describe, expect } from "vitest";
+import { http } from "@/testing/msw/http";
+import { test } from "@/testing/msw/test";
 import { fetchDiscography } from "./albums";
 
-afterEach(() => {
-    vi.unstubAllGlobals();
-});
-
 describe("albums API", () => {
-    it("loads the discography of an artist", async () => {
+    test("loads the discography of an artist", async ({ worker }) => {
         const releases = [{
             browseId: "MPREb_1",
             title: "ASSEMBLE25",
-            type: "album",
+            type: "album" as const,
             releaseYear: 2025,
             coverUrl: null,
             imported: false,
         }];
-        const fetchMock = vi.fn().mockResolvedValue(Response.json({ releases }));
-        vi.stubGlobal("fetch", fetchMock);
+        worker.use(http.get("/artists/{artistId}/discography", ({ params, response }) => {
+            // Another artist's releases would be a wrong URL.
+            if (params.artistId !== "4") {
+                return response(404).json({ error: "Artist not found" });
+            }
+            return response(200).json({ releases });
+        }));
 
         await expect(fetchDiscography(4)).resolves.toEqual(releases);
-        expect(fetchMock).toHaveBeenCalledWith("/api/artists/4/discography");
     });
 
-    it("shows the backend's message, e.g. when the artist has no channel", async () => {
+    test("shows the backend's message, e.g. when the artist has no channel", async ({ worker }) => {
         const error = "Add a YouTube channel to this artist to load its releases.";
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json({ error }, { status: 404 })));
+        worker.use(http.get("/artists/{artistId}/discography", ({ response }) => response(404).json({ error })));
 
         await expect(fetchDiscography(4)).rejects.toThrow(error);
     });

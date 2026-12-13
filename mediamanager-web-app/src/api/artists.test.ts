@@ -1,4 +1,7 @@
-import { afterEach, describe, expect, it, vi } from "vitest"
+import { HttpResponse } from "msw"
+import { describe, expect } from "vitest"
+import { http } from "@/testing/msw/http"
+import { test } from "@/testing/msw/test"
 import {
     createYouTubeChannel,
     deleteYouTubeChannel,
@@ -7,83 +10,84 @@ import {
     updateYouTubeChannel,
 } from "./artists"
 
-afterEach(() => {
-    vi.unstubAllGlobals()
-})
+const artist = {
+    id: 1,
+    name: "tripleS",
+    genre: "K-Pop",
+    gender: "female" as const,
+    status: "active" as const,
+    debutDate: null,
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+}
+
+const channel = {
+    id: 8,
+    artistId: 1,
+    name: "PandanimRS",
+    url: "https://www.youtube.com/@PandanimRS/videos",
+    createdAt: "2026-01-01T00:00:00.000Z",
+    updatedAt: "2026-01-01T00:00:00.000Z",
+}
 
 describe("artists API", () => {
-    it("loads the artist list", async () => {
-        const artists = [{
-            id: 1,
-            name: "tripleS",
-            genre: "K-Pop",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        }]
-        const fetchMock = vi.fn().mockResolvedValue(Response.json({ artists }))
-        vi.stubGlobal("fetch", fetchMock)
+    test("loads the artist list", async ({ worker }) => {
+        const artists = [{ ...artist, members: [], youtubeChannels: [] }]
+        worker.use(http.get("/artists", ({ response }) => response(200).json({ artists })))
 
         await expect(fetchArtists()).resolves.toEqual(artists)
-        expect(fetchMock).toHaveBeenCalledWith("/api/artists")
     })
 
-    it("updates an artist by id", async () => {
-        const input = { id: 1, name: "tripleS", genre: "K-Pop" }
-        const fetchMock = vi.fn().mockResolvedValue(Response.json(input))
-        vi.stubGlobal("fetch", fetchMock)
+    test("updates an artist by id", async ({ worker }) => {
+        let sent: unknown
+        worker.use(http.patch("/artists/{id}", async ({ params, request, response }) => {
+            sent = { id: params.id, body: await request.json() }
+            return response(200).json(artist)
+        }))
 
-        await updateArtist(input)
+        await updateArtist({ id: 1, name: "tripleS", genre: "K-Pop" })
 
-        expect(fetchMock).toHaveBeenCalledWith("/api/artists/1", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name: "tripleS", genre: "K-Pop" }),
-        })
+        expect(sent).toEqual({ id: "1", body: { name: "tripleS", genre: "K-Pop" } })
     })
 
-    it("creates, updates, and deletes artist YouTube channels", async () => {
-        const channel = {
-            id: 8,
-            artistId: 1,
-            name: "PandanimRS",
-            url: "https://www.youtube.com/@PandanimRS/videos",
-            createdAt: "2026-01-01T00:00:00.000Z",
-            updatedAt: "2026-01-01T00:00:00.000Z",
-        }
-        const fetchMock = vi.fn()
-            .mockResolvedValueOnce(Response.json(channel))
-            .mockResolvedValueOnce(Response.json(channel))
-            .mockResolvedValueOnce(new Response(null, { status: 204 }))
-        vi.stubGlobal("fetch", fetchMock)
+    test("creates, updates, and deletes artist YouTube channels", async ({ worker }) => {
+        const sent: unknown[] = []
+        worker.use(
+            http.post("/artists/{artistId}/youtube-channels", async ({ params, request, response }) => {
+                sent.push({ create: params.artistId, body: await request.json() })
+                return response(201).json(channel)
+            }),
+            http.patch("/artists/youtube-channels/{id}", async ({ params, request, response }) => {
+                sent.push({ update: params.id, body: await request.json() })
+                return response(200).json(channel)
+            }),
+            http.delete("/artists/youtube-channels/{id}", ({ params, response }) => {
+                sent.push({ delete: params.id })
+                return response(204).empty()
+            }),
+        )
 
         await createYouTubeChannel({ artistId: 1, url: channel.url })
         await updateYouTubeChannel({ id: channel.id, url: channel.url })
         await deleteYouTubeChannel(channel.id)
 
-        expect(fetchMock).toHaveBeenNthCalledWith(1, "/api/artists/1/youtube-channels", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: channel.url }),
-        })
-        expect(fetchMock).toHaveBeenNthCalledWith(2, "/api/artists/youtube-channels/8", {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ url: channel.url }),
-        })
-        expect(fetchMock).toHaveBeenNthCalledWith(3, "/api/artists/youtube-channels/8", { method: "DELETE" })
+        expect(sent).toEqual([
+            { create: "1", body: { url: channel.url } },
+            { update: "8", body: { url: channel.url } },
+            { delete: "8" },
+        ])
     })
 
-    it("surfaces the backend error when adding a channel returns 502", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(
-            Response.json({ error: "Could not retrieve the YouTube channel name." }, { status: 502 }),
-        ))
+    test("surfaces the backend error when adding a channel returns 502", async ({ worker }) => {
+        worker.use(http.post("/artists/{artistId}/youtube-channels", ({ response }) =>
+            response(502).json({ error: "Could not retrieve the YouTube channel name." })))
 
         await expect(createYouTubeChannel({ artistId: 1, url: "https://www.youtube.com/@example" }))
             .rejects.toThrow("Could not retrieve the YouTube channel name.")
     })
 
-    it("uses a status-based error when deleting a channel gets an empty error response", async () => {
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 503 })))
+    test("uses a status-based error when deleting a channel gets an empty error response", async ({ worker }) => {
+        worker.use(http.delete("/artists/youtube-channels/{id}", () => new HttpResponse(null, { status: 503 })))
 
         await expect(deleteYouTubeChannel(8))
             .rejects.toThrow("Failed to delete YouTube channel (503)")

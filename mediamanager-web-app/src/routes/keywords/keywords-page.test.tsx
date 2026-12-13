@@ -1,7 +1,8 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { describe, expect } from "vitest";
+import { keywordHandlers } from "@/testing/msw/keywords";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { KeywordsPage } from "./keywords-page";
 
 // Sorted by name, like the backend sends them.
@@ -11,42 +12,15 @@ const keywords = [
     { id: 3, name: "funny", videoCount: 91, highlightCount: 7 },
 ];
 
-let fetchMock: ReturnType<typeof vi.fn>;
-
-function renderPage() {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    render(
-        <QueryClientProvider client={queryClient}>
-            <KeywordsPage />
-        </QueryClientProvider>,
-    );
-    return userEvent.setup();
-}
-
-beforeEach(() => {
-    fetchMock = vi.fn(async (_url: string, init?: RequestInit) => {
-        if (init?.method === "POST") {
-            return Response.json({ id: 9, name: "bickering", videoCount: 0, highlightCount: 0 }, { status: 201 });
-        }
-        if (init?.method === "PATCH") {
-            return Response.json({ id: 2, name: "drama" });
-        }
-        return Response.json({ keywords });
-    });
-    vi.stubGlobal("fetch", fetchMock);
-});
-
-afterEach(() => {
-    vi.unstubAllGlobals();
-});
-
-function requestsWith(method: string) {
-    return fetchMock.mock.calls.filter(([, init]) => init?.method === method);
+function keywordNames(table: HTMLElement) {
+    return within(table).getAllByRole("row").slice(1)
+        .map((row) => row.querySelector("td span")?.textContent);
 }
 
 describe("KeywordsPage", () => {
-    it("lists the keywords with the most used first", async () => {
-        renderPage();
+    test("lists the keywords with the most used first", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        renderWithQueryClient(<KeywordsPage />);
 
         expect(screen.getByRole("heading", { level: 1, name: "Keywords" })).toBeInTheDocument();
         const table = await screen.findByRole("table", { name: "Keywords" });
@@ -60,13 +34,10 @@ describe("KeywordsPage", () => {
     });
 
 
-    it("sorts the table by a column the user clicks", async () => {
-        const user = renderPage();
+    test("sorts the table by a column the user clicks", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
-        function keywordOrder() {
-            return within(table).getAllByRole("row").slice(1)
-                .map((row) => row.querySelector("td span")?.textContent);
-        }
         // Small screens get their own copy of the count sort buttons; take the first one.
         async function clickSort(name: string) {
             await user.click(within(table).getAllByRole("button", { name })[0]);
@@ -76,23 +47,24 @@ describe("KeywordsPage", () => {
             .toHaveAttribute("aria-sort", "descending");
 
         await clickSort("Sort by videos ascending");
-        expect(keywordOrder()).toEqual(["cool", "dramatic", "funny"]);
+        expect(keywordNames(table)).toEqual(["cool", "dramatic", "funny"]);
         expect(within(table).getByRole("columnheader", { name: /^Videos/ }))
             .toHaveAttribute("aria-sort", "ascending");
 
         await clickSort("Sort by keyword ascending");
-        expect(keywordOrder()).toEqual(["cool", "dramatic", "funny"]);
+        expect(keywordNames(table)).toEqual(["cool", "dramatic", "funny"]);
         await clickSort("Sort by keyword descending");
-        expect(keywordOrder()).toEqual(["funny", "dramatic", "cool"]);
+        expect(keywordNames(table)).toEqual(["funny", "dramatic", "cool"]);
 
         await clickSort("Sort by highlights descending");
-        expect(keywordOrder()).toEqual(["funny", "dramatic", "cool"]);
+        expect(keywordNames(table)).toEqual(["funny", "dramatic", "cool"]);
         expect(within(table).getByRole("columnheader", { name: /^Highlights/ }))
             .toHaveAttribute("aria-sort", "descending");
     });
 
-    it("adds a keyword in a dialog that lists the existing ones", async () => {
-        const user = renderPage();
+    test("adds a keyword in a dialog that lists the existing ones", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        const { user } = renderWithQueryClient(<KeywordsPage />);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -104,13 +76,15 @@ describe("KeywordsPage", () => {
         await user.type(within(dialog).getByLabelText("Keyword"), "bickering");
         await user.click(within(dialog).getByRole("button", { name: "Add keyword" }));
 
-        await waitFor(() => expect(requestsWith("POST")).toHaveLength(1));
-        expect(requestsWith("POST")[0][1]?.body).toBe(JSON.stringify({ name: "bickering" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        // The reloaded list comes from the backend, so the keyword was saved.
+        const table = screen.getByRole("table", { name: "Keywords" });
+        await waitFor(() => expect(keywordNames(table)).toContain("bickering"));
     });
 
-    it("does not save a keyword that already exists", async () => {
-        const user = renderPage();
+    test("does not save a keyword that already exists", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        const { user } = renderWithQueryClient(<KeywordsPage />);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -121,8 +95,9 @@ describe("KeywordsPage", () => {
         expect(within(dialog).getByRole("button", { name: "Add keyword" })).toBeDisabled();
     });
 
-    it("renames a keyword in the Edit keyword dialog", async () => {
-        const user = renderPage();
+    test("renames a keyword in the Edit keyword dialog", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -136,14 +111,14 @@ describe("KeywordsPage", () => {
         await user.type(input, "drama");
         await user.click(within(dialog).getByRole("button", { name: "Rename keyword" }));
 
-        await waitFor(() => expect(requestsWith("PATCH")).toHaveLength(1));
-        expect(requestsWith("PATCH")[0][0]).toBe("/api/keywords/2");
-        expect(requestsWith("PATCH")[0][1]?.body).toBe(JSON.stringify({ name: "drama" }));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        await waitFor(() => expect(keywordNames(table)).toContain("drama"));
+        expect(keywordNames(table)).not.toContain("dramatic");
     });
 
-    it("does not rename a keyword to one that already exists", async () => {
-        const user = renderPage();
+    test("does not rename a keyword to one that already exists", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -156,8 +131,9 @@ describe("KeywordsPage", () => {
         expect(within(dialog).getByRole("button", { name: "Rename keyword" })).toBeDisabled();
     });
 
-    it("offers no way to delete keywords", async () => {
-        renderPage();
+    test("offers no way to delete keywords", async ({ worker }) => {
+        worker.use(...keywordHandlers(keywords));
+        renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         expect(within(table).queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();

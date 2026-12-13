@@ -1,24 +1,14 @@
 import { QueryClient, QueryClientProvider, useQuery } from "@tanstack/react-query"
 import { queryKeys } from "@/hooks/query-keys"
-import { act, render, screen } from "@testing-library/react"
+import { act, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { MemoryRouter } from "react-router"
-import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
+import { afterEach, beforeEach, describe, expect, vi, type Mock } from "vitest"
 import { ApiError } from "@/api/api-error"
 import { shouldThrowQueryError } from "@/lib/query-client"
+import { degraded, healthHandler, operational } from "@/testing/msw/health"
+import { test } from "@/testing/msw/test"
 import { PageErrorBoundary } from "./page-error-boundary"
-
-const degraded = {
-    status: "degraded",
-    checks: { api: "ok", database: "error" },
-    timestamp: "2026-10-31T12:00:00.000Z",
-}
-
-const operational = {
-    status: "operational",
-    checks: { api: "ok", database: "ok" },
-    timestamp: "2026-10-31T12:00:10.000Z",
-}
 
 const databaseOffline = new ApiError("The database is unavailable.", 503)
 
@@ -30,8 +20,7 @@ function TestPage() {
     return <p>{data ?? "Loading"}</p>
 }
 
-function renderPage(health: object) {
-    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(health)))
+function renderPage() {
     const queryClient = new QueryClient({
         defaultOptions: { queries: { retry: false, throwOnError: shouldThrowQueryError } },
     })
@@ -54,14 +43,14 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-    vi.unstubAllGlobals()
     vi.restoreAllMocks()
 })
 
 describe("PageErrorBoundary", () => {
-    it("shows the error for any page that fails and loads it again on retry", async () => {
+    test("shows the error for any page that fails and loads it again on retry", async ({ worker }) => {
         loadPage.mockRejectedValueOnce(databaseOffline).mockResolvedValue("Page content")
-        renderPage(degraded)
+        worker.use(healthHandler(degraded))
+        renderPage()
 
         const alert = await screen.findByRole("alert")
         expect(alert).toHaveTextContent("This page could not be loaded.")
@@ -72,12 +61,17 @@ describe("PageErrorBoundary", () => {
         expect(await screen.findByText("Page content")).toBeInTheDocument()
     })
 
-    it("loads the page on its own once the database is back online", async () => {
+    test("loads the page on its own once the database is back online", async ({ worker }) => {
         loadPage.mockRejectedValueOnce(databaseOffline).mockResolvedValue("Page content")
-        const queryClient = renderPage(degraded)
+        worker.use(healthHandler(degraded))
+        const queryClient = renderPage()
         await screen.findByRole("alert")
+        // The page error shows before the first health answer arrives. Switch
+        // to "online" only after "offline" arrived; otherwise the test races
+        // that first request and fails when the machine is busy.
+        await waitFor(() => expect(queryClient.getQueryData(queryKeys.health)).toEqual(degraded))
 
-        vi.stubGlobal("fetch", vi.fn().mockResolvedValue(Response.json(operational)))
+        worker.use(healthHandler(operational))
         await act(async () => {
             await queryClient.refetchQueries({ queryKey: queryKeys.health })
         })
@@ -86,9 +80,10 @@ describe("PageErrorBoundary", () => {
         expect(screen.queryByRole("alert")).not.toBeInTheDocument()
     })
 
-    it("keeps showing loaded data when a later reload fails", async () => {
+    test("keeps showing loaded data when a later reload fails", async ({ worker }) => {
         loadPage.mockResolvedValueOnce("Page content").mockRejectedValue(databaseOffline)
-        const queryClient = renderPage(operational)
+        worker.use(healthHandler(operational))
+        const queryClient = renderPage()
         await screen.findByText("Page content")
 
         await act(async () => {
