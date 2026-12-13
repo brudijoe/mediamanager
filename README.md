@@ -38,11 +38,28 @@ PostgreSQL:
 Copy-Item .\mediamanager-backend\.env.example .\mediamanager-backend\.env
 # Edit .\mediamanager-backend\.env and replace the example password.
 docker compose --env-file .\mediamanager-backend\.env --file .\mediamanager-backend\docker-compose.yml up -d db
-npm --prefix mediamanager-backend run db:push
 ```
 
-The local database uses host port `5433` to avoid conflicts with other local
-PostgreSQL services. Keep `.env` private; only commit `.env.example`.
+The backend creates and updates the tables itself: on every start it applies
+the migrations from `mediamanager-backend/drizzle/` that the database does not
+have yet. The local database uses host port `5433` to avoid conflicts with
+other local PostgreSQL services. Keep `.env` private; only commit
+`.env.example`.
+
+### Changing the database schema
+
+1. Change `mediamanager-backend/src/db/schema.ts`.
+2. Run `npm --prefix mediamanager-backend run db:generate`. It writes a new
+   folder in `drizzle/` with the SQL; read it. For a rename it asks whether
+   the column was renamed or replaced.
+3. Restart the backend; it applies the migration, as it will on the Pi.
+4. Commit the schema change together with the new `drizzle/` folder. CI fails
+   if a schema change has no migration.
+
+While still experimenting with a schema, `db:push` changes the local database
+directly without a migration. Afterwards, restore the local database (e.g.
+from a backup) before running `db:generate`, so the new migration is applied
+and tested like on the Pi.
 
 ## Backups
 

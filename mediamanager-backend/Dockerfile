@@ -41,6 +41,8 @@ RUN --mount=type=cache,target=/root/.npm npm ci --omit=dev
 
 # Copy the built application from the build stage
 COPY --from=build /app/dist ./dist
+# The backend applies these migrations at startup (src/db/migrate.ts).
+COPY drizzle ./drizzle
 
 # Run the application as the non-root node user
 USER node
