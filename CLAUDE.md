@@ -53,6 +53,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Start backend + frontend | `npm run dev` |
 | All tests | `npm test` |
 | Frontend tests only | `npm --prefix mediamanager-web-app run test:run` |
+| Frontend coverage report (HTML in `mediamanager-web-app/coverage/`) | `npm --prefix mediamanager-web-app run test:coverage` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |

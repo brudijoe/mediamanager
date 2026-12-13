@@ -36,5 +36,20 @@ export default defineConfig({
     },
     setupFiles: ["./src/testing/setup.ts"],
     clearMocks: true,
+    // Only collected with `npm run test:coverage`. No minimum on purpose:
+    // the report shows gaps, a threshold would only invite tests for the number.
+    coverage: {
+      provider: "v8",
+      // Listing `include` also reports files that no test loads at all.
+      include: ["src/**/*.{ts,tsx}"],
+      exclude: [
+        "src/components/ui/**", // shadcn, not our code
+        "src/api/generated/**",
+        "src/testing/**",
+        "src/main.tsx",
+        "src/**/*.d.ts",
+      ],
+      reporter: ["text-summary", "html"],
+    },
   },
 })

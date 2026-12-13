@@ -30,3 +30,6 @@ dist-ssr
 
 # Vitest browser screenshots and attachments
 .vitest
+
+# Coverage report (npm run test:coverage)
+coverage
