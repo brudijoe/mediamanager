@@ -183,6 +183,15 @@ describe('YouTube helpers', () => {
             false,
         );
     });
+
+    it('names the HTTP status when YouTube refuses the video page', async (t) => {
+        t.mock.method(globalThis, 'fetch', async () => new Response('Too Many Requests', { status: 429 }));
+
+        await assert.rejects(
+            fetchYouTubeVideoInfo('https://youtube.com/watch?v=wfaL-baiNUo'),
+            { message: 'Could not load the YouTube video (HTTP 429).' },
+        );
+    });
 });
 
 describe('backend routes', () => {

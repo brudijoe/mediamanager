@@ -45,7 +45,8 @@ export async function fetchYouTubeVideoInfo(url: string): Promise<YouTubeVideoIn
         signal: AbortSignal.timeout(10_000),
     });
     if (!response.ok) {
-        throw new Error('Could not load the YouTube video.');
+        // The status tells a missing video (404) apart from YouTube throttling the Pi (429).
+        throw new Error(`Could not load the YouTube video (HTTP ${response.status}).`);
     }
 
     const html = await response.text();
