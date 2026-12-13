@@ -289,8 +289,8 @@ needs no error code of its own.
     no loading state, wait until `queryClient.isFetching()` is `0`.
   - Loading states use `delay("infinite")`. The worker is never stopped,
     because `stop()` would wait for such a request forever.
-  - Older tests still mock hooks; switch them to MSW when you touch them.
-    Mocking a hook is fine only when it has nothing to do with what the
-    test checks.
+  - Mocking a hook or component (`vi.mock`) is fine only when it has
+    nothing to do with what the test checks, e.g. the link list in the
+    videos page toolbar test.
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   the `test` script in `mediamanager-backend/package.json`.

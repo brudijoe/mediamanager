@@ -1,4 +1,4 @@
-import { HttpResponse } from "msw";
+import { HttpResponse, delay } from "msw";
 import { createOpenApiHttp } from "openapi-msw";
 import type { components, paths } from "@/api/generated/openapi";
 
@@ -22,6 +22,11 @@ export const degraded: Health = {
 /** A health check that fails without an answer, e.g. a proxy error. */
 export function healthFailureHandler() {
     return http.get("/health", () => new HttpResponse(null, { status: 500 }));
+}
+
+/** A health check that never answers, e.g. while the app checks again. */
+export function healthPendingHandler() {
+    return http.get("/health", () => delay("infinite"));
 }
 
 /** Answers the health check; like the backend, with 503 while something is offline. */

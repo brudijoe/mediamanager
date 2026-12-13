@@ -1,37 +1,27 @@
-import { render, screen, waitFor, within } from "@testing-library/react"
-import userEvent from "@testing-library/user-event"
-import { beforeEach, describe, expect, it, vi } from "vitest"
+import { screen, waitFor, within } from "@testing-library/react"
+import type { SetupWorker } from "msw/browser"
+import { describe, expect } from "vitest"
+import { queryKeys } from "@/hooks/query-keys"
+import { degraded, healthFailureHandler, healthHandler, healthPendingHandler, operational } from "@/testing/msw/health"
+import { test } from "@/testing/msw/test"
+import { renderWithQueryClient } from "@/testing/render-with-query-client"
 import { SystemStatus } from "./system-status"
 
-const mocks = vi.hoisted(() => ({
-    useHealth: vi.fn(),
-    refetch: vi.fn(),
-}))
-
-vi.mock("@/hooks/useHealth", () => ({
-    useHealth: mocks.useHealth,
-}))
-
-function configureHealth(state = {}) {
-    mocks.useHealth.mockReturnValue({
-        isPending: false,
-        isFetching: false,
-        isOperational: true,
-        isError: false,
-        checks: { api: "ok", database: "ok" },
-        refetch: mocks.refetch,
-        ...state,
-    })
+/** Renders the status and waits until the first health check has answered. */
+async function renderStatus(worker: SetupWorker, health: Parameters<typeof healthHandler>[0] | "failure") {
+    if (health === "failure") {
+        worker.use(healthFailureHandler())
+    } else {
+        worker.use(healthHandler(health))
+    }
+    const result = renderWithQueryClient(<SystemStatus />)
+    await waitFor(() => expect(result.queryClient.isFetching()).toBe(0))
+    return result
 }
 
-beforeEach(() => {
-    configureHealth()
-})
-
 describe("SystemStatus", () => {
-    it("shows healthy API and database status", async () => {
-        const user = userEvent.setup()
-        render(<SystemStatus />)
+    test("shows healthy API and database status", async ({ worker }) => {
+        const { user } = await renderStatus(worker, operational)
 
         await user.click(screen.getByRole("button", { name: "System status" }))
 
@@ -40,13 +30,8 @@ describe("SystemStatus", () => {
         expect(within(dialog).getAllByText("Online")).toHaveLength(2)
     })
 
-    it("shows a degraded database status", async () => {
-        configureHealth({
-            isOperational: false,
-            checks: { api: "ok", database: "error" },
-        })
-        const user = userEvent.setup()
-        render(<SystemStatus />)
+    test("shows a degraded database status", async ({ worker }) => {
+        const { user } = await renderStatus(worker, degraded)
 
         await user.click(screen.getByRole("button", { name: "System status" }))
 
@@ -55,26 +40,20 @@ describe("SystemStatus", () => {
         expect(within(dialog).getByText("Offline")).toBeInTheDocument()
     })
 
-    it("shows green when all systems are operational", () => {
-        render(<SystemStatus />)
+    test("shows green when all systems are operational", async ({ worker }) => {
+        await renderStatus(worker, operational)
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")
     })
 
-    it("shows amber when the system is only partially unavailable", () => {
-        configureHealth({
-            isOperational: false,
-            checks: { api: "ok", database: "error" },
-        })
-        render(<SystemStatus />)
+    test("shows amber when the system is only partially unavailable", async ({ worker }) => {
+        await renderStatus(worker, degraded)
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-warning")
     })
 
-    it("shows red when the backend cannot be reached", async () => {
-        configureHealth({ isOperational: false, isError: true, checks: undefined })
-        const user = userEvent.setup()
-        render(<SystemStatus />)
+    test("shows red when the backend cannot be reached", async ({ worker }) => {
+        const { user } = await renderStatus(worker, "failure")
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
         await user.click(screen.getByRole("button", { name: "System status" }))
@@ -85,43 +64,44 @@ describe("SystemStatus", () => {
         expect(within(dialog).getByText("Unknown")).toBeInTheDocument()
     })
 
-    it("shows a spinner and disables refresh while checking again", async () => {
-        configureHealth({ isFetching: true, data: { status: "operational" } })
-        const user = userEvent.setup()
-        render(<SystemStatus />)
-
+    test("shows a spinner and disables refresh while checking again", async ({ worker }) => {
+        const { user, queryClient } = await renderStatus(worker, degraded)
         await user.click(screen.getByRole("button", { name: "System status" }))
 
+        // The next check, e.g. from polling while the database is offline, never answers.
+        worker.use(healthPendingHandler())
+        void queryClient.refetchQueries({ queryKey: queryKeys.health })
+
         const refreshButton = screen.getByRole("button", { name: "Refresh system status" })
-        expect(refreshButton).toBeDisabled()
+        await waitFor(() => expect(refreshButton).toBeDisabled())
         expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
     })
 
-    it("requests a refresh when the refresh control is activated", async () => {
-        const user = userEvent.setup()
-        render(<SystemStatus />)
-
+    test("checks again when the refresh control is activated", async ({ worker }) => {
+        const { user } = await renderStatus(worker, degraded)
         await user.click(screen.getByRole("button", { name: "System status" }))
-        await user.click(screen.getByRole("button", { name: "Refresh system status" }))
+        const dialog = screen.getByRole("dialog")
+        expect(within(dialog).getByText("System partially unavailable")).toBeInTheDocument()
 
-        expect(mocks.refetch).toHaveBeenCalledOnce()
+        // The database is back online.
+        worker.use(healthHandler(operational))
+        await user.click(within(dialog).getByRole("button", { name: "Refresh system status" }))
+
+        expect(await within(dialog).findByText("All systems operational")).toBeInTheDocument()
     })
 
-    it("keeps the spinner for about a second, even when the check answers at once", async () => {
-        mocks.refetch.mockResolvedValue(undefined)
-        const user = userEvent.setup()
-        render(<SystemStatus />)
+    test("keeps the spinner for about a second, even when the check answers at once", async ({ worker }) => {
+        const { user, queryClient } = await renderStatus(worker, operational)
 
         await user.click(screen.getByRole("button", { name: "System status" }))
         const refreshButton = screen.getByRole("button", { name: "Refresh system status" })
         await user.click(refreshButton)
 
         // The check has already answered, but the button still shows the spinner.
-        await new Promise((resolve) => setTimeout(resolve, 300))
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0))
         expect(refreshButton).toBeDisabled()
         expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
 
         await waitFor(() => expect(refreshButton).toBeEnabled(), { timeout: 2000 })
-        expect(mocks.refetch).toHaveBeenCalledOnce()
     })
 })
