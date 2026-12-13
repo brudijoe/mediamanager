@@ -14,6 +14,140 @@ metadata and subtitle lookup later.
 Description and rating can be edited in Mediamanager.
 A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
 
+## Architecture
+
+### Runtime
+
+Everything runs on a Raspberry Pi in the home network; it is not reachable
+from the internet.
+
+```mermaid
+flowchart LR
+    browser["Browser<br/>(phone or PC)"]
+
+    subgraph pi["Raspberry Pi (Docker)"]
+        frontend["mediamanager-frontend<br/>nginx + React app<br/>port 5174"]
+        backend["mediamanager-backend<br/>Hono API<br/>port 3000"]
+        db[("mediamanager-db<br/>PostgreSQL 16")]
+    end
+
+    subgraph internet["Internet"]
+        youtube["YouTube<br/>watch page, Data API,<br/>YouTube Music"]
+        ntfy["ntfy.sh"]
+    end
+
+    phone["Phone<br/>(ntfy app)"]
+
+    browser -->|"page, /api/*, /health"| frontend
+    frontend -->|"/api/* without prefix, /health"| backend
+    backend -->|"SQL, migrations at startup"| db
+    backend -->|"video and album metadata,<br/>subtitle check daily at 6:00"| youtube
+    backend -->|"English subtitles found"| ntfy
+    ntfy --> phone
+```
+
+### Deploy and backups
+
+```mermaid
+flowchart LR
+    pc["Windows PC"]
+    github["GitHub<br/>main branch"]
+    actions["GitHub Actions<br/>CI, then ARM64 images"]
+    ghcr[("ghcr.io")]
+    pi["Raspberry Pi"]
+    backup[("Daily database dumps<br/>on the PC")]
+
+    pc -->|"git push"| github
+    github --> actions
+    actions -->|"only when CI is green"| ghcr
+    pc -->|"npm run deploy<br/>(Ansible in WSL)"| pi
+    ghcr -->|"docker pull"| pi
+    pi -->|"pg_dump over SSH, daily"| backup
+```
+
+### Database
+
+Only keys and the most important columns; all columns are in
+[`schema.ts`](./mediamanager-backend/src/db/schema.ts). Dashed lines are not
+foreign keys: links and highlights store keyword names in a `text[]` column.
+The legacy tables `main_categories`, `categories` and `sub_categories` are
+no longer used and are left out.
+
+```mermaid
+erDiagram
+    artists ||--o{ members : "has"
+    idols |o--o{ members : "is"
+    artists ||--o{ youtube_channels : "has"
+    artists |o--o{ links : "assigned to"
+    links ||--o{ link_members : ""
+    members ||--o{ link_members : ""
+    links ||--o{ video_highlights : "has"
+    video_highlights ||--o{ video_highlight_members : ""
+    members ||--o{ video_highlight_members : ""
+    artists |o--o{ albums : "assigned to"
+    albums ||--o{ album_tracks : "has"
+    links }o..o{ keywords : "names in keywords[]"
+    video_highlights }o..o{ keywords : "names in keywords[]"
+
+    artists {
+        int id PK
+        text name UK
+        text status
+    }
+    idols {
+        int id PK
+        text name
+    }
+    members {
+        int id PK
+        int artistId FK
+        int idolId FK
+        text name
+    }
+    youtube_channels {
+        int id PK
+        int artistId FK
+        text url
+    }
+    links {
+        int id PK
+        text url UK
+        int artistId FK
+        text status
+        boolean englishSubtitles
+        text_array keywords
+    }
+    link_members {
+        int linkId PK, FK
+        int memberId PK, FK
+    }
+    video_highlights {
+        int id PK
+        int linkId FK
+        int positionSeconds
+        text_array keywords
+    }
+    video_highlight_members {
+        int highlightId PK, FK
+        int memberId PK, FK
+    }
+    keywords {
+        int id PK
+        text name UK
+    }
+    albums {
+        int id PK
+        int artistId FK
+        text youtubeBrowseId UK
+        text status
+    }
+    album_tracks {
+        int id PK
+        int albumId FK
+        int position
+    }
+```
+
 ## Local development
 
 Install dependencies once in each project, then start the backend and frontend
