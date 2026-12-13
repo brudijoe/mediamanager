@@ -30,7 +30,7 @@ export const membersTable = pgTable('members', {
     artistId: integer()
         .notNull()
         .references(() => artistsTable.id, { onDelete: 'restrict' }),
-    // Nullable so `db:push` works on existing rows and unlinked members stay valid.
+    // Nullable, so members that are not linked to an idol yet stay valid.
     idolId: integer().references(() => idolsTable.id, { onDelete: 'set null' }),
     name: text().notNull(),
     status: text().notNull().default('active'),
@@ -164,7 +164,9 @@ export const albumTracksTable = pgTable('album_tracks', {
     uniqueIndex('album_tracks_album_position_unique').on(table.albumId, table.position),
 ]);
 
-// Keep legacy category tables registered so schema pushes preserve existing rows.
+// Legacy category tables, no longer used by the app. They stay here because
+// removing them would make `db:generate` create a migration that drops them
+// together with their rows.
 export const mainCategoriesTable = pgTable('main_categories', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
