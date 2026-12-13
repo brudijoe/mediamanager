@@ -10,9 +10,11 @@ import { test as baseTest } from "vitest";
  */
 export const test = baseTest
     // Started once per test file: MSW refuses a second start().
+    // Never stopped: every test file gets its own page anyway, and stop() hangs
+    // while a request still waits, e.g. on `delay("infinite")` in a loading test.
     // Vitest requires the `{}` pattern for a fixture that needs no other fixture.
     // oxlint-disable-next-line no-empty-pattern
-    .extend("worker", { scope: "file", auto: true }, async ({}, { onCleanup }) => {
+    .extend("worker", { scope: "file", auto: true }, async ({}) => {
         const worker = setupWorker();
         await worker.start({
             quiet: true,
@@ -20,7 +22,6 @@ export const test = baseTest
             // of sending it to a backend that does not exist.
             onUnhandledFrame: "error",
         });
-        onCleanup(() => worker.stop());
         return worker;
     })
     // Every test starts without the responses an earlier test added.

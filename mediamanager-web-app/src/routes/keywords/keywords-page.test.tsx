@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect } from "vitest";
-import { keywordHandlers } from "@/testing/msw/keywords";
+import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { KeywordsPage } from "./keywords-page";
@@ -19,7 +19,7 @@ function keywordNames(table: HTMLElement) {
 
 describe("KeywordsPage", () => {
     test("lists the keywords with the most used first", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         renderWithQueryClient(<KeywordsPage />);
 
         expect(screen.getByRole("heading", { level: 1, name: "Keywords" })).toBeInTheDocument();
@@ -35,7 +35,7 @@ describe("KeywordsPage", () => {
 
 
     test("sorts the table by a column the user clicks", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
         // Small screens get their own copy of the count sort buttons; take the first one.
@@ -63,7 +63,7 @@ describe("KeywordsPage", () => {
     });
 
     test("adds a keyword in a dialog that lists the existing ones", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         const { user } = renderWithQueryClient(<KeywordsPage />);
         await screen.findByRole("table", { name: "Keywords" });
 
@@ -83,7 +83,7 @@ describe("KeywordsPage", () => {
     });
 
     test("does not save a keyword that already exists", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         const { user } = renderWithQueryClient(<KeywordsPage />);
         await screen.findByRole("table", { name: "Keywords" });
 
@@ -96,7 +96,7 @@ describe("KeywordsPage", () => {
     });
 
     test("renames a keyword in the Edit keyword dialog", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
@@ -117,7 +117,7 @@ describe("KeywordsPage", () => {
     });
 
     test("does not rename a keyword to one that already exists", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         const { user } = renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
@@ -132,7 +132,7 @@ describe("KeywordsPage", () => {
     });
 
     test("offers no way to delete keywords", async ({ worker }) => {
-        worker.use(...keywordHandlers(keywords));
+        worker.use(...createKeywordBackend(keywords).handlers);
         renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 

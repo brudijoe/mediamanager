@@ -269,11 +269,19 @@ needs no error code of its own.
     `response(200).json(…)`. A handler that does not match the API then
     fails the type check.
   - Shared fake backends per area live in `src/testing/msw/`, e.g.
-    `albumHandlers(albums)`, which remembers deletes and changes. For an
-    error, put a single handler *before* them (the first match answers).
+    `createAlbumBackend(albums)`: add `backend.handlers` to the worker; it
+    remembers adds, deletes, and changes. For an error, put a single handler
+    *before* them (the first match answers).
   - Render with `renderWithQueryClient` from
     `@/testing/render-with-query-client`. Check what the user sees after
-    the reload, not which request was sent.
+    the reload, not which request was sent. When a component cannot show
+    the result itself (e.g. it gets the album as a prop), check the
+    backend's state instead: `backend.albums[0].status`.
+  - Only when *what* is sent is the behavior (e.g. "only changed fields"),
+    note the body in a handler before the backend that reads
+    `request.clone().json()` and returns nothing, so the request goes on.
+  - Loading states use `delay("infinite")`. The worker is never stopped,
+    because `stop()` would wait for such a request forever.
   - Older tests still mock hooks; switch them to MSW when you touch them.
     Mocking a hook is fine only when it has nothing to do with what the
     test checks.

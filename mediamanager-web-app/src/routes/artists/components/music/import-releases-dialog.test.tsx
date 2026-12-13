@@ -1,29 +1,13 @@
-import { render, screen, waitFor, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
+import type { SetupWorker } from "msw/browser";
+import { describe, expect } from "vitest";
+import { createAlbumBackend, discographyHandler } from "@/testing/msw/albums";
+import { http } from "@/testing/msw/http";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { ReleaseDto } from "@/types/types";
 import { ImportReleasesDialog } from "./import-releases-dialog";
-
-type DiscographyResult = {
-    data?: ReleaseDto[];
-    isPending: boolean;
-    isError: boolean;
-    error?: Error;
-};
-
-const mocks = vi.hoisted(() => ({
-    discography: { data: [], isPending: false, isError: false } as DiscographyResult,
-    useDiscography: vi.fn(),
-    createAlbum: vi.fn(),
-}));
-
-vi.mock("@/hooks/useAlbums", () => ({
-    useDiscography: (artistId: number, enabled: boolean) => {
-        mocks.useDiscography(artistId, enabled);
-        return mocks.discography;
-    },
-    useCreateAlbum: () => ({ mutateAsync: mocks.createAlbum }),
-}));
 
 function release(overrides: Partial<ReleaseDto>): ReleaseDto {
     return {
@@ -37,43 +21,46 @@ function release(overrides: Partial<ReleaseDto>): ReleaseDto {
     };
 }
 
-async function openDialog() {
-    const user = userEvent.setup();
-    render(<ImportReleasesDialog artistId={4} artistName="tripleS" />);
-    await user.click(screen.getByRole("button", { name: "Import releases" }));
-    await screen.findByRole("dialog", { name: "Import releases" });
-    return user;
+const releases = [
+    release({ browseId: "MPREb_1", title: "ASSEMBLE25" }),
+    release({ browseId: "MPREb_2", title: "<LOVE&POP> pt.1", imported: true }),
+    release({ browseId: "MPREb_3", title: "Girls Never Die", type: "ep", releaseYear: 2024 }),
+    release({ browseId: "MPREb_4", title: "Hit the Floor", type: "single", releaseYear: null }),
+];
+
+function renderDialog() {
+    return renderWithQueryClient(<ImportReleasesDialog artistId={4} artistName="tripleS" />);
 }
 
-beforeEach(() => {
-    mocks.useDiscography.mockReset();
-    mocks.createAlbum.mockReset();
-    mocks.createAlbum.mockResolvedValue({});
-    mocks.discography = {
-        data: [
-            release({ browseId: "MPREb_1", title: "ASSEMBLE25" }),
-            release({ browseId: "MPREb_2", title: "<LOVE&POP> pt.1", imported: true }),
-            release({ browseId: "MPREb_3", title: "Girls Never Die", type: "ep", releaseYear: 2024 }),
-            release({ browseId: "MPREb_4", title: "Hit the Floor", type: "single", releaseYear: null }),
-        ],
-        isPending: false,
-        isError: false,
-    };
-});
+async function openDialog(worker: SetupWorker) {
+    const backend = createAlbumBackend([]);
+    worker.use(discographyHandler(releases), ...backend.handlers);
+    const { user } = renderDialog();
+    await user.click(screen.getByRole("button", { name: "Import releases" }));
+    await screen.findByRole("dialog", { name: "Import releases" });
+    return { backend, user };
+}
 
 describe("ImportReleasesDialog", () => {
-    it("only loads the releases once the dialog is open", async () => {
-        render(<ImportReleasesDialog artistId={4} artistName="tripleS" />);
-        expect(mocks.useDiscography).toHaveBeenLastCalledWith(4, false);
+    test("only loads the releases once the dialog is open", async ({ worker }) => {
+        const requestedArtists: string[] = [];
+        worker.use(http.get("/artists/{artistId}/discography", ({ params, response }) => {
+            requestedArtists.push(params.artistId);
+            return response(200).json({ releases });
+        }));
+        const { user } = renderDialog();
+        expect(requestedArtists).toEqual([]);
 
-        await userEvent.click(screen.getByRole("button", { name: "Import releases" }));
-        expect(mocks.useDiscography).toHaveBeenLastCalledWith(4, true);
+        await user.click(screen.getByRole("button", { name: "Import releases" }));
+
+        expect(await screen.findByRole("list", { name: "Albums" })).toBeInTheDocument();
+        expect(requestedArtists).toEqual(["4"]);
     });
 
-    it("lists albums apart from singles and EPs and disables imported ones", async () => {
-        await openDialog();
+    test("lists albums apart from singles and EPs and disables imported ones", async ({ worker }) => {
+        await openDialog(worker);
 
-        const albums = screen.getByRole("list", { name: "Albums" });
+        const albums = await screen.findByRole("list", { name: "Albums" });
         expect(within(albums).getByText("ASSEMBLE25")).toBeInTheDocument();
         const singles = screen.getByRole("list", { name: "Singles & EPs" });
         expect(within(singles).getByText("Girls Never Die")).toBeInTheDocument();
@@ -84,29 +71,33 @@ describe("ImportReleasesDialog", () => {
         expect(screen.getByRole("button", { name: "Import" })).toBeDisabled();
     });
 
-    it("imports the selected releases for the artist and closes", async () => {
-        const user = await openDialog();
+    test("imports the selected releases for the artist and closes", async ({ worker }) => {
+        const { backend, user } = await openDialog(worker);
 
-        await user.click(screen.getByRole("checkbox", { name: /ASSEMBLE25/ }));
+        await user.click(await screen.findByRole("checkbox", { name: /ASSEMBLE25/ }));
         await user.click(screen.getByRole("checkbox", { name: /Girls Never Die/ }));
         await user.click(screen.getByRole("button", { name: "Import (2)" }));
 
         // The releases are imported one after another, so wait until the dialog closes.
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        expect(mocks.createAlbum).toHaveBeenNthCalledWith(1, { browseId: "MPREb_1", artistId: 4 });
-        expect(mocks.createAlbum).toHaveBeenNthCalledWith(2, { browseId: "MPREb_3", artistId: 4 });
+        expect(backend.albums.map((album) => [album.youtubeBrowseId, album.artistId])).toEqual([
+            ["MPREb_1", 4],
+            ["MPREb_3", 4],
+        ]);
     });
 
-    it("stays open with the failed releases selected", async () => {
-        mocks.createAlbum.mockImplementation(async (input: { browseId: string }) => {
+    test("stays open with the failed releases selected", async ({ worker }) => {
+        const { backend, user } = await openDialog(worker);
+        // Girls Never Die fails; every other release goes on to the fake backend.
+        worker.use(http.post("/albums", async ({ request, response }) => {
+            const input = await request.clone().json();
             if (input.browseId === "MPREb_3") {
-                throw new Error("Could not load the album from YouTube Music.");
+                return response(502).json({ error: "Could not load the album from YouTube Music." });
             }
-            return {};
-        });
-        const user = await openDialog();
+            return undefined;
+        }));
 
-        await user.click(screen.getByRole("checkbox", { name: /ASSEMBLE25/ }));
+        await user.click(await screen.findByRole("checkbox", { name: /ASSEMBLE25/ }));
         await user.click(screen.getByRole("checkbox", { name: /Girls Never Die/ }));
         await user.click(screen.getByRole("button", { name: "Import (2)" }));
 
@@ -116,23 +107,26 @@ describe("ImportReleasesDialog", () => {
         expect(screen.getByRole("checkbox", { name: /Girls Never Die/ })).toBeChecked();
         expect(screen.getByRole("checkbox", { name: /ASSEMBLE25/ })).not.toBeChecked();
         expect(screen.getByRole("button", { name: "Import (1)" })).toBeEnabled();
+        expect(backend.albums.map((album) => album.youtubeBrowseId)).toEqual(["MPREb_1"]);
     });
 
-    it("shows the backend hint when the artist has no channel", async () => {
-        mocks.discography = {
-            isPending: false,
-            isError: true,
-            error: new Error("Add a YouTube channel to this artist to load its releases."),
-        };
-        await openDialog();
+    test("shows the backend hint when the artist has no channel", async ({ worker }) => {
+        worker.use(http.get("/artists/{artistId}/discography", ({ response }) =>
+            response(404).json({ error: "Add a YouTube channel to this artist to load its releases." })));
+        const { user } = renderDialog();
 
-        expect(screen.getByRole("alert")).toHaveTextContent("Add a YouTube channel to this artist to load its releases.");
+        await user.click(screen.getByRole("button", { name: "Import releases" }));
+
+        expect(await screen.findByRole("alert"))
+            .toHaveTextContent("Add a YouTube channel to this artist to load its releases.");
     });
 
-    it("shows a loading state", async () => {
-        mocks.discography = { isPending: true, isError: false };
-        await openDialog();
+    test("shows a loading state", async ({ worker }) => {
+        worker.use(http.get("/artists/{artistId}/discography", () => delay("infinite")));
+        const { user } = renderDialog();
 
-        expect(screen.getByRole("status", { name: "Loading releases" })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Import releases" }));
+
+        expect(await screen.findByRole("status", { name: "Loading releases" })).toBeInTheDocument();
     });
 });

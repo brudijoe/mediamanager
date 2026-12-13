@@ -3,12 +3,13 @@ import { http } from "./http";
 
 /**
  * A fake keywords backend that remembers changes: an added or renamed keyword
- * shows up in the next `GET /keywords`, like with the real one.
+ * shows up in the next `GET /keywords`, like with the real one. Tests add
+ * `backend.handlers` to the worker.
  */
-export function keywordHandlers(initialKeywords: KeywordDto[]) {
+export function createKeywordBackend(initialKeywords: KeywordDto[]) {
     let keywords = [...initialKeywords];
 
-    return [
+    const handlers = [
         http.get("/keywords", ({ response }) => response(200).json({ keywords })),
 
         http.post("/keywords", async ({ request, response }) => {
@@ -25,4 +26,12 @@ export function keywordHandlers(initialKeywords: KeywordDto[]) {
             return response(200).json({ id, name });
         }),
     ];
+
+    return {
+        handlers,
+        /** The keywords as the fake backend has them now. */
+        get keywords() {
+            return keywords;
+        },
+    };
 }

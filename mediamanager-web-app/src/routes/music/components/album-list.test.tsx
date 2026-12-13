@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import { describe, expect } from "vitest";
 import { makeAlbum } from "@/testing/album-fixtures";
-import { albumHandlers } from "@/testing/msw/albums";
+import { createAlbumBackend } from "@/testing/msw/albums";
 import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -16,7 +16,7 @@ const albums = [
 
 describe("AlbumList", () => {
     test("shows the details and songs of albums being listened to", async ({ worker }) => {
-        worker.use(...albumHandlers(albums));
+        worker.use(...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<AlbumList status="listening" />);
 
         const card = await screen.findByTestId("album-card-1");
@@ -31,7 +31,7 @@ describe("AlbumList", () => {
     });
 
     test("shows albums to listen to without songs", async ({ worker }) => {
-        worker.use(...albumHandlers(albums));
+        worker.use(...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<AlbumList status="to-listen" />);
 
         const card = await screen.findByTestId("album-card-2");
@@ -42,7 +42,7 @@ describe("AlbumList", () => {
     });
 
     test("never lists listened albums, they belong to the artist page", async ({ worker }) => {
-        worker.use(...albumHandlers(albums));
+        worker.use(...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<AlbumList status="listening" />);
 
         await screen.findByTestId("album-card-1");
@@ -50,7 +50,7 @@ describe("AlbumList", () => {
     });
 
     test("shows an empty state", async ({ worker }) => {
-        worker.use(...albumHandlers([]));
+        worker.use(...createAlbumBackend([]).handlers);
         renderWithQueryClient(<AlbumList status="to-listen" />);
 
         expect(await screen.findByText("No albums yet")).toBeInTheDocument();
@@ -64,7 +64,7 @@ describe("AlbumList", () => {
     });
 
     test("deletes an album after asking and reloads the list", async ({ worker }) => {
-        worker.use(...albumHandlers(albums));
+        worker.use(...createAlbumBackend(albums).handlers);
         const { user } = renderWithQueryClient(<AlbumList status="listening" />);
 
         await user.click(await screen.findByRole("button", { name: "Delete <LOVE&POP> pt.1" }));
@@ -81,7 +81,7 @@ describe("AlbumList", () => {
         worker.use(
             http.delete("/albums/{id}", ({ response }) =>
                 response(503).json({ error: "Database is offline" })),
-            ...albumHandlers(albums),
+            ...createAlbumBackend(albums).handlers,
         );
         const { user } = renderWithQueryClient(<AlbumList status="listening" />);
 
@@ -94,7 +94,7 @@ describe("AlbumList", () => {
     });
 
     test("moves an album to another tab when its status changes", async ({ worker }) => {
-        worker.use(...albumHandlers(albums));
+        worker.use(...createAlbumBackend(albums).handlers);
         const { user } = renderWithQueryClient(<AlbumList status="listening" />);
 
         await user.click(await screen.findByLabelText("Change status of <LOVE&POP> pt.1"));
