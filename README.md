@@ -16,6 +16,9 @@ A watched video must have a description, an artist, at least one member, and a r
 
 ## Architecture
 
+Why things are built the way they are is recorded in the
+[architecture decisions](./docs/adr/README.md).
+
 ### Runtime
 
 Everything runs on a Raspberry Pi in the home network; it is not reachable

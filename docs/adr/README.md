@@ -1,0 +1,27 @@
+# Architecture decisions
+
+Each file records one decision: why it was made and what follows from it.
+Read the matching record before changing something it covers, so a deliberate
+choice is not undone by accident.
+
+| ADR | Decision | Date |
+| --- | --- | --- |
+| [0001](./0001-home-network-only-no-auth.md) | Home network only, no authentication | 2026-12-13 |
+| [0002](./0002-dark-mode-only.md) | Dark mode only | 2026-12-11 |
+| [0003](./0003-artists-and-members-are-never-deleted.md) | Artists and members are never deleted | 2026-12-07 |
+| [0004](./0004-keywords-cannot-be-deleted-for-now.md) | Keywords cannot be deleted for now | 2026-12-09 |
+| [0005](./0005-versioned-migrations-instead-of-push.md) | Versioned migrations instead of `drizzle-kit push` | 2026-12-13 |
+| [0006](./0006-daily-subtitle-check-for-open-videos.md) | Subtitle check once a day, only for open videos | 2026-12-13 |
+| [0007](./0007-deploy-does-not-wait-for-ci.md) | `npm run deploy` does not wait for CI | 2026-12-13 |
+| [0008](./0008-music-albums-from-youtube-music.md) | Music albums from YouTube Music | 2026-12-06 |
+
+## Adding a record
+
+1. Copy the newest file and give it the next number.
+2. Fill in **Context** (the situation and the forces), **Decision** (what we
+   do) and **Consequences** (what gets easier, what gets harder).
+3. Add a row to the table above.
+
+A record is not edited later to change the decision. If a decision changes,
+write a new record and set the old one's status to
+`Superseded by [00XX](./00XX-….md)`.
