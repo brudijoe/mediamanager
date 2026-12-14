@@ -4,21 +4,21 @@ import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
 import { makeAlbum } from "@/testing/album-fixtures";
-import { testLink } from "@/testing/link-fixtures";
+import { testVideo } from "@/testing/video-fixtures";
 import { makeArtist } from "@/testing/msw/artists";
 import { createAlbumBackend } from "@/testing/msw/albums";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { AlbumDto, LinkDto } from "@/types/types";
+import type { AlbumDto, VideoDto } from "@/types/types";
 
 function artist(id: number, name: string) {
   return makeArtist({ id, name, genre: "K-Pop" });
 }
 
 let nextVideoId = 1;
-function video(artistId: number, status: LinkDto["status"] = "watched"): LinkDto {
-  return { ...testLink, id: nextVideoId++, artistId, status };
+function video(artistId: number, status: VideoDto["status"] = "watched"): VideoDto {
+  return { ...testVideo, id: nextVideoId++, artistId, status };
 }
 
 const videos = [
@@ -32,7 +32,7 @@ const videos = [
 ];
 
 function startBackend(worker: SetupWorker, albums: AlbumDto[] = []) {
-  worker.use(...createLinkBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+  worker.use(...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
 }
 
 describe("ArtistList", () => {
@@ -57,7 +57,7 @@ describe("ArtistList", () => {
     expect(await within(triples).findByText("K-Pop · 3 videos")).toBeInTheDocument();
     const names = screen
       .getAllByRole("link")
-      .map((link) => link.getAttribute("aria-label"));
+      .map((video) => video.getAttribute("aria-label"));
     expect(names).toEqual([
       "Open tripleS",
       "Open aespa",

@@ -6,7 +6,7 @@ import { describe, expect } from "vitest";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistTabs } from "./artist-tabs";
@@ -22,7 +22,7 @@ const testArtists = [
 function startBackend(worker: SetupWorker) {
     worker.use(
         ...createArtistBackend(testArtists).handlers,
-        ...createLinkBackend([]).handlers,
+        ...createVideoBackend([]).handlers,
         ...createAlbumBackend([]).handlers,
     );
 }

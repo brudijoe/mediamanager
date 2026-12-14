@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
-import { useLinks } from "@/hooks/useLinks";
+import { useVideos } from "@/hooks/useVideos";
 import { useAlbums } from "@/hooks/useAlbums";
 import { listenedAlbumsOf, releaseCountLabel } from "@/lib/album";
 
@@ -33,7 +33,7 @@ function sortByVideoCountThenName(
 }
 
 export function ArtistList({ artists }: ArtistListProps) {
-  const { data: links = [] } = useLinks();
+  const { data: videos = [] } = useVideos();
   const { data: albums = [] } = useAlbums();
 
   if (artists.length === 0) {
@@ -42,8 +42,8 @@ export function ArtistList({ artists }: ArtistListProps) {
 
   const sortedArtists = artists
     .map((artist) => {
-      const videoCount = links.filter(
-        (link) => link.artistId === artist.id && link.status === "watched"
+      const videoCount = videos.filter(
+        (video) => video.artistId === artist.id && video.status === "watched"
       ).length;
       const releaseCount = listenedAlbumsOf(albums, artist.id).length;
       return { artist, videoCount, releaseCount };

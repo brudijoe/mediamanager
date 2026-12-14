@@ -5,13 +5,13 @@ import { testKeywords } from "@/testing/keyword-fixtures";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { LinkDto, VideoHighlightDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 
 const soomin = { id: 1, name: "SooMin", status: "active" as const, aliases: [], artistName: "tripleS" };
 const nakyoung = { id: 2, name: "NaKyoung", status: "active" as const, aliases: [], artistName: "tripleS" };
 
-const link: LinkDto = {
+const video: VideoDto = {
     id: 7,
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: null,
@@ -41,7 +41,7 @@ const link: LinkDto = {
 
 const highlight: VideoHighlightDto = {
     id: 3,
-    linkId: 7,
+    videoId: 7,
     description: "Funny face",
     positionSeconds: 325,
     keywords: ["funny"],
@@ -53,7 +53,7 @@ const highlight: VideoHighlightDto = {
 function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof VideoHighlightDialog>[0]> = {}) {
     worker.use(...createKeywordBackend(testKeywords).handlers);
     const onSave = vi.fn();
-    const { user } = renderWithQueryClient(<VideoHighlightDialog link={link} isPending={false} onSave={onSave} {...props} />);
+    const { user } = renderWithQueryClient(<VideoHighlightDialog video={video} isPending={false} onSave={onSave} {...props} />);
 
     // Opens the dialog and waits for the keywords, which the dialog loads itself.
     async function openDialog(buttonName: string) {

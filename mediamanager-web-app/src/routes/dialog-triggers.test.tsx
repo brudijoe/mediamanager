@@ -5,7 +5,7 @@ import { Header } from "@/components/layout/header";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { healthHandler, operational } from "@/testing/msw/health";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MusicPage } from "./music/music-page";
@@ -22,7 +22,7 @@ describe("dialog triggers", () => {
     ] as const)("%s opens its dialog", async ([buttonName, Page], { worker }) => {
         worker.use(
             ...createAlbumBackend([]).handlers,
-            ...createLinkBackend([]).handlers,
+            ...createVideoBackend([]).handlers,
             artistsHandler([makeArtist()]),
         );
         const { user, queryClient } = renderWithQueryClient(<Page />);

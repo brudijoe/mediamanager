@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import { Plus, Pencil } from "lucide-react";
-import type { LinkDto, VideoHighlightDto, HighlightInput } from "@/types/types";
+import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
@@ -15,13 +15,13 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
 
 type VideoHighlightDialogProps = {
-    link: LinkDto;
+    video: VideoDto;
     highlight?: VideoHighlightDto;
     disabled?: boolean;
     isPending: boolean;
     error?: string;
     onSave: (
-        linkId: number,
+        videoId: number,
         highlightId: number | undefined,
         input: HighlightInput,
         onSuccess: () => void,
@@ -33,7 +33,7 @@ type VideoHighlightDialogProps = {
  * Allows setting time, members, and keywords.
  */
 export function VideoHighlightDialog({
-    link,
+    video,
     highlight,
     disabled = false,
     isPending,
@@ -61,7 +61,7 @@ export function VideoHighlightDialog({
             return;
         }
 
-        onSave(link.id, highlight?.id, {
+        onSave(video.id, highlight?.id, {
             description: description.trim(),
             positionSeconds,
             memberIds,
@@ -94,7 +94,7 @@ export function VideoHighlightDialog({
                 size={highlight ? "icon-sm" : "sm"}
                 aria-label={highlight
                     ? `Edit highlight ${highlight.description}`
-                    : `Add highlight to ${link.title || "video"}`}
+                    : `Add highlight to ${video.title || "video"}`}
                 title={highlight ? "Edit highlight" : "Add highlight"}
                 disabled={disabled}
                 onClick={() => setOpen(true)}
@@ -105,7 +105,7 @@ export function VideoHighlightDialog({
             </Button>
             <ScrollableDialogContent
                 title={highlight ? "Edit highlight" : "Add highlight"}
-                description={`Save a memorable moment from ${link.title || "this video"}.`}
+                description={`Save a memorable moment from ${video.title || "this video"}.`}
                 onSubmit={submit}
                 footer={
                     <>
@@ -117,11 +117,11 @@ export function VideoHighlightDialog({
                 }
             >
                 <Field>
-                    <FieldLabel htmlFor={`highlight-description-${link.id}-${highlight?.id ?? "new"}`}>
+                    <FieldLabel htmlFor={`highlight-description-${video.id}-${highlight?.id ?? "new"}`}>
                         Description
                     </FieldLabel>
                     <Textarea
-                        id={`highlight-description-${link.id}-${highlight?.id ?? "new"}`}
+                        id={`highlight-description-${video.id}-${highlight?.id ?? "new"}`}
                         required
                         maxLength={5000}
                         value={description}
@@ -132,11 +132,11 @@ export function VideoHighlightDialog({
                     />
                 </Field>
                 <Field>
-                    <FieldLabel htmlFor={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}>
+                    <FieldLabel htmlFor={`highlight-timestamp-${video.id}-${highlight?.id ?? "new"}`}>
                         Time
                     </FieldLabel>
                     <Input
-                        id={`highlight-timestamp-${link.id}-${highlight?.id ?? "new"}`}
+                        id={`highlight-timestamp-${video.id}-${highlight?.id ?? "new"}`}
                         inputMode="numeric"
                         placeholder="05:25"
                         value={timestamp}
@@ -152,19 +152,19 @@ export function VideoHighlightDialog({
                 </Field>
                 <Field>
                     <FieldLabel>Members</FieldLabel>
-                    {link.members.length > 0 ? (
+                    {video.members.length > 0 ? (
                         <div className="grid gap-2 sm:grid-cols-2">
-                            {link.members.map((member) => (
+                            {video.members.map((member) => (
                                 <Field key={member.id} orientation="horizontal" className="items-center gap-2">
                                     <Checkbox
-                                        id={`highlight-member-${link.id}-${highlight?.id ?? "new"}-${member.id}`}
+                                        id={`highlight-member-${video.id}-${highlight?.id ?? "new"}-${member.id}`}
                                         checked={memberIds.includes(member.id)}
                                         onCheckedChange={(checked) => setMemberIds((current) => checked
                                             ? [...new Set([...current, member.id])]
                                             : current.filter((id) => id !== member.id))}
                                     />
                                     <FieldLabel
-                                        htmlFor={`highlight-member-${link.id}-${highlight?.id ?? "new"}-${member.id}`}
+                                        htmlFor={`highlight-member-${video.id}-${highlight?.id ?? "new"}-${member.id}`}
                                         className="font-normal"
                                     >
                                         {member.name}
@@ -181,7 +181,7 @@ export function VideoHighlightDialog({
                 <Field>
                     <FieldLabel>Keywords</FieldLabel>
                     <KeywordCheckboxes
-                        idPrefix={`highlight-keyword-${link.id}-${highlight?.id ?? "new"}`}
+                        idPrefix={`highlight-keyword-${video.id}-${highlight?.id ?? "new"}`}
                         selected={keywords}
                         onChange={setKeywords}
                     />

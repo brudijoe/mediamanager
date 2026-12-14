@@ -4,12 +4,12 @@ import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { groupByPublishedYear } from "@/lib/published-year";
-import type { LinkDto, VideoHighlightDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 import { HighlightDetails } from "./highlight-details";
 
 export type HighlightWithVideo = {
     highlight: VideoHighlightDto;
-    video: LinkDto;
+    video: VideoDto;
 };
 
 function highlightCountLabel(count: number) {

@@ -1,5 +1,5 @@
 import { useParams, useOutletContext } from "react-router";
-import { useLinks } from "@/hooks/useLinks";
+import { useVideos } from "@/hooks/useVideos";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { CircleAlert, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
@@ -17,7 +17,7 @@ export function MemberDetailPage() {
         memberSlug: string;
     }>();
     const artist = useOutletContext<ArtistWithMembersDto>();
-    const { data: links = [] } = useLinks();
+    const { data: videos = [] } = useVideos();
 
     if (!memberSlug) {
         return <EmptyState icon={CircleAlert} title="Invalid parameters" />;
@@ -32,16 +32,16 @@ export function MemberDetailPage() {
 
     // Find all highlights featuring this member
     const memberHighlights: HighlightWithVideo[] = [];
-    links.forEach((link) => {
-        const highlights = link.highlights || [];
+    videos.forEach((video) => {
+        const highlights = video.highlights || [];
         highlights.forEach((highlight) => {
             if (highlight.members.some((m) => m.id === member.id)) {
-                memberHighlights.push({ highlight, video: link });
+                memberHighlights.push({ highlight, video });
             }
         });
     });
 
-    const { videoCount, highlightCount } = countMemberVideosAndHighlights(links, member.id);
+    const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
 
     return (
         <div className="space-y-6">

@@ -1,10 +1,10 @@
 import { Link, useParams } from "react-router";
 import { Badge } from "@/components/ui/badge";
 import { memberPath } from "@/lib/slug";
-import { memberItem, type LinkMember } from "./member-item";
+import { memberItem, type VideoMember } from "./member-item";
 
 type HighlightMembersProps = {
-    members: LinkMember[];
+    members: VideoMember[];
     /** Artist of the video, used for members without their own group name. */
     videoArtistName: string | null;
 };

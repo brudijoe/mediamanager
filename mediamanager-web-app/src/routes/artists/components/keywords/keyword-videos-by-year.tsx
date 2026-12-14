@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { groupByPublishedYear } from "@/lib/published-year";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { ArtistVideosTableWithActions } from "../videos/artist-videos-table-with-actions";
 
 function videoCountLabel(count: number) {
@@ -14,7 +14,7 @@ function videoCountLabel(count: number) {
 
 type KeywordVideosByYearProps = {
     artist: ArtistWithMembersDto;
-    videos: LinkDto[];
+    videos: VideoDto[];
 };
 
 /**
@@ -37,7 +37,7 @@ export function KeywordVideosByYear({ artist, videos }: KeywordVideosByYearProps
                     open={expandedYears[year] ?? false}
                     onOpenChange={(open) => setExpandedYears((prev) => ({ ...prev, [year]: open }))}
                 >
-                    <ArtistVideosTableWithActions artist={artist} links={yearVideos} year={year} />
+                    <ArtistVideosTableWithActions artist={artist} videos={yearVideos} year={year} />
                 </CollapsibleBox>
             ))}
         </section>

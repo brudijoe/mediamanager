@@ -1,5 +1,5 @@
 import type { KeywordDto } from "@/api/keywords";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 
 /**
  * Most used keywords first, so the usual ones are at the top of every keyword list.
@@ -18,10 +18,10 @@ export function sortKeywordsByUsage(keywords: KeywordDto[]): KeywordDto[] {
 }
 
 /** How many videos each member is tagged in, by member id. */
-export function countVideosPerMember(links: LinkDto[]): Map<number, number> {
+export function countVideosPerMember(videos: VideoDto[]): Map<number, number> {
     const counts = new Map<number, number>();
-    links.forEach((link) => {
-        link.members.forEach((member) => {
+    videos.forEach((video) => {
+        video.members.forEach((member) => {
             counts.set(member.id, (counts.get(member.id) ?? 0) + 1);
         });
     });

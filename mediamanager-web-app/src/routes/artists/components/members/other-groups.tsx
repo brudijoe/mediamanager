@@ -7,11 +7,11 @@ import { getOtherGroupLabel, isPastGroup } from "./other-group-label";
 type OtherGroupsProps = {
     otherGroups: OtherGroupDto[];
     /** Links need to be off inside an element that is already a link (the member card). */
-    withLinks?: boolean;
+    withVideos?: boolean;
 };
 
 /** Shows the other artists of the same person, e.g. IVE on Wonyoung's IZ*ONE card. */
-export function OtherGroups({ otherGroups, withLinks = false }: OtherGroupsProps) {
+export function OtherGroups({ otherGroups, withVideos = false }: OtherGroupsProps) {
     if (otherGroups.length === 0) {
         return null;
     }
@@ -28,7 +28,7 @@ export function OtherGroups({ otherGroups, withLinks = false }: OtherGroupsProps
 
                 return (
                     <li key={group.artistId}>
-                        {withLinks ? (
+                        {withVideos ? (
                             <Badge
                                 variant={variant}
                                 render={<Link to={memberPath(group.artistName, group.memberName)} />}

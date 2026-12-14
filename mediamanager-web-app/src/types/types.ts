@@ -1,17 +1,17 @@
 import type { components } from "@/api/generated/openapi";
 
-export type LinkDto = components["schemas"]["Link"];
-export type LinkListDto = components["schemas"]["LinkList"];
-export type LinkDetailsInput = components["schemas"]["LinkDetailsInput"];
+export type VideoDto = components["schemas"]["Video"];
+export type VideoListDto = components["schemas"]["VideoList"];
+export type VideoDetailsInput = components["schemas"]["VideoDetailsInput"];
 export type HighlightInput = components["schemas"]["HighlightInput"];
 export type VideoHighlightDto = components["schemas"]["VideoHighlight"];
 
-export type LinkProps = {
-    link: LinkDto;
+export type VideoProps = {
+    video: VideoDto;
 }
 
-export type LinkRowProps = LinkProps & {
-    /** When the link was loaded from the backend (ms). The refresh cooldown counts from here. */
+export type VideoRowProps = VideoProps & {
+    /** When the video was loaded from the backend (ms). The refresh cooldown counts from here. */
     fetchedAt: number;
     isDeleting: boolean;
     isRefreshing: boolean;
@@ -20,7 +20,7 @@ export type LinkRowProps = LinkProps & {
     detailsError: string | null;
     onDelete: () => void;
     onRefresh: () => void;
-    onSaveDetails: (details: LinkDetailsInput, onSuccess: () => void) => void;
+    onSaveDetails: (details: VideoDetailsInput, onSuccess: () => void) => void;
 };
 
 export type AlbumDto = components["schemas"]["Album"];

@@ -54,7 +54,7 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
     uniqueIndex('youtube_channels_artist_url_unique').on(table.artistId, table.url),
 ]);
 
-export const linksTable = pgTable('links', {
+export const videosTable = pgTable('videos', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     url: text().notNull().unique(),
     artistId: integer().references(() => artistsTable.id, { onDelete: 'set null' }),
@@ -78,22 +78,22 @@ export const linksTable = pgTable('links', {
     updatedAt: timestamps.updatedAt,
 });
 
-export const linkMembersTable = pgTable('link_members', {
-    linkId: integer()
+export const videoMembersTable = pgTable('video_members', {
+    videoId: integer()
         .notNull()
-        .references(() => linksTable.id, { onDelete: 'cascade' }),
+        .references(() => videosTable.id, { onDelete: 'cascade' }),
     memberId: integer()
         .notNull()
         .references(() => membersTable.id, { onDelete: 'restrict' }),
 }, (table) => [
-    primaryKey({ columns: [table.linkId, table.memberId] }),
+    primaryKey({ columns: [table.videoId, table.memberId] }),
 ]);
 
 export const videoHighlightsTable = pgTable('video_highlights', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    linkId: integer()
+    videoId: integer()
         .notNull()
-        .references(() => linksTable.id, { onDelete: 'cascade' }),
+        .references(() => videosTable.id, { onDelete: 'cascade' }),
     description: text().notNull(),
     positionSeconds: integer('position_seconds').notNull(),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
@@ -101,7 +101,7 @@ export const videoHighlightsTable = pgTable('video_highlights', {
     updatedAt: timestamps.updatedAt,
 });
 
-// Keywords for videos and highlights, e.g. "funny". Links and highlights store
+// Keywords for videos and highlights, e.g. "funny". Videos and highlights store
 // the keyword names in their own `keywords` array, so a rename or delete has to
 // update those arrays too (see keywords.ts).
 export const keywordsTable = pgTable('keywords', {
@@ -127,7 +127,7 @@ export const videoHighlightMembersTable = pgTable('video_highlight_members', {
 // Albums also cover EPs and singles (see `type`), imported from YouTube Music.
 export const albumsTable = pgTable('albums', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
-    // Set when the album moves to "listened" (like links.artistId), or right away
+    // Set when the album moves to "listened" (like videos.artistId), or right away
     // when it is imported from an artist's discography.
     artistId: integer().references(() => artistsTable.id, { onDelete: 'set null' }),
     // Artist as shown by YouTube Music, so "to-listen" albums can show it before

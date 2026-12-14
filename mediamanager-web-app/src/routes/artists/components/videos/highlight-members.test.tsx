@@ -2,15 +2,15 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 import { HighlightMembers } from "./highlight-members";
-import type { LinkMember } from "./member-item";
+import type { VideoMember } from "./member-item";
 
-function member(id: number, name: string, artistName: string | null = "tripleS"): LinkMember {
+function member(id: number, name: string, artistName: string | null = "tripleS"): VideoMember {
     return { id, name, status: "active", aliases: [], artistName };
 }
 
 const members = [member(1, "SooMin"), member(2, "YeonJi")];
 
-function renderAt(path: string, highlightMembers: LinkMember[] = members) {
+function renderAt(path: string, highlightMembers: VideoMember[] = members) {
     const element = <HighlightMembers members={highlightMembers} videoArtistName="tripleS" />;
     return render(
         <MemoryRouter initialEntries={[path]}>

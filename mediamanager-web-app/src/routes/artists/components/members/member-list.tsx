@@ -3,7 +3,7 @@ import { Users } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
-import { useLinks } from "@/hooks/useLinks";
+import { useVideos } from "@/hooks/useVideos";
 import { memberPath } from "@/lib/slug";
 import { countMemberVideosAndHighlights } from "./member-counts";
 import { OtherGroups } from "./other-groups";
@@ -23,7 +23,7 @@ function pluralize(count: number, singular: string, plural: string) {
 
 /** Members tab of the artist page: one card per member with name and counts in one row. */
 export function MemberList({ artist, showFormer }: MemberListProps) {
-    const { data: links = [] } = useLinks();
+    const { data: videos = [] } = useVideos();
 
     const members = artist.members.filter((member) => {
         const isFormer = member.status === "former";
@@ -41,7 +41,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
     return (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((member) => {
-                const { videoCount, highlightCount } = countMemberVideosAndHighlights(links, member.id);
+                const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
 
                 return (
                     <Card key={member.id} className="p-0">

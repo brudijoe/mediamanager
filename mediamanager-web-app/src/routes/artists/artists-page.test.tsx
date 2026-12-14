@@ -3,7 +3,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend } from "@/testing/msw/artists";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistsPage } from "./artists-page";
@@ -12,7 +12,7 @@ describe("ArtistsPage", () => {
     test("does not offer to add artists, because they are imported from kprofiles", async ({ worker }) => {
         worker.use(
             ...createArtistBackend([]).handlers,
-            ...createLinkBackend([]).handlers,
+            ...createVideoBackend([]).handlers,
             ...createAlbumBackend([]).handlers,
         );
         renderWithQueryClient(<MemoryRouter><ArtistsPage /></MemoryRouter>);

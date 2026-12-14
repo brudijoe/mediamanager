@@ -1,16 +1,16 @@
 import type { ArtistWithMembersDto } from "@/api/artists";
 import {
-    useDeleteLink,
-    useUpdateLinkDetails,
+    useDeleteVideo,
+    useUpdateVideoDetails,
     useSaveVideoHighlight,
     useDeleteVideoHighlight,
-} from "@/hooks/useLinks";
-import type { LinkDto } from "@/types/types";
+} from "@/hooks/useVideos";
+import type { VideoDto } from "@/types/types";
 import { ArtistVideosTable } from "./artist-videos-table";
 
 type ArtistVideosTableWithActionsProps = {
     artist: ArtistWithMembersDto;
-    links: LinkDto[];
+    videos: VideoDto[];
     /** The year these videos are from, e.g. "2026". Leave it out for all videos. */
     year?: string;
 };
@@ -19,9 +19,9 @@ type ArtistVideosTableWithActionsProps = {
  * The artist video table with edit, delete and highlight actions already connected to the API.
  * Used on the artist page and the keyword page, so both tables look and work the same.
  */
-export function ArtistVideosTableWithActions({ artist, links, year }: ArtistVideosTableWithActionsProps) {
-    const deleteLinkMutation = useDeleteLink();
-    const updateLinkMutation = useUpdateLinkDetails();
+export function ArtistVideosTableWithActions({ artist, videos, year }: ArtistVideosTableWithActionsProps) {
+    const deleteVideoMutation = useDeleteVideo();
+    const updateVideoMutation = useUpdateVideoDetails();
     const saveHighlightMutation = useSaveVideoHighlight();
     const deleteHighlightMutation = useDeleteVideoHighlight();
 
@@ -30,51 +30,51 @@ export function ArtistVideosTableWithActions({ artist, links, year }: ArtistVide
             artistName={artist.name}
             artistMembers={artist.members}
             year={year}
-            links={links}
-            pendingLinkId={deleteLinkMutation.isPending
-                ? deleteLinkMutation.variables
+            videos={videos}
+            pendingVideoId={deleteVideoMutation.isPending
+                ? deleteVideoMutation.variables
                 : undefined}
-            errorLinkId={deleteLinkMutation.variables}
-            deleteError={deleteLinkMutation.error?.message}
-            updatePendingLinkId={updateLinkMutation.isPending
-                ? updateLinkMutation.variables?.id
+            errorVideoId={deleteVideoMutation.variables}
+            deleteError={deleteVideoMutation.error?.message}
+            updatePendingVideoId={updateVideoMutation.isPending
+                ? updateVideoMutation.variables?.id
                 : undefined}
-            updateErrorLinkId={updateLinkMutation.variables?.id}
-            updateError={updateLinkMutation.error?.message}
-            saveHighlightPendingLinkId={saveHighlightMutation.isPending
-                ? saveHighlightMutation.variables?.linkId
+            updateErrorVideoId={updateVideoMutation.variables?.id}
+            updateError={updateVideoMutation.error?.message}
+            saveHighlightPendingVideoId={saveHighlightMutation.isPending
+                ? saveHighlightMutation.variables?.videoId
                 : undefined}
             saveHighlightPendingId={saveHighlightMutation.isPending
                 ? saveHighlightMutation.variables?.highlightId
                 : undefined}
-            saveHighlightErrorLinkId={saveHighlightMutation.variables?.linkId}
+            saveHighlightErrorVideoId={saveHighlightMutation.variables?.videoId}
             saveHighlightErrorId={saveHighlightMutation.variables?.highlightId}
             saveHighlightError={saveHighlightMutation.error?.message}
-            deleteHighlightPendingLinkId={deleteHighlightMutation.isPending
-                ? deleteHighlightMutation.variables?.linkId
+            deleteHighlightPendingVideoId={deleteHighlightMutation.isPending
+                ? deleteHighlightMutation.variables?.videoId
                 : undefined}
             deleteHighlightPendingId={deleteHighlightMutation.isPending
                 ? deleteHighlightMutation.variables?.highlightId
                 : undefined}
-            deleteHighlightErrorLinkId={deleteHighlightMutation.variables?.linkId}
+            deleteHighlightErrorVideoId={deleteHighlightMutation.variables?.videoId}
             deleteHighlightErrorId={deleteHighlightMutation.variables?.highlightId}
             deleteHighlightError={deleteHighlightMutation.error?.message}
-            onDelete={(id, onSuccess) => deleteLinkMutation.mutate(
+            onDelete={(id, onSuccess) => deleteVideoMutation.mutate(
                 id,
                 { onSuccess },
             )}
-            onUpdate={(id, details, onSuccess) => updateLinkMutation.mutate(
+            onUpdate={(id, details, onSuccess) => updateVideoMutation.mutate(
                 { id, details },
                 { onSuccess },
             )}
-            onSaveHighlight={(linkId, highlightId, highlight, onSuccess) =>
+            onSaveHighlight={(videoId, highlightId, highlight, onSuccess) =>
                 saveHighlightMutation.mutate(
-                    { linkId, highlightId, highlight },
+                    { videoId, highlightId, highlight },
                     { onSuccess },
                 )}
-            onDeleteHighlight={(linkId, highlightId, onSuccess) =>
+            onDeleteHighlight={(videoId, highlightId, onSuccess) =>
                 deleteHighlightMutation.mutate(
-                    { linkId, highlightId },
+                    { videoId, highlightId },
                     { onSuccess },
                 )}
         />

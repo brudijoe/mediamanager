@@ -14,12 +14,12 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Link2 } from "lucide-react"
 import { AddButton } from "@/components/common/add-button"
 import { useState } from "react"
-import { useCreateLink } from "@/hooks/useLinks"
+import { useCreateVideo } from "@/hooks/useVideos"
 
 export function DialogLinkInline() {
     const [open, setOpen] = useState(false)
     const [link, setLink] = useState("")
-    const createMutation = useCreateLink()
+    const createMutation = useCreateVideo()
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()

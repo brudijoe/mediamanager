@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { keywordsTable, linksTable, videoHighlightsTable } from './db/schema.js';
+import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import {
     countKeywordUsage,
     DEFAULT_KEYWORDS,
@@ -35,13 +35,13 @@ async function findKeywordByName(name: string) {
 
 // All keywords with how often they are used, so rarely used ones are easy to spot.
 app.get('/', async (context) => {
-    const [keywords, links, highlights] = await Promise.all([
+    const [keywords, videos, highlights] = await Promise.all([
         db.select().from(keywordsTable).orderBy(asc(keywordsTable.name)),
-        db.select({ id: linksTable.id, keywords: linksTable.keywords }).from(linksTable),
-        db.select({ linkId: videoHighlightsTable.linkId, keywords: videoHighlightsTable.keywords })
+        db.select({ id: videosTable.id, keywords: videosTable.keywords }).from(videosTable),
+        db.select({ videoId: videoHighlightsTable.videoId, keywords: videoHighlightsTable.keywords })
             .from(videoHighlightsTable),
     ]);
-    const usage = countKeywordUsage(keywords.map((keyword) => keyword.name), links, highlights);
+    const usage = countKeywordUsage(keywords.map((keyword) => keyword.name), videos, highlights);
 
     return context.json({
         keywords: keywords.map((keyword) => ({
@@ -81,13 +81,13 @@ app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) =
 
     await db.transaction(async (transaction) => {
         await transaction.update(keywordsTable).set({ name: newName }).where(eq(keywordsTable.id, id));
-        await transaction.update(linksTable)
+        await transaction.update(videosTable)
             .set({
-                keywords: sql`array_replace(${linksTable.keywords}, ${oldName}::text, ${newName}::text)`,
+                keywords: sql`array_replace(${videosTable.keywords}, ${oldName}::text, ${newName}::text)`,
                 // A keyword rename is not an edit of the video, so its date stays.
-                updatedAt: sql`${linksTable.updatedAt}`,
+                updatedAt: sql`${videosTable.updatedAt}`,
             })
-            .where(sql`${oldName}::text = any(${linksTable.keywords})`);
+            .where(sql`${oldName}::text = any(${videosTable.keywords})`);
         await transaction.update(videoHighlightsTable)
             .set({
                 keywords: sql`array_replace(${videoHighlightsTable.keywords}, ${oldName}::text, ${newName}::text)`,
@@ -119,12 +119,12 @@ export async function findMissingKeywords(names: string[]): Promise<string[]> {
  * that, such a video could not be saved anymore.
  */
 export async function ensureKeywords() {
-    const [existing, links, highlights] = await Promise.all([
+    const [existing, videos, highlights] = await Promise.all([
         db.select({ name: keywordsTable.name }).from(keywordsTable),
-        db.select({ keywords: linksTable.keywords }).from(linksTable),
+        db.select({ keywords: videosTable.keywords }).from(videosTable),
         db.select({ keywords: videoHighlightsTable.keywords }).from(videoHighlightsTable),
     ]);
-    const usedNames = [...links, ...highlights].flatMap((row) => row.keywords);
+    const usedNames = [...videos, ...highlights].flatMap((row) => row.keywords);
 
     let wantedNames = usedNames;
     if (existing.length === 0) {

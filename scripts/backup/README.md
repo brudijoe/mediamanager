@@ -203,6 +203,10 @@ something by mistake.
 
 The app is unavailable for a few seconds while the data is replaced.
 
+Backups from an older app version work too: the restore empties the
+database first, and the backend brings the old data up to the current schema
+when it starts again.
+
 ## Problems and solutions
 
 | Problem | Solution |

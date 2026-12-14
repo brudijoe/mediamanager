@@ -10,6 +10,8 @@ const migrationsFolder = fileURLToPath(new URL('../../drizzle', import.meta.url)
 type DatabaseState = 'empty' | 'set-up-with-push' | 'migrated';
 
 async function readDatabaseState(): Promise<DatabaseState> {
+    // Checks for "links" on purpose: databases from the push era still have that
+    // table, which a later migration renamed to "videos".
     const result = await db.execute<{ has_tables: boolean; has_history: boolean }>(sql`
         select
             to_regclass('public.links') is not null as has_tables,

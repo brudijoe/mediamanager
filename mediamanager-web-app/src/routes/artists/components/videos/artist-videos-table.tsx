@@ -13,7 +13,7 @@ import {
     useTable,
     type SortingState,
 } from "@tanstack/react-table";
-import type { LinkDetailsInput, LinkDto, HighlightInput } from "@/types/types";
+import type { VideoDetailsInput, VideoDto, HighlightInput } from "@/types/types";
 import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -56,32 +56,32 @@ type ArtistVideosTableProps = {
     artistMembers: MemberDto[];
     /** The year these videos are from, e.g. "2026" or "Unknown year". Leave it out for all videos. */
     year?: string;
-    links: LinkDto[];
-    pendingLinkId?: number;
-    errorLinkId?: number;
+    videos: VideoDto[];
+    pendingVideoId?: number;
+    errorVideoId?: number;
     deleteError?: string;
-    updatePendingLinkId?: number;
-    updateErrorLinkId?: number;
+    updatePendingVideoId?: number;
+    updateErrorVideoId?: number;
     updateError?: string;
-    saveHighlightPendingLinkId?: number;
+    saveHighlightPendingVideoId?: number;
     saveHighlightPendingId?: number;
-    saveHighlightErrorLinkId?: number;
+    saveHighlightErrorVideoId?: number;
     saveHighlightErrorId?: number;
     saveHighlightError?: string;
-    deleteHighlightPendingLinkId?: number;
+    deleteHighlightPendingVideoId?: number;
     deleteHighlightPendingId?: number;
-    deleteHighlightErrorLinkId?: number;
+    deleteHighlightErrorVideoId?: number;
     deleteHighlightErrorId?: number;
     deleteHighlightError?: string;
     onDelete: (id: number, onSuccess: () => void) => void;
-    onUpdate: (id: number, details: LinkDetailsInput, onSuccess: () => void) => void;
+    onUpdate: (id: number, details: VideoDetailsInput, onSuccess: () => void) => void;
     onSaveHighlight: (
-        linkId: number,
+        videoId: number,
         highlightId: number | undefined,
         input: HighlightInput,
         onSuccess: () => void,
     ) => void;
-    onDeleteHighlight: (linkId: number, highlightId: number, onSuccess: () => void) => void;
+    onDeleteHighlight: (videoId: number, highlightId: number, onSuccess: () => void) => void;
 }
 
 /**
@@ -122,21 +122,21 @@ export function ArtistVideosTable({
     artistName,
     artistMembers,
     year,
-    links,
-    pendingLinkId,
-    errorLinkId,
+    videos,
+    pendingVideoId,
+    errorVideoId,
     deleteError,
-    updatePendingLinkId,
-    updateErrorLinkId,
+    updatePendingVideoId,
+    updateErrorVideoId,
     updateError,
-    saveHighlightPendingLinkId,
+    saveHighlightPendingVideoId,
     saveHighlightPendingId,
-    saveHighlightErrorLinkId,
+    saveHighlightErrorVideoId,
     saveHighlightErrorId,
     saveHighlightError,
-    deleteHighlightPendingLinkId,
+    deleteHighlightPendingVideoId,
     deleteHighlightPendingId,
-    deleteHighlightErrorLinkId,
+    deleteHighlightErrorVideoId,
     deleteHighlightErrorId,
     deleteHighlightError,
     onDelete,
@@ -146,31 +146,31 @@ export function ArtistVideosTable({
 }: ArtistVideosTableProps) {
     const [sorting, setSorting] = useState<SortingState>([{ id: "rating", desc: true }]);
     const [search, setSearch] = useState("");
-    const [expandedLinkIds, setExpandedLinkIds] = useState<Set<number>>(() => new Set());
-    const [editingLinkId, setEditingLinkId] = useState<number | null>(null);
+    const [expandedVideoIds, setExpandedVideoIds] = useState<Set<number>>(() => new Set());
+    const [editingVideoId, setEditingVideoId] = useState<number | null>(null);
     const columns = useMemo(() => {
-        const columnHelper = createColumnHelper<ArtistVideoTableFeatures, LinkDto>();
+        const columnHelper = createColumnHelper<ArtistVideoTableFeatures, VideoDto>();
         return columnHelper.columns([
-            columnHelper.accessor((link) => link.description ?? "", {
+            columnHelper.accessor((video) => video.description ?? "", {
                 id: "description",
                 header: "Description",
-                cell: ({ row }) => <VideoSummary link={row.original} />,
+                cell: ({ row }) => <VideoSummary video={row.original} />,
             }),
-            columnHelper.accessor((link) => link.members
-                .map((member) => member.artistName && member.artistName !== link.artistName
+            columnHelper.accessor((video) => video.members
+                .map((member) => member.artistName && member.artistName !== video.artistName
                     ? `${member.name} · ${member.artistName}`
                     : member.name)
                 .join(", "), {
                 id: "members",
                 header: "Members",
-                cell: ({ row }) => <MemberBadges link={row.original} artistMembers={artistMembers} />,
+                cell: ({ row }) => <MemberBadges video={row.original} artistMembers={artistMembers} />,
             }),
-            columnHelper.accessor((link) => getVideoKeywords(link).join(" "), {
+            columnHelper.accessor((video) => getVideoKeywords(video).join(" "), {
                 id: "keywords",
                 header: "Keywords",
                 cell: ({ row }) => <KeywordBadges artistName={artistName} keywords={getVideoKeywords(row.original)} />,
             }),
-            columnHelper.accessor((link) => link.rating ?? 0, {
+            columnHelper.accessor((video) => video.rating ?? 0, {
                 id: "rating",
                 header: ({ column }) => {
                     const sort = column.getIsSorted();
@@ -197,21 +197,21 @@ export function ArtistVideosTable({
                 id: "details",
                 header: () => <span className="sr-only">Video details</span>,
                 cell: ({ row }) => {
-                    const link = row.original;
-                    const expanded = expandedLinkIds.has(link.id);
+                    const video = row.original;
+                    const expanded = expandedVideoIds.has(video.id);
                     return (
                         <Button
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`${expanded ? "Hide" : "Show"} details for ${link.title || "video"}`}
+                            aria-label={`${expanded ? "Hide" : "Show"} details for ${video.title || "video"}`}
                             title={`${expanded ? "Hide" : "Show"} video details`}
                             aria-expanded={expanded}
-                            aria-controls={`video-details-${link.id}`}
-                            onClick={() => setExpandedLinkIds((current) => {
+                            aria-controls={`video-details-${video.id}`}
+                            onClick={() => setExpandedVideoIds((current) => {
                                 const next = new Set(current);
-                                if (next.has(link.id)) next.delete(link.id);
-                                else next.add(link.id);
+                                if (next.has(video.id)) next.delete(video.id);
+                                else next.add(video.id);
                                 return next;
                             })}
                         >
@@ -224,31 +224,31 @@ export function ArtistVideosTable({
                 id: "actions",
                 header: () => <span className="sr-only">Actions</span>,
                 cell: ({ row }) => {
-                    const link = row.original;
+                    const video = row.original;
                     return (
                         // Copy and YouTube are used most, so they stay visible; the rest is in the menu.
                         <div className="flex items-center justify-end gap-1">
-                            <CopyLinkButton url={link.url} title={link.title} variant="ghost" />
-                            {editingLinkId === link.id && (
+                            <CopyLinkButton url={video.url} title={video.title} variant="ghost" />
+                            {editingVideoId === video.id && (
                                 <DialogVideoDetails
-                                    link={link}
+                                    video={video}
                                     open
                                     showStatus={false}
                                     onOpenChange={(open) => {
-                                        if (!open) setEditingLinkId(null);
+                                        if (!open) setEditingVideoId(null);
                                     }}
-                                    isPending={updatePendingLinkId === link.id}
-                                    error={updateErrorLinkId === link.id ? updateError : undefined}
-                                    onSave={(details, onSuccess) => onUpdate(link.id, details, onSuccess)}
+                                    isPending={updatePendingVideoId === video.id}
+                                    error={updateErrorVideoId === video.id ? updateError : undefined}
+                                    onSave={(details, onSuccess) => onUpdate(video.id, details, onSuccess)}
                                 />
                             )}
-                            <DialogOpenYouTubeLink url={link.url}>
+                            <DialogOpenYouTubeLink url={video.url}>
                                 {(openDialog) => (
                                     <Button
                                         type="button"
                                         variant="ghost"
                                         size="icon-sm"
-                                        aria-label={`Open ${link.title || "video"} on YouTube`}
+                                        aria-label={`Open ${video.title || "video"} on YouTube`}
                                         title="Open on YouTube"
                                         onClick={() => openDialog()}
                                     >
@@ -257,11 +257,11 @@ export function ArtistVideosTable({
                                 )}
                             </DialogOpenYouTubeLink>
                             <VideoActionsMenu
-                                link={link}
-                                onEdit={() => setEditingLinkId(link.id)}
-                                isDeleting={pendingLinkId === link.id}
-                                deleteError={errorLinkId === link.id ? deleteError : undefined}
-                                onDelete={(onSuccess) => onDelete(link.id, onSuccess)}
+                                video={video}
+                                onEdit={() => setEditingVideoId(video.id)}
+                                isDeleting={pendingVideoId === video.id}
+                                deleteError={errorVideoId === video.id ? deleteError : undefined}
+                                onDelete={(onSuccess) => onDelete(video.id, onSuccess)}
                             />
                         </div>
                     );
@@ -272,24 +272,24 @@ export function ArtistVideosTable({
         artistMembers,
         artistName,
         deleteError,
-        errorLinkId,
-        expandedLinkIds,
-        editingLinkId,
+        errorVideoId,
+        expandedVideoIds,
+        editingVideoId,
         onDelete,
         onUpdate,
-        pendingLinkId,
+        pendingVideoId,
         updateError,
-        updateErrorLinkId,
-        updatePendingLinkId,
+        updateErrorVideoId,
+        updatePendingVideoId,
     ]);
     // Filtering before the table keeps the search rule in one small, testable function.
-    const filteredLinks = useMemo(
-        () => links.filter((link) => matchesVideoSearch(link, search)),
-        [links, search],
+    const filteredVideos = useMemo(
+        () => videos.filter((video) => matchesVideoSearch(video, search)),
+        [videos, search],
     );
     const table = useTable({
         features: artistVideoTableFeatures,
-        data: filteredLinks,
+        data: filteredVideos,
         columns,
         onSortingChange: setSorting,
         state: { sorting },
@@ -335,13 +335,13 @@ export function ArtistVideosTable({
                 </TableHeader>
                 <TableBody className="grid min-w-0 gap-3 sm:table-row-group">
                     {rows.length > 0 ? rows.map((row) => {
-                        const link = row.original;
-                        const highlights = link.highlights ?? [];
-                        const expanded = expandedLinkIds.has(link.id);
+                        const video = row.original;
+                        const highlights = video.highlights ?? [];
+                        const expanded = expandedVideoIds.has(video.id);
                         return (
                             <Fragment key={row.id}>
                                 <TableRow
-                                    data-testid={`artist-video-row-${link.id}`}
+                                    data-testid={`artist-video-row-${video.id}`}
                                     className={cn(
                                         "grid min-w-0 grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-1 gap-y-3 border-0 p-3 sm:table-row sm:border-b sm:p-0",
                                         mobileCardClassName,
@@ -369,7 +369,7 @@ export function ArtistVideosTable({
                                         )}
                                     >
                                         <TableCell
-                                            id={`video-details-${link.id}`}
+                                            id={`video-details-${video.id}`}
                                             colSpan={row.getAllCells().length}
                                             className="block whitespace-normal p-0 sm:table-cell sm:p-2"
                                         >
@@ -378,27 +378,27 @@ export function ArtistVideosTable({
                                                 <div>
                                                     <dt className="text-xs font-medium text-muted-foreground">Members</dt>
                                                     <dd className="mt-1 min-w-0">
-                                                        <MemberBadges link={link} artistMembers={artistMembers} />
+                                                        <MemberBadges video={video} artistMembers={artistMembers} />
                                                     </dd>
                                                 </div>
                                                 <div>
                                                     <dt className="text-xs font-medium text-muted-foreground">Keywords</dt>
                                                     <dd className="mt-1">
-                                                        <KeywordBadges artistName={artistName} keywords={getVideoKeywords(link)} />
+                                                        <KeywordBadges artistName={artistName} keywords={getVideoKeywords(video)} />
                                                     </dd>
                                                 </div>
                                             </dl>
-                                            <section className="mt-4 border-t pt-3 sm:mt-0 sm:border-t-0 sm:pt-1" aria-label={`${link.title || "Video"} highlights`}>
+                                            <section className="mt-4 border-t pt-3 sm:mt-0 sm:border-t-0 sm:pt-1" aria-label={`${video.title || "Video"} highlights`}>
                                                 <div className="mb-3 flex items-center justify-between gap-2">
                                                     <h4 className="text-sm font-medium">
                                                         Highlights ({highlights.length}/100)
                                                     </h4>
                                                     <VideoHighlightDialog
-                                                        link={link}
+                                                        video={video}
                                                         disabled={highlights.length >= 100}
-                                                        isPending={saveHighlightPendingLinkId === link.id
+                                                        isPending={saveHighlightPendingVideoId === video.id
                                                             && saveHighlightPendingId === undefined}
-                                                        error={saveHighlightErrorLinkId === link.id
+                                                        error={saveHighlightErrorVideoId === video.id
                                                             && saveHighlightErrorId === undefined
                                                             ? saveHighlightError
                                                             : undefined}
@@ -413,15 +413,15 @@ export function ArtistVideosTable({
                                                                 first.positionSeconds - second.positionSeconds,
                                                             )
                                                             .map((highlight) => {
-                                                                const isSaving = saveHighlightPendingLinkId === link.id
+                                                                const isSaving = saveHighlightPendingVideoId === video.id
                                                                     && saveHighlightPendingId === highlight.id;
-                                                                const saveError = saveHighlightErrorLinkId === link.id
+                                                                const saveError = saveHighlightErrorVideoId === video.id
                                                                     && saveHighlightErrorId === highlight.id
                                                                     ? saveHighlightError
                                                                     : undefined;
-                                                                const isDeleting = deleteHighlightPendingLinkId === link.id
+                                                                const isDeleting = deleteHighlightPendingVideoId === video.id
                                                                     && deleteHighlightPendingId === highlight.id;
-                                                                const deleteError = deleteHighlightErrorLinkId === link.id
+                                                                const deleteError = deleteHighlightErrorVideoId === video.id
                                                                     && deleteHighlightErrorId === highlight.id
                                                                     ? deleteHighlightError
                                                                     : undefined;
@@ -430,17 +430,17 @@ export function ArtistVideosTable({
                                                                         {/* On phones the buttons go below the details, so the details get the full card width.
                                                                             items-center: the buttons have no label above them, so top alignment looks off. */}
                                                                         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                                                                            <HighlightDetails highlight={highlight} videoArtistName={link.artistName} />
+                                                                            <HighlightDetails highlight={highlight} videoArtistName={video.artistName} />
                                                                             <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
                                                                                 <DialogOpenYouTubeLink
-                                                                                    url={link.url}
+                                                                                    url={video.url}
                                                                                     timestampInput={{
                                                                                         positionSeconds: highlight.positionSeconds,
-                                                                                        durationSeconds: link.durationSeconds,
+                                                                                        durationSeconds: video.durationSeconds,
                                                                                         isSaving,
                                                                                         error: saveError ?? null,
                                                                                         onSave: (positionSeconds, onSuccess) => onSaveHighlight(
-                                                                                            link.id,
+                                                                                            video.id,
                                                                                             highlight.id,
                                                                                             {
                                                                                                 description: highlight.description,
@@ -462,7 +462,7 @@ export function ArtistVideosTable({
                                                                                     )}
                                                                                 </DialogOpenYouTubeLink>
                                                                                 <VideoHighlightDialog
-                                                                                    link={link}
+                                                                                    video={video}
                                                                                     highlight={highlight}
                                                                                     isPending={isSaving}
                                                                                     error={saveError}
@@ -473,7 +473,7 @@ export function ArtistVideosTable({
                                                                                     isPending={isDeleting}
                                                                                     error={deleteError}
                                                                                     onDelete={(onSuccess) => onDeleteHighlight(
-                                                                                        link.id,
+                                                                                        video.id,
                                                                                         highlight.id,
                                                                                         onSuccess,
                                                                                     )}

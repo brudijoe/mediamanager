@@ -22,7 +22,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
+import type { VideoDetailsInput, VideoRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
@@ -60,7 +60,7 @@ function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
     );
 }
 
-export function LinkCardSkeleton() {
+export function VideoCardSkeleton() {
     return (
         <Card className="gap-0 overflow-hidden py-0" aria-hidden="true">
             <div className="space-y-2 p-3">
@@ -74,19 +74,19 @@ export function LinkCardSkeleton() {
     );
 }
 
-type LinkStatus = LinkRowProps["link"]["status"];
+type VideoStatus = VideoRowProps["video"]["status"];
 
 function StatusSelect({
-    linkId,
+    videoId,
     status,
     disabled,
     onChange,
     className,
 }: {
-    linkId: number;
-    status: LinkStatus;
+    videoId: number;
+    status: VideoStatus;
     disabled: boolean;
-    onChange: (status: LinkStatus) => void;
+    onChange: (status: VideoStatus) => void;
     className?: string;
 }) {
     return (
@@ -101,7 +101,7 @@ function StatusSelect({
         >
             {/* No visible label: the selected value ("Watching") already explains the control. */}
             <SelectTrigger
-                id={`quick-status-${linkId}`}
+                id={`quick-status-${videoId}`}
                 size="sm"
                 aria-label="Change status"
                 className={className}
@@ -122,19 +122,19 @@ function StatusSelect({
     );
 }
 
-type Link = LinkRowProps["link"];
+type Video = VideoRowProps["video"];
 
 // The API always expects the full details, so changes are applied on top of the current ones.
-function detailsWith(link: Link, changes: Partial<LinkDetailsInput>): LinkDetailsInput {
+function detailsWith(video: Video, changes: Partial<VideoDetailsInput>): VideoDetailsInput {
     return {
-        description: link.description,
-        publishedAt: link.publishedAt,
-        rating: link.rating,
-        status: link.status,
-        artistId: link.artistId,
-        isCollaboration: link.isCollaboration,
-        memberIds: link.members.map((member) => member.id),
-        keywords: link.keywords,
+        description: video.description,
+        publishedAt: video.publishedAt,
+        rating: video.rating,
+        status: video.status,
+        artistId: video.artistId,
+        isCollaboration: video.isCollaboration,
+        memberIds: video.members.map((member) => member.id),
+        keywords: video.keywords,
         ...changes,
     };
 }
@@ -173,7 +173,7 @@ function PlayableThumbnail({ title, onPlay, children }: {
     );
 }
 
-type WatchPosition = Pick<LinkRowProps["link"], "positionSeconds" | "durationSeconds">;
+type WatchPosition = Pick<VideoRowProps["video"], "positionSeconds" | "durationSeconds">;
 
 function formatWatchPosition({ positionSeconds, durationSeconds }: WatchPosition) {
     const position = formatYouTubeTimestamp(positionSeconds ?? 0);
@@ -186,15 +186,15 @@ function formatWatchPosition({ positionSeconds, durationSeconds }: WatchPosition
  * Watch position on the thumbnail. Phones leave out the duration, so the controls still fit into
  * one row on a 320px screen; the timeline above shows the progress anyway.
  */
-function ThumbnailWatchPosition({ link }: { link: WatchPosition }) {
-    const position = formatYouTubeTimestamp(link.positionSeconds ?? 0);
-    if (link.durationSeconds === null) return position;
+function ThumbnailWatchPosition({ video }: { video: WatchPosition }) {
+    const position = formatYouTubeTimestamp(video.positionSeconds ?? 0);
+    if (video.durationSeconds === null) return position;
 
     return (
         <>
             {position}
             <span className="hidden sm:inline">
-                {" / "}{formatYouTubeTimestamp(link.durationSeconds)}
+                {" / "}{formatYouTubeTimestamp(video.durationSeconds)}
             </span>
         </>
     );
@@ -204,7 +204,7 @@ function ThumbnailWatchPosition({ link }: { link: WatchPosition }) {
 function ThumbnailControls({ timeline, children }: { timeline: ReactNode; children: ReactNode }) {
     return (
         <div
-            data-testid="link-card-actions"
+            data-testid="video-card-actions"
             // The gradient lets the mouse through to the play button underneath. Only the timeline
             // and the controls row catch it, so they keep their own hover and clicks.
             className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background/90 to-transparent pt-10"
@@ -216,8 +216,8 @@ function ThumbnailControls({ timeline, children }: { timeline: ReactNode; childr
     );
 }
 
-export function LinkCard({
-    link,
+export function VideoCard({
+    video,
     fetchedAt,
     isDeleting,
     isRefreshing,
@@ -227,38 +227,38 @@ export function LinkCard({
     onDelete,
     onRefresh,
     onSaveDetails,
-}: LinkRowProps) {
+}: VideoRowProps) {
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const durationRefreshAttemptedForId = useRef<number | null>(null);
-    const title = link.title?.trim() || null;
+    const title = video.title?.trim() || null;
     // The backend sends the remaining cooldown at fetch time. Turning it into a fixed point in
     // time keeps the countdown correct when the card remounts with cached data (e.g. tab switch).
-    const refreshAvailableAt = fetchedAt + link.refreshRemainingMs;
-    const channelUrl = link.channelId
-        ? `https://www.youtube.com/channel/${encodeURIComponent(link.channelId)}`
+    const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
+    const channelUrl = video.channelId
+        ? `https://www.youtube.com/channel/${encodeURIComponent(video.channelId)}`
         : null;
 
     useEffect(() => {
         if (
-            link.status !== "watching"
-            || link.durationSeconds !== null
-            || durationRefreshAttemptedForId.current === link.id
+            video.status !== "watching"
+            || video.durationSeconds !== null
+            || durationRefreshAttemptedForId.current === video.id
         ) {
             return;
         }
 
-        durationRefreshAttemptedForId.current = link.id;
+        durationRefreshAttemptedForId.current = video.id;
         if (!isRefreshing) onRefresh();
-    }, [isRefreshing, link.durationSeconds, link.id, link.status, onRefresh]);
+    }, [isRefreshing, video.durationSeconds, video.id, video.status, onRefresh]);
 
-    function changeStatus(status: LinkStatus) {
+    function changeStatus(status: VideoStatus) {
         // Watched videos need artist, rating, and description, so ask for them first.
         if (status === "watched") {
             setDetailsDialogOpen(true);
             return;
         }
 
-        onSaveDetails(detailsWith(link, { status }), () => undefined);
+        onSaveDetails(detailsWith(video, { status }), () => undefined);
     }
 
     // The same controls appear in the card row (no thumbnail) and on the thumbnail,
@@ -266,8 +266,8 @@ export function LinkCard({
     function renderStatusSelect(className?: string) {
         return (
             <StatusSelect
-                linkId={link.id}
-                status={link.status}
+                videoId={video.id}
+                status={video.status}
                 disabled={isSavingDetails}
                 onChange={changeStatus}
                 className={className}
@@ -275,18 +275,18 @@ export function LinkCard({
         );
     }
 
-    function renderLinkActions(onThumbnail: boolean) {
+    function renderVideoActions(onThumbnail: boolean) {
         return (
             <>
                 <CopyLinkButton
-                    url={link.url}
+                    url={video.url}
                     title={title}
                     className={onThumbnail ? playerControlClassName : undefined}
                 />
                 <SubtitlePill
-                    key={`${link.id}-${refreshAvailableAt}`}
-                    englishSubtitles={link.englishSubtitles}
-                    subtitleCheckFailed={link.subtitleCheckFailed}
+                    key={`${video.id}-${refreshAvailableAt}`}
+                    englishSubtitles={video.englishSubtitles}
+                    subtitleCheckFailed={video.subtitleCheckFailed}
                     isRefreshing={isRefreshing}
                     refreshAvailableAt={refreshAvailableAt}
                     onRefresh={onRefresh}
@@ -300,10 +300,10 @@ export function LinkCard({
     function renderSubtitleMenu() {
         return (
             <SubtitleMenu
-                key={`${link.id}-${refreshAvailableAt}`}
-                url={link.url}
-                englishSubtitles={link.englishSubtitles}
-                subtitleCheckFailed={link.subtitleCheckFailed}
+                key={`${video.id}-${refreshAvailableAt}`}
+                url={video.url}
+                englishSubtitles={video.englishSubtitles}
+                subtitleCheckFailed={video.subtitleCheckFailed}
                 isRefreshing={isRefreshing}
                 refreshAvailableAt={refreshAvailableAt}
                 onRefresh={onRefresh}
@@ -313,20 +313,20 @@ export function LinkCard({
     }
 
     return (
-        <Card data-testid={`link-card-${link.id}`} className="gap-0 overflow-hidden py-0">
+        <Card data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
             <DialogOpenYouTubeLink
-                url={link.url}
+                url={video.url}
                 dialogTitle="Continue watching on YouTube?"
-                dialogDescription={link.channelName
-                    ? `You are about to leave Mediamanager and open ${link.channelName} on YouTube.`
+                dialogDescription={video.channelName
+                    ? `You are about to leave Mediamanager and open ${video.channelName} on YouTube.`
                     : undefined}
-                timestampInput={link.status === "watching" ? {
-                    positionSeconds: link.positionSeconds,
-                    durationSeconds: link.durationSeconds,
+                timestampInput={video.status === "watching" ? {
+                    positionSeconds: video.positionSeconds,
+                    durationSeconds: video.durationSeconds,
                     isSaving: isSavingDetails,
                     error: detailsError,
                     onSave: (positionSeconds, onSuccess) => onSaveDetails(
-                        detailsWith(link, { positionSeconds }),
+                        detailsWith(video, { positionSeconds }),
                         onSuccess,
                     ),
                 } : undefined}
@@ -337,7 +337,7 @@ export function LinkCard({
                             <div className="space-y-2">
                                 <div className="flex items-start gap-2">
                                     <p className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
-                                        {channelUrl && link.channelName ? (
+                                        {channelUrl && video.channelName ? (
                                             <button
                                                 type="button"
                                                 className="cursor-pointer text-muted-foreground hover:underline"
@@ -345,33 +345,33 @@ export function LinkCard({
                                                     url: channelUrl,
                                                 })}
                                             >
-                                                {link.channelName}
+                                                {video.channelName}
                                             </button>
                                         ) : (
                                             <span className="text-muted-foreground">
-                                                {link.channelName || "Channel unavailable"}
+                                                {video.channelName || "Channel unavailable"}
                                             </span>
                                         )}{" - "}
                                         <span className="font-semibold">
                                             {title || "Video title unavailable"}
                                         </span>
                                     </p>
-                                    <DeleteLinkButton isDeleting={isDeleting} onDelete={onDelete} />
+                                    <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
                                 </div>
                                 {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
-                                {!link.thumbnailUrl && (
-                                    <div data-testid="link-card-actions" className="flex flex-wrap items-center gap-2">
+                                {!video.thumbnailUrl && (
+                                    <div data-testid="video-card-actions" className="flex flex-wrap items-center gap-2">
                                         {renderStatusSelect()}
-                                        {link.status === "watching" && (
+                                        {video.status === "watching" && (
                                             <TimestampButton
-                                                time={formatWatchPosition(link)}
+                                                time={formatWatchPosition(video)}
                                                 label="Continue watching from saved time"
                                                 title="Continue watching from saved time"
                                                 onClick={() => openDialog({ withTimestamp: true })}
                                             />
                                         )}
                                         <div className="ml-auto flex items-center gap-2">
-                                            {renderLinkActions(false)}
+                                            {renderVideoActions(false)}
                                         </div>
                                     </div>
                                 )}
@@ -382,42 +382,42 @@ export function LinkCard({
                                 </FieldError>
                             )}
                             {!title && (
-                                <p className="truncate text-xs text-muted-foreground">{link.url}</p>
+                                <p className="truncate text-xs text-muted-foreground">{video.url}</p>
                             )}
                         </div>
 
-                        {link.thumbnailUrl && (
-                            <div data-testid="link-card-thumbnail" className="relative mx-3 mb-3 overflow-hidden rounded-xl">
+                        {video.thumbnailUrl && (
+                            <div data-testid="video-card-thumbnail" className="relative mx-3 mb-3 overflow-hidden rounded-xl">
                                 {/* Only videos in progress have a position to continue from. */}
-                                {link.status === "watching" ? (
+                                {video.status === "watching" ? (
                                     <PlayableThumbnail
                                         title={title ?? "video"}
                                         onPlay={() => openDialog({
-                                            url: youtubeUrlAtTimestamp(link.url, link.positionSeconds ?? 0),
+                                            url: youtubeUrlAtTimestamp(video.url, video.positionSeconds ?? 0),
                                             title: "Continue watching on YouTube?",
-                                            description: `You are about to leave Mediamanager and continue this video at ${formatYouTubeTimestamp(link.positionSeconds ?? 0)} on YouTube.`,
+                                            description: `You are about to leave Mediamanager and continue this video at ${formatYouTubeTimestamp(video.positionSeconds ?? 0)} on YouTube.`,
                                         })}
                                     >
                                         <HighQualityThumbnail
-                                            key={link.thumbnailUrl}
-                                            url={link.thumbnailUrl}
+                                            key={video.thumbnailUrl}
+                                            url={video.thumbnailUrl}
                                             title={title ?? "Video title unavailable"}
                                         />
                                     </PlayableThumbnail>
                                 ) : (
                                     <HighQualityThumbnail
-                                        key={link.thumbnailUrl}
-                                        url={link.thumbnailUrl}
+                                        key={video.thumbnailUrl}
+                                        url={video.thumbnailUrl}
                                         title={title ?? "Video title unavailable"}
                                     />
                                 )}
                                 <ThumbnailControls
-                                    timeline={link.status === "watching" && link.durationSeconds ? (
+                                    timeline={video.status === "watching" && video.durationSeconds ? (
                                         <WatchTimeline
-                                            positionSeconds={link.positionSeconds ?? 0}
-                                            durationSeconds={link.durationSeconds}
+                                            positionSeconds={video.positionSeconds ?? 0}
+                                            durationSeconds={video.durationSeconds}
                                             onSelect={(seconds) => openDialog({
-                                                url: youtubeUrlAtTimestamp(link.url, seconds),
+                                                url: youtubeUrlAtTimestamp(video.url, seconds),
                                                 title: "Watch on YouTube?",
                                                 description: `You are about to leave Mediamanager and open this video at ${formatYouTubeTimestamp(seconds)} on YouTube.`,
                                             })}
@@ -425,22 +425,22 @@ export function LinkCard({
                                     ) : null}
                                 >
                                     {renderStatusSelect(playerControlClassName)}
-                                    {link.status === "watching" && (
+                                    {video.status === "watching" && (
                                         <Button
                                             type="button"
                                             variant="outline"
                                             size="sm"
-                                            aria-label={`Change saved watch position (${formatWatchPosition(link)})`}
+                                            aria-label={`Change saved watch position (${formatWatchPosition(video)})`}
                                             title="Change saved watch position"
                                             className={cn(playerControlClassName, "tabular-nums")}
                                             onClick={() => openDialog({ withTimestamp: true, savePositionOnly: true })}
                                         >
-                                            <ThumbnailWatchPosition link={link} />
+                                            <ThumbnailWatchPosition video={video} />
                                         </Button>
                                     )}
                                     {/* Phones get one combined button, otherwise the controls would wrap into a second row. */}
                                     <div className="ml-auto hidden items-center gap-2 sm:flex">
-                                        {renderLinkActions(true)}
+                                        {renderVideoActions(true)}
                                     </div>
                                     <div className="ml-auto sm:hidden">
                                         {renderSubtitleMenu()}
@@ -454,7 +454,7 @@ export function LinkCard({
 
             {detailsDialogOpen && (
                 <DialogVideoDetails
-                    link={link}
+                    video={video}
                     open
                     onOpenChange={setDetailsDialogOpen}
                     isPending={isSavingDetails}
@@ -467,7 +467,7 @@ export function LinkCard({
     );
 }
 
-function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
+function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -478,8 +478,8 @@ function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDel
                 variant="ghost"
                 size="icon-sm"
                 className="-mt-1 -mr-1 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
-                aria-label="Delete link"
-                title="Delete link"
+                aria-label="Delete video"
+                title="Delete video"
                 disabled={isDeleting}
                 onClick={() => setOpen(true)}
             >
@@ -487,9 +487,9 @@ function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDel
             </Button>
             <DialogContent>
                 <DialogHeader>
-                    <DialogTitle>Delete this link?</DialogTitle>
+                    <DialogTitle>Delete this video?</DialogTitle>
                     <DialogDescription>
-                        This action cannot be undone. The link will be removed from your list.
+                        This action cannot be undone. The video will be removed from your list.
                     </DialogDescription>
                 </DialogHeader>
                 <DialogFooter>
@@ -509,7 +509,7 @@ function DeleteLinkButton({ isDeleting, onDelete }: { isDeleting: boolean; onDel
                             setOpen(false);
                         }}
                     >
-                        Delete link
+                        Delete video
                     </Button>
                 </DialogFooter>
             </DialogContent>

@@ -3,10 +3,10 @@ import "@/index.css";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 import { page } from "vitest/browser";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { VideoSummary } from "./video-summary";
 
-function link(overrides: Partial<LinkDto> = {}): LinkDto {
+function video(overrides: Partial<VideoDto> = {}): VideoDto {
     return {
         id: 1,
         url: "https://youtube.com/watch?v=1",
@@ -39,7 +39,7 @@ function link(overrides: Partial<LinkDto> = {}): LinkDto {
 
 describe("VideoSummary", () => {
     it("shows a lazy thumbnail, the description, and the YouTube title", () => {
-        const { container } = render(<VideoSummary link={link()} />);
+        const { container } = render(<VideoSummary video={video()} />);
 
         const thumbnail = screen.getByRole("img", { name: "Thumbnail for Girls Never Die MV" });
         // Large image on phones, the normal small one from `sm` on.
@@ -51,7 +51,7 @@ describe("VideoSummary", () => {
     });
 
     it("falls back to the normal thumbnail when there is no high resolution one", () => {
-        render(<VideoSummary link={link()} />);
+        render(<VideoSummary video={video()} />);
 
         fireEvent.error(screen.getByRole("img", { name: "Thumbnail for Girls Never Die MV" }));
 
@@ -60,7 +60,7 @@ describe("VideoSummary", () => {
     });
 
     it("shows a placeholder and a dash when thumbnail, description, and title are missing", () => {
-        render(<VideoSummary link={link({ thumbnailUrl: null, description: null, title: null })} />);
+        render(<VideoSummary video={video({ thumbnailUrl: null, description: null, title: null })} />);
 
         expect(screen.queryByRole("img")).not.toBeInTheDocument();
         expect(screen.getByText("—")).toBeInTheDocument();
@@ -68,7 +68,7 @@ describe("VideoSummary", () => {
 
     it("hides the empty thumbnail placeholder on phone-sized screens", async () => {
         await page.viewport(390, 844);
-        const { container } = render(<VideoSummary link={link({ thumbnailUrl: null })} />);
+        const { container } = render(<VideoSummary video={video({ thumbnailUrl: null })} />);
 
         const placeholder = container.querySelector("[aria-hidden='true']");
         expect(placeholder).not.toBeVisible();
@@ -76,7 +76,7 @@ describe("VideoSummary", () => {
 
     it("keeps the empty thumbnail placeholder on larger screens so descriptions stay aligned", async () => {
         await page.viewport(1280, 800);
-        const { container } = render(<VideoSummary link={link({ thumbnailUrl: null })} />);
+        const { container } = render(<VideoSummary video={video({ thumbnailUrl: null })} />);
 
         const placeholder = container.querySelector("[aria-hidden='true']");
         expect(placeholder).toBeVisible();

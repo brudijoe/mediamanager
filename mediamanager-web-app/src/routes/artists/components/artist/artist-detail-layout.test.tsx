@@ -11,16 +11,16 @@ import { MemberDetailPage } from "../members/member-detail-page";
 import { KeywordDetailPage } from "../keywords/keyword-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
-import { testLink } from "@/testing/link-fixtures";
+import { testVideo } from "@/testing/video-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { LinkDto, VideoHighlightDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 
-type LinkMemberDto = LinkDto["members"][number];
+type VideoMemberDto = VideoDto["members"][number];
 
 const tripleS = makeArtist({ id: 1, name: "tripleS", genre: "K-Pop", gender: "female", status: "active" });
 
@@ -29,13 +29,13 @@ function member(overrides: Partial<MemberWithGroupsDto> & Pick<MemberWithGroupsD
 }
 
 /** The same member as it appears on a video. */
-function onVideo({ id, name, status, aliases }: MemberWithGroupsDto): LinkMemberDto {
+function onVideo({ id, name, status, aliases }: MemberWithGroupsDto): VideoMemberDto {
     return { id, name, status, aliases, artistName: "tripleS" };
 }
 
-function video(overrides: Partial<LinkDto>): LinkDto {
+function video(overrides: Partial<VideoDto>): VideoDto {
     return {
-        ...testLink,
+        ...testVideo,
         id: 21,
         url: "https://youtube.com/watch?v=example",
         thumbnailUrl: null,
@@ -53,7 +53,7 @@ function video(overrides: Partial<LinkDto>): LinkDto {
 
 function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDto, "id" | "description">): VideoHighlightDto {
     return {
-        linkId: 21,
+        videoId: 21,
         positionSeconds: 0,
         keywords: [],
         members: [],
@@ -65,10 +65,10 @@ function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDt
 
 function startBackend(
     worker: SetupWorker,
-    { artists = [tripleS], links = [] }: { artists?: ArtistWithMembersDto[]; links?: LinkDto[] } = {},
+    { artists = [tripleS], videos = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[] } = {},
 ) {
     const artistBackend = createArtistBackend(artists);
-    worker.use(...artistBackend.handlers, ...createLinkBackend(links).handlers, ...createAlbumBackend([]).handlers);
+    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend([]).handlers);
     return artistBackend;
 }
 
@@ -176,7 +176,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     test("shows the video table when a year is expanded in the Videos tab", async ({ worker }) => {
-        startBackend(worker, { links: [video({})] });
+        startBackend(worker, { videos: [video({})] });
         const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
@@ -197,7 +197,7 @@ describe("ArtistDetailLayout", () => {
 
     test("shows all videos of every year in one box above the years", async ({ worker }) => {
         startBackend(worker, {
-            links: [
+            videos: [
                 video({ id: 31, title: "New", description: "New video", publishedAt: "2026-03-01T00:00:00.000Z" }),
                 video({ id: 32, title: "Old", description: "Old video", publishedAt: "2024-03-01T00:00:00.000Z" }),
                 video({ id: 33, title: "Planned", description: "Not watched", status: "to-watch", publishedAt: "2025-03-01T00:00:00.000Z" }),
@@ -289,7 +289,7 @@ describe("ArtistDetailLayout", () => {
         const former = member({ id: 23, name: "Former One", status: "former" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [chaeWon, former] }],
-            links: [video({
+            videos: [video({
                 members: [onVideo(chaeWon)],
                 highlights: [
                     highlight({ id: 10, description: "First", members: [onVideo(chaeWon)] }),
@@ -303,14 +303,14 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("switch", { name: "Only former" })).not.toBeInTheDocument();
         await user.click(screen.getByRole("tab", { name: "Members" }));
 
-        const chaeWonLink = screen.getByRole("link", { name: "Open ChaeWon" });
-        expect(chaeWonLink).toHaveAttribute("href", "/artists/triples/members/chaewon");
-        expect(within(chaeWonLink).getByText("1 total video · 2 total highlights")).toBeInTheDocument();
+        const chaeWonVideo = screen.getByRole("link", { name: "Open ChaeWon" });
+        expect(chaeWonVideo).toHaveAttribute("href", "/artists/triples/members/chaewon");
+        expect(within(chaeWonVideo).getByText("1 total video · 2 total highlights")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open Former One" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("switch", { name: "Only former" }));
-        const formerLink = screen.getByRole("link", { name: "Open Former One" });
-        expect(within(formerLink).getByText("0 total videos · 0 total highlights")).toBeInTheDocument();
+        const formerVideo = screen.getByRole("link", { name: "Open Former One" });
+        expect(within(formerVideo).getByText("0 total videos · 0 total highlights")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open ChaeWon" })).not.toBeInTheDocument();
     });
 
@@ -319,7 +319,7 @@ describe("ArtistDetailLayout", () => {
         const other = member({ id: 23, name: "Other" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [yeonJi] }],
-            links: [video({
+            videos: [video({
                 url: "https://youtube.com/watch?v=example&t=10",
                 publishedAt: "2026-01-01",
                 members: [onVideo(yeonJi), onVideo(other)],
@@ -381,7 +381,7 @@ describe("ArtistDetailLayout", () => {
         const chaeWon = member({ id: 22, name: "ChaeWon" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [chaeWon] }],
-            links: [video({
+            videos: [video({
                 publishedAt: "2026-01-01",
                 keywords: ["funny", "cute"],
                 members: [onVideo(chaeWon)],
@@ -440,10 +440,10 @@ describe("ArtistDetailLayout", () => {
         const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("tab", { name: "Members" }));
-        const link = screen.getByRole("link", { name: /Chae Won/ });
-        expect(link).toHaveAttribute("href", "/artists/triples/members/chae-won");
+        const video = screen.getByRole("link", { name: /Chae Won/ });
+        expect(video).toHaveAttribute("href", "/artists/triples/members/chae-won");
 
-        await user.click(link);
+        await user.click(video);
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chae-won");
         expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
     });

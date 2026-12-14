@@ -1,25 +1,25 @@
 import { ApiError } from "@/api/api-error";
 import type {
     HighlightInput,
-    LinkDetailsInput,
-    LinkDto,
-    LinkListDto,
+    VideoDetailsInput,
+    VideoDto,
+    VideoListDto,
     VideoHighlightDto,
 } from "@/types/types";
 
-export async function fetchLinks(): Promise<LinkDto[]> {
-    const response = await fetch("/api/links");
+export async function fetchVideos(): Promise<VideoDto[]> {
+    const response = await fetch("/api/videos");
 
     if (!response.ok) {
-        throw new ApiError(`Failed to load links (${response.status})`, response.status);
+        throw new ApiError(`Failed to load videos (${response.status})`, response.status);
     }
 
-    const result = await response.json() as LinkListDto;
-    return result.links;
+    const result = await response.json() as VideoListDto;
+    return result.videos;
 }
 
-export async function createLink(input: { url: string }): Promise<LinkDto> {
-    const response = await fetch("/api/links", {
+export async function createVideo(input: { url: string }): Promise<VideoDto> {
+    const response = await fetch("/api/videos", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(input),
@@ -35,15 +35,15 @@ export async function createLink(input: { url: string }): Promise<LinkDto> {
         throw new ApiError(`Failed to save video (${response.status})`, response.status);
     }
 
-    return response.json() as Promise<LinkDto>;
+    return response.json() as Promise<VideoDto>;
 }
 
-export async function updateLinkDetails(input: {
+export async function updateVideoDetails(input: {
     id: number;
-    details: LinkDetailsInput;
+    details: VideoDetailsInput;
 }): Promise<void> {
     const { id, details } = input;
-    const response = await fetch(`/api/links/${id}`, {
+    const response = await fetch(`/api/videos/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(details),
@@ -59,18 +59,18 @@ export async function updateLinkDetails(input: {
     }
 }
 
-export async function deleteLink(id: number): Promise<void> {
-    const response = await fetch(`/api/links/${id}`, {
+export async function deleteVideo(id: number): Promise<void> {
+    const response = await fetch(`/api/videos/${id}`, {
         method: "DELETE",
     });
 
     if (!response.ok) {
-        throw new ApiError(`Failed to delete link (${response.status})`, response.status);
+        throw new ApiError(`Failed to delete video (${response.status})`, response.status);
     }
 }
 
-export async function refreshLinkMetadata(id: number): Promise<void> {
-    const response = await fetch(`/api/links/${id}/refresh`, {
+export async function refreshVideoMetadata(id: number): Promise<void> {
+    const response = await fetch(`/api/videos/${id}/refresh`, {
         method: "POST",
     });
 
@@ -85,15 +85,15 @@ export async function refreshLinkMetadata(id: number): Promise<void> {
 }
 
 export async function saveVideoHighlight(input: {
-    linkId: number;
+    videoId: number;
     highlightId?: number;
     highlight: HighlightInput;
 }): Promise<VideoHighlightDto> {
-    const { linkId, highlightId, highlight } = input;
+    const { videoId, highlightId, highlight } = input;
     const response = await fetch(
         highlightId === undefined
-            ? `/api/links/${linkId}/highlights`
-            : `/api/links/${linkId}/highlights/${highlightId}`,
+            ? `/api/videos/${videoId}/highlights`
+            : `/api/videos/${videoId}/highlights/${highlightId}`,
         {
             method: highlightId === undefined ? "POST" : "PATCH",
             headers: { "Content-Type": "application/json" },
@@ -114,10 +114,10 @@ export async function saveVideoHighlight(input: {
 }
 
 export async function deleteVideoHighlight(input: {
-    linkId: number;
+    videoId: number;
     highlightId: number;
 }): Promise<void> {
-    const response = await fetch(`/api/links/${input.linkId}/highlights/${input.highlightId}`, {
+    const response = await fetch(`/api/videos/${input.videoId}/highlights/${input.highlightId}`, {
         method: "DELETE",
     });
 

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Ellipsis, Info, Pencil, Trash2 } from "lucide-react";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import {
     DropdownMenu,
@@ -13,7 +13,7 @@ import { VideoInfoDialog } from "./video-info-dialog";
 import { DeleteVideoDialog } from "./delete-video-dialog";
 
 type VideoActionsMenuProps = {
-    link: LinkDto;
+    video: VideoDto;
     onEdit: () => void;
     isDeleting: boolean;
     deleteError?: string;
@@ -25,7 +25,7 @@ type VideoActionsMenuProps = {
  * The dialogs sit outside the menu because the menu closes (and unmounts) on selection.
  */
 export function VideoActionsMenu({
-    link,
+    video,
     onEdit,
     isDeleting,
     deleteError,
@@ -43,7 +43,7 @@ export function VideoActionsMenu({
                             type="button"
                             variant="ghost"
                             size="icon-sm"
-                            aria-label={`More actions for ${link.title || "video"}`}
+                            aria-label={`More actions for ${video.title || "video"}`}
                             title="More actions"
                         >
                             <Ellipsis aria-hidden="true" />
@@ -71,9 +71,9 @@ export function VideoActionsMenu({
                 </DropdownMenuContent>
             </DropdownMenu>
 
-            <VideoInfoDialog link={link} open={infoOpen} onOpenChange={setInfoOpen} />
+            <VideoInfoDialog video={video} open={infoOpen} onOpenChange={setInfoOpen} />
             <DeleteVideoDialog
-                link={link}
+                video={video}
                 open={deleteOpen}
                 onOpenChange={setDeleteOpen}
                 isPending={isDeleting}

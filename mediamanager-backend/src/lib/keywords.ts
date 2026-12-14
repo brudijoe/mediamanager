@@ -44,18 +44,18 @@ export type KeywordUsage = {
  */
 export function countKeywordUsage(
     keywordNames: string[],
-    links: { id: number; keywords: string[] }[],
-    highlights: { linkId: number; keywords: string[] }[],
+    videos: { id: number; keywords: string[] }[],
+    highlights: { videoId: number; keywords: string[] }[],
 ): Map<string, KeywordUsage> {
-    const linkIdsByKeyword = new Map<string, Set<number>>();
+    const videoIdsByKeyword = new Map<string, Set<number>>();
     const usage = new Map<string, KeywordUsage>();
     keywordNames.forEach((name) => {
-        linkIdsByKeyword.set(name, new Set());
+        videoIdsByKeyword.set(name, new Set());
         usage.set(name, { videoCount: 0, highlightCount: 0 });
     });
 
-    links.forEach((link) => {
-        link.keywords.forEach((name) => linkIdsByKeyword.get(name)?.add(link.id));
+    videos.forEach((video) => {
+        video.keywords.forEach((name) => videoIdsByKeyword.get(name)?.add(video.id));
     });
     highlights.forEach((highlight) => {
         highlight.keywords.forEach((name) => {
@@ -63,12 +63,12 @@ export function countKeywordUsage(
             if (keywordUsage) {
                 keywordUsage.highlightCount += 1;
             }
-            linkIdsByKeyword.get(name)?.add(highlight.linkId);
+            videoIdsByKeyword.get(name)?.add(highlight.videoId);
         });
     });
 
-    linkIdsByKeyword.forEach((linkIds, name) => {
-        usage.get(name)!.videoCount = linkIds.size;
+    videoIdsByKeyword.forEach((videoIds, name) => {
+        usage.get(name)!.videoCount = videoIds.size;
     });
     return usage;
 }

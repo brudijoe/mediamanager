@@ -1,8 +1,8 @@
 import { useState, type SubmitEvent } from "react";
 
-import type { LinkDetailsInput, LinkDto } from "@/types/types";
+import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
-import { useLinks } from "@/hooks/useLinks";
+import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -53,12 +53,12 @@ const statusItems = [
 
 // Same "Channel - Title" text the user sees on the card, so many imported
 // videos can be completed without typing a description by hand.
-function getTitleDescription(link: LinkDto): string {
-    const title = link.title?.trim();
+function getTitleDescription(video: VideoDto): string {
+    const title = video.title?.trim();
     if (!title) {
         return "";
     }
-    const channelName = link.channelName?.trim();
+    const channelName = video.channelName?.trim();
     if (!channelName) {
         return title;
     }
@@ -66,7 +66,7 @@ function getTitleDescription(link: LinkDto): string {
 }
 
 export function DialogVideoDetails({
-    link,
+    video,
     open,
     onOpenChange,
     isPending,
@@ -75,35 +75,35 @@ export function DialogVideoDetails({
     showStatus = true,
     onSave,
 }: {
-    link: LinkDto;
+    video: VideoDto;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     isPending: boolean;
     error?: string;
-    initialStatus?: LinkDto["status"];
+    initialStatus?: VideoDto["status"];
     showStatus?: boolean;
-    onSave: (details: LinkDetailsInput, onSuccess: () => void) => void;
+    onSave: (details: VideoDetailsInput, onSuccess: () => void) => void;
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
-    const { data: links = [] } = useLinks();
-    const videoCountByMemberId = countVideosPerMember(links);
-    const [description, setDescription] = useState(link.description ?? "");
+    const { data: videos = [] } = useVideos();
+    const videoCountByMemberId = countVideosPerMember(videos);
+    const [description, setDescription] = useState(video.description ?? "");
     // Restored when the user unchecks "use title" again.
     const [descriptionBeforeTitle, setDescriptionBeforeTitle] = useState("");
-    const titleDescription = getTitleDescription(link);
+    const titleDescription = getTitleDescription(video);
     const usesTitleDescription = titleDescription !== "" && description === titleDescription;
-    const [publishedAt, setPublishedAt] = useState(link.publishedAt ?? "");
+    const [publishedAt, setPublishedAt] = useState(video.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
-    const needsPublishedAt = !link.publishedAt;
-    const [rating, setRating] = useState(link.rating?.toString() ?? "");
-    const [status, setStatus] = useState<LinkDto["status"]>(initialStatus ?? link.status);
-    const [artistId, setArtistId] = useState(link.artistId?.toString() ?? "");
-    const [isCollaboration, setIsCollaboration] = useState(link.isCollaboration);
-    const [memberIds, setMemberIds] = useState(link.members.map((member) => member.id));
+    const needsPublishedAt = !video.publishedAt;
+    const [rating, setRating] = useState(video.rating?.toString() ?? "");
+    const [status, setStatus] = useState<VideoDto["status"]>(initialStatus ?? video.status);
+    const [artistId, setArtistId] = useState(video.artistId?.toString() ?? "");
+    const [isCollaboration, setIsCollaboration] = useState(video.isCollaboration);
+    const [memberIds, setMemberIds] = useState(video.members.map((member) => member.id));
     // Only keywords set on the video itself are saved; highlight keywords are added on display.
-    const highlightKeywords = getHighlightKeywords(link);
+    const highlightKeywords = getHighlightKeywords(video);
     const [keywords, setKeywords] = useState(
-        link.keywords.filter((keyword) => !highlightKeywords.includes(keyword)),
+        video.keywords.filter((keyword) => !highlightKeywords.includes(keyword)),
     );
     // Artists added to a collaboration in this dialog. Only members are saved,
     // so artists of already selected members are shown automatically as well.
@@ -188,7 +188,7 @@ export function DialogVideoDetails({
     let saveLabel = "Save details";
     if (isPending) saveLabel = "Saving…";
     else if (status === "watched") saveLabel = "Save as watched";
-    const isCompletingWatchedVideo = status === "watched" && link.status !== "watched";
+    const isCompletingWatchedVideo = status === "watched" && video.status !== "watched";
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
@@ -209,7 +209,7 @@ export function DialogVideoDetails({
             >
                 {showStatus && (
                     <Field>
-                        <FieldLabel htmlFor={`video-status-${link.id}`}>Status</FieldLabel>
+                        <FieldLabel htmlFor={`video-status-${video.id}`}>Status</FieldLabel>
                         <Select
                             items={statusItems}
                             value={status}
@@ -221,7 +221,7 @@ export function DialogVideoDetails({
                                 }
                             }}
                         >
-                            <SelectTrigger id={`video-status-${link.id}`} className="w-full">
+                            <SelectTrigger id={`video-status-${video.id}`} className="w-full">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent alignItemWithTrigger={false}>
@@ -239,9 +239,9 @@ export function DialogVideoDetails({
                 )}
                 {needsPublishedAt && (
                     <Field>
-                        <FieldLabel htmlFor={`video-published-at-${link.id}`}>Published on</FieldLabel>
+                        <FieldLabel htmlFor={`video-published-at-${video.id}`}>Published on</FieldLabel>
                         <Input
-                            id={`video-published-at-${link.id}`}
+                            id={`video-published-at-${video.id}`}
                             type="date"
                             required
                             value={publishedAt}
@@ -254,7 +254,7 @@ export function DialogVideoDetails({
                     </Field>
                 )}
                 <Field>
-                    <FieldLabel htmlFor={`video-artist-${link.id}`}>Artist</FieldLabel>
+                    <FieldLabel htmlFor={`video-artist-${video.id}`}>Artist</FieldLabel>
                     <Select
                         items={artistItems}
                         value={artistId || null}
@@ -266,7 +266,7 @@ export function DialogVideoDetails({
                         disabled={artistsPending}
                     >
                         <SelectTrigger
-                            id={`video-artist-${link.id}`}
+                            id={`video-artist-${video.id}`}
                             className="w-full"
                             aria-required={status === "watched"}
                         >
@@ -280,7 +280,7 @@ export function DialogVideoDetails({
                 {artistsError && <FieldError>Artists could not be loaded.</FieldError>}
                 <Field orientation="horizontal" className="items-center gap-2">
                     <Checkbox
-                        id={`video-collaboration-${link.id}`}
+                        id={`video-collaboration-${video.id}`}
                         checked={isCollaboration}
                         onCheckedChange={(collaborationEnabled) => {
                             setIsCollaboration(collaborationEnabled);
@@ -294,7 +294,7 @@ export function DialogVideoDetails({
                         }}
                     />
                     <FieldLabel
-                        htmlFor={`video-collaboration-${link.id}`}
+                        htmlFor={`video-collaboration-${video.id}`}
                         className="font-normal"
                     >
                         Crossover / collaboration
@@ -306,7 +306,7 @@ export function DialogVideoDetails({
                             Members in the video{status === "watched" ? " (required)" : " (optional)"}
                         </FieldLegend>
                         <VideoMemberGroup
-                            linkId={link.id}
+                            videoId={video.id}
                             artist={selectedArtist}
                             showHeader={isCollaboration}
                             memberIds={memberIds}
@@ -319,7 +319,7 @@ export function DialogVideoDetails({
                         {collaborationArtists.map((artist) => (
                             <VideoMemberGroup
                                 key={artist.id}
-                                linkId={link.id}
+                                videoId={video.id}
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}
@@ -333,7 +333,7 @@ export function DialogVideoDetails({
                         ))}
                         {isCollaboration && (
                             <Field>
-                                <FieldLabel htmlFor={`video-add-artist-${link.id}`}>
+                                <FieldLabel htmlFor={`video-add-artist-${video.id}`}>
                                     Add artist to the collaboration
                                 </FieldLabel>
                                 <Select
@@ -345,7 +345,7 @@ export function DialogVideoDetails({
                                         }
                                     }}
                                 >
-                                    <SelectTrigger id={`video-add-artist-${link.id}`} className="w-full">
+                                    <SelectTrigger id={`video-add-artist-${video.id}`} className="w-full">
                                         <SelectValue />
                                     </SelectTrigger>
                                     <SelectContent alignItemWithTrigger={false}>
@@ -359,7 +359,7 @@ export function DialogVideoDetails({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordCheckboxes
-                        idPrefix={`video-keyword-${link.id}`}
+                        idPrefix={`video-keyword-${video.id}`}
                         selected={keywords}
                         onChange={setKeywords}
                         lockedKeywords={highlightKeywords}
@@ -373,7 +373,7 @@ export function DialogVideoDetails({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Rating</FieldLegend>
                     <RadioGroup
-                        name={`video-rating-${link.id}`}
+                        name={`video-rating-${video.id}`}
                         aria-label="Rating"
                         value={rating}
                         required={status === "watched"}
@@ -385,7 +385,7 @@ export function DialogVideoDetails({
                     >
                         {/* shadcn's choice card: the whole card is the label of its radio. */}
                         {ratingOptions.map((option) => (
-                            <FieldLabel key={option.value} htmlFor={`video-rating-${link.id}-${option.value}`}>
+                            <FieldLabel key={option.value} htmlFor={`video-rating-${video.id}-${option.value}`}>
                                 <Field orientation="horizontal">
                                     <FieldContent>
                                         <FieldTitle>
@@ -395,7 +395,7 @@ export function DialogVideoDetails({
                                         <FieldDescription>{option.label}</FieldDescription>
                                     </FieldContent>
                                     <RadioGroupItem
-                                        id={`video-rating-${link.id}-${option.value}`}
+                                        id={`video-rating-${video.id}-${option.value}`}
                                         value={String(option.value)}
                                         aria-label={`${option.value} ${option.label}`}
                                     />
@@ -405,9 +405,9 @@ export function DialogVideoDetails({
                     </RadioGroup>
                 </FieldSet>
                 <Field>
-                    <FieldLabel htmlFor={`video-description-${link.id}`}>Description</FieldLabel>
+                    <FieldLabel htmlFor={`video-description-${video.id}`}>Description</FieldLabel>
                     <Textarea
-                        id={`video-description-${link.id}`}
+                        id={`video-description-${video.id}`}
                         required={status === "watched"}
                         maxLength={5000}
                         value={description}
@@ -420,7 +420,7 @@ export function DialogVideoDetails({
                 </Field>
                 <Field orientation="horizontal" className="items-start gap-2">
                     <Checkbox
-                        id={`video-use-title-${link.id}`}
+                        id={`video-use-title-${video.id}`}
                         checked={usesTitleDescription}
                         disabled={titleDescription === ""}
                         onCheckedChange={(checked) => {
@@ -434,7 +434,7 @@ export function DialogVideoDetails({
                         }}
                     />
                     <FieldLabel
-                        htmlFor={`video-use-title-${link.id}`}
+                        htmlFor={`video-use-title-${video.id}`}
                         className="min-w-0 font-normal break-words"
                     >
                         Use channel and title as description

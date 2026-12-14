@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { countVideosPerMember, sortKeywordsByUsage, sortMembersByVideoCount } from "./usage-order";
 
 function keyword(name: string, videoCount: number, highlightCount = 0) {
@@ -19,19 +19,19 @@ describe("sortKeywordsByUsage", () => {
 });
 
 describe("countVideosPerMember / sortMembersByVideoCount", () => {
-    const links = [
+    const videos = [
         { members: [{ id: 1 }, { id: 2 }] },
         { members: [{ id: 2 }] },
         { members: [{ id: 2 }, { id: 3 }] },
-    ] as unknown as LinkDto[];
+    ] as unknown as VideoDto[];
 
     it("counts the videos of each member", () => {
-        expect(countVideosPerMember(links)).toEqual(new Map([[1, 1], [2, 3], [3, 1]]));
+        expect(countVideosPerMember(videos)).toEqual(new Map([[1, 1], [2, 3], [3, 1]]));
     });
 
     it("sorts by video count and keeps the order of members with the same count", () => {
         const members = [{ id: 4 }, { id: 1 }, { id: 3 }, { id: 2 }];
-        const sorted = sortMembersByVideoCount(members, countVideosPerMember(links));
+        const sorted = sortMembersByVideoCount(members, countVideosPerMember(videos));
         expect(sorted.map((member) => member.id)).toEqual([2, 1, 3, 4]);
     });
 });

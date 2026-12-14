@@ -1,7 +1,7 @@
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 
 // Shared test data: one video of tripleS, as the backend returns it.
-export const testLink: LinkDto = {
+export const testVideo: VideoDto = {
     id: 1,
     url: "https://youtube.com/watch?v=first",
     thumbnailUrl: "https://i.ytimg.com/vi/first/hqdefault.jpg",

@@ -64,8 +64,16 @@ try {
         throw 'The backup could not be restored.'
     }
 
-    # Same summary query as the restore playbook on the Pi.
-    $countQuery = "SELECT 'videos: ' || (SELECT COUNT(*) FROM links) || ', artists: ' || (SELECT COUNT(*) FROM artists) || ', albums: ' || (SELECT COUNT(*) FROM albums)"
+    # Dumps from before December 2026 call the videos table "links"; the backend
+    # renames it at startup, but this test never starts the backend.
+    $videosTable = & docker exec $containerName psql -U postgres -d mediamanager -Atc "SELECT coalesce(to_regclass('public.videos'), to_regclass('public.links'))"
+    $videosTable = "$videosTable".Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $videosTable) {
+        throw 'The restored database is missing the videos table.'
+    }
+
+    # Same summary as the restore playbook on the Pi.
+    $countQuery = "SELECT 'videos: ' || (SELECT COUNT(*) FROM $videosTable) || ', artists: ' || (SELECT COUNT(*) FROM artists) || ', albums: ' || (SELECT COUNT(*) FROM albums)"
     $summary = & docker exec $containerName psql -U postgres -d mediamanager -Atc $countQuery
     if ($LASTEXITCODE -ne 0) {
         throw 'The restored database is missing the videos, artists or albums table.'

@@ -78,18 +78,18 @@ describe('YouTube rate limit in the app', () => {
 
         // Invalid links are answered without calling YouTube, but still count.
         for (let request = 0; request < 30; request++) {
-            assert.equal((await app.request('/links', invalidLink)).status, 400);
+            assert.equal((await app.request('/videos', invalidLink)).status, 400);
         }
 
-        const linkResponse = await app.request('/links', invalidLink);
-        assert.equal(linkResponse.status, 429);
-        assert.deepEqual(await linkResponse.json(), {
+        const videoResponse = await app.request('/videos', invalidLink);
+        assert.equal(videoResponse.status, 429);
+        assert.deepEqual(await videoResponse.json(), {
             error: 'Too many requests to YouTube. Please wait a minute and try again.',
         });
 
         // The other YouTube routes share the same budget.
         assert.equal((await app.request('/albums', { ...invalidLink })).status, 429);
-        assert.equal((await app.request('/links/1/refresh', { method: 'POST' })).status, 429);
+        assert.equal((await app.request('/videos/1/refresh', { method: 'POST' })).status, 429);
         assert.equal((await app.request('/artists/1/discography')).status, 429);
     });
 });

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MemberDto } from "@/api/artists";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { MemberBadges } from "./member-badges";
 
 function artistMember(id: number, status: MemberDto["status"] = "active"): MemberDto {
@@ -20,11 +20,11 @@ function artistMember(id: number, status: MemberDto["status"] = "active"): Membe
     };
 }
 
-function videoMember(id: number, artistName = "tripleS"): LinkDto["members"][number] {
+function videoMember(id: number, artistName = "tripleS"): VideoDto["members"][number] {
     return { id, name: `Member ${id}`, status: "active", aliases: [], artistName };
 }
 
-function link(members: LinkDto["members"]): LinkDto {
+function video(members: VideoDto["members"]): VideoDto {
     return {
         id: 1,
         url: "https://youtube.com/watch?v=1",
@@ -63,13 +63,13 @@ const groupOfFive = [1, 2, 3, 4, 5].map((id) => artistMember(id));
 
 describe("MemberBadges", () => {
     it("shows a dash when the video has no members", () => {
-        render(<MemberBadges link={link([])} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video([])} artistMembers={groupOfFive} />);
 
         expect(screen.getByText("—")).toBeInTheDocument();
     });
 
     it("shows every member when there are only a few", () => {
-        render(<MemberBadges link={link([videoMember(1), videoMember(2)])} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video([videoMember(1), videoMember(2)])} artistMembers={groupOfFive} />);
 
         expect(screen.getByText("Member 1")).toBeInTheDocument();
         expect(screen.getByText("Member 2")).toBeInTheDocument();
@@ -78,7 +78,7 @@ describe("MemberBadges", () => {
 
     it("hides members after the third and expands them on click", async () => {
         const members = [1, 2, 3, 4].map((id) => videoMember(id));
-        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video(members)} artistMembers={groupOfFive} />);
 
         expect(screen.getByText("Member 3")).toBeInTheDocument();
         expect(screen.queryByText("Member 4")).not.toBeInTheDocument();
@@ -92,7 +92,7 @@ describe("MemberBadges", () => {
 
     it("summarizes a video with every active member as All members", () => {
         const members = [1, 2, 3, 4, 5].map((id) => videoMember(id));
-        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video(members)} artistMembers={groupOfFive} />);
 
         expect(screen.getByText("All members (5)")).toBeInTheDocument();
         expect(screen.queryByText("Member 1")).not.toBeInTheDocument();
@@ -101,21 +101,21 @@ describe("MemberBadges", () => {
     it("ignores former members for All members and still lists guests", () => {
         const artistMembers = [...groupOfFive, artistMember(6, "former")];
         const members = [...[1, 2, 3, 4, 5].map((id) => videoMember(id)), videoMember(9, "ARTMS")];
-        render(<MemberBadges link={link(members)} artistMembers={artistMembers} />);
+        render(<MemberBadges video={video(members)} artistMembers={artistMembers} />);
 
         expect(screen.getByText("All members (5)")).toBeInTheDocument();
         expect(screen.getByText("Member 9 · ARTMS")).toBeInTheDocument();
     });
 
     it("links every member to their member page", () => {
-        render(<MemberBadges link={link([videoMember(1)])} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video([videoMember(1)])} artistMembers={groupOfFive} />);
 
         expect(screen.getByRole("link", { name: "Member 1" }))
             .toHaveAttribute("href", "/artists/triples/members/member-1");
     });
 
     it("links guests to the member page in their own group", () => {
-        render(<MemberBadges link={link([videoMember(9, "ARTMS")])} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video([videoMember(9, "ARTMS")])} artistMembers={groupOfFive} />);
 
         expect(screen.getByRole("link", { name: "Member 9 · ARTMS" }))
             .toHaveAttribute("href", "/artists/artms/members/member-9");
@@ -123,7 +123,7 @@ describe("MemberBadges", () => {
 
     it("does not link the All members summary", () => {
         const members = [1, 2, 3, 4, 5].map((id) => videoMember(id));
-        render(<MemberBadges link={link(members)} artistMembers={groupOfFive} />);
+        render(<MemberBadges video={video(members)} artistMembers={groupOfFive} />);
 
         expect(screen.getByText("All members (5)")).not.toHaveAttribute("href");
         expect(screen.queryByRole("link", { name: "All members (5)" })).not.toBeInTheDocument();

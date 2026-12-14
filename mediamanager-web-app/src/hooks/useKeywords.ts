@@ -5,7 +5,7 @@ import { queryKeys } from "@/hooks/query-keys";
 
 // Every keyword list shows the most used keywords first.
 // The counts change when videos or highlights are saved; those mutations
-// reload the keywords (see useLinks.ts), so the list is not reloaded on every
+// reload the keywords (see useVideos.ts), so the list is not reloaded on every
 // mount. That also keeps the order stable while a dialog is open.
 // Dialogs pass { throwOnError: false } and show a small inline error instead,
 // so a failed list inside a dialog does not replace the whole page.
@@ -27,14 +27,14 @@ export function useCreateKeyword() {
     });
 }
 
-// A rename also changes the keywords of videos and highlights, so links are reloaded too.
+// A rename also changes the keywords of videos and highlights, so videos are reloaded too.
 export function useRenameKeyword() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: renameKeyword,
         onSuccess: () => Promise.all([
             queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
-            queryClient.invalidateQueries({ queryKey: queryKeys.links }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         ]),
     });
 }

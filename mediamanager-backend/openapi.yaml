@@ -3,7 +3,7 @@ info:
   title: Mediamanager API
   version: 1.0.0
   description: >
-    API for saved YouTube video links and music albums.
+    API for saved YouTube videos and music albums.
     Every request body may be at most 100 KB; a larger one is answered with
     413 and `{ error }`, like every other error.
 paths:
@@ -336,17 +336,17 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /links:
+  /videos:
     get:
-      operationId: getLinks
-      summary: Get saved links
+      operationId: getVideos
+      summary: Get saved videos
       responses:
         "200":
-          description: Saved links
+          description: Saved videos
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LinkList"
+                $ref: "#/components/schemas/VideoList"
         "503":
           description: Database is unavailable
           content:
@@ -354,21 +354,21 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
     post:
-      operationId: createLink
-      summary: Save a YouTube video link
+      operationId: createVideo
+      summary: Save a YouTube video
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/CreateLinkRequest"
+              $ref: "#/components/schemas/CreateVideoRequest"
       responses:
         "201":
-          description: Saved link
+          description: Saved video
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Link"
+                $ref: "#/components/schemas/Video"
         "400":
           description: The URL is not a valid YouTube video link
           content:
@@ -376,7 +376,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "409":
-          description: The link has already been added
+          description: The video has already been added
           content:
             application/json:
               schema:
@@ -389,33 +389,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /links/{id}:
+  /videos/{id}:
     delete:
-      operationId: deleteLink
-      summary: Delete a saved link
+      operationId: deleteVideo
+      summary: Delete a saved video
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
       responses:
         "204":
-          description: Link deleted
+          description: Video deleted
     patch:
-      operationId: updateLinkDetails
+      operationId: updateVideoDetails
       summary: Update user-managed video details
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
       requestBody:
         required: true
         content:
           application/json:
             schema:
-              $ref: "#/components/schemas/LinkDetailsInput"
+              $ref: "#/components/schemas/VideoDetailsInput"
       responses:
         "200":
           description: Updated video details
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LinkDetails"
+                $ref: "#/components/schemas/VideoDetails"
         "400":
           description: Invalid video details or missing fields required for watched status
           content:
@@ -423,7 +423,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "404":
-          description: Link not found
+          description: Video not found
           content:
             application/json:
               schema:
@@ -434,28 +434,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /links/{id}/refresh:
+  /videos/{id}/refresh:
     post:
-      operationId: refreshLinkMetadata
-      summary: Refresh metadata and subtitle status for a saved link
+      operationId: refreshVideoMetadata
+      summary: Refresh metadata and subtitle status for a saved video
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
       responses:
         "200":
           description: Refreshed video metadata
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/LinkMetadata"
+                $ref: "#/components/schemas/VideoMetadata"
         "404":
-          description: Link not found
+          description: Video not found
           content:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "429":
           description: >
-            The refresh cooldown of this link is active, or the shared budget of
+            The refresh cooldown of this video is active, or the shared budget of
             30 YouTube requests per minute is used up.
           headers:
             Retry-After:
@@ -477,12 +477,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /links/{id}/highlights:
+  /videos/{id}/highlights:
     post:
       operationId: createVideoHighlight
       summary: Add a highlight to a saved video
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
       requestBody:
         required: true
         content:
@@ -503,7 +503,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "404":
-          description: Link not found
+          description: Video not found
           content:
             application/json:
               schema:
@@ -514,12 +514,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
-  /links/{id}/highlights/{highlightId}:
+  /videos/{id}/highlights/{highlightId}:
     patch:
       operationId: updateVideoHighlight
       summary: Update a video highlight
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
         - name: highlightId
           in: path
           required: true
@@ -545,7 +545,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
         "404":
-          description: Link or highlight not found
+          description: Video or highlight not found
           content:
             application/json:
               schema:
@@ -560,7 +560,7 @@ paths:
       operationId: deleteVideoHighlight
       summary: Delete a video highlight
       parameters:
-        - $ref: "#/components/parameters/LinkId"
+        - $ref: "#/components/parameters/VideoId"
         - name: highlightId
           in: path
           required: true
@@ -936,7 +936,7 @@ components:
       required: true
       schema:
         type: integer
-    LinkId:
+    VideoId:
       name: id
       in: path
       required: true
@@ -1007,7 +1007,7 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/Keyword"
-    CreateLinkRequest:
+    CreateVideoRequest:
       type: object
       required:
         - url
@@ -1015,7 +1015,7 @@ components:
         url:
           type: string
           maxLength: 2048
-    LinkDetailsInput:
+    VideoDetailsInput:
       type: object
       required:
         - description
@@ -1072,9 +1072,9 @@ components:
           maximum: 2147483647
           nullable: true
           description: Saved playback position in seconds.
-    LinkDetails:
+    VideoDetails:
       allOf:
-        - $ref: "#/components/schemas/LinkDetailsInput"
+        - $ref: "#/components/schemas/VideoDetailsInput"
     ArtistInput:
       type: object
       required:
@@ -1322,16 +1322,16 @@ components:
         updatedAt:
           type: string
           format: date-time
-    LinkList:
+    VideoList:
       type: object
       required:
-        - links
+        - videos
       properties:
-        links:
+        videos:
           type: array
           items:
-            $ref: "#/components/schemas/Link"
-    LinkMetadata:
+            $ref: "#/components/schemas/Video"
+    VideoMetadata:
       type: object
       required:
         - title
@@ -1370,7 +1370,7 @@ components:
           minimum: 0
           maximum: 2147483647
           nullable: true
-    Link:
+    Video:
       type: object
       required:
         - id
@@ -1474,7 +1474,7 @@ components:
         members:
           type: array
           items:
-            $ref: "#/components/schemas/LinkMember"
+            $ref: "#/components/schemas/VideoMember"
         highlights:
           type: array
           maxItems: 100
@@ -1486,7 +1486,7 @@ components:
         updatedAt:
           type: string
           format: date-time
-    LinkMember:
+    VideoMember:
       type: object
       required:
         - id
@@ -1545,7 +1545,7 @@ components:
       type: object
       required:
         - id
-        - linkId
+        - videoId
         - description
         - positionSeconds
         - keywords
@@ -1555,7 +1555,7 @@ components:
       properties:
         id:
           type: integer
-        linkId:
+        videoId:
           type: integer
         description:
           type: string
@@ -1571,7 +1571,7 @@ components:
         members:
           type: array
           items:
-            $ref: "#/components/schemas/LinkMember"
+            $ref: "#/components/schemas/VideoMember"
         createdAt:
           type: string
           format: date-time

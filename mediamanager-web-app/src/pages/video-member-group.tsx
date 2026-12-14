@@ -9,7 +9,7 @@ import { sortMembersByVideoCount } from "@/lib/usage-order";
 // One artist's members with its own "select all", so a collaboration only
 // shows the groups that are actually in the video.
 export function VideoMemberGroup({
-    linkId,
+    videoId,
     artist,
     showHeader,
     memberIds,
@@ -17,7 +17,7 @@ export function VideoMemberGroup({
     onMemberIdsChange,
     onRemove,
 }: {
-    linkId: number;
+    videoId: number;
     artist: ArtistWithMembersDto;
     showHeader: boolean;
     memberIds: number[];
@@ -75,13 +75,13 @@ export function VideoMemberGroup({
                 <>
                     <Field orientation="horizontal" className="items-center gap-2">
                         <Checkbox
-                            id={`video-all-members-${linkId}-${artist.id}`}
+                            id={`video-all-members-${videoId}-${artist.id}`}
                             checked={allSelected}
                             indeterminate={someSelected}
                             onCheckedChange={toggleAll}
                         />
                         <FieldLabel
-                            htmlFor={`video-all-members-${linkId}-${artist.id}`}
+                            htmlFor={`video-all-members-${videoId}-${artist.id}`}
                             className="font-normal"
                         >
                             Select all members ({artist.members.length})
@@ -91,12 +91,12 @@ export function VideoMemberGroup({
                         {members.map((member) => (
                             <Field key={member.id} orientation="horizontal" className="items-start gap-2">
                                 <Checkbox
-                                    id={`video-member-${linkId}-${member.id}`}
+                                    id={`video-member-${videoId}-${member.id}`}
                                     checked={memberIds.includes(member.id)}
                                     onCheckedChange={(checked) => toggleMember(member.id, checked)}
                                 />
                                 <FieldLabel
-                                    htmlFor={`video-member-${linkId}-${member.id}`}
+                                    htmlFor={`video-member-${videoId}-${member.id}`}
                                     className="min-w-0 font-normal break-words"
                                 >
                                     {member.name}

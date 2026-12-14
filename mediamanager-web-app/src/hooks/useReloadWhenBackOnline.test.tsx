@@ -12,11 +12,11 @@ async function renderWithHealthLoaded() {
         defaultOptions: { queries: { retry: false } },
     })
     // Stands for any page data; counting its calls shows whether it was reloaded.
-    const loadLinks = vi.fn().mockResolvedValue([])
+    const loadVideos = vi.fn().mockResolvedValue([])
 
     const { result } = renderHook(() => {
         useReloadWhenBackOnline()
-        return useQuery({ queryKey: ["links"], queryFn: loadLinks })
+        return useQuery({ queryKey: ["videos"], queryFn: loadVideos })
     }, {
         wrapper: ({ children }: PropsWithChildren) => (
             <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -25,7 +25,7 @@ async function renderWithHealthLoaded() {
     await waitFor(() => expect(result.current.isSuccess).toBe(true))
     await waitFor(() => expect(queryClient.getQueryState(queryKeys.health)?.status).toBe("success"))
 
-    return { queryClient, loadLinks }
+    return { queryClient, loadVideos }
 }
 
 async function checkHealthAgain(queryClient: QueryClient) {
@@ -37,21 +37,21 @@ async function checkHealthAgain(queryClient: QueryClient) {
 describe("useReloadWhenBackOnline", () => {
     test("reloads the data once the database is back online", async ({ worker }) => {
         worker.use(healthHandler(degraded))
-        const { queryClient, loadLinks } = await renderWithHealthLoaded()
-        expect(loadLinks).toHaveBeenCalledOnce()
+        const { queryClient, loadVideos } = await renderWithHealthLoaded()
+        expect(loadVideos).toHaveBeenCalledOnce()
 
         worker.use(healthHandler(operational))
         await checkHealthAgain(queryClient)
 
-        await waitFor(() => expect(loadLinks).toHaveBeenCalledTimes(2))
+        await waitFor(() => expect(loadVideos).toHaveBeenCalledTimes(2))
     })
 
     test("does not reload when the system was online the whole time", async ({ worker }) => {
         worker.use(healthHandler(operational))
-        const { queryClient, loadLinks } = await renderWithHealthLoaded()
+        const { queryClient, loadVideos } = await renderWithHealthLoaded()
 
         await checkHealthAgain(queryClient)
 
-        expect(loadLinks).toHaveBeenCalledOnce()
+        expect(loadVideos).toHaveBeenCalledOnce()
     })
 })

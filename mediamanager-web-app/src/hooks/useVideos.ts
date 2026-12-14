@@ -1,27 +1,27 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/query-keys";
 import {
-    createLink,
-    deleteLink,
+    createVideo,
+    deleteVideo,
     deleteVideoHighlight,
-    fetchLinks,
-    refreshLinkMetadata,
+    fetchVideos,
+    refreshVideoMetadata,
     saveVideoHighlight,
-    updateLinkDetails,
-} from "@/api/links";
+    updateVideoDetails,
+} from "@/api/videos";
 
 // Saving or deleting videos and highlights changes how often keywords are used.
-function invalidateLinksAndKeywords(queryClient: QueryClient) {
+function invalidateVideosAndKeywords(queryClient: QueryClient) {
     return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.links }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
     ]);
 }
 
-export function useLinks() {
+export function useVideos() {
     return useQuery({
-        queryKey: queryKeys.links,
-        queryFn: fetchLinks,
+        queryKey: queryKeys.videos,
+        queryFn: fetchVideos,
         refetchOnMount: false,
         refetchOnWindowFocus: false,
         refetchOnReconnect: false,
@@ -29,39 +29,39 @@ export function useLinks() {
     });
 }
 
-export function useCreateLink() {
+export function useCreateVideo() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: createLink,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.links }),
+        mutationFn: createVideo,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
     });
 }
 
-export function useDeleteLink() {
+export function useDeleteVideo() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: deleteLink,
-        onSuccess: () => invalidateLinksAndKeywords(queryClient),
+        mutationFn: deleteVideo,
+        onSuccess: () => invalidateVideosAndKeywords(queryClient),
     });
 }
 
-export function useRefreshLinkMetadata() {
+export function useRefreshVideoMetadata() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: refreshLinkMetadata,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.links }),
+        mutationFn: refreshVideoMetadata,
+        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
     });
 }
 
-export function useUpdateLinkDetails() {
+export function useUpdateVideoDetails() {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: updateLinkDetails,
-        onSuccess: () => invalidateLinksAndKeywords(queryClient),
+        mutationFn: updateVideoDetails,
+        onSuccess: () => invalidateVideosAndKeywords(queryClient),
     });
 }
 
@@ -70,7 +70,7 @@ export function useSaveVideoHighlight() {
 
     return useMutation({
         mutationFn: saveVideoHighlight,
-        onSuccess: () => invalidateLinksAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosAndKeywords(queryClient),
     });
 }
 
@@ -79,7 +79,7 @@ export function useDeleteVideoHighlight() {
 
     return useMutation({
         mutationFn: deleteVideoHighlight,
-        onSuccess: () => invalidateLinksAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosAndKeywords(queryClient),
     });
 }
 

@@ -1,8 +1,8 @@
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import type { HighlightWithVideo } from "../videos/highlights-by-year";
 
 export type KeywordMatches = {
-    videos: LinkDto[];
+    videos: VideoDto[];
     highlights: HighlightWithVideo[];
 };
 
@@ -12,25 +12,25 @@ export type KeywordMatches = {
  * A video counts when the keyword is set on the video or on one of its highlights,
  * so no video with a matching highlight is missing from the list.
  */
-export function findKeywordMatches(links: LinkDto[], artistId: number, keyword: string): KeywordMatches {
-    const videos: LinkDto[] = [];
+export function findKeywordMatches(allVideos: VideoDto[], artistId: number, keyword: string): KeywordMatches {
+    const videos: VideoDto[] = [];
     const highlights: HighlightWithVideo[] = [];
 
-    links.forEach((link) => {
-        if (link.artistId !== artistId) {
+    allVideos.forEach((video) => {
+        if (video.artistId !== artistId) {
             return;
         }
-        if (link.status !== "watched") {
+        if (video.status !== "watched") {
             return;
         }
 
-        const matchingHighlights = (link.highlights ?? []).filter((highlight) =>
+        const matchingHighlights = (video.highlights ?? []).filter((highlight) =>
             hasKeyword(highlight.keywords, keyword),
         );
-        matchingHighlights.forEach((highlight) => highlights.push({ highlight, video: link }));
+        matchingHighlights.forEach((highlight) => highlights.push({ highlight, video }));
 
-        if (hasKeyword(link.keywords, keyword) || matchingHighlights.length > 0) {
-            videos.push(link);
+        if (hasKeyword(video.keywords, keyword) || matchingHighlights.length > 0) {
+            videos.push(video);
         }
     });
 

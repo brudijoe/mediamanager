@@ -24,7 +24,7 @@ subtitles were already found, cannot bring news.
   the results are already in the database.
 - The Pi sets `TZ=Europe/Berlin` (homelab Ansible template); without it the
   container would use UTC.
-- HTTP 429 does not mark a link as failed: throttling says nothing about the
+- HTTP 429 does not mark a video as failed: throttling says nothing about the
   video. Other errors (e.g. 404) still do.
 
 ## Consequences

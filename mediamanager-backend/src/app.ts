@@ -2,7 +2,7 @@ import { Hono } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
-import links from './links.js';
+import videos from './videos.js';
 import albums from './albums.js';
 import artists, { idols, members } from './artists.js';
 import health from './health.js';
@@ -39,7 +39,7 @@ app.onError((error, context) => {
 });
 
 app.route('/health', health);
-app.route('/links', links);
+app.route('/videos', videos);
 app.route('/albums', albums);
 app.route('/artists', artists);
 app.route('/members', members);

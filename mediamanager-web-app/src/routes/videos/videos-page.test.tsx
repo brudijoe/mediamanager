@@ -2,26 +2,26 @@ import { screen } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect, vi } from "vitest";
-import { testLink } from "@/testing/link-fixtures";
-import { createLinkBackend } from "@/testing/msw/links";
+import { testVideo } from "@/testing/video-fixtures";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { VideosPage } from "./videos-page";
 
 // These tests are about the toolbar; the list has its own tests.
-vi.mock("@/pages/link-list", () => ({ LinkList: () => null }));
+vi.mock("@/pages/video-list", () => ({ VideoList: () => null }));
 
 // Only the status matters for the tab counts.
-const links = [
-    { ...testLink, id: 1, status: "watching" as const },
-    { ...testLink, id: 2, status: "to-watch" as const },
-    { ...testLink, id: 3, status: "to-watch" as const },
-    { ...testLink, id: 4, status: "watched" as const },
+const videos = [
+    { ...testVideo, id: 1, status: "watching" as const },
+    { ...testVideo, id: 2, status: "to-watch" as const },
+    { ...testVideo, id: 3, status: "to-watch" as const },
+    { ...testVideo, id: 4, status: "watched" as const },
 ];
 
 // Page components may render links, so the page needs a router.
 function renderPage(worker: SetupWorker) {
-    worker.use(...createLinkBackend(links).handlers);
+    worker.use(...createVideoBackend(videos).handlers);
     return renderWithQueryClient(<MemoryRouter><VideosPage /></MemoryRouter>);
 }
 

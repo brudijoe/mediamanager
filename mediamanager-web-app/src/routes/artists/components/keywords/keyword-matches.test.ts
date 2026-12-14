@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
-import type { LinkDto, VideoHighlightDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 import { findKeywordMatches } from "./keyword-matches";
 
 function highlight(id: number, keywords: VideoHighlightDto["keywords"]): VideoHighlightDto {
     return {
         id,
-        linkId: 1,
+        videoId: 1,
         description: `Highlight ${id}`,
         positionSeconds: 10,
         keywords,
@@ -15,7 +15,7 @@ function highlight(id: number, keywords: VideoHighlightDto["keywords"]): VideoHi
     };
 }
 
-function link(id: number, overrides: Partial<LinkDto>): LinkDto {
+function makeVideo(id: number, overrides: Partial<VideoDto>): VideoDto {
     return {
         id,
         url: `https://youtube.com/watch?v=${id}`,
@@ -48,44 +48,44 @@ function link(id: number, overrides: Partial<LinkDto>): LinkDto {
 
 describe("findKeywordMatches", () => {
     it("finds videos with the keyword on the video", () => {
-        const links = [link(1, { keywords: ["funny"] }), link(2, { keywords: ["cute"] })];
+        const allVideos = [makeVideo(1, { keywords: ["funny"] }), makeVideo(2, { keywords: ["cute"] })];
 
-        const { videos, highlights } = findKeywordMatches(links, 1, "funny");
+        const { videos, highlights } = findKeywordMatches(allVideos, 1, "funny");
 
         expect(videos.map((video) => video.id)).toEqual([1]);
         expect(highlights).toEqual([]);
     });
 
     it("finds highlights with the keyword and lists their video too", () => {
-        const links = [link(1, { highlights: [highlight(10, ["funny"]), highlight(11, ["sad"])] })];
+        const allVideos = [makeVideo(1, { highlights: [highlight(10, ["funny"]), highlight(11, ["sad"])] })];
 
-        const { videos, highlights } = findKeywordMatches(links, 1, "funny");
+        const { videos, highlights } = findKeywordMatches(allVideos, 1, "funny");
 
         expect(videos.map((video) => video.id)).toEqual([1]);
         expect(highlights.map((item) => item.highlight.id)).toEqual([10]);
     });
 
     it("ignores videos of other artists", () => {
-        const links = [link(1, { artistId: 2, keywords: ["funny"], highlights: [highlight(10, ["funny"])] })];
+        const allVideos = [makeVideo(1, { artistId: 2, keywords: ["funny"], highlights: [highlight(10, ["funny"])] })];
 
-        expect(findKeywordMatches(links, 1, "funny")).toEqual({ videos: [], highlights: [] });
+        expect(findKeywordMatches(allVideos, 1, "funny")).toEqual({ videos: [], highlights: [] });
     });
 
     it("ignores videos that are not watched, including their highlights", () => {
-        const links = [
-            link(1, { keywords: ["funny"] }),
-            link(2, { status: "to-watch", keywords: ["funny"], highlights: [highlight(10, ["funny"])] }),
+        const allVideos = [
+            makeVideo(1, { keywords: ["funny"] }),
+            makeVideo(2, { status: "to-watch", keywords: ["funny"], highlights: [highlight(10, ["funny"])] }),
         ];
 
-        const { videos, highlights } = findKeywordMatches(links, 1, "funny");
+        const { videos, highlights } = findKeywordMatches(allVideos, 1, "funny");
 
         expect(videos.map((video) => video.id)).toEqual([1]);
         expect(highlights).toEqual([]);
     });
 
     it("ignores the case of the keyword", () => {
-        const links = [link(1, { keywords: ["funny"] })];
+        const allVideos = [makeVideo(1, { keywords: ["funny"] })];
 
-        expect(findKeywordMatches(links, 1, "Funny").videos).toHaveLength(1);
+        expect(findKeywordMatches(allVideos, 1, "Funny").videos).toHaveLength(1);
     });
 });

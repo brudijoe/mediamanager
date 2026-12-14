@@ -74,8 +74,8 @@ expect "nginx serves the app" 200 '<div id="root">'
 request GET /artists
 expect "nginx falls back to index.html for app routes" 200 '<div id="root">'
 
-request GET /api/links
-expect "/api is forwarded to the backend (empty database)" 200 '"links":[]'
+request GET /api/videos
+expect "/api is forwarded to the backend (empty database)" 200 '"videos":[]'
 
 request GET /api/keywords
 expect "startup created the default keywords" 200 '"name"'

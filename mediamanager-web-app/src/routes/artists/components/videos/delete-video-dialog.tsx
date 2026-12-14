@@ -1,4 +1,4 @@
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -11,7 +11,7 @@ import {
 import { FieldError } from "@/components/ui/field";
 
 type DeleteVideoDialogProps = {
-    link: LinkDto;
+    video: VideoDto;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     isPending: boolean;
@@ -24,7 +24,7 @@ type DeleteVideoDialogProps = {
  * Opened from the video actions menu.
  */
 export function DeleteVideoDialog({
-    link,
+    video,
     open,
     onOpenChange,
     isPending,
@@ -37,7 +37,7 @@ export function DeleteVideoDialog({
                 <DialogHeader>
                     <DialogTitle>Delete this video?</DialogTitle>
                     <DialogDescription>
-                        {link.title || link.url} will be removed from this artist and your saved links.
+                        {video.title || video.url} will be removed from this artist and your saved videos.
                     </DialogDescription>
                 </DialogHeader>
                 {error && <FieldError>{error}</FieldError>}

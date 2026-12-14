@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { matchesVideoSearch } from "./video-search";
 
-function member(name: string, artistName = "tripleS"): LinkDto["members"][number] {
+function member(name: string, artistName = "tripleS"): VideoDto["members"][number] {
     return { id: name.length, name, status: "active", aliases: [], artistName };
 }
 
-function link(overrides: Partial<LinkDto> = {}): LinkDto {
+function video(overrides: Partial<VideoDto> = {}): VideoDto {
     return {
         id: 1,
         url: "https://youtube.com/watch?v=1",
@@ -39,30 +39,30 @@ function link(overrides: Partial<LinkDto> = {}): LinkDto {
 
 describe("matchesVideoSearch", () => {
     it("matches every video for an empty search", () => {
-        expect(matchesVideoSearch(link(), "")).toBe(true);
-        expect(matchesVideoSearch(link(), "   ")).toBe(true);
+        expect(matchesVideoSearch(video(), "")).toBe(true);
+        expect(matchesVideoSearch(video(), "   ")).toBe(true);
     });
 
     it("finds members and keywords, ignoring case", () => {
-        expect(matchesVideoSearch(link(), "NAKY")).toBe(true);
-        expect(matchesVideoSearch(link(), "Dance")).toBe(true);
-        expect(matchesVideoSearch(link(), "cooking")).toBe(false);
+        expect(matchesVideoSearch(video(), "NAKY")).toBe(true);
+        expect(matchesVideoSearch(video(), "Dance")).toBe(true);
+        expect(matchesVideoSearch(video(), "cooking")).toBe(false);
     });
 
     it("needs every word to match", () => {
-        expect(matchesVideoSearch(link(), "nakyoung dance")).toBe(true);
-        expect(matchesVideoSearch(link(), "nakyoung yooyeon")).toBe(true);
-        expect(matchesVideoSearch(link(), "nakyoung cooking")).toBe(false);
+        expect(matchesVideoSearch(video(), "nakyoung dance")).toBe(true);
+        expect(matchesVideoSearch(video(), "nakyoung yooyeon")).toBe(true);
+        expect(matchesVideoSearch(video(), "nakyoung cooking")).toBe(false);
     });
 
     it("finds keywords of highlights", () => {
-        const highlight = { keywords: ["bickering"] } as NonNullable<LinkDto["highlights"]>[number];
-        expect(matchesVideoSearch(link({ highlights: [highlight] }), "bicker")).toBe(true);
+        const highlight = { keywords: ["bickering"] } as NonNullable<VideoDto["highlights"]>[number];
+        expect(matchesVideoSearch(video({ highlights: [highlight] }), "bicker")).toBe(true);
     });
 
     it("finds guest members by their artist name", () => {
-        const withGuest = link({ members: [member("Karina", "aespa")] });
+        const withGuest = video({ members: [member("Karina", "aespa")] });
         expect(matchesVideoSearch(withGuest, "aespa")).toBe(true);
-        expect(matchesVideoSearch(link(), "triples")).toBe(false);
+        expect(matchesVideoSearch(video(), "triples")).toBe(false);
     });
 });

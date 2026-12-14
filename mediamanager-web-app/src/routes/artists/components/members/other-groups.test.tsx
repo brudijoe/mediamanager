@@ -2,9 +2,9 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MemberWithGroupsDto, OtherGroupDto } from "@/api/artists";
-import { testLink } from "@/testing/link-fixtures";
+import { testVideo } from "@/testing/video-fixtures";
 import { makeArtist } from "@/testing/msw/artists";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MemberList } from "./member-list";
@@ -60,7 +60,7 @@ describe("OtherGroups", () => {
     it("links to the member page in the other group", () => {
         render(
             <MemoryRouter>
-                <OtherGroups otherGroups={[group("IVE")]} withLinks />
+                <OtherGroups otherGroups={[group("IVE")]} withVideos />
             </MemoryRouter>,
         );
 
@@ -71,8 +71,8 @@ describe("OtherGroups", () => {
 describe("MemberList", () => {
     test("shows the other groups on the member card", async ({ worker }) => {
         // The cards count the videos of each member.
-        const video = { ...testLink, members: [{ id: 10, name: "Wonyoung", status: "active" as const, aliases: [], artistName: "IZ*ONE" }] };
-        worker.use(...createLinkBackend([video]).handlers);
+        const video = { ...testVideo, members: [{ id: 10, name: "Wonyoung", status: "active" as const, aliases: [], artistName: "IZ*ONE" }] };
+        worker.use(...createVideoBackend([video]).handlers);
         const artist = makeArtist({
             id: 1,
             name: "IZ*ONE",

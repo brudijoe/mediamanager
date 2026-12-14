@@ -3,9 +3,9 @@ import { useOutletContext } from "react-router";
 import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
-import { useLinks } from "@/hooks/useLinks";
+import { useVideos } from "@/hooks/useVideos";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
 import { ArtistVideosTableWithActions } from "./artist-videos-table-with-actions";
 
@@ -23,17 +23,17 @@ function videoCountLabel(count: number) {
  */
 export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
-    const { data: links = [] } = useLinks();
+    const { data: videos = [] } = useVideos();
     const [expandedBoxes, setExpandedBoxes] = useState<Set<string>>(() => new Set());
 
-    const watchedVideos = links.filter((link) => link.artistId === artist.id && link.status === "watched");
-    const videosByYear = new Map<string, LinkDto[]>();
-    watchedVideos.forEach((link) => {
-        const year = getPublishedYear(link.publishedAt);
+    const watchedVideos = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
+    const videosByYear = new Map<string, VideoDto[]>();
+    watchedVideos.forEach((video) => {
+        const year = getPublishedYear(video.publishedAt);
         if (!videosByYear.has(year)) {
             videosByYear.set(year, []);
         }
-        videosByYear.get(year)!.push(link);
+        videosByYear.get(year)!.push(video);
     });
     const years = Array.from(videosByYear.keys()).sort(compareYearsNewestFirst);
 
@@ -64,7 +64,7 @@ export function ArtistVideosPage() {
                 open={expandedBoxes.has(allVideosId)}
                 onOpenChange={(open) => setBoxOpen(allVideosId, open)}
             >
-                <ArtistVideosTableWithActions artist={artist} links={watchedVideos} />
+                <ArtistVideosTableWithActions artist={artist} videos={watchedVideos} />
             </CollapsibleBox>
 
             {years.map((year) => {
@@ -79,7 +79,7 @@ export function ArtistVideosPage() {
                         open={expandedBoxes.has(yearId)}
                         onOpenChange={(open) => setBoxOpen(yearId, open)}
                     >
-                        <ArtistVideosTableWithActions artist={artist} links={videosInYear} year={year} />
+                        <ArtistVideosTableWithActions artist={artist} videos={videosInYear} year={year} />
                     </CollapsibleBox>
                 );
             })}

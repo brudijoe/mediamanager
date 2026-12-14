@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { countMemberVideosAndHighlights } from "./member-counts";
 
-function member(id: number): LinkDto["members"][number] {
+function member(id: number): VideoDto["members"][number] {
     return { id, name: `Member ${id}`, status: "active", aliases: [], artistName: "tripleS" };
 }
 
-function highlight(id: number, members: LinkDto["members"]): NonNullable<LinkDto["highlights"]>[number] {
+function highlight(id: number, members: VideoDto["members"]): NonNullable<VideoDto["highlights"]>[number] {
     return {
         id,
-        linkId: 1,
+        videoId: 1,
         description: "Highlight",
         positionSeconds: 0,
         keywords: [],
@@ -19,24 +19,24 @@ function highlight(id: number, members: LinkDto["members"]): NonNullable<LinkDto
     };
 }
 
-function link(id: number, members: LinkDto["members"], highlights: LinkDto["highlights"]): LinkDto {
-    return { id, members, highlights } as LinkDto;
+function video(id: number, members: VideoDto["members"], highlights: VideoDto["highlights"]): VideoDto {
+    return { id, members, highlights } as VideoDto;
 }
 
 describe("countMemberVideosAndHighlights", () => {
     it("counts videos tagged on the video or on a highlight, and only the member's highlights", () => {
-        const links = [
+        const videos = [
             // Tagged on the video, no highlights.
-            link(1, [member(1)], []),
+            video(1, [member(1)], []),
             // Only tagged on one of two highlights.
-            link(2, [], [highlight(10, [member(1)]), highlight(11, [member(2)])]),
+            video(2, [], [highlight(10, [member(1)]), highlight(11, [member(2)])]),
             // Tagged on the video and on two highlights: still one video.
-            link(3, [member(1)], [highlight(12, [member(1)]), highlight(13, [member(1), member(2)])]),
+            video(3, [member(1)], [highlight(12, [member(1)]), highlight(13, [member(1), member(2)])]),
             // Not featuring the member at all.
-            link(4, [member(2)], [highlight(14, [member(2)])]),
+            video(4, [member(2)], [highlight(14, [member(2)])]),
         ];
 
-        expect(countMemberVideosAndHighlights(links, 1)).toEqual({ videoCount: 3, highlightCount: 3 });
+        expect(countMemberVideosAndHighlights(videos, 1)).toEqual({ videoCount: 3, highlightCount: 3 });
     });
 
     it("returns zero counts when the member is in no video", () => {

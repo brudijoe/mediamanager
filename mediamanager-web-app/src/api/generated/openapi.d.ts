@@ -145,25 +145,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/links": {
+    "/videos": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get saved links */
-        get: operations["getLinks"];
+        /** Get saved videos */
+        get: operations["getVideos"];
         put?: never;
-        /** Save a YouTube video link */
-        post: operations["createLink"];
+        /** Save a YouTube video */
+        post: operations["createVideo"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/links/{id}": {
+    "/videos/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -173,15 +173,15 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Delete a saved link */
-        delete: operations["deleteLink"];
+        /** Delete a saved video */
+        delete: operations["deleteVideo"];
         options?: never;
         head?: never;
         /** Update user-managed video details */
-        patch: operations["updateLinkDetails"];
+        patch: operations["updateVideoDetails"];
         trace?: never;
     };
-    "/links/{id}/refresh": {
+    "/videos/{id}/refresh": {
         parameters: {
             query?: never;
             header?: never;
@@ -190,15 +190,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Refresh metadata and subtitle status for a saved link */
-        post: operations["refreshLinkMetadata"];
+        /** Refresh metadata and subtitle status for a saved video */
+        post: operations["refreshVideoMetadata"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/links/{id}/highlights": {
+    "/videos/{id}/highlights": {
         parameters: {
             query?: never;
             header?: never;
@@ -215,7 +215,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/links/{id}/highlights/{highlightId}": {
+    "/videos/{id}/highlights/{highlightId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -362,10 +362,10 @@ export interface components {
         KeywordList: {
             keywords: components["schemas"]["Keyword"][];
         };
-        CreateLinkRequest: {
+        CreateVideoRequest: {
             url: string;
         };
-        LinkDetailsInput: {
+        VideoDetailsInput: {
             /** @description Required and non-empty when status is watched. */
             description: string | null;
             /** Format: date */
@@ -381,7 +381,7 @@ export interface components {
             /** @description Saved playback position in seconds. */
             positionSeconds?: number | null;
         };
-        LinkDetails: components["schemas"]["LinkDetailsInput"];
+        VideoDetails: components["schemas"]["VideoDetailsInput"];
         ArtistInput: {
             name: string;
             genre?: string | null;
@@ -491,10 +491,10 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
-        LinkList: {
-            links: components["schemas"]["Link"][];
+        VideoList: {
+            videos: components["schemas"]["Video"][];
         };
-        LinkMetadata: {
+        VideoMetadata: {
             title: string | null;
             channelName: string | null;
             channelId: string | null;
@@ -506,7 +506,7 @@ export interface components {
             subtitleCheckFailed: boolean;
             durationSeconds: number | null;
         };
-        Link: {
+        Video: {
             id: number;
             url: string;
             thumbnailUrl: string | null;
@@ -531,14 +531,14 @@ export interface components {
             artistGenre: string | null;
             isCollaboration: boolean;
             keywords: string[];
-            members: components["schemas"]["LinkMember"][];
+            members: components["schemas"]["VideoMember"][];
             highlights: components["schemas"]["VideoHighlight"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
-        LinkMember: {
+        VideoMember: {
             id: number;
             name: string;
             /** @enum {string} */
@@ -554,11 +554,11 @@ export interface components {
         };
         VideoHighlight: {
             id: number;
-            linkId: number;
+            videoId: number;
             description: string;
             positionSeconds: number;
             keywords: string[];
-            members: components["schemas"]["LinkMember"][];
+            members: components["schemas"]["VideoMember"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -688,7 +688,7 @@ export interface components {
         MemberId: number;
         YouTubeChannelId: number;
         ArtistPathId: number;
-        LinkId: number;
+        VideoId: number;
         AlbumId: number;
         TrackId: number;
         KeywordId: number;
@@ -1190,7 +1190,7 @@ export interface operations {
             };
         };
     };
-    getLinks: {
+    getVideos: {
         parameters: {
             query?: never;
             header?: never;
@@ -1199,13 +1199,13 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Saved links */
+            /** @description Saved videos */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LinkList"];
+                    "application/json": components["schemas"]["VideoList"];
                 };
             };
             /** @description Database is unavailable */
@@ -1219,7 +1219,7 @@ export interface operations {
             };
         };
     };
-    createLink: {
+    createVideo: {
         parameters: {
             query?: never;
             header?: never;
@@ -1228,17 +1228,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CreateLinkRequest"];
+                "application/json": components["schemas"]["CreateVideoRequest"];
             };
         };
         responses: {
-            /** @description Saved link */
+            /** @description Saved video */
             201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["Link"];
+                    "application/json": components["schemas"]["Video"];
                 };
             };
             /** @description The URL is not a valid YouTube video link */
@@ -1250,7 +1250,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The link has already been added */
+            /** @description The video has already been added */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -1271,18 +1271,18 @@ export interface operations {
             };
         };
     };
-    deleteLink: {
+    deleteVideo: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Link deleted */
+            /** @description Video deleted */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1291,18 +1291,18 @@ export interface operations {
             };
         };
     };
-    updateLinkDetails: {
+    updateVideoDetails: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
             };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["LinkDetailsInput"];
+                "application/json": components["schemas"]["VideoDetailsInput"];
             };
         };
         responses: {
@@ -1312,7 +1312,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LinkDetails"];
+                    "application/json": components["schemas"]["VideoDetails"];
                 };
             };
             /** @description Invalid video details or missing fields required for watched status */
@@ -1324,7 +1324,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Link not found */
+            /** @description Video not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1344,12 +1344,12 @@ export interface operations {
             };
         };
     };
-    refreshLinkMetadata: {
+    refreshVideoMetadata: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
             };
             cookie?: never;
         };
@@ -1361,10 +1361,10 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LinkMetadata"];
+                    "application/json": components["schemas"]["VideoMetadata"];
                 };
             };
-            /** @description Link not found */
+            /** @description Video not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1373,7 +1373,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The refresh cooldown of this link is active, or the shared budget of 30 YouTube requests per minute is used up. */
+            /** @description The refresh cooldown of this video is active, or the shared budget of 30 YouTube requests per minute is used up. */
             429: {
                 headers: {
                     "Retry-After"?: number;
@@ -1408,7 +1408,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
             };
             cookie?: never;
         };
@@ -1436,7 +1436,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Link not found */
+            /** @description Video not found */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1461,7 +1461,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
                 highlightId: number;
             };
             cookie?: never;
@@ -1500,7 +1500,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                id: components["parameters"]["LinkId"];
+                id: components["parameters"]["VideoId"];
                 highlightId: number;
             };
             cookie?: never;
@@ -1529,7 +1529,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Link or highlight not found */
+            /** @description Video or highlight not found */
             404: {
                 headers: {
                     [name: string]: unknown;

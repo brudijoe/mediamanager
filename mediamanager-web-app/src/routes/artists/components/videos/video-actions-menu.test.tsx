@@ -1,20 +1,20 @@
 import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { VideoActionsMenu } from "./video-actions-menu";
 
-const link = {
+const video = {
     id: 7,
     url: "https://youtube.com/watch?v=first",
     title: "First video",
     channelName: "Example Channel",
     publishedAt: "2026-11-30",
-} as LinkDto;
+} as VideoDto;
 
 function renderMenu(overrides: Partial<Parameters<typeof VideoActionsMenu>[0]> = {}) {
     const props = {
-        link,
+        video,
         onEdit: vi.fn(),
         isDeleting: false,
         onDelete: vi.fn(),

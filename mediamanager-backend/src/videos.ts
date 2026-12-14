@@ -4,8 +4,8 @@ import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     artistsTable,
-    linkMembersTable,
-    linksTable,
+    videoMembersTable,
+    videosTable,
     membersTable,
     videoHighlightMembersTable,
     videoHighlightsTable,
@@ -25,7 +25,7 @@ import { youtubeRateLimit } from './lib/rate-limit.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
-const MAX_HIGHLIGHTS_PER_LINK = 100;
+const MAX_HIGHLIGHTS_PER_VIDEO = 100;
 
 function unknownKeywordsError(names: string[]) {
     return { error: `Unknown keywords: ${names.join(', ')}.` };
@@ -35,16 +35,16 @@ function addThumbnail<T extends {
     url: string;
     refreshAvailableAt?: Date | null;
     subtitleNotifiedAt?: Date | null;
-}>(link: T) {
-    const { refreshAvailableAt, subtitleNotifiedAt: _subtitleNotifiedAt, ...linkData } = link;
+}>(video: T) {
+    const { refreshAvailableAt, subtitleNotifiedAt: _subtitleNotifiedAt, ...videoData } = video;
     return {
-        ...linkData,
-        thumbnailUrl: getYouTubeThumbnailUrl(link.url),
+        ...videoData,
+        thumbnailUrl: getYouTubeThumbnailUrl(video.url),
         refreshRemainingMs: Math.max(0, (refreshAvailableAt?.getTime() ?? 0) - Date.now()),
     };
 }
 
-type LinkMetadata = {
+type VideoMetadata = {
     title: string | null;
     channelName: string | null;
     channelId: string | null;
@@ -64,11 +64,11 @@ export const MAX_KEYWORDS_PER_ITEM = 50;
 const keywordList = z.array(z.string().max(MAX_KEYWORD_LENGTH)).max(MAX_KEYWORDS_PER_ITEM);
 const memberIdList = z.array(databaseId).max(MAX_MEMBERS_PER_ITEM);
 
-const newLinkSchema = z.object({
+const newVideoSchema = z.object({
     url: z.string().trim().max(MAX_URL_LENGTH).refine((url) => getYouTubeVideoId(url) !== null),
 });
 
-const linkDetailsSchema = z.object({
+const videoDetailsSchema = z.object({
     description: z.string().max(5000).nullable(),
     publishedAt: dateOnly.nullable(),
     rating: z.int().min(1).max(10).nullable(),
@@ -88,10 +88,10 @@ const highlightSchema = z.object({
     keywords: keywordList,
 });
 
-async function fetchLinkMetadata(
+async function fetchVideoMetadata(
     url: string,
-    previous?: Partial<LinkMetadata>,
-): Promise<LinkMetadata> {
+    previous?: Partial<VideoMetadata>,
+): Promise<VideoMetadata> {
     const [youtubeApiInfo, youtubeScrapedInfo] = await Promise.all([
         fetchYouTubeDataApiVideoInfo(url).catch((error) => {
             console.error('Could not fetch video metadata through YouTube Data API:', error);
@@ -150,16 +150,16 @@ async function fetchLinkMetadata(
     };
 }
 
-// Return all links saved in PostgreSQL.
+// Return all videos saved in PostgreSQL.
 app.get('/', async (context) => {
-    const [links, artists, members, linkMembers, highlights, highlightMembers] = await Promise.all([
+    const [videos, artists, members, videoMembers, highlights, highlightMembers] = await Promise.all([
         db
             .select()
-            .from(linksTable)
-            .orderBy(asc(linksTable.id)),
+            .from(videosTable)
+            .orderBy(asc(videosTable.id)),
         db.select().from(artistsTable),
         db.select().from(membersTable),
-        db.select().from(linkMembersTable),
+        db.select().from(videoMembersTable),
         db.select().from(videoHighlightsTable),
         db.select().from(videoHighlightMembersTable),
     ]);
@@ -167,11 +167,11 @@ app.get('/', async (context) => {
     const membersById = new Map(members.map((member) => [member.id, member]));
 
     return context.json({
-        links: links.map((link) => {
-            const artist = link.artistId ? artistsById.get(link.artistId) : undefined;
-            const linkedMembers = linkMembers
-                .filter((linkMember) => linkMember.linkId === link.id)
-                .map((linkMember) => membersById.get(linkMember.memberId))
+        videos: videos.map((video) => {
+            const artist = video.artistId ? artistsById.get(video.artistId) : undefined;
+            const linkedMembers = videoMembers
+                .filter((videoMember) => videoMember.videoId === video.id)
+                .map((videoMember) => membersById.get(videoMember.memberId))
                 .filter((member) => member !== undefined)
                 .map((member) => ({
                     id: member.id,
@@ -180,8 +180,8 @@ app.get('/', async (context) => {
                     aliases: member.aliases,
                     artistName: artistsById.get(member.artistId)?.name ?? null,
                 }));
-            const linkHighlights = highlights
-                .filter((highlight) => highlight.linkId === link.id)
+            const videoHighlights = highlights
+                .filter((highlight) => highlight.videoId === video.id)
                 .map((highlight) => ({
                     ...highlight,
                     members: highlightMembers
@@ -197,24 +197,24 @@ app.get('/', async (context) => {
                         })),
                 }));
             return addThumbnail({
-                ...link,
-                positionSeconds: link.positionSeconds ?? getYouTubeTimestampSeconds(link.url),
-                durationSeconds: link.durationSeconds ?? null,
+                ...video,
+                positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
+                durationSeconds: video.durationSeconds ?? null,
                 artistName: artist?.name ?? null,
                 artistGenre: artist?.genre ?? null,
                 members: linkedMembers,
-                highlights: linkHighlights,
+                highlights: videoHighlights,
             });
         }),
     });
 });
 
 // Add a YouTube video URL to PostgreSQL.
-app.post('/', youtubeRateLimit, jsonBody(newLinkSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
+app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
     const { url } = context.req.valid('json');
 
     const positionSeconds = getYouTubeTimestampSeconds(url);
-    let metadata: LinkMetadata = {
+    let metadata: VideoMetadata = {
         title: null as string | null,
         channelName: null as string | null,
         channelId: null as string | null,
@@ -225,9 +225,9 @@ app.post('/', youtubeRateLimit, jsonBody(newLinkSchema, 'Please provide a valid 
         subtitleCheckFailed: true,
     };
     try {
-        metadata = await fetchLinkMetadata(url);
+        metadata = await fetchVideoMetadata(url);
     } catch {
-        // Save the link even when both metadata sources are unavailable.
+        // Save the video even when both metadata sources are unavailable.
     }
 
     const values = {
@@ -241,22 +241,22 @@ app.post('/', youtubeRateLimit, jsonBody(newLinkSchema, 'Please provide a valid 
         isCollaboration: false,
         ...metadata,
         // The user sees the subtitle status right after adding, so ntfy is
-        // only for subtitles that show up later. Marking the link as
+        // only for subtitles that show up later. Marking the video as
         // notified keeps the scheduled check from announcing them.
         subtitleNotifiedAt: metadata.englishSubtitles === true ? new Date() : null,
     };
-    const link = (await db
-        .insert(linksTable)
+    const video = (await db
+        .insert(videosTable)
         .values(values)
-        .onConflictDoNothing({ target: linksTable.url })
+        .onConflictDoNothing({ target: videosTable.url })
         .returning())[0] ?? null;
 
-    if (!link) {
-        return context.json({ error: 'This link has already been added.' }, 409);
+    if (!video) {
+        return context.json({ error: 'This video has already been added.' }, 409);
     }
 
     return context.json(addThumbnail({
-        ...link,
+        ...video,
         artistName: null,
         artistGenre: null,
         members: [],
@@ -265,10 +265,10 @@ app.post('/', youtubeRateLimit, jsonBody(newLinkSchema, 'Please provide a valid 
 });
 
 // Update user-managed video details.
-app.patch('/:id', jsonBody(linkDetailsSchema, 'Please provide valid video details.'), async (context) => {
+app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video details.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Link not found.' }, 404);
+        return context.json({ error: 'Video not found.' }, 404);
     }
 
     const body = context.req.valid('json');
@@ -316,9 +316,9 @@ app.patch('/:id', jsonBody(linkDetailsSchema, 'Please provide valid video detail
         return context.json({ error: 'Selected members must belong to the chosen artist unless this is a collaboration.' }, 400);
     }
 
-    const updatedLink = await db.transaction(async (transaction) => {
-        const [savedLink] = await transaction
-            .update(linksTable)
+    const updatedVideo = await db.transaction(async (transaction) => {
+        const [savedVideo] = await transaction
+            .update(videosTable)
             .set({
                 description: body.description,
                 publishedAt: body.publishedAt,
@@ -329,52 +329,52 @@ app.patch('/:id', jsonBody(linkDetailsSchema, 'Please provide valid video detail
                 keywords: uniqueKeywords,
                 ...(body.positionSeconds === undefined ? {} : { positionSeconds: body.positionSeconds }),
             })
-            .where(eq(linksTable.id, id))
+            .where(eq(videosTable.id, id))
             .returning();
-        if (!savedLink) {
+        if (!savedVideo) {
             return null;
         }
 
-        await transaction.delete(linkMembersTable).where(eq(linkMembersTable.linkId, id));
+        await transaction.delete(videoMembersTable).where(eq(videoMembersTable.videoId, id));
         if (uniqueMemberIds.length > 0) {
-            await transaction.insert(linkMembersTable).values(
-                uniqueMemberIds.map((memberId) => ({ linkId: id, memberId })),
+            await transaction.insert(videoMembersTable).values(
+                uniqueMemberIds.map((memberId) => ({ videoId: id, memberId })),
             );
         }
-        return savedLink;
+        return savedVideo;
     });
-    if (!updatedLink) return context.json({ error: 'Link not found.' }, 404);
+    if (!updatedVideo) return context.json({ error: 'Video not found.' }, 404);
 
     return context.json({
-        description: updatedLink.description,
-        publishedAt: updatedLink.publishedAt,
-        rating: updatedLink.rating,
-        status: updatedLink.status,
-        artistId: updatedLink.artistId,
-        isCollaboration: updatedLink.isCollaboration,
+        description: updatedVideo.description,
+        publishedAt: updatedVideo.publishedAt,
+        rating: updatedVideo.rating,
+        status: updatedVideo.status,
+        artistId: updatedVideo.artistId,
+        isCollaboration: updatedVideo.isCollaboration,
         memberIds: uniqueMemberIds,
         keywords: uniqueKeywords,
-        ...(body.positionSeconds === undefined ? {} : { positionSeconds: updatedLink.positionSeconds }),
+        ...(body.positionSeconds === undefined ? {} : { positionSeconds: updatedVideo.positionSeconds }),
     });
 });
 
 app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
-    const linkId = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(linkId) || linkId < 1) {
-        return context.json({ error: 'Link not found.' }, 404);
+    const videoId = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(videoId) || videoId < 1) {
+        return context.json({ error: 'Video not found.' }, 404);
     }
 
     const body = context.req.valid('json');
 
-    const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);
-    if (!link) return context.json({ error: 'Link not found.' }, 404);
+    const [video] = await db.select().from(videosTable).where(eq(videosTable.id, videoId)).limit(1);
+    if (!video) return context.json({ error: 'Video not found.' }, 404);
 
     const uniqueMemberIds = [...new Set(body.memberIds)];
     const linkedMemberRows = uniqueMemberIds.length > 0
-        ? await db.select().from(linkMembersTable).where(eq(linkMembersTable.linkId, linkId))
+        ? await db.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId))
         : [];
     if (uniqueMemberIds.some((memberId) =>
-        !linkedMemberRows.some((linkMember) => linkMember.memberId === memberId),
+        !linkedMemberRows.some((videoMember) => videoMember.memberId === memberId),
     )) {
         return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
     }
@@ -385,18 +385,18 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
         return context.json(unknownKeywordsError(unknownKeywords), 400);
     }
     const result = await db.transaction(async (transaction) => {
-        await transaction.select({ id: linksTable.id })
-            .from(linksTable)
-            .where(eq(linksTable.id, linkId))
+        await transaction.select({ id: videosTable.id })
+            .from(videosTable)
+            .where(eq(videosTable.id, videoId))
             .for('update');
         const [{ total }] = await transaction.select({ total: count() })
             .from(videoHighlightsTable)
-            .where(eq(videoHighlightsTable.linkId, linkId));
-        if (total >= MAX_HIGHLIGHTS_PER_LINK) {
+            .where(eq(videoHighlightsTable.videoId, videoId));
+        if (total >= MAX_HIGHLIGHTS_PER_VIDEO) {
             return { highlight: null, limitReached: true };
         }
         const [savedHighlight] = await transaction.insert(videoHighlightsTable).values({
-            linkId,
+            videoId,
             description: body.description.trim(),
             positionSeconds: body.positionSeconds,
             keywords: uniqueKeywords,
@@ -409,7 +409,7 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
         return { highlight: savedHighlight, limitReached: false };
     });
     if (result.limitReached || !result.highlight) {
-        return context.json({ error: `A video can have at most ${MAX_HIGHLIGHTS_PER_LINK} highlights.` }, 400);
+        return context.json({ error: `A video can have at most ${MAX_HIGHLIGHTS_PER_VIDEO} highlights.` }, 400);
     }
     const highlight = result.highlight;
     const selectedMembers = uniqueMemberIds.length > 0
@@ -430,28 +430,28 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
 });
 
 app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
-    const linkId = Number(context.req.param('id'));
+    const videoId = Number(context.req.param('id'));
     const highlightId = Number(context.req.param('highlightId'));
-    if (!Number.isSafeInteger(linkId) || linkId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
+    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
         return context.json({ error: 'Highlight not found.' }, 404);
     }
 
     const body = context.req.valid('json');
 
-    const [link] = await db.select().from(linksTable).where(eq(linksTable.id, linkId)).limit(1);
-    if (!link) return context.json({ error: 'Link not found.' }, 404);
+    const [video] = await db.select().from(videosTable).where(eq(videosTable.id, videoId)).limit(1);
+    if (!video) return context.json({ error: 'Video not found.' }, 404);
     const [existingHighlight] = await db.select().from(videoHighlightsTable).where(and(
         eq(videoHighlightsTable.id, highlightId),
-        eq(videoHighlightsTable.linkId, linkId),
+        eq(videoHighlightsTable.videoId, videoId),
     )).limit(1);
     if (!existingHighlight) return context.json({ error: 'Highlight not found.' }, 404);
 
     const uniqueMemberIds = [...new Set(body.memberIds)];
     const linkedMemberRows = uniqueMemberIds.length > 0
-        ? await db.select().from(linkMembersTable).where(eq(linkMembersTable.linkId, linkId))
+        ? await db.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId))
         : [];
     if (uniqueMemberIds.some((memberId) =>
-        !linkedMemberRows.some((linkMember) => linkMember.memberId === memberId),
+        !linkedMemberRows.some((videoMember) => videoMember.memberId === memberId),
     )) {
         return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
     }
@@ -468,7 +468,7 @@ app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please prov
             keywords: uniqueKeywords,
         }).where(and(
             eq(videoHighlightsTable.id, highlightId),
-            eq(videoHighlightsTable.linkId, linkId),
+            eq(videoHighlightsTable.videoId, videoId),
         )).returning();
         await transaction.delete(videoHighlightMembersTable)
             .where(eq(videoHighlightMembersTable.highlightId, highlightId));
@@ -498,54 +498,54 @@ app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please prov
 });
 
 app.delete('/:id/highlights/:highlightId', async (context) => {
-    const linkId = Number(context.req.param('id'));
+    const videoId = Number(context.req.param('id'));
     const highlightId = Number(context.req.param('highlightId'));
-    if (!Number.isSafeInteger(linkId) || linkId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
+    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
         return context.json({ error: 'Highlight not found.' }, 404);
     }
 
     const deleted = await db.delete(videoHighlightsTable).where(and(
         eq(videoHighlightsTable.id, highlightId),
-        eq(videoHighlightsTable.linkId, linkId),
+        eq(videoHighlightsTable.videoId, videoId),
     )).returning({ id: videoHighlightsTable.id });
     if (deleted.length === 0) return context.json({ error: 'Highlight not found.' }, 404);
     return context.body(null, 204);
 });
 
-// Refresh metadata and subtitle status for a saved link.
+// Refresh metadata and subtitle status for a saved video.
 app.post('/:id/refresh', youtubeRateLimit, async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Link not found.' }, 404);
+        return context.json({ error: 'Video not found.' }, 404);
     }
 
     const now = new Date();
     const refreshAvailableAt = new Date(now.getTime() + REFRESH_COOLDOWN_MS);
-    const [link] = await db
-        .update(linksTable)
+    const [video] = await db
+        .update(videosTable)
         .set({ refreshAvailableAt })
         .where(and(
-            eq(linksTable.id, id),
+            eq(videosTable.id, id),
             or(
-                isNull(linksTable.refreshAvailableAt),
-                lte(linksTable.refreshAvailableAt, now),
+                isNull(videosTable.refreshAvailableAt),
+                lte(videosTable.refreshAvailableAt, now),
             ),
         ))
         .returning();
 
-    if (!link) {
-        const [existingLink] = await db
-            .select({ id: linksTable.id, refreshAvailableAt: linksTable.refreshAvailableAt })
-            .from(linksTable)
-            .where(eq(linksTable.id, id))
+    if (!video) {
+        const [existingVideo] = await db
+            .select({ id: videosTable.id, refreshAvailableAt: videosTable.refreshAvailableAt })
+            .from(videosTable)
+            .where(eq(videosTable.id, id))
             .limit(1);
-        if (!existingLink) {
-            return context.json({ error: 'Link not found.' }, 404);
+        if (!existingVideo) {
+            return context.json({ error: 'Video not found.' }, 404);
         }
 
         const refreshRemainingMs = Math.max(
             0,
-            (existingLink.refreshAvailableAt?.getTime() ?? 0) - Date.now(),
+            (existingVideo.refreshAvailableAt?.getTime() ?? 0) - Date.now(),
         );
         return context.json({
             error: 'Refresh cooldown active.',
@@ -555,9 +555,9 @@ app.post('/:id/refresh', youtubeRateLimit, async (context) => {
         });
     }
 
-    let metadata: LinkMetadata;
+    let metadata: VideoMetadata;
     try {
-        metadata = await fetchLinkMetadata(link.url, link);
+        metadata = await fetchVideoMetadata(video.url, video);
     } catch {
         return context.json({
             error: 'Video metadata could not be refreshed. YouTube is unavailable.',
@@ -566,39 +566,39 @@ app.post('/:id/refresh', youtubeRateLimit, async (context) => {
 
     // Like when adding: the user sees the result right away, so subtitles
     // found here are marked as notified instead of sending ntfy.
-    let subtitleNotifiedAt = link.subtitleNotifiedAt;
+    let subtitleNotifiedAt = video.subtitleNotifiedAt;
     if (metadata.englishSubtitles === true && !subtitleNotifiedAt) {
         subtitleNotifiedAt = new Date();
     }
 
-    const [updatedLink] = await db
-        .update(linksTable)
+    const [updatedVideo] = await db
+        .update(videosTable)
         .set({ ...metadata, subtitleNotifiedAt })
-        .where(eq(linksTable.id, id))
+        .where(eq(videosTable.id, id))
         .returning();
-    if (!updatedLink) {
-        return context.json({ error: 'Link not found.' }, 404);
+    if (!updatedVideo) {
+        return context.json({ error: 'Video not found.' }, 404);
     }
 
     return context.json({
-        title: updatedLink.title,
-        channelName: updatedLink.channelName,
-        channelId: updatedLink.channelId,
-        publishedAt: updatedLink.publishedAt,
-        durationSeconds: updatedLink.durationSeconds,
-        englishSubtitles: updatedLink.englishSubtitles,
-        subtitleCheckedAt: updatedLink.subtitleCheckedAt,
-        subtitleCheckFailed: updatedLink.subtitleCheckFailed,
+        title: updatedVideo.title,
+        channelName: updatedVideo.channelName,
+        channelId: updatedVideo.channelId,
+        publishedAt: updatedVideo.publishedAt,
+        durationSeconds: updatedVideo.durationSeconds,
+        englishSubtitles: updatedVideo.englishSubtitles,
+        subtitleCheckedAt: updatedVideo.subtitleCheckedAt,
+        subtitleCheckFailed: updatedVideo.subtitleCheckFailed,
     });
 });
 
-// Remove one link by its database ID.
+// Remove one video by its database ID.
 app.delete('/:id', async (context) => {
     const id = Number(context.req.param('id'));
 
     await db
-        .delete(linksTable)
-        .where(eq(linksTable.id, id));
+        .delete(videosTable)
+        .where(eq(videosTable.id, id));
 
     return context.body(null, 204);
 });

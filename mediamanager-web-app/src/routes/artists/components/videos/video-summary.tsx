@@ -1,9 +1,9 @@
 import { useState } from "react";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 
 type VideoSummaryProps = {
-    link: LinkDto;
+    video: VideoDto;
 };
 
 /**
@@ -12,14 +12,14 @@ type VideoSummaryProps = {
  * On phones it is the top of a video card (large thumbnail above the text),
  * from `sm` on a mini thumbnail next to the text.
  */
-export function VideoSummary({ link }: VideoSummaryProps) {
-    const description = link.description?.trim() || "—";
-    const title = link.title?.trim();
+export function VideoSummary({ video }: VideoSummaryProps) {
+    const description = video.description?.trim() || "—";
+    const title = video.title?.trim();
 
     // Centered so the thumbnail lines up with the other table cells, even for long titles.
     return (
         <div className="flex min-w-0 flex-col gap-3 sm:flex-row sm:items-center">
-            <Thumbnail url={link.thumbnailUrl} title={title || "video"} />
+            <Thumbnail url={video.thumbnailUrl} title={title || "video"} />
             <div className="min-w-0 whitespace-normal">
                 <p className="break-words font-semibold sm:font-normal">{description}</p>
                 {title && (

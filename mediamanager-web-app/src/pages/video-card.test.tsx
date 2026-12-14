@@ -3,15 +3,15 @@ import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/query-keys";
 import { afterEach, beforeEach, describe, expect, vi } from "vitest";
-import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
+import type { VideoDetailsInput, VideoRowProps } from "@/types/types";
 import { testKeywords } from "@/testing/keyword-fixtures";
-import { testLink as link } from "@/testing/link-fixtures";
+import { testVideo as video } from "@/testing/video-fixtures";
 import { artistsHandler, makeArtist, makeMember } from "@/testing/msw/artists";
 import { createKeywordBackend } from "@/testing/msw/keywords";
-import { createLinkBackend } from "@/testing/msw/links";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { LinkCard } from "./link-card";
+import { VideoCard } from "./video-card";
 
 function timestampBoxes(dialog: HTMLElement) {
     const group = within(dialog).getByRole("group", { name: "Resume time" });
@@ -48,7 +48,7 @@ async function openPositionDialog(user: ReturnType<typeof userEvent.setup>) {
     return screen.getByRole("dialog", { name: "Save watch position" });
 }
 
-function linkMember(id: number) {
+function videoMember(id: number) {
     return { id, name: `Member ${id}`, status: "active" as const, aliases: [], artistName: "tripleS" };
 }
 
@@ -56,9 +56,9 @@ function linkMember(id: number) {
 // often members appear: SooMin is in no video, Member 3 in two.
 test.beforeEach(({ worker }) => {
     worker.use(
-        ...createLinkBackend([
-            { ...link, id: 101, members: [linkMember(3)] },
-            { ...link, id: 102, members: [linkMember(3), linkMember(5)] },
+        ...createVideoBackend([
+            { ...video, id: 101, members: [videoMember(3)] },
+            { ...video, id: 102, members: [videoMember(3), videoMember(5)] },
         ]).handlers,
         ...createKeywordBackend(testKeywords).handlers,
         artistsHandler([
@@ -88,9 +88,9 @@ test.beforeEach(({ worker }) => {
 // The QueryClient of the card rendered last, so chooseWatched can wait for its data.
 let queryClient: QueryClient;
 
-function renderCard(overrides: Partial<LinkRowProps> = {}) {
-    const props: LinkRowProps = {
-        link,
+function renderCard(overrides: Partial<VideoRowProps> = {}) {
+    const props: VideoRowProps = {
+        video,
         fetchedAt: Date.now(),
         isDeleting: false,
         isRefreshing: false,
@@ -103,7 +103,7 @@ function renderCard(overrides: Partial<LinkRowProps> = {}) {
         ...overrides,
     };
 
-    const result = renderWithQueryClient(<LinkCard {...props} />);
+    const result = renderWithQueryClient(<VideoCard {...props} />);
     queryClient = result.queryClient;
     return { ...result, props };
 }
@@ -121,18 +121,18 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: str
 async function chooseWatched(user: ReturnType<typeof userEvent.setup>) {
     await chooseOption(user, "Change status", "Watched");
     await waitFor(() => {
-        for (const key of [queryKeys.artists, queryKeys.keywords, queryKeys.links]) {
+        for (const key of [queryKeys.artists, queryKeys.keywords, queryKeys.videos]) {
             expect(queryClient.getQueryData(key)).toBeDefined();
         }
     });
 }
 
-describe("LinkCard", () => {
+describe("VideoCard", () => {
     test("shows the channel and title together with a high-quality thumbnail", () => {
         renderCard({
-            link: { ...link, englishSubtitles: true },
+            video: { ...video, englishSubtitles: true },
         });
-        const card = screen.getByTestId("link-card-1");
+        const card = screen.getByTestId("video-card-1");
 
         expect(within(card).getByRole("button", { name: "Example Channel" })).toBeInTheDocument();
         expect(within(card).getByText("First video")).toBeInTheDocument();
@@ -148,9 +148,9 @@ describe("LinkCard", () => {
         { englishSubtitles: null, subtitleCheckFailed: true, name: "Subtitle check unavailable", color: "text-warning" },
         { englishSubtitles: false, subtitleCheckFailed: false, name: "No English subtitles found", color: "text-destructive" },
     ])("colors the subtitle status like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, name, color }) => {
-        renderCard({ link: { ...link, englishSubtitles, subtitleCheckFailed } });
+        renderCard({ video: { ...video, englishSubtitles, subtitleCheckFailed } });
 
-        const pill = screen.getByTestId("link-card-actions").querySelector(`[aria-label^="${name}"]`);
+        const pill = screen.getByTestId("video-card-actions").querySelector(`[aria-label^="${name}"]`);
         // The status icon is the second icon, after the captions icon.
         expect(pill?.querySelectorAll("svg")[1]).toHaveClass(color);
     });
@@ -160,7 +160,7 @@ describe("LinkCard", () => {
         const writeText = vi.spyOn(navigator.clipboard, "writeText").mockResolvedValue();
         renderCard();
 
-        const actions = screen.getByTestId("link-card-actions");
+        const actions = screen.getByTestId("video-card-actions");
         await user.click(within(actions).getByRole("button", { name: "Copy link to First video" }));
 
         expect(writeText).toHaveBeenCalledWith("https://youtube.com/watch?v=first");
@@ -169,7 +169,7 @@ describe("LinkCard", () => {
     });
 
     test("shows available subtitles as a non-clickable pill", () => {
-        renderCard({ link: { ...link, englishSubtitles: true } });
+        renderCard({ video: { ...video, englishSubtitles: true } });
 
         expect(screen.getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /Refresh subtitles/ })).not.toBeInTheDocument();
@@ -181,28 +181,28 @@ describe("LinkCard", () => {
 
         // The pill is the only refresh action on the card.
         expect(screen.getAllByRole("button", { name: /Refresh subtitles/ })).toHaveLength(1);
-        await user.click(within(screen.getByTestId("link-card-actions"))
+        await user.click(within(screen.getByTestId("video-card-actions"))
             .getByRole("button", { name: "No English subtitles found. Refresh subtitles" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     test("lets the user refresh subtitles that were not checked yet", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, englishSubtitles: null } });
+        const { props } = renderCard({ video: { ...video, englishSubtitles: null } });
 
         await user.click(screen.getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     test("shows the status as a select", () => {
-        renderCard({ link: { ...link, status: "watching" } });
+        renderCard({ video: { ...video, status: "watching" } });
 
         expect(screen.getByLabelText("Change status")).toHaveAttribute("role", "combobox");
     });
 
     test("shows the current status and marks it as selected in the status menu", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching" } });
+        renderCard({ video: { ...video, status: "watching" } });
 
         const statusSelect = screen.getByLabelText("Change status");
         expect(statusSelect).toHaveTextContent("Watching");
@@ -215,7 +215,7 @@ describe("LinkCard", () => {
 
     test("requires a rating, artist, and description before saving a watched video", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+        const { props } = renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
 
@@ -233,7 +233,7 @@ describe("LinkCard", () => {
 
     test("selects a rating by clicking anywhere on its card", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+        renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
         // The text, not the small radio circle.
@@ -245,7 +245,7 @@ describe("LinkCard", () => {
     test("requires at least one member before saving a watched video", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
-            link: { ...link, description: null, members: [], rating: null, status: "to-watch" },
+            video: { ...video, description: null, members: [], rating: null, status: "to-watch" },
         });
 
         await chooseWatched(user);
@@ -273,7 +273,7 @@ describe("LinkCard", () => {
     test("selects and deselects all available members", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
-            link: { ...link, members: [link.members[0]], status: "to-watch" },
+            video: { ...video, members: [video.members[0]], status: "to-watch" },
         });
 
         await chooseWatched(user);
@@ -299,7 +299,7 @@ describe("LinkCard", () => {
 
     test("shows only the members of artists added to a collaboration", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, status: "to-watch" } });
+        const { props } = renderCard({ video: { ...video, status: "to-watch" } });
 
         await chooseWatched(user);
         expect(screen.queryByRole("checkbox", { name: "Gaeul" })).not.toBeInTheDocument();
@@ -319,11 +319,11 @@ describe("LinkCard", () => {
     test("removes a collaboration artist together with its selected members", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
-            link: {
-                ...link,
+            video: {
+                ...video,
                 status: "to-watch",
                 members: [
-                    link.members[0],
+                    video.members[0],
                     { id: 10, name: "Gaeul", status: "active", aliases: [], artistName: "IVE" },
                 ],
             },
@@ -345,7 +345,7 @@ describe("LinkCard", () => {
 
     test("hides the collaboration artist picker for a single-artist video", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, isCollaboration: false, status: "to-watch" } });
+        renderCard({ video: { ...video, isCollaboration: false, status: "to-watch" } });
 
         await chooseWatched(user);
 
@@ -355,7 +355,7 @@ describe("LinkCard", () => {
 
     test("saves editable details and closes after success", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+        const { props } = renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
         await user.clear(screen.getByLabelText("Description"));
@@ -379,7 +379,7 @@ describe("LinkCard", () => {
         const user = userEvent.setup();
         const highlight = {
             id: 5,
-            linkId: 1,
+            videoId: 1,
             description: "Sad moment",
             positionSeconds: 30,
             keywords: ["sad"],
@@ -389,7 +389,7 @@ describe("LinkCard", () => {
         };
         // "sad" was also saved on the video before highlight keywords were added automatically.
         const { props } = renderCard({
-            link: { ...link, rating: null, status: "to-watch", keywords: ["funny", "sad"], highlights: [highlight] },
+            video: { ...video, rating: null, status: "to-watch", keywords: ["funny", "sad"], highlights: [highlight] },
         });
 
         await chooseWatched(user);
@@ -411,7 +411,7 @@ describe("LinkCard", () => {
 
     test("lists the members who are in the most videos first", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+        renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
         const names = screen.getAllByRole("checkbox")
@@ -423,7 +423,7 @@ describe("LinkCard", () => {
     test("uses the channel and title as description and restores the previous text", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
-            link: { ...link, description: "My note", rating: null, status: "watching" },
+            video: { ...video, description: "My note", rating: null, status: "watching" },
         });
 
         await chooseWatched(user);
@@ -449,7 +449,7 @@ describe("LinkCard", () => {
 
     test("unchecks the title option once the description is edited", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, description: null, rating: null, status: "watching" } });
+        renderCard({ video: { ...video, description: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
         const useTitle = screen.getByRole("checkbox", { name: "Use channel and title as description" });
@@ -462,7 +462,7 @@ describe("LinkCard", () => {
 
     test("disables the title option when the video has no title", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, title: null, rating: null, status: "watching" } });
+        renderCard({ video: { ...video, title: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
 
@@ -473,7 +473,7 @@ describe("LinkCard", () => {
 
     test("requires a publication date when YouTube did not provide one", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, publishedAt: null } });
+        const { props } = renderCard({ video: { ...video, publishedAt: null } });
 
         await chooseWatched(user);
         const dateInput = screen.getByLabelText("Published on");
@@ -503,26 +503,26 @@ describe("LinkCard", () => {
 
     test("changes to watching immediately without asking for details", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ link: { ...link, rating: null, status: "to-watch" } });
+        const { props } = renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseOption(user, "Change status", "Watching");
 
         expect(props.onSaveDetails).toHaveBeenCalledWith({
-            description: link.description,
-            publishedAt: link.publishedAt,
+            description: video.description,
+            publishedAt: video.publishedAt,
             rating: null,
             status: "watching",
-            artistId: link.artistId,
-            isCollaboration: link.isCollaboration,
+            artistId: video.artistId,
+            isCollaboration: video.isCollaboration,
             memberIds: [1],
-            keywords: link.keywords,
+            keywords: video.keywords,
         }, expect.any(Function));
     });
 
     test("shows a clear status when the subtitle check fails", () => {
         renderCard({
-            link: {
-                ...link,
+            video: {
+                ...video,
                 englishSubtitles: null,
                 subtitleCheckedAt: null,
                 subtitleCheckFailed: true,
@@ -535,20 +535,20 @@ describe("LinkCard", () => {
     test("shows missing metadata clearly and lets the user refresh it", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
-            link: { ...link, title: null, channelName: null },
+            video: { ...video, title: null, channelName: null },
         });
 
         expect(screen.getByText("Channel unavailable")).toBeInTheDocument();
         expect(screen.getByText("Video title unavailable")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Video title unavailable" })).not.toBeInTheDocument();
-        expect(screen.getByText(link.url)).toBeInTheDocument();
+        expect(screen.getByText(video.url)).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "No English subtitles found. Refresh subtitles" }));
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     test("disables refresh and shows the remaining cooldown", () => {
-        renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
+        renderCard({ video: { ...video, refreshRemainingMs: 120_000 } });
 
         const button = screen.getByRole("button", {
             name: "No English subtitles found. Refresh subtitles, available in 02:00",
@@ -558,11 +558,11 @@ describe("LinkCard", () => {
     });
 
     test("restarts the countdown when the server refresh duration changes", () => {
-        const { rerender, props } = renderCard({ link: { ...link, refreshRemainingMs: 120_000 } });
+        const { rerender, props } = renderCard({ video: { ...video, refreshRemainingMs: 120_000 } });
 
         expect(screen.getByRole("button", { name: /available in 02:00/ })).toBeDisabled();
 
-        rerender(<LinkCard {...props} link={{ ...link, refreshRemainingMs: 60_000 }} />);
+        rerender(<VideoCard {...props} video={{ ...video, refreshRemainingMs: 60_000 }} />);
 
         expect(screen.getByRole("button", { name: /available in 01:00/ })).toBeDisabled();
     });
@@ -571,7 +571,7 @@ describe("LinkCard", () => {
         // Cached data loaded a minute ago, e.g. shown again after switching tabs.
         renderCard({
             fetchedAt: Date.now() - 60_000,
-            link: { ...link, refreshRemainingMs: 300_000 },
+            video: { ...video, refreshRemainingMs: 300_000 },
         });
 
         expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
@@ -580,7 +580,7 @@ describe("LinkCard", () => {
     test("enables refresh again when the cooldown already ended while the data was cached", () => {
         renderCard({
             fetchedAt: Date.now() - 600_000,
-            link: { ...link, refreshRemainingMs: 300_000 },
+            video: { ...video, refreshRemainingMs: 300_000 },
         });
 
         expect(screen.getByRole("button", { name: "No English subtitles found. Refresh subtitles" })).toBeEnabled();
@@ -602,19 +602,19 @@ describe("LinkCard", () => {
 
         fireEvent.error(image);
 
-        expect(image).toHaveAttribute("src", link.thumbnailUrl);
+        expect(image).toHaveAttribute("src", video.thumbnailUrl);
     });
 
     test("asks for confirmation before deleting", async () => {
         const user = userEvent.setup();
         const { props } = renderCard();
 
-        await user.click(screen.getByRole("button", { name: "Delete link" }));
+        await user.click(screen.getByRole("button", { name: "Delete video" }));
         const dialog = screen.getByRole("dialog");
-        expect(within(dialog).getByText("Delete this link?")).toBeInTheDocument();
+        expect(within(dialog).getByText("Delete this video?")).toBeInTheDocument();
         expect(props.onDelete).not.toHaveBeenCalled();
 
-        await user.click(within(dialog).getByRole("button", { name: "Delete link" }));
+        await user.click(within(dialog).getByRole("button", { name: "Delete video" }));
         expect(props.onDelete).toHaveBeenCalledOnce();
     });
 
@@ -626,7 +626,7 @@ describe("LinkCard", () => {
     });
 
     test("keeps the channel name non-interactive until its channel ID is available", () => {
-        renderCard({ link: { ...link, channelId: null } });
+        renderCard({ video: { ...video, channelId: null } });
 
         expect(screen.getByText("Example Channel")).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Example Channel" })).not.toBeInTheDocument();
@@ -651,9 +651,9 @@ describe("LinkCard", () => {
 
     test("saves a new watch position from the position on the thumbnail", async () => {
         const user = userEvent.setup();
-        const onSaveDetails = vi.fn((_details: LinkDetailsInput, onSuccess: () => void) => onSuccess());
+        const onSaveDetails = vi.fn((_details: VideoDetailsInput, onSuccess: () => void) => onSuccess());
         const { props, rerender } = renderCard({
-            link: { ...link, status: "watching" },
+            video: { ...video, status: "watching" },
             onSaveDetails,
         });
 
@@ -667,19 +667,19 @@ describe("LinkCard", () => {
         await typeTimestamp(user, dialog, "2203");
         await user.click(within(dialog).getByRole("button", { name: "Save position" }));
         expect(props.onSaveDetails).toHaveBeenCalledWith({
-            description: link.description,
-            publishedAt: link.publishedAt,
-            rating: link.rating,
+            description: video.description,
+            publishedAt: video.publishedAt,
+            rating: video.rating,
             status: "watching",
-            artistId: link.artistId,
-            isCollaboration: link.isCollaboration,
+            artistId: video.artistId,
+            isCollaboration: video.isCollaboration,
             memberIds: [1],
-            keywords: link.keywords,
+            keywords: video.keywords,
             positionSeconds: 1323,
         }, expect.any(Function));
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 
-        rerender(<LinkCard {...props} link={{ ...props.link, positionSeconds: 1323 }} />);
+        rerender(<VideoCard {...props} video={{ ...props.video, positionSeconds: 1323 }} />);
         expect(positionButton()).toHaveTextContent("22:03 / 26:33");
         await user.click(screen.getByRole("button", { name: "Play First video" }));
         expect(within(screen.getByRole("dialog")).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute(
@@ -692,7 +692,7 @@ describe("LinkCard", () => {
         const videoUrl = "https://www.youtube.com/watch?v=hnd_600CsKk";
 
         async function openResumeDialog(user: ReturnType<typeof userEvent.setup>) {
-            renderCard({ link: { ...link, url: videoUrl, status: "watching", positionSeconds: 60 } });
+            renderCard({ video: { ...video, url: videoUrl, status: "watching", positionSeconds: 60 } });
             return openPositionDialog(user);
         }
 
@@ -780,8 +780,8 @@ describe("LinkCard", () => {
 
         test("saves a changed position and closes the dialog once it is saved", async () => {
             const user = userEvent.setup();
-            const onSaveDetails = vi.fn((_details: LinkDetailsInput, onSuccess: () => void) => onSuccess());
-            renderCard({ link: { ...link, status: "watching", thumbnailUrl: null }, onSaveDetails });
+            const onSaveDetails = vi.fn((_details: VideoDetailsInput, onSuccess: () => void) => onSuccess());
+            renderCard({ video: { ...video, status: "watching", thumbnailUrl: null }, onSaveDetails });
 
             const dialog = await openResumeDialog(user);
             await typeTimestamp(user, dialog, "2203");
@@ -801,14 +801,14 @@ describe("LinkCard", () => {
             // Never calls onSuccess, like a failed save.
             const onSaveDetails = vi.fn();
             const { props, rerender } = renderCard({
-                link: { ...link, status: "watching", thumbnailUrl: null },
+                video: { ...video, status: "watching", thumbnailUrl: null },
                 onSaveDetails,
             });
 
             const dialog = await openResumeDialog(user);
             await typeTimestamp(user, dialog, "2203");
             await user.click(within(dialog).getByRole("link", { name: "Continue to YouTube" }));
-            rerender(<LinkCard {...props} detailsError="The position could not be saved." />);
+            rerender(<VideoCard {...props} detailsError="The position could not be saved." />);
 
             expect(onSaveDetails).toHaveBeenCalledOnce();
             expect(within(screen.getByRole("dialog")).getByRole("alert"))
@@ -818,7 +818,7 @@ describe("LinkCard", () => {
         test("does not save again when the position did not change", async () => {
             const user = userEvent.setup();
             const onSaveDetails = vi.fn();
-            renderCard({ link: { ...link, status: "watching", thumbnailUrl: null, positionSeconds: 60 }, onSaveDetails });
+            renderCard({ video: { ...video, status: "watching", thumbnailUrl: null, positionSeconds: 60 }, onSaveDetails });
 
             const dialog = await openResumeDialog(user);
             await user.click(within(dialog).getByRole("link", { name: "Continue to YouTube" }));
@@ -830,7 +830,7 @@ describe("LinkCard", () => {
 
         test("requires a valid timestamp before resuming", async () => {
             const user = userEvent.setup();
-            renderCard({ link: { ...link, status: "watching", thumbnailUrl: null } });
+            renderCard({ video: { ...video, status: "watching", thumbnailUrl: null } });
 
             const dialog = await openResumeDialog(user);
             expect(timestampValue(dialog)).toBe("0000");
@@ -848,7 +848,7 @@ describe("LinkCard", () => {
 
     test("corrects a typed timestamp later than the video duration", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching" } });
+        renderCard({ video: { ...video, status: "watching" } });
 
         const dialog = await openPositionDialog(user);
         await typeTimestamp(user, dialog, "2634");
@@ -859,7 +859,7 @@ describe("LinkCard", () => {
 
     test("corrects a pasted timestamp later than the video duration", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching" } });
+        renderCard({ video: { ...video, status: "watching" } });
 
         const dialog = await openPositionDialog(user);
         pasteTimestamp(dialog, "26:34");
@@ -871,7 +871,7 @@ describe("LinkCard", () => {
     test("does not accept a saved position later than the video duration", async () => {
         const user = userEvent.setup();
         // E.g. the duration was wrong when the position was saved.
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 26 * 60 + 40 } });
+        renderCard({ video: { ...video, status: "watching", positionSeconds: 26 * 60 + 40 } });
 
         const dialog = await openPositionDialog(user);
 
@@ -881,7 +881,7 @@ describe("LinkCard", () => {
 
     test("adds hour digits for videos of an hour or longer", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching", durationSeconds: 3725, positionSeconds: 60 } });
+        renderCard({ video: { ...video, status: "watching", durationSeconds: 3725, positionSeconds: 60 } });
 
         const dialog = await openPositionDialog(user);
 
@@ -892,7 +892,7 @@ describe("LinkCard", () => {
     test("focuses the first digit that can still move the time forward", async () => {
         const user = userEvent.setup();
         // 16:27 of 19:52: the "1" could only go back to 06:27, so the "6" is focused.
-        renderCard({ link: { ...link, status: "watching", durationSeconds: 19 * 60 + 52, positionSeconds: 16 * 60 + 27 } });
+        renderCard({ video: { ...video, status: "watching", durationSeconds: 19 * 60 + 52, positionSeconds: 16 * 60 + 27 } });
 
         const dialog = await openPositionDialog(user);
 
@@ -903,7 +903,7 @@ describe("LinkCard", () => {
 
     test("leaves the timestamp boxes once the last digit is typed", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching" } });
+        renderCard({ video: { ...video, status: "watching" } });
 
         const dialog = await openPositionDialog(user);
         await typeTimestamp(user, dialog, "2203");
@@ -917,7 +917,7 @@ describe("LinkCard", () => {
     test("refreshes duration for a watching video when it is missing", async () => {
         const onRefresh = vi.fn();
         renderCard({
-            link: { ...link, status: "watching", durationSeconds: null },
+            video: { ...video, status: "watching", durationSeconds: null },
             onRefresh,
         });
 
@@ -932,9 +932,9 @@ describe("LinkCard", () => {
     });
 
     test("shows status, copy link, subtitle status, and watch position on the thumbnail", () => {
-        renderCard({ link: { ...link, status: "watching", englishSubtitles: true } });
-        const thumbnail = screen.getByTestId("link-card-thumbnail");
-        const actions = screen.getByTestId("link-card-actions");
+        renderCard({ video: { ...video, status: "watching", englishSubtitles: true } });
+        const thumbnail = screen.getByTestId("video-card-thumbnail");
+        const actions = screen.getByTestId("video-card-actions");
 
         expect(thumbnail).toContainElement(actions);
         expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
@@ -945,8 +945,8 @@ describe("LinkCard", () => {
     });
 
     test("gives the controls on the thumbnail the dark player look", () => {
-        renderCard({ link: { ...link, status: "watching", englishSubtitles: false } });
-        const actions = screen.getByTestId("link-card-actions");
+        renderCard({ video: { ...video, status: "watching", englishSubtitles: false } });
+        const actions = screen.getByTestId("video-card-actions");
 
         const controls = [
             within(actions).getByRole("combobox", { name: "Change status" }),
@@ -962,8 +962,8 @@ describe("LinkCard", () => {
     });
 
     test("keeps the plain look and the separate buttons when there is no thumbnail", () => {
-        renderCard({ link: { ...link, thumbnailUrl: null } });
-        const actions = screen.getByTestId("link-card-actions");
+        renderCard({ video: { ...video, thumbnailUrl: null } });
+        const actions = screen.getByTestId("video-card-actions");
 
         // The row below the title has room to wrap, so it needs no combined button.
         expect(within(actions).queryByRole("button", { name: "No English subtitles found" })).not.toBeInTheDocument();
@@ -973,7 +973,7 @@ describe("LinkCard", () => {
     });
 
     test("names the saved position on the thumbnail for screen readers", () => {
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+        renderCard({ video: { ...video, status: "watching", positionSeconds: 60 } });
 
         expect(screen.getByRole("button", { name: "Change saved watch position (01:00 / 26:33)" })).toBeInTheDocument();
         // That button replaces the one of the card row without a thumbnail.
@@ -982,8 +982,8 @@ describe("LinkCard", () => {
 
     test("keeps the actions in a row and resumes from there when there is no thumbnail", async () => {
         const user = userEvent.setup();
-        renderCard({ link: { ...link, status: "watching", thumbnailUrl: null, positionSeconds: 60 } });
-        const actions = screen.getByTestId("link-card-actions");
+        renderCard({ video: { ...video, status: "watching", thumbnailUrl: null, positionSeconds: 60 } });
+        const actions = screen.getByTestId("video-card-actions");
 
         expect(within(actions).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
         expect(within(actions).getByRole("button", { name: "Copy link to First video" })).toBeInTheDocument();
@@ -992,7 +992,7 @@ describe("LinkCard", () => {
     });
 
     test("shows the watch progress as a bar on the thumbnail", () => {
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 796 } });
+        renderCard({ video: { ...video, status: "watching", positionSeconds: 796 } });
 
         // 796 of 1593 seconds watched ≈ 50%.
         const progress = screen.getByRole("progressbar", { name: "Watch progress" });
@@ -1000,28 +1000,28 @@ describe("LinkCard", () => {
     });
 
     test("caps the watch progress at 100% when the position is past the end", () => {
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 5000 } });
+        renderCard({ video: { ...video, status: "watching", positionSeconds: 5000 } });
 
         expect(screen.getByRole("progressbar", { name: "Watch progress" })).toHaveAttribute("aria-valuenow", "100");
     });
 
     test("hides the watch progress bar while the duration is unknown", () => {
-        renderCard({ link: { ...link, status: "watching", durationSeconds: null, positionSeconds: 60 } });
+        renderCard({ video: { ...video, status: "watching", durationSeconds: null, positionSeconds: 60 } });
 
         expect(screen.queryByRole("progressbar", { name: "Watch progress" })).not.toBeInTheDocument();
         expect(positionButton()).toHaveTextContent("01:00");
     });
 
     test("omits the thumbnail when no thumbnail URL is available", () => {
-        renderCard({ link: { ...link, thumbnailUrl: null } });
+        renderCard({ video: { ...video, thumbnailUrl: null } });
 
         expect(screen.queryByRole("img", { name: /thumbnail/i })).not.toBeInTheDocument();
     });
 
-    // Hit testing, hover, and colors of the timeline need the real styles: link-card.layout.test.tsx.
+    // Hit testing, hover, and colors of the timeline need the real styles: video-card.layout.test.tsx.
     test("puts the timeline above the controls", () => {
-        renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
-        const actions = screen.getByTestId("link-card-actions");
+        renderCard({ video: { ...video, status: "watching", positionSeconds: 60 } });
+        const actions = screen.getByTestId("video-card-actions");
         const timeline = within(actions).getByRole("progressbar", { name: "Watch progress" });
 
         expect(timeline.compareDocumentPosition(within(actions).getByLabelText("Change status")))
@@ -1030,14 +1030,14 @@ describe("LinkCard", () => {
 
     describe("play button", () => {
         test("only shows the play button for videos that are being watched", () => {
-            renderCard({ link: { ...link, status: "to-watch" } });
+            renderCard({ video: { ...video, status: "to-watch" } });
 
             expect(screen.queryByRole("button", { name: "Play First video" })).not.toBeInTheDocument();
         });
 
         test("only asks to continue on YouTube at the saved position", async () => {
             const user = userEvent.setup();
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            renderCard({ video: { ...video, status: "watching", positionSeconds: 60 } });
 
             await user.click(screen.getByRole("button", { name: "Play First video" }));
 
@@ -1055,11 +1055,11 @@ describe("LinkCard", () => {
         });
     });
 
-    // Hover, the time bubble, and clicks at a point need the real styles: link-card.layout.test.tsx.
+    // Hover, the time bubble, and clicks at a point need the real styles: video-card.layout.test.tsx.
     describe("timeline", () => {
         test("picks a time with the arrow keys and asks to watch from there", async () => {
             const user = userEvent.setup();
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 } });
+            renderCard({ video: { ...video, status: "watching", positionSeconds: 60 } });
             const timeline = screen.getByRole("slider", { name: "Watch from" });
             expect(timeline).toHaveAttribute("aria-valuetext", "01:00");
 
@@ -1079,7 +1079,7 @@ describe("LinkCard", () => {
 
         test("does not go past the start or the end of the video", async () => {
             const user = userEvent.setup();
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 2 } });
+            renderCard({ video: { ...video, status: "watching", positionSeconds: 2 } });
             const timeline = screen.getByRole("slider", { name: "Watch from" });
 
             timeline.focus();
@@ -1092,7 +1092,7 @@ describe("LinkCard", () => {
         test("does not save the position when watching from the timeline", async () => {
             const user = userEvent.setup();
             const onSaveDetails = vi.fn();
-            renderCard({ link: { ...link, status: "watching", positionSeconds: 60 }, onSaveDetails });
+            renderCard({ video: { ...video, status: "watching", positionSeconds: 60 }, onSaveDetails });
 
             screen.getByRole("slider", { name: "Watch from" }).focus();
             await user.keyboard("{ArrowRight}{Enter}");

@@ -1,108 +1,108 @@
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { linksTable } from '../db/schema.js';
+import { videosTable } from '../db/schema.js';
 import { sendNotification } from './notify.js';
 import { hasEnglishSubtitlesInTitle } from './title-subtitles.js';
 import { fetchYouTubeVideoInfo, YouTubeRateLimitError } from './youtube-video-info.js';
 
 const notificationsInFlight = new Set<number>();
 
-async function notifyAvailableSubtitles(link: typeof linksTable.$inferSelect): Promise<void> {
+async function notifyAvailableSubtitles(video: typeof videosTable.$inferSelect): Promise<void> {
     // Subtitles named in the title were there from the start, so there is
     // nothing new to tell the user.
-    if (hasEnglishSubtitlesInTitle(link.title)) {
+    if (hasEnglishSubtitlesInTitle(video.title)) {
         return;
     }
 
     if (
-        link.englishSubtitles !== true
-        || link.subtitleCheckFailed
-        || link.subtitleNotifiedAt
-        || notificationsInFlight.has(link.id)
+        video.englishSubtitles !== true
+        || video.subtitleCheckFailed
+        || video.subtitleNotifiedAt
+        || notificationsInFlight.has(video.id)
     ) {
         return;
     }
 
-    notificationsInFlight.add(link.id);
+    notificationsInFlight.add(video.id);
     try {
         try {
             await sendNotification({
-                title: link.title ?? '',
-                channelName: link.channelName,
-                url: link.url,
+                title: video.title ?? '',
+                channelName: video.channelName,
+                url: video.url,
             });
         } catch (error) {
-            console.error(`Could not send subtitle notification for link ${link.id}:`, error);
+            console.error(`Could not send subtitle notification for video ${video.id}:`, error);
             return;
         }
 
         try {
             await db
-                .update(linksTable)
+                .update(videosTable)
                 .set({ subtitleNotifiedAt: new Date() })
                 .where(and(
-                    eq(linksTable.id, link.id),
-                    isNull(linksTable.subtitleNotifiedAt),
+                    eq(videosTable.id, video.id),
+                    isNull(videosTable.subtitleNotifiedAt),
                 ))
                 .returning();
         } catch (error) {
-            console.error(`Could not record subtitle notification for link ${link.id}:`, error);
+            console.error(`Could not record subtitle notification for video ${video.id}:`, error);
         }
     } catch (error) {
-        console.error(`Could not process subtitle notification for link ${link.id}:`, error);
+        console.error(`Could not process subtitle notification for video ${video.id}:`, error);
     } finally {
-        notificationsInFlight.delete(link.id);
+        notificationsInFlight.delete(video.id);
     }
 }
 
-export async function checkLink(id: number) {
-    const [link] = await db
+export async function checkVideo(id: number) {
+    const [video] = await db
         .select()
-        .from(linksTable)
-        .where(eq(linksTable.id, id))
+        .from(videosTable)
+        .where(eq(videosTable.id, id))
         .limit(1);
 
-    if (!link) return null;
+    if (!video) return null;
 
     let info: Awaited<ReturnType<typeof fetchYouTubeVideoInfo>>;
     try {
-        info = await fetchYouTubeVideoInfo(link.url);
+        info = await fetchYouTubeVideoInfo(video.url);
     } catch (error) {
-        // Throttling says nothing about the video, so the link must not show
+        // Throttling says nothing about the video, so it must not show
         // "check not possible"; the next check simply tries again.
         if (!(error instanceof YouTubeRateLimitError)) {
             await db
-                .update(linksTable)
+                .update(videosTable)
                 .set({ subtitleCheckFailed: true })
-                .where(eq(linksTable.id, id));
+                .where(eq(videosTable.id, id));
         }
         throw error;
     }
 
-    const [checkedLink] = await db
-        .update(linksTable)
+    const [checkedVideo] = await db
+        .update(videosTable)
         .set({
-            title: info.title ?? link.title,
-            channelName: info.channelName ?? link.channelName,
-            englishSubtitles: info.englishSubtitles || hasEnglishSubtitlesInTitle(info.title ?? link.title),
+            title: info.title ?? video.title,
+            channelName: info.channelName ?? video.channelName,
+            englishSubtitles: info.englishSubtitles || hasEnglishSubtitlesInTitle(info.title ?? video.title),
             subtitleCheckedAt: new Date(),
             subtitleCheckFailed: false,
         })
-        .where(eq(linksTable.id, id))
+        .where(eq(videosTable.id, id))
         .returning();
 
-    if (checkedLink) await notifyAvailableSubtitles(checkedLink);
-    return checkedLink ?? null;
+    if (checkedVideo) await notifyAvailableSubtitles(checkedVideo);
+    return checkedVideo ?? null;
 }
 
 // Only videos whose answer is still open can bring news. Asking YouTube again
 // about watched videos or ones with English subtitles already found only spends
 // requests: checking all 222 videos in a row got the Pi throttled (HTTP 429).
-export function needsSubtitleCheck(link: { status: string; englishSubtitles: boolean | null }): boolean {
-    if (link.status === 'watched') {
+export function needsSubtitleCheck(video: { status: string; englishSubtitles: boolean | null }): boolean {
+    if (video.status === 'watched') {
         return false;
     }
-    if (link.englishSubtitles === true) {
+    if (video.englishSubtitles === true) {
         return false;
     }
     return true;
@@ -110,30 +110,30 @@ export function needsSubtitleCheck(link: { status: string; englishSubtitles: boo
 
 let isChecking = false;
 
-async function checkAllLinks(): Promise<void> {
+async function checkAllVideos(): Promise<void> {
     if (isChecking) return;
     isChecking = true;
 
     try {
-        const links = await db
+        const videos = await db
             .select({
-                id: linksTable.id,
-                status: linksTable.status,
-                englishSubtitles: linksTable.englishSubtitles,
+                id: videosTable.id,
+                status: videosTable.status,
+                englishSubtitles: videosTable.englishSubtitles,
             })
-            .from(linksTable);
+            .from(videosTable);
 
-        for (const link of links) {
-            if (!needsSubtitleCheck(link)) continue;
+        for (const video of videos) {
+            if (!needsSubtitleCheck(video)) continue;
 
             try {
-                await checkLink(link.id);
+                await checkVideo(video.id);
             } catch (error) {
-                console.error(`Could not check link ${link.id}:`, error);
+                console.error(`Could not check video ${video.id}:`, error);
             }
         }
     } catch (error) {
-        console.error('Could not load links for subtitle checks:', error);
+        console.error('Could not load videos for subtitle checks:', error);
     } finally {
         isChecking = false;
     }
@@ -158,7 +158,7 @@ export function millisecondsUntilNextCheck(now: Date): number {
 // at 6:00 when daylight saving time starts or ends.
 function scheduleNextCheck(): void {
     const timer = setTimeout(async () => {
-        await checkAllLinks();
+        await checkAllVideos();
         scheduleNextCheck();
     }, millisecondsUntilNextCheck(new Date()));
     // The timer alone must not keep the process alive, e.g. in tests.

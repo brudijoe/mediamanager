@@ -1,0 +1,90 @@
+import { testVideo } from "@/testing/video-fixtures";
+import type { VideoDto } from "@/types/types";
+import { http } from "./http";
+
+/**
+ * A fake videos backend that remembers changes, like the real one: after
+ * adding, deleting, or saving a video, the next `GET /videos` returns the new
+ * list. Tests add `backend.handlers` to the worker and can check
+ * `backend.videos` to see what was saved.
+ */
+export function createVideoBackend(initialVideos: VideoDto[]) {
+    let videos = [...initialVideos];
+
+    function findVideo(id: string) {
+        return videos.find((video) => video.id === Number(id));
+    }
+
+    function replaceVideo(updated: VideoDto) {
+        videos = videos.map((video) => (video.id === updated.id ? updated : video));
+    }
+
+    const handlers = [
+        http.get("/videos", ({ response }) => response(200).json({ videos })),
+
+        http.post("/videos", async ({ request, response }) => {
+            const { url } = await request.json();
+            const video: VideoDto = {
+                ...testVideo,
+                id: Math.max(0, ...videos.map((item) => item.id)) + 1,
+                url,
+                status: "to-watch",
+            };
+            videos = [...videos, video];
+            return response(201).json(video);
+        }),
+
+        http.patch("/videos/{id}", async ({ params, request, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found" });
+            }
+
+            const details = await request.json();
+            replaceVideo({
+                ...video,
+                description: details.description,
+                publishedAt: details.publishedAt,
+                rating: details.rating,
+                status: details.status,
+                artistId: details.artistId,
+                isCollaboration: details.isCollaboration,
+                keywords: details.keywords,
+                // The fake only knows the members the video already has.
+                members: video.members.filter((member) => details.memberIds.includes(member.id)),
+                positionSeconds: details.positionSeconds ?? video.positionSeconds,
+            });
+            return response(200).json(details);
+        }),
+
+        http.delete("/videos/{id}", ({ params, response }) => {
+            videos = videos.filter((video) => video.id !== Number(params.id));
+            return response(204).empty();
+        }),
+
+        // Like a successful check on YouTube: English subtitles were found.
+        http.post("/videos/{id}/refresh", ({ params, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found" });
+            }
+
+            const refreshed = {
+                ...video,
+                englishSubtitles: true,
+                subtitleCheckedAt: new Date().toISOString(),
+                subtitleCheckFailed: false,
+            };
+            replaceVideo(refreshed);
+            return response(200).json(refreshed);
+        }),
+    ];
+
+    return {
+        handlers,
+        /** The videos as the fake backend has them now. */
+        get videos() {
+            return videos;
+        },
+    };
+}

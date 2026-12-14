@@ -1,17 +1,17 @@
 // Loads the real styles, so layout, hit testing, hover, and colors can be checked in the browser.
-// The other card tests live in link-card.test.tsx and run without them.
+// The other card tests live in video-card.test.tsx and run without them.
 import "@/index.css";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent as browserUserEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
-import { testLink as link } from "@/testing/link-fixtures";
-import type { LinkDto } from "@/types/types";
-import { LinkCard } from "./link-card";
+import { testVideo as video } from "@/testing/video-fixtures";
+import type { VideoDto } from "@/types/types";
+import { VideoCard } from "./video-card";
 
-function renderCard(linkOverrides: Partial<LinkDto>) {
+function renderCard(videoOverrides: Partial<VideoDto>) {
     render(
-        <LinkCard
-            link={{ ...link, ...linkOverrides }}
+        <VideoCard
+            video={{ ...video, ...videoOverrides }}
             fetchedAt={Date.now()}
             isDeleting={false}
             isRefreshing={false}
@@ -36,7 +36,7 @@ function youtubeRed() {
     return color;
 }
 
-describe("LinkCard layout", () => {
+describe("VideoCard layout", () => {
     it("uses the YouTube red for the watch progress bar", () => {
         renderCard({ status: "watching", positionSeconds: 60 });
 
@@ -77,7 +77,7 @@ describe("LinkCard layout", () => {
         it("keeps the edges around the controls row out of the play area", () => {
             renderCard({ status: "watching", positionSeconds: 60 });
             const playButton = screen.getByRole("button", { name: "Play First video" });
-            const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
+            const thumbnail = screen.getByTestId("video-card-thumbnail").getBoundingClientRect();
             const belowTimeline = timelineTrack().getBoundingClientRect().bottom + 1;
 
             const edgePoints = [
@@ -133,7 +133,7 @@ describe("LinkCard layout", () => {
         ])("keeps the time inside the thumbnail with a gap at the %s", async (edge, time) => {
             renderCard({ status: "watching", positionSeconds: 60 });
             const timeline = screen.getByRole("slider", { name: "Watch from" });
-            const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
+            const thumbnail = screen.getByTestId("video-card-thumbnail").getBoundingClientRect();
             const timelineBox = timeline.getBoundingClientRect();
             const x = edge === "start" ? 1 : timelineBox.width - 1;
 

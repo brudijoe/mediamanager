@@ -24,7 +24,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     removed for the type check).
   - `src/routes/` – one folder per route; page-specific components live next to
     their page.
-  - `src/pages/` – older components, still in use (link list/card). New code
+  - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
 - `docs/adr/` – architecture decision records (home network only, dark mode
@@ -254,7 +254,7 @@ needs no error code of its own.
   status color (`text-success`) or `sr-only`.
 - Tests that need the real CSS (sizes, hit testing, hover, computed colors)
   go into their own `*.layout.test.tsx` that imports `@/index.css` at the
-  top, e.g. `link-card.layout.test.tsx`. Never import the CSS halfway through
+  top, e.g. `video-card.layout.test.tsx`. Never import the CSS halfway through
   a file: it stays loaded for all later tests in that file. `setup.ts` puts
   `dark` on `<html>`, so the color tokens exist. Measure with
   `getBoundingClientRect()` / `getComputedStyle()`, and wait for dialog

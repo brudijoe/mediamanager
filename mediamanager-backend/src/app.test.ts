@@ -1,9 +1,9 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import { artistsTable, keywordsTable, linksTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { artistsTable, keywordsTable, videosTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app, { MAX_BODY_BYTES } from './app.js';
-import { MAX_KEYWORDS_PER_ITEM, MAX_MEMBERS_PER_ITEM } from './links.js';
+import { MAX_KEYWORDS_PER_ITEM, MAX_MEMBERS_PER_ITEM } from './videos.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
@@ -272,7 +272,7 @@ describe('backend routes', () => {
             },
         }));
 
-        const response = await app.request('/links', {
+        const response = await app.request('/videos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: 'https://www.youtube.com/watch?v=wfaL-baiNUo' }),
@@ -932,8 +932,8 @@ describe('backend routes', () => {
         assert.deepEqual(body.checks, { api: 'ok', database: 'error' });
     });
 
-    it('returns saved links with a derived thumbnail URL', async (t) => {
-        const links = [{
+    it('returns saved videos with a derived thumbnail URL', async (t) => {
+        const videos = [{
             id: 1,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo&t=2283s',
             artistId: 2,
@@ -951,17 +951,17 @@ describe('backend routes', () => {
             updatedAt: '2026-01-01T00:00:00.000Z',
         }];
         t.mock.method(db, 'select', () => ({
-            from: (table: unknown) => table === linksTable
-                ? { orderBy: async () => links }
+            from: (table: unknown) => table === videosTable
+                ? { orderBy: async () => videos }
                 : Promise.resolve([{ id: 2, name: 'tripleS', genre: 'K-Pop' }]),
         }));
 
-        const response = await app.request('/links');
+        const response = await app.request('/videos');
 
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), {
-            links: [{
-                ...links[0],
+            videos: [{
+                ...videos[0],
                 positionSeconds: 2283,
                 durationSeconds: null,
                 refreshRemainingMs: 0,
@@ -975,8 +975,8 @@ describe('backend routes', () => {
         });
     });
 
-    it('returns all saved links, not only the first 100', async (t) => {
-        const links = Array.from({ length: 101 }, (_, index) => ({
+    it('returns all saved videos, not only the first 100', async (t) => {
+        const videos = Array.from({ length: 101 }, (_, index) => ({
             id: index + 1,
             url: `https://www.youtube.com/watch?v=video${index + 1}`,
             artistId: null,
@@ -994,19 +994,19 @@ describe('backend routes', () => {
             updatedAt: '2026-01-01T00:00:00.000Z',
         }));
         t.mock.method(db, 'select', () => ({
-            from: (table: unknown) => table === linksTable
-                ? { orderBy: async () => links }
+            from: (table: unknown) => table === videosTable
+                ? { orderBy: async () => videos }
                 : Promise.resolve([]),
         }));
 
-        const response = await app.request('/links');
+        const response = await app.request('/videos');
 
         assert.equal(response.status, 200);
         const body = await response.json();
-        assert.equal(body.links.length, 101);
+        assert.equal(body.videos.length, 101);
     });
 
-    it('creates a link after trimming and validating its URL', async (t) => {
+    it('creates a video after trimming and validating its URL', async (t) => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo&t=2283s';
         let insertedUrl: unknown;
         // Only the video page is used without a key.
@@ -1029,7 +1029,7 @@ describe('backend routes', () => {
                 },
             })};`);
         });
-        const savedLink = {
+        const savedVideo = {
             id: 7,
             url,
             artistId: null,
@@ -1063,7 +1063,7 @@ describe('backend routes', () => {
                 return {
                     onConflictDoNothing: () => ({
                         returning: async () => [{
-                            ...savedLink,
+                            ...savedVideo,
                             artistId: values.artistId,
                             isCollaboration: values.isCollaboration,
                             positionSeconds: values.positionSeconds,
@@ -1075,7 +1075,7 @@ describe('backend routes', () => {
             },
         }));
 
-        const response = await app.request('/links', {
+        const response = await app.request('/videos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -1146,7 +1146,7 @@ describe('backend routes', () => {
             },
         }));
 
-        const response = await app.request('/links', {
+        const response = await app.request('/videos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url }),
@@ -1163,7 +1163,7 @@ describe('backend routes', () => {
     });
 
     it('refreshes metadata and subtitle status from the YouTube video page', async (t) => {
-        const existingLink = {
+        const existingVideo = {
             id: 8,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
             title: null,
@@ -1177,7 +1177,7 @@ describe('backend routes', () => {
         setYouTubeApiKey(t, undefined);
         t.mock.method(db, 'select', () => ({
             from: () => ({
-                where: () => ({ limit: async () => [existingLink] }),
+                where: () => ({ limit: async () => [existingVideo] }),
             }),
         }));
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
@@ -1191,13 +1191,13 @@ describe('backend routes', () => {
                 updatedValues = values;
                 return {
                     where: () => ({
-                        returning: async () => [{ ...existingLink, ...values }],
+                        returning: async () => [{ ...existingVideo, ...values }],
                     }),
                 };
             },
         }));
 
-        const response = await app.request('/links/8/refresh', { method: 'POST' });
+        const response = await app.request('/videos/8/refresh', { method: 'POST' });
 
         assert.equal(response.status, 200);
         assert.deepEqual(updatedValues && {
@@ -1232,8 +1232,8 @@ describe('backend routes', () => {
         });
     });
 
-    it('does not call metadata providers while a link refresh cooldown is active', async (t) => {
-        const existingLink = {
+    it('does not call metadata providers while a video refresh cooldown is active', async (t) => {
+        const existingVideo = {
             id: 8,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
             refreshAvailableAt: new Date(Date.now() + 5 * 60 * 1000),
@@ -1242,13 +1242,13 @@ describe('backend routes', () => {
             set: () => ({ where: () => ({ returning: async () => [] }) }),
         }));
         t.mock.method(db, 'select', () => ({
-            from: () => ({ where: () => ({ limit: async () => [existingLink] }) }),
+            from: () => ({ where: () => ({ limit: async () => [existingVideo] }) }),
         }));
         t.mock.method(globalThis, 'fetch', async () => {
             throw new Error('Providers must not be called during the cooldown.');
         });
 
-        const response = await app.request('/links/8/refresh', { method: 'POST' });
+        const response = await app.request('/videos/8/refresh', { method: 'POST' });
 
         assert.equal(response.status, 429);
         assert.equal(response.headers.get('Retry-After'), '300');
@@ -1258,7 +1258,7 @@ describe('backend routes', () => {
     });
 
     it('keeps the saved subtitle snapshot when YouTube cannot be reached', async (t) => {
-        const existingLink = {
+        const existingVideo = {
             id: 9,
             url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
             title: 'Saved video title',
@@ -1270,7 +1270,7 @@ describe('backend routes', () => {
         let updatedValues: Record<string, unknown> | undefined;
         t.mock.method(db, 'select', () => ({
             from: () => ({
-                where: () => ({ limit: async () => [existingLink] }),
+                where: () => ({ limit: async () => [existingVideo] }),
             }),
         }));
         t.mock.method(globalThis, 'fetch', async () => {
@@ -1281,19 +1281,19 @@ describe('backend routes', () => {
                 updatedValues = values;
                 return {
                     where: () => ({
-                        returning: async () => [{ ...existingLink, ...values }],
+                        returning: async () => [{ ...existingVideo, ...values }],
                     }),
                 };
             },
         }));
 
-        const response = await app.request('/links/9/refresh', { method: 'POST' });
+        const response = await app.request('/videos/9/refresh', { method: 'POST' });
 
         assert.equal(response.status, 200);
         assert.equal(updatedValues?.title, 'Saved video title');
         assert.equal(updatedValues?.channelName, 'Saved channel name');
         assert.equal(updatedValues?.englishSubtitles, true);
-        assert.equal(updatedValues?.subtitleCheckedAt, existingLink.subtitleCheckedAt);
+        assert.equal(updatedValues?.subtitleCheckedAt, existingVideo.subtitleCheckedAt);
         assert.equal(updatedValues?.subtitleCheckFailed, true);
     });
 
@@ -1341,7 +1341,7 @@ describe('backend routes', () => {
             insert: () => ({ values: async () => undefined }),
         }));
 
-        const response = await app.request('/links/8', {
+        const response = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify(details),
@@ -1360,14 +1360,14 @@ describe('backend routes', () => {
         });
         assert.deepEqual(await response.json(), details);
 
-        const invalidPositionResponse = await app.request('/links/8', {
+        const invalidPositionResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, positionSeconds: -1 }),
         });
         assert.equal(invalidPositionResponse.status, 400);
 
-        const invalidResponse = await app.request('/links/8', {
+        const invalidResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, rating: null }),
@@ -1377,7 +1377,7 @@ describe('backend routes', () => {
             error: 'A rating is required when a video is marked as watched.',
         });
 
-        const invalidKeywordResponse = await app.request('/links/8', {
+        const invalidKeywordResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, keywords: ['unknown'] }),
@@ -1385,7 +1385,7 @@ describe('backend routes', () => {
         assert.equal(invalidKeywordResponse.status, 400);
         assert.deepEqual(await invalidKeywordResponse.json(), { error: 'Unknown keywords: unknown.' });
 
-        const missingArtistResponse = await app.request('/links/8', {
+        const missingArtistResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, artistId: null }),
@@ -1395,7 +1395,7 @@ describe('backend routes', () => {
             error: 'An artist is required when a video is marked as watched.',
         });
 
-        const missingDescriptionResponse = await app.request('/links/8', {
+        const missingDescriptionResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, description: '  ' }),
@@ -1405,7 +1405,7 @@ describe('backend routes', () => {
             error: 'A description is required when a video is marked as watched.',
         });
 
-        const missingMembersResponse = await app.request('/links/8', {
+        const missingMembersResponse = await app.request('/videos/8', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ ...details, memberIds: [] }),
@@ -1416,12 +1416,12 @@ describe('backend routes', () => {
         });
     });
 
-    it('rejects invalid URLs without inserting a link', async (t) => {
+    it('rejects invalid URLs without inserting a video', async (t) => {
         t.mock.method(db, 'insert', () => {
             throw new Error('An invalid URL should not be inserted');
         });
 
-        const response = await app.request('/links', {
+        const response = await app.request('/videos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: 'https://example.com/video' }),
@@ -1434,7 +1434,7 @@ describe('backend routes', () => {
     });
 
     it('rejects duplicate URLs', async (t) => {
-        // Metadata does not matter here; the link is still saved without it.
+        // Metadata does not matter here; the video is still saved without it.
         t.mock.method(globalThis, 'fetch', async () => {
             throw new Error('YouTube unavailable.');
         });
@@ -1444,7 +1444,7 @@ describe('backend routes', () => {
             }),
         }));
 
-        const response = await app.request('/links', {
+        const response = await app.request('/videos', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ url: 'https://youtu.be/wfaL-baiNUo' }),
@@ -1452,14 +1452,14 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 409);
         assert.deepEqual(await response.json(), {
-            error: 'This link has already been added.',
+            error: 'This video has already been added.',
         });
     });
 
-    it('deletes a link and returns no content', async (t) => {
+    it('deletes a video and returns no content', async (t) => {
         t.mock.method(db, 'delete', () => ({ where: async () => undefined }));
 
-        const response = await app.request('/links/123', { method: 'DELETE' });
+        const response = await app.request('/videos/123', { method: 'DELETE' });
 
         assert.equal(response.status, 204);
         assert.equal(await response.text(), '');
@@ -1511,7 +1511,7 @@ describe('Request limits', () => {
         };
     }
 
-    const validLinkDetails = {
+    const validVideoDetails = {
         description: 'A description',
         publishedAt: null,
         rating: null,
@@ -1541,8 +1541,8 @@ describe('Request limits', () => {
     it('answers a body larger than the limit with 413', async (t) => {
         forbidDatabase(t);
 
-        const response = await app.request('/links/8', jsonRequest('PATCH', {
-            ...validLinkDetails,
+        const response = await app.request('/videos/8', jsonRequest('PATCH', {
+            ...validVideoDetails,
             description: 'a'.repeat(MAX_BODY_BYTES),
         }));
 
@@ -1558,7 +1558,7 @@ describe('Request limits', () => {
         const url = 'https://www.youtube.com/watch?v=wfaL-baiNUo&x=';
         const longUrl = url + 'a'.repeat(MAX_URL_LENGTH - url.length + 1);
 
-        const response = await app.request('/links', jsonRequest('POST', { url: longUrl }));
+        const response = await app.request('/videos', jsonRequest('POST', { url: longUrl }));
 
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube video URL.' });
@@ -1572,7 +1572,7 @@ describe('Request limits', () => {
             { keywords: keywordsUpTo(MAX_KEYWORDS_PER_ITEM + 1) },
             { keywords: ['a'.repeat(MAX_KEYWORD_LENGTH + 1)] },
         ]) {
-            const response = await app.request('/links/8', jsonRequest('PATCH', { ...validLinkDetails, ...details }));
+            const response = await app.request('/videos/8', jsonRequest('PATCH', { ...validVideoDetails, ...details }));
             assert.equal(response.status, 400, JSON.stringify(details).slice(0, 80));
         }
     });
@@ -1585,7 +1585,7 @@ describe('Request limits', () => {
             { keywords: keywordsUpTo(MAX_KEYWORDS_PER_ITEM + 1) },
             { description: 'a'.repeat(5001) },
         ]) {
-            const response = await app.request('/links/8/highlights', jsonRequest('POST', { ...validHighlight, ...highlight }));
+            const response = await app.request('/videos/8/highlights', jsonRequest('POST', { ...validHighlight, ...highlight }));
             assert.equal(response.status, 400, JSON.stringify(highlight).slice(0, 80));
         }
     });

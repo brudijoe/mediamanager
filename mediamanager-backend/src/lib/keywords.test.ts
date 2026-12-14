@@ -26,9 +26,9 @@ describe('countKeywordUsage', () => {
             ],
             [
                 // Same video as the video keyword: counted once.
-                { linkId: 1, keywords: ['funny'] },
-                { linkId: 2, keywords: ['funny', 'sad'] },
-                { linkId: 2, keywords: ['funny'] },
+                { videoId: 1, keywords: ['funny'] },
+                { videoId: 2, keywords: ['funny', 'sad'] },
+                { videoId: 2, keywords: ['funny'] },
             ],
         );
 

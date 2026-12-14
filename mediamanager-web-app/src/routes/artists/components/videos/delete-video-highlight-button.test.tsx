@@ -6,7 +6,7 @@ import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
 
 const highlight: VideoHighlightDto = {
     id: 3,
-    linkId: 7,
+    videoId: 7,
     description: "Funny face",
     positionSeconds: 325,
     keywords: [],

@@ -9,7 +9,7 @@ YouTube page for English subtitles. When configured, the backend uses the
 YouTube Data API for title, channel, and publication date, with page metadata
 as a fallback. Every day at 6:00 the backend checks the videos that are not
 watched yet and have no English subtitles, and sends one ntfy notification
-per video when it finds them. Link cards can retry
+per video when it finds them. Video cards can retry
 metadata and subtitle lookup later.
 Description and rating can be edited in Mediamanager.
 A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
@@ -72,7 +72,7 @@ flowchart LR
 
 Only keys and the most important columns; all columns are in
 [`schema.ts`](./mediamanager-backend/src/db/schema.ts). Dashed lines are not
-foreign keys: links and highlights store keyword names in a `text[]` column.
+foreign keys: videos and highlights store keyword names in a `text[]` column.
 The legacy tables `main_categories`, `categories` and `sub_categories` are
 no longer used and are left out.
 
@@ -81,15 +81,15 @@ erDiagram
     artists ||--o{ members : "has"
     idols |o--o{ members : "is"
     artists ||--o{ youtube_channels : "has"
-    artists |o--o{ links : "assigned to"
-    links ||--o{ link_members : ""
-    members ||--o{ link_members : ""
-    links ||--o{ video_highlights : "has"
+    artists |o--o{ videos : "assigned to"
+    videos ||--o{ video_members : ""
+    members ||--o{ video_members : ""
+    videos ||--o{ video_highlights : "has"
     video_highlights ||--o{ video_highlight_members : ""
     members ||--o{ video_highlight_members : ""
     artists |o--o{ albums : "assigned to"
     albums ||--o{ album_tracks : "has"
-    links }o..o{ keywords : "names in keywords[]"
+    videos }o..o{ keywords : "names in keywords[]"
     video_highlights }o..o{ keywords : "names in keywords[]"
 
     artists {
@@ -112,7 +112,7 @@ erDiagram
         int artistId FK
         text url
     }
-    links {
+    videos {
         int id PK
         text url UK
         int artistId FK
@@ -120,13 +120,13 @@ erDiagram
         boolean englishSubtitles
         text_array keywords
     }
-    link_members {
-        int linkId PK, FK
+    video_members {
+        int videoId PK, FK
         int memberId PK, FK
     }
     video_highlights {
         int id PK
-        int linkId FK
+        int videoId FK
         int positionSeconds
         text_array keywords
     }

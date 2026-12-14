@@ -74,7 +74,7 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                 Total videos: {videoCount} · Total highlights: {highlightCount}
             </p>
 
-            <OtherGroups otherGroups={member.otherGroups} withLinks />
+            <OtherGroups otherGroups={member.otherGroups} withVideos />
 
             {member.aliases.length > 0 && (
                 <ul aria-label="Aliases" className="flex flex-wrap gap-1">

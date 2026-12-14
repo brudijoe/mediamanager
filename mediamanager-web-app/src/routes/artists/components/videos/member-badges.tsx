@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import type { MemberDto } from "@/api/artists";
-import type { LinkDto } from "@/types/types";
+import type { VideoDto } from "@/types/types";
 import { Badge } from "@/components/ui/badge";
 import { memberItem } from "./member-item";
 
@@ -10,12 +10,12 @@ import { memberItem } from "./member-item";
 const VISIBLE_MEMBER_COUNT = 3;
 
 type MemberBadgesProps = {
-    link: LinkDto;
+    video: VideoDto;
     artistMembers: MemberDto[];
 };
 
 
-export function MemberBadges({ link, artistMembers }: MemberBadgesProps) {
+export function MemberBadges({ video, artistMembers }: MemberBadgesProps) {
     const [expanded, setExpanded] = useState(false);
 
     // Only active members count for "All members": former members have left
@@ -23,16 +23,16 @@ export function MemberBadges({ link, artistMembers }: MemberBadgesProps) {
     const activeMemberIds = artistMembers
         .filter((member) => member.status === "active")
         .map((member) => member.id);
-    const videoMemberIds = link.members.map((member) => member.id);
+    const videoMemberIds = video.members.map((member) => member.id);
     const hasAllMembers = activeMemberIds.length > 1
         && activeMemberIds.every((id) => videoMemberIds.includes(id));
 
-    let items = link.members.map((member) => memberItem(member, link.artistName));
+    let items = video.members.map((member) => memberItem(member, video.artistName));
     if (hasAllMembers) {
         // Everyone else (guests, former members) is still listed after the summary.
-        const otherItems = link.members
+        const otherItems = video.members
             .filter((member) => !activeMemberIds.includes(member.id))
-            .map((member) => memberItem(member, link.artistName));
+            .map((member) => memberItem(member, video.artistName));
         items = [{ label: `All members (${activeMemberIds.length})`, to: null }, ...otherItems];
     }
 

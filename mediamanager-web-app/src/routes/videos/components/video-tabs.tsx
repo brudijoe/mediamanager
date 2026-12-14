@@ -2,8 +2,8 @@ import { useState, type ReactNode } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Toolbar } from "@/components/layout/toolbar";
-import { useLinks } from "@/hooks/useLinks";
-import { LinkList } from "@/pages/link-list";
+import { useVideos } from "@/hooks/useVideos";
+import { VideoList } from "@/pages/video-list";
 
 // Watched videos are not listed here: they move to their artist page.
 type TabValue = "watching" | "to-watch";
@@ -14,9 +14,9 @@ type TabValue = "watching" | "to-watch";
  */
 export function VideoTabs({ action }: { action?: ReactNode }) {
   const [selectedTab, setSelectedTab] = useState<TabValue>("watching");
-  const { data: links = [] } = useLinks();
-  const watchingCount = links.filter((link) => link.status === "watching").length;
-  const toWatchCount = links.filter((link) => link.status === "to-watch").length;
+  const { data: videos = [] } = useVideos();
+  const watchingCount = videos.filter((video) => video.status === "watching").length;
+  const toWatchCount = videos.filter((video) => video.status === "to-watch").length;
 
   return (
     <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as TabValue)}>
@@ -32,11 +32,11 @@ export function VideoTabs({ action }: { action?: ReactNode }) {
       </Toolbar>
 
       <TabsContent value="watching" className="mt-6">
-        <LinkList filterStatus="watching" />
+        <VideoList filterStatus="watching" />
       </TabsContent>
 
       <TabsContent value="to-watch" className="mt-6">
-        <LinkList filterStatus="to-watch" />
+        <VideoList filterStatus="to-watch" />
       </TabsContent>
     </Tabs>
   );

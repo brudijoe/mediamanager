@@ -20,15 +20,15 @@ npm run dev
 
 For existing databases, run `npm run db:push` after schema updates. Saved
 watching videos now store their playback position in seconds, and notification
-state is stored per link.
+state is stored per video.
 
 The API listens on `http://localhost:3000`. It exposes `/health`, `/artists`,
-`/links`, and `/albums`. Albums (incl. EPs and singles) are imported from the
+`/videos`, and `/albums`. Albums (incl. EPs and singles) are imported from the
 unofficial YouTube Music API, which needs no key but may change without notice;
 `GET /artists/{id}/discography` lists an artist's releases for importing. The
 exact release date is read from the track descriptions through the YouTube Data
 API when `YOUTUBE_API_KEY` is configured, otherwise only the year is saved.
-Saved links also expose `POST /links/{id}/refresh` to retry the
+Saved videos also expose `POST /videos/{id}/refresh` to retry the
 metadata and subtitle lookup. Artists can have an optional genre and saved
 videos are assigned to a main artist. Artist members have searchable aliases
 and an active/former roster status. For title, channel name, and publication
@@ -42,16 +42,16 @@ this API and use the URL identifier as their name.
 English subtitle availability is read from the same YouTube page. The API
 metadata lookup can succeed even when the page cannot be fetched; in that case
 the subtitle status remains unknown and does not prevent saving the video.
-The backend checks saved links at startup and every six hours, and sends one
-ntfy notification per link when it first finds English subtitles. Configure
+The backend checks saved videos at startup and every six hours, and sends one
+ntfy notification per video when it first finds English subtitles. Configure
 `NTFY_TOPIC` in `.env`; use a private topic and subscribe to it in the ntfy
 app. `NTFY_SERVER` defaults to `https://ntfy.sh`.
 Description is user-managed and optional until a video is marked `watched`,
 which also requires an artist, at least one member, and a whole-number rating
 from 1 to 10.
 The `/health` endpoint reports the backend API and database status.
-Links without a timestamp are initially saved without artist/member details and
-in `to-watch` status. A link with a YouTube timestamp is saved in `watching`
+Videos without a timestamp are initially saved without artist/member details and
+in `to-watch` status. A video with a YouTube timestamp is saved in `watching`
 with that playback position. A video marked `watched` must have a non-empty
 description, an artist, at least one member, and a whole-number rating from 1 to
 10. Member and collaboration selections are saved with that update.

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import { keywordsTable, linksTable, videoHighlightsTable } from './db/schema.js';
+import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import app from './app.js';
 import { ensureKeywords } from './keywords.js';
 import { DEFAULT_KEYWORDS } from './lib/keywords.js';
@@ -33,7 +33,7 @@ function mockTransaction(t: TestContext) {
     const calls: string[] = [];
     const tableName = (table: unknown) => {
         if (table === keywordsTable) return 'keywords';
-        if (table === linksTable) return 'links';
+        if (table === videosTable) return 'videos';
         if (table === videoHighlightsTable) return 'highlights';
         return 'unknown';
     };
@@ -66,8 +66,8 @@ describe('keywords API', () => {
     it('lists keywords with their usage', async (t) => {
         mockSelect(t, new Map<unknown, Row[]>([
             [keywordsTable, [{ id: 1, name: 'cute' }, { id: 2, name: 'funny' }]],
-            [linksTable, [{ id: 7, keywords: ['funny'] }]],
-            [videoHighlightsTable, [{ linkId: 8, keywords: ['funny'] }]],
+            [videosTable, [{ id: 7, keywords: ['funny'] }]],
+            [videoHighlightsTable, [{ videoId: 8, keywords: ['funny'] }]],
         ]));
 
         const response = await app.request('/keywords');
@@ -117,7 +117,7 @@ describe('keywords API', () => {
 
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), { id: 1, name: 'drama' });
-        assert.deepEqual(calls, ['update keywords', 'update links', 'update highlights']);
+        assert.deepEqual(calls, ['update keywords', 'update videos', 'update highlights']);
     });
 
     it('does not rename a keyword to one that already exists', async (t) => {
@@ -160,7 +160,7 @@ describe('ensureKeywords', () => {
     it('fills an empty table with the default keywords and the used ones', async (t) => {
         mockSelect(t, new Map<unknown, Row[]>([
             [keywordsTable, []],
-            [linksTable, [{ keywords: ['funny', 'bickering'] }]],
+            [videosTable, [{ keywords: ['funny', 'bickering'] }]],
             [videoHighlightsTable, []],
         ]));
         const inserted = mockInsert(t);
@@ -173,7 +173,7 @@ describe('ensureKeywords', () => {
     it('only adds used keywords that are missing once the table has keywords', async (t) => {
         mockSelect(t, new Map<unknown, Row[]>([
             [keywordsTable, [{ name: 'funny' }]],
-            [linksTable, [{ keywords: ['funny'] }]],
+            [videosTable, [{ keywords: ['funny'] }]],
             [videoHighlightsTable, [{ keywords: ['bickering'] }]],
         ]));
         const inserted = mockInsert(t);
