@@ -111,6 +111,13 @@ async function renderRoute(path: string) {
     await waitFor(() => {
         expect(result.queryClient.getQueryData(queryKeys.artists)).toBeDefined();
         expect(result.queryClient.isFetching()).toBe(0);
+        // The page (and its videos query) only renders once the artist is loaded. Its query is
+        // then already in the cache, but starts fetching a moment later, in an effect. In that
+        // gap isFetching() is 0 too, so also wait until no query is still waiting for its data.
+        // Disabled queries (e.g. the discography while its dialog is closed) never load.
+        const waitingQueries = result.queryClient.getQueryCache().getAll()
+            .filter((query) => query.state.status === "pending" && !query.isDisabled());
+        expect(waitingQueries).toHaveLength(0);
     }, { timeout: 3000 });
     return result;
 }
