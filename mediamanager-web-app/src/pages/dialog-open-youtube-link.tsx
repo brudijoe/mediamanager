@@ -167,7 +167,7 @@ export function DialogOpenYouTubeLink({
         ?? "You are about to leave this app and open this link on YouTube.";
     if (activeTimestampInput && savePositionOnly) {
         title = "Save watch position";
-        description = "Enter the point where you want to resume this video.";
+        description = "Enter the point where you stopped watching this video.";
     } else if (activeTimestampInput) {
         title = "Continue watching on YouTube?";
         description = "Enter the point where you want to resume this video.";

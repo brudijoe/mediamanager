@@ -658,7 +658,7 @@ describe("LinkCard", () => {
         });
 
         const dialog = await openPositionDialog(user);
-        expect(within(dialog).getByText("Enter the point where you want to resume this video.")).toBeInTheDocument();
+        expect(within(dialog).getByText("Enter the point where you stopped watching this video.")).toBeInTheDocument();
         expect(within(dialog).getByTestId("timestamp-duration")).toHaveTextContent("/ 26:33");
         // This dialog only saves; YouTube opens from the play button and the timeline.
         expect(within(dialog).queryByRole("link", { name: "Continue to YouTube" })).not.toBeInTheDocument();
