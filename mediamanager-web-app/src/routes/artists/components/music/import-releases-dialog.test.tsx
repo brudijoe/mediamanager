@@ -146,7 +146,8 @@ describe("ImportReleasesDialog", () => {
 
         await user.click(await screen.findByRole("button", { name: "Import releases" }));
         const dialog = await screen.findByRole("dialog", { name: "Import releases" });
-        expect(within(dialog).getByText(/it has none yet/)).toBeInTheDocument();
+        expect(within(dialog).getByRole("note")).toHaveTextContent("tripleS has no YouTube channel yet.");
+        expect(within(dialog).getByRole("button", { name: "Add YouTube channel" })).toBeInTheDocument();
 
         await user.click(within(dialog).getByRole("button", { name: "Add YouTube channel" }));
         await user.type(await screen.findByLabelText("YouTube channel URL"), "https://www.youtube.com/@triples_official");

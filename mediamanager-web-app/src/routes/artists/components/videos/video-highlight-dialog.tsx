@@ -12,6 +12,7 @@ import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-c
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { WarningAlert } from "@/components/common/warning-alert";
 import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
 
 type VideoHighlightDialogProps = {
@@ -173,9 +174,9 @@ export function VideoHighlightDialog({
                             ))}
                         </div>
                     ) : (
-                        <p className="text-sm text-muted-foreground">
-                            Add members to the video before assigning them to a highlight.
-                        </p>
+                        <WarningAlert title="This video has no members yet.">
+                            Add them in the video details first, then assign them to a highlight.
+                        </WarningAlert>
                     )}
                 </Field>
                 <Field>

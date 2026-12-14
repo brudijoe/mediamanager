@@ -10,10 +10,9 @@ import {
     DialogTitle,
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Select, SelectContent, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useArtists } from "@/hooks/useArtists";
 import { useUpdateAlbum } from "@/hooks/useAlbums";
-import { ArtistSelectGroups, type ArtistSelectItem } from "@/routes/videos/components/artist-select-groups";
+import { ArtistCombobox } from "@/components/common/artist-combobox";
 import type { AlbumDto } from "@/types/types";
 
 type MarkListenedDialogProps = {
@@ -29,17 +28,8 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
     // Preselect the artist with the name YouTube Music shows, if it exists.
     const matchingArtist = artists.find((artist) =>
         artist.name.toLocaleLowerCase() === album.artistName.toLocaleLowerCase());
-    const [selectedArtistId, setSelectedArtistId] = useState<string | null>(null);
-    const artistId = selectedArtistId ?? (matchingArtist ? String(matchingArtist.id) : null);
-
-    const artistItems: ArtistSelectItem[] = [
-        { label: "Select an artist", value: null, disbanded: false },
-        ...artists.map((artist) => ({
-            label: artist.name,
-            value: String(artist.id),
-            disbanded: artist.status === "disbanded",
-        })),
-    ];
+    const [selectedArtistId, setSelectedArtistId] = useState<number | null>(null);
+    const artistId = selectedArtistId ?? matchingArtist?.id ?? null;
 
     function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -47,7 +37,7 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
             return;
         }
         updateMutation.mutate(
-            { id: album.id, changes: { status: "listened", artistId: Number(artistId) } },
+            { id: album.id, changes: { status: "listened", artistId } },
             { onSuccess: () => onOpenChange(false) },
         );
     }
@@ -64,19 +54,14 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
                     </DialogHeader>
                     <Field>
                         <FieldLabel htmlFor={`album-artist-${album.id}`}>Artist</FieldLabel>
-                        <Select
-                            items={artistItems}
+                        <ArtistCombobox
+                            id={`album-artist-${album.id}`}
+                            artists={artists}
                             value={artistId}
-                            onValueChange={(value) => setSelectedArtistId(value)}
+                            onValueChange={setSelectedArtistId}
                             disabled={artistsPending}
-                        >
-                            <SelectTrigger id={`album-artist-${album.id}`} className="w-full" aria-required>
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false}>
-                                <ArtistSelectGroups items={artistItems} />
-                            </SelectContent>
-                        </Select>
+                            required
+                        />
                     </Field>
                     {artistsError && (
                         <FieldError>Artists could not be loaded.</FieldError>

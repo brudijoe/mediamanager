@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { page } from "vitest/browser";
@@ -13,6 +13,7 @@ import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { createTestQueryClient, renderWithQueryClient } from "@/testing/render-with-query-client";
+import { pickDate } from "@/testing/pick-date";
 import { VideoList } from "./video-list";
 
 const video: VideoDto = {
@@ -128,9 +129,9 @@ describe("VideoList", () => {
 
         await user.click(await screen.findByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watched" }));
-        fireEvent.change(screen.getByLabelText("Published on"), { target: { value: "2025-12-01" } });
-        await user.type(screen.getByLabelText("Description"), "Funny moment");
-        await user.click(screen.getByRole("radio", { name: "8 Sehr gut" }));
+        await pickDate(user, "Published on", "2025-12-01");
+        await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
+        await user.click(screen.getByRole("radio", { name: "8 Very good" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         // Watched videos leave the To-Watch list.

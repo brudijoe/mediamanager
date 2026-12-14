@@ -8,23 +8,18 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import { getHighlightKeywords } from "@/lib/video-keywords";
-import { Input } from "@/components/ui/input";
 import {
     Field,
-    FieldContent,
     FieldDescription,
     FieldError,
     FieldLabel,
     FieldLegend,
     FieldSet,
-    FieldTitle,
 } from "@/components/ui/field";
 import {
     Dialog,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { RatingBadge } from "@/components/common/rating-badge";
 import {
     Select,
     SelectContent,
@@ -35,21 +30,80 @@ import {
     SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ArtistSelectGroups, type ArtistSelectItem } from "@/routes/videos/components/artist-select-groups";
+import { ArtistCombobox } from "@/components/common/artist-combobox";
+import { findArtistByChannelName } from "@/lib/artist-by-channel";
+import { DatePicker } from "@/components/common/date-picker";
+import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
-
-const ratingOptions = [
-    { value: 7, label: "Gut" },
-    { value: 8, label: "Sehr gut" },
-    { value: 9, label: "Perfekt" },
-    { value: 10, label: "Meisterwerk" },
-] as const;
+import { VideoRatingCards } from "./video-rating-cards";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
     { label: "Watching", value: "watching" },
     { label: "Watched", value: "watched" },
 ] as const;
+
+type DetailErrors = {
+    publishedAt?: string;
+    artist?: string;
+    members?: string;
+    rating?: string;
+    description?: string;
+};
+
+// Same order as in the form, so the first missing field is the one furthest up.
+const fieldOrder = ["publishedAt", "artist", "members", "rating", "description"] as const;
+
+function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, memberIds, rating, description }: {
+    needsPublishedAt: boolean;
+    publishedAt: string;
+    status: VideoDto["status"];
+    artistId: number | null;
+    memberIds: number[];
+    rating: string;
+    description: string;
+}): DetailErrors {
+    const errors: DetailErrors = {};
+    // Without a date the video ends up under "Unknown year".
+    if (needsPublishedAt && !publishedAt) {
+        errors.publishedAt = "Pick the date the video was published.";
+    }
+    // A watched video appears in the artist collection, which needs all of these.
+    if (status !== "watched") {
+        return errors;
+    }
+    if (artistId === null) {
+        errors.artist = "Choose an artist.";
+    } else if (memberIds.length === 0) {
+        // The members only show up once an artist is chosen.
+        errors.members = "Select at least one member.";
+    }
+    if (rating === "") {
+        errors.rating = "Choose a rating.";
+    }
+    if (!description.trim()) {
+        errors.description = "Enter a description.";
+    }
+    return errors;
+}
+
+// Scrolls a missing field into view and puts the cursor into it, so the user sees what is missing.
+function focusField(containerId: string) {
+    const container = document.getElementById(containerId);
+    if (!container) {
+        return;
+    }
+    container.scrollIntoView({ block: "center" });
+    const control = container.querySelector<HTMLElement>(
+        'input:not([type="hidden"]):not([tabindex="-1"]), textarea, button:not([tabindex="-1"]), [tabindex="0"]',
+    );
+    control?.focus({ preventScroll: true });
+}
+
+/** Visible only: screen readers already hear "required" from the control. */
+function RequiredHint() {
+    return <span aria-hidden="true" className="font-normal text-muted-foreground">(required)</span>;
+}
 
 // Same "Channel - Title" text the user sees on the card, so many imported
 // videos can be completed without typing a description by hand.
@@ -97,7 +151,9 @@ export function DialogVideoDetails({
     const needsPublishedAt = !video.publishedAt;
     const [rating, setRating] = useState(video.rating?.toString() ?? "");
     const [status, setStatus] = useState<VideoDto["status"]>(initialStatus ?? video.status);
-    const [artistId, setArtistId] = useState(video.artistId?.toString() ?? "");
+    // undefined until the user picks or removes an artist. Until then the video's own artist
+    // is shown, or for a new video the artist whose YouTube channel uploaded it.
+    const [pickedArtistId, setPickedArtistId] = useState<number | null | undefined>(undefined);
     const [isCollaboration, setIsCollaboration] = useState(video.isCollaboration);
     const [memberIds, setMemberIds] = useState(video.members.map((member) => member.id));
     // Only keywords set on the video itself are saved; highlight keywords are added on display.
@@ -108,17 +164,14 @@ export function DialogVideoDetails({
     // Artists added to a collaboration in this dialog. Only members are saved,
     // so artists of already selected members are shown automatically as well.
     const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
-    const [validationError, setValidationError] = useState("");
+    // Errors appear only after the first save attempt, then update while the user fixes them.
+    const [showErrors, setShowErrors] = useState(false);
 
-    const selectedArtist = artists.find((artist) => artist.id === Number(artistId));
-    const artistItems: ArtistSelectItem[] = [
-        { label: "Select an artist", value: null, disbanded: false },
-        ...artists.map((artist) => ({
-            label: artist.name,
-            value: String(artist.id),
-            disbanded: artist.status === "disbanded",
-        })),
-    ];
+    let artistIdNumber: number | null = video.artistId ?? findArtistByChannelName(artists, video.channelName)?.id ?? null;
+    if (pickedArtistId !== undefined) {
+        artistIdNumber = pickedArtistId;
+    }
+    const selectedArtist = artists.find((artist) => artist.id === artistIdNumber);
 
     const collaborationArtists = artists.filter((artist) => {
         if (!isCollaboration || artist.id === selectedArtist?.id) {
@@ -128,57 +181,50 @@ export function DialogVideoDetails({
         const hasSelectedMember = artist.members.some((member) => memberIds.includes(member.id));
         return wasAdded || hasSelectedMember;
     });
-    const addArtistItems: ArtistSelectItem[] = [
-        { label: "Add artist", value: null, disbanded: false },
-        ...artists
-            .filter((artist) => artist.id !== selectedArtist?.id
-                && !collaborationArtists.some((added) => added.id === artist.id))
-            .map((artist) => ({
-                label: artist.name,
-                value: String(artist.id),
-                disbanded: artist.status === "disbanded",
-            })),
-    ];
+    // Artists that can still join the collaboration.
+    const addableArtists = artists.filter((artist) => artist.id !== selectedArtist?.id
+        && !collaborationArtists.some((added) => added.id === artist.id));
 
     function removeCollaborationArtist(artistToRemove: (typeof artists)[number]) {
         setAddedArtistIds((current) => current.filter((id) => id !== artistToRemove.id));
         setMemberIds((current) => current.filter((id) =>
             !artistToRemove.members.some((member) => member.id === id),
         ));
-        setValidationError("");
     }
+
+    const errors = getDetailErrors({
+        needsPublishedAt,
+        publishedAt,
+        status,
+        artistId: artistIdNumber,
+        memberIds,
+        rating,
+        description,
+    });
+    const visibleErrors: DetailErrors = showErrors ? errors : {};
+    const fieldIds = {
+        publishedAt: `video-published-at-field-${video.id}`,
+        artist: `video-artist-field-${video.id}`,
+        members: `video-members-field-${video.id}`,
+        rating: `video-rating-field-${video.id}`,
+        description: `video-description-field-${video.id}`,
+    };
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        const numericRating = rating === "" ? null : Number(rating);
-        // Without a date the video ends up under "Unknown year".
-        if (needsPublishedAt && !publishedAt) {
-            setValidationError("A publication date is required.");
-            return;
-        }
-        if (status === "watched" && numericRating === null) {
-            setValidationError("A rating is required when a video is marked as watched.");
-            return;
-        }
-        if (status === "watched" && !artistId) {
-            setValidationError("An artist is required when a video is marked as watched.");
-            return;
-        }
-        if (status === "watched" && !description.trim()) {
-            setValidationError("A description is required when a video is marked as watched.");
-            return;
-        }
-        if (status === "watched" && memberIds.length === 0) {
-            setValidationError("Select at least one member when a video is marked as watched.");
+        const firstMissing = fieldOrder.find((field) => errors[field]);
+        if (firstMissing) {
+            setShowErrors(true);
+            focusField(fieldIds[firstMissing]);
             return;
         }
 
         onSave({
             description: description.trim() || null,
             publishedAt,
-            rating: numericRating,
+            rating: rating === "" ? null : Number(rating),
             status,
-            artistId: artistId ? Number(artistId) : null,
+            artistId: artistIdNumber,
             isCollaboration,
             memberIds,
             keywords,
@@ -196,6 +242,8 @@ export function DialogVideoDetails({
                 title={isCompletingWatchedVideo ? "Complete watched video details" : "Edit video details"}
                 description="Add a description, at least one member, an artist, and a rating so this video appears in the artist collection."
                 onSubmit={handleSubmit}
+                // The browser would point at the hidden rating input; handleSubmit marks the fields instead.
+                noValidate
                 footer={
                     <>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
@@ -217,7 +265,6 @@ export function DialogVideoDetails({
                                 const selectedStatus = statusItems.find((item) => item.value === value);
                                 if (selectedStatus) {
                                     setStatus(selectedStatus.value);
-                                    setValidationError("");
                                 }
                             }}
                         >
@@ -238,44 +285,43 @@ export function DialogVideoDetails({
                     </Field>
                 )}
                 {needsPublishedAt && (
-                    <Field>
-                        <FieldLabel htmlFor={`video-published-at-${video.id}`}>Published on</FieldLabel>
-                        <Input
+                    <Field id={fieldIds.publishedAt}>
+                        <FieldLabel htmlFor={`video-published-at-${video.id}`}>
+                            Published on <RequiredHint />
+                        </FieldLabel>
+                        <DatePicker
                             id={`video-published-at-${video.id}`}
-                            type="date"
-                            required
                             value={publishedAt}
-                            onChange={(event) => {
-                                setPublishedAt(event.target.value);
-                                setValidationError("");
-                            }}
+                            onValueChange={setPublishedAt}
+                            invalid={Boolean(visibleErrors.publishedAt)}
                         />
-                        <FieldDescription>YouTube did not provide a publication date.</FieldDescription>
+                        <FieldError>{visibleErrors.publishedAt}</FieldError>
+                        {/* Inside the field, so it reads as part of the date and not of the status above. */}
+                        {!publishedAt && (
+                            <WarningAlert title="YouTube did not provide a publication date.">
+                                Look it up on the video page.
+                            </WarningAlert>
+                        )}
                     </Field>
                 )}
-                <Field>
-                    <FieldLabel htmlFor={`video-artist-${video.id}`}>Artist</FieldLabel>
-                    <Select
-                        items={artistItems}
-                        value={artistId || null}
+                <Field id={fieldIds.artist}>
+                    <FieldLabel htmlFor={`video-artist-${video.id}`}>
+                        Artist {status === "watched" && <RequiredHint />}
+                    </FieldLabel>
+                    <ArtistCombobox
+                        id={`video-artist-${video.id}`}
+                        artists={artists}
+                        value={artistIdNumber}
                         onValueChange={(value) => {
-                            setArtistId(value ?? "");
+                            setPickedArtistId(value);
                             setMemberIds([]);
-                            setValidationError("");
                         }}
                         disabled={artistsPending}
-                    >
-                        <SelectTrigger
-                            id={`video-artist-${video.id}`}
-                            className="w-full"
-                            aria-required={status === "watched"}
-                        >
-                            <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent alignItemWithTrigger={false}>
-                            <ArtistSelectGroups items={artistItems} />
-                        </SelectContent>
-                    </Select>
+                        required={status === "watched"}
+                        invalid={Boolean(visibleErrors.artist)}
+                        clearable
+                    />
+                    <FieldError>{visibleErrors.artist}</FieldError>
                 </Field>
                 {artistsError && <FieldError>Artists could not be loaded.</FieldError>}
                 <Field orientation="horizontal" className="items-center gap-2">
@@ -290,7 +336,6 @@ export function DialogVideoDetails({
                                     selectedArtist?.members.some((member) => member.id === id),
                                 ));
                             }
-                            setValidationError("");
                         }}
                     />
                     <FieldLabel
@@ -301,9 +346,9 @@ export function DialogVideoDetails({
                     </FieldLabel>
                 </Field>
                 {selectedArtist && (
-                    <FieldSet className="gap-3">
+                    <FieldSet id={fieldIds.members} className="gap-3">
                         <FieldLegend variant="label">
-                            Members in the video{status === "watched" ? " (required)" : " (optional)"}
+                            Members in the video {status === "watched" && <RequiredHint />}
                         </FieldLegend>
                         <VideoMemberGroup
                             videoId={video.id}
@@ -311,10 +356,7 @@ export function DialogVideoDetails({
                             showHeader={isCollaboration}
                             memberIds={memberIds}
                             videoCountByMemberId={videoCountByMemberId}
-                            onMemberIdsChange={(ids) => {
-                                setMemberIds(ids);
-                                setValidationError("");
-                            }}
+                            onMemberIdsChange={setMemberIds}
                         />
                         {collaborationArtists.map((artist) => (
                             <VideoMemberGroup
@@ -323,35 +365,29 @@ export function DialogVideoDetails({
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}
-                            videoCountByMemberId={videoCountByMemberId}
-                                onMemberIdsChange={(ids) => {
-                                    setMemberIds(ids);
-                                    setValidationError("");
-                                }}
+                                videoCountByMemberId={videoCountByMemberId}
+                                onMemberIdsChange={setMemberIds}
                                 onRemove={() => removeCollaborationArtist(artist)}
                             />
                         ))}
+                        <FieldError>{visibleErrors.members}</FieldError>
                         {isCollaboration && (
                             <Field>
                                 <FieldLabel htmlFor={`video-add-artist-${video.id}`}>
                                     Add artist to the collaboration
                                 </FieldLabel>
-                                <Select
-                                    items={addArtistItems}
+                                <ArtistCombobox
+                                    id={`video-add-artist-${video.id}`}
+                                    artists={addableArtists}
+                                    // Always empty: a chosen artist moves into the list above.
                                     value={null}
                                     onValueChange={(value) => {
-                                        if (value) {
-                                            setAddedArtistIds((current) => [...current, Number(value)]);
+                                        if (value !== null) {
+                                            setAddedArtistIds((current) => [...current, value]);
                                         }
                                     }}
-                                >
-                                    <SelectTrigger id={`video-add-artist-${video.id}`} className="w-full">
-                                        <SelectValue />
-                                    </SelectTrigger>
-                                    <SelectContent alignItemWithTrigger={false}>
-                                        <ArtistSelectGroups items={addArtistItems} />
-                                    </SelectContent>
-                                </Select>
+                                    placeholder="Add artist"
+                                />
                             </Field>
                         )}
                     </FieldSet>
@@ -370,53 +406,33 @@ export function DialogVideoDetails({
                         </FieldDescription>
                     )}
                 </FieldSet>
-                <FieldSet className="gap-2">
-                    <FieldLegend variant="label">Rating</FieldLegend>
-                    <RadioGroup
-                        name={`video-rating-${video.id}`}
-                        aria-label="Rating"
+                <FieldSet id={fieldIds.rating} className="gap-2">
+                    <FieldLegend variant="label">
+                        Rating {status === "watched" && <RequiredHint />}
+                    </FieldLegend>
+                    <VideoRatingCards
+                        idPrefix={`video-rating-${video.id}`}
                         value={rating}
+                        onValueChange={setRating}
                         required={status === "watched"}
-                        onValueChange={(value) => {
-                            setRating(value);
-                            setValidationError("");
-                        }}
-                        className="grid grid-cols-2 gap-2 sm:grid-cols-4"
-                    >
-                        {/* shadcn's choice card: the whole card is the label of its radio. */}
-                        {ratingOptions.map((option) => (
-                            <FieldLabel key={option.value} htmlFor={`video-rating-${video.id}-${option.value}`}>
-                                <Field orientation="horizontal">
-                                    <FieldContent>
-                                        <FieldTitle>
-                                            {/* Same badge as in the video table, so users learn the colors here. */}
-                                            <RatingBadge rating={option.value} />
-                                        </FieldTitle>
-                                        <FieldDescription>{option.label}</FieldDescription>
-                                    </FieldContent>
-                                    <RadioGroupItem
-                                        id={`video-rating-${video.id}-${option.value}`}
-                                        value={String(option.value)}
-                                        aria-label={`${option.value} ${option.label}`}
-                                    />
-                                </Field>
-                            </FieldLabel>
-                        ))}
-                    </RadioGroup>
+                        invalid={Boolean(visibleErrors.rating)}
+                    />
+                    <FieldError>{visibleErrors.rating}</FieldError>
                 </FieldSet>
-                <Field>
-                    <FieldLabel htmlFor={`video-description-${video.id}`}>Description</FieldLabel>
+                <Field id={fieldIds.description}>
+                    <FieldLabel htmlFor={`video-description-${video.id}`}>
+                        Description {status === "watched" && <RequiredHint />}
+                    </FieldLabel>
                     <Textarea
                         id={`video-description-${video.id}`}
                         required={status === "watched"}
                         maxLength={5000}
                         value={description}
-                        onChange={(event) => {
-                            setDescription(event.target.value);
-                            setValidationError("");
-                        }}
+                        onChange={(event) => setDescription(event.target.value)}
+                        aria-invalid={Boolean(visibleErrors.description) || undefined}
                         className="resize-y"
                     />
+                    <FieldError>{visibleErrors.description}</FieldError>
                 </Field>
                 <Field orientation="horizontal" className="items-start gap-2">
                     <Checkbox
@@ -430,7 +446,6 @@ export function DialogVideoDetails({
                             } else {
                                 setDescription(descriptionBeforeTitle);
                             }
-                            setValidationError("");
                         }}
                     />
                     <FieldLabel
@@ -440,7 +455,7 @@ export function DialogVideoDetails({
                         Use channel and title as description
                     </FieldLabel>
                 </Field>
-                <FieldError>{validationError || error}</FieldError>
+                <FieldError>{error}</FieldError>
             </ScrollableDialogContent>
         </Dialog>
     );

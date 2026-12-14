@@ -10,6 +10,7 @@ import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistDetailLayout } from "../artist/artist-detail-layout";
+import { pickDate } from "@/testing/pick-date";
 import { AlbumDetailPage } from "./album-detail-page";
 
 const albums = [
@@ -96,9 +97,8 @@ describe("AlbumDetailPage", () => {
         const { user } = renderAlbumPage();
 
         await user.click(await screen.findByRole("button", { name: "Edit album" }));
-        const dateInput = await screen.findByLabelText("Release date");
-        await user.clear(dateInput);
-        await user.type(dateInput, "2025-12-24");
+        await screen.findByRole("button", { name: "Release date" });
+        await pickDate(user, "Release date", "2025-12-24");
         await user.click(screen.getByRole("button", { name: "Save album" }));
 
         await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/music/2025/1"));

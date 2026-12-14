@@ -22,6 +22,8 @@ type ScrollableDialogContentProps = {
     footer: ReactNode;
     /** When set, the dialog is a <form>, so Enter and the submit button work. */
     onSubmit?: React.ComponentProps<"form">["onSubmit"];
+    /** Skips the browser's own check, for forms that show their errors next to each field. */
+    noValidate?: boolean;
     size?: keyof typeof sizeClassNames;
     children: ReactNode;
 };
@@ -35,6 +37,7 @@ export function ScrollableDialogContent({
     description,
     footer,
     onSubmit,
+    noValidate,
     size = "2xl",
     children,
 }: ScrollableDialogContentProps) {
@@ -66,7 +69,7 @@ export function ScrollableDialogContent({
     if (onSubmit) {
         return (
             <DialogContent className={contentClassName}>
-                <form onSubmit={onSubmit} className={layoutClassName}>
+                <form onSubmit={onSubmit} noValidate={noValidate} className={layoutClassName}>
                     {layout}
                 </form>
             </DialogContent>

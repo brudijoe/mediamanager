@@ -1,5 +1,5 @@
 import { useState, type ReactElement } from "react";
-import { Trash2 } from "lucide-react";
+import { Info, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { cn } from "cn";
@@ -9,8 +9,9 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Alert, AlertTitle } from "@/components/ui/alert";
+import { DatePicker } from "@/components/common/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDeleteAlbum, useDeleteTrack, useUpdateAlbum } from "@/hooks/useAlbums";
 import { albumStatusLabels, releaseTypeLabels } from "@/lib/album";
@@ -233,14 +234,19 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="album-release-date">Release date</FieldLabel>
-                        <Input
+                        <DatePicker
                             id="album-release-date"
-                            type="date"
                             value={releaseDate}
-                            onChange={(event) => setReleaseDate(event.target.value)}
+                            onValueChange={setReleaseDate}
+                            // Start in the year YouTube knows, so the day is only a few clicks away.
+                            defaultMonth={new Date(album.releaseYear, 0)}
+                            clearable
                         />
                         {!album.releaseDate && (
-                            <FieldDescription>YouTube only provided the year {album.releaseYear}.</FieldDescription>
+                            <Alert role="note">
+                                <Info />
+                                <AlertTitle>YouTube only provided the year {album.releaseYear}.</AlertTitle>
+                            </Alert>
                         )}
                     </Field>
                 </div>

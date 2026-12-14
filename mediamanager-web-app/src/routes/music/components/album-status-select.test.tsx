@@ -53,7 +53,7 @@ describe("AlbumStatusSelect", () => {
 
         expect(await screen.findByRole("dialog", { name: "Mark as listened" })).toBeInTheDocument();
         expect(backend.albums[0].status).toBe("listening");
-        await waitFor(() => expect(screen.getByRole("combobox", { name: "Artist" })).toHaveTextContent("tripleS"));
+        await waitFor(() => expect(screen.getByRole("combobox", { name: "Artist" })).toHaveValue("tripleS"));
 
         await user.click(screen.getByRole("button", { name: "Mark as listened" }));
 

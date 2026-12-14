@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateAlbum, useDiscography } from "@/hooks/useAlbums";
 import { releaseTypeLabels } from "@/lib/album";
 import type { ReleaseDto } from "@/types/types";
+import { WarningAlert } from "@/components/common/warning-alert";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 
 type ReleaseRowProps = {
@@ -174,9 +175,9 @@ export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }
         // Once the channel is saved, the artist reloads and the releases load on their own.
         content = (
             <div className="space-y-3">
-                <p className="text-sm text-muted-foreground">
-                    The releases are loaded from the YouTube channel of {artistName}, but it has none yet.
-                </p>
+                <WarningAlert title={`${artistName} has no YouTube channel yet.`}>
+                    The releases are loaded from it. Add the channel to continue.
+                </WarningAlert>
                 <AddYouTubeChannelDialog artistId={artistId} />
             </div>
         );

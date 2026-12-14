@@ -15,6 +15,13 @@ export default defineConfig({
       "@": path.resolve(import.meta.dirname, "./src"),
     },
   },
+  // shadcn's combobox imports the whole "@base-ui/react" package (the other
+  // components import subpaths). Found only during a test run, Vite bundles it
+  // again and loads a second React copy, so the first run on a fresh cache (CI)
+  // fails with "Invalid hook call". Bundling it up front avoids that.
+  optimizeDeps: {
+    include: ["@base-ui/react"],
+  },
   server: {
     proxy: {
       // Proxy all /api/* requests to the backend, stripping /api prefix

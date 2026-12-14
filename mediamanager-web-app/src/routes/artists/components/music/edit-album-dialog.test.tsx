@@ -74,7 +74,8 @@ describe("EditAlbumDialog", () => {
     test("removes the exact release date when the field is cleared", async ({ worker }) => {
         const { backend, user } = await openDialog(worker);
 
-        await user.clear(screen.getByLabelText("Release date"));
+        await user.click(screen.getByRole("button", { name: "Release date" }));
+        await user.click(await screen.findByRole("button", { name: "Clear date" }));
         await user.click(screen.getByRole("button", { name: "Save album" }));
 
         await waitFor(() => expect(backend.albums[0].releaseDate).toBeNull());

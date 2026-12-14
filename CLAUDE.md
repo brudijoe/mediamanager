@@ -168,9 +168,27 @@ old code.
   and renders nothing when empty, so `<FieldError>{error}</FieldError>` needs
   no `{error && …}`. Which errors a component shows itself is described in
   "Data loading and errors" below.
+- **Hints that need action** (data YouTube did not provide, a missing
+  channel or members): `WarningAlert` from `@/components/common/warning-alert`
+  (amber icon, title says what is missing, description what to do). Purely
+  informative hints use shadcn's `Alert` with the `Info` icon.
+- **Required fields:** the label shows `(required)` (visible only, the control
+  carries `required`/`aria-required`). Forms with more than one required
+  field, or with controls the browser cannot check (radio cards, combobox,
+  date picker), set `noValidate` and check in the submit handler: show
+  every error at once in a `FieldError` under its field, set `aria-invalid`
+  on the control (red border), and move the focus to the
+  first missing field. Labels stay uncolored (no `data-invalid` on `Field`),
+  so the label and its `(required)` hint keep one color. Errors appear after the first save attempt and vanish
+  as soon as the field is fixed. Example: `dialog-video-details.tsx`.
+- **Dates:** `DatePicker` from `@/components/common/date-picker`, never
+  `<input type="date">` (browser format and a light calendar).
 - **Inputs with an icon** (search, URL fields): use `InputGroup` with
   `InputGroupInput` and `InputGroupAddon` from `@/components/ui/input-group`,
   no absolutely positioned icons.
+- **Choosing an artist:** use `ArtistCombobox` from
+  `@/components/common/artist-combobox` (type to filter, disbanded artists in
+  their own group), not a `Select`: the artist list keeps growing.
 - **Delete triggers** (trash icon in a list, "Delete album" in a dialog):
   `variant="ghost"` with `destructiveGhostClassName` from
   `@/components/common/destructive-ghost`. Only the confirm button in the
