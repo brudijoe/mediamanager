@@ -7,7 +7,7 @@ import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { DialogArtist } from "./dialog-artist";
 
-const artist = makeArtist({ id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "active" });
+const artist = makeArtist({ id: 7, name: "IZ*ONE", type: "group", gender: "female", status: "active" });
 
 function renderDialog(worker: SetupWorker) {
     const backend = createArtistBackend([artist]);
@@ -27,16 +27,29 @@ describe("DialogArtist", () => {
 
         // The dialog closes after saving.
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        expect(backend.artists[0]).toMatchObject({ id: 7, name: "IZ*ONE", genre: "K-Pop", gender: "female", status: "disbanded" });
+        expect(backend.artists[0]).toMatchObject({ id: 7, name: "IZ*ONE", type: "group", gender: "female", status: "disbanded" });
     });
 
-    test("accepts no name or genre longer than the backend allows", async ({ worker }) => {
+    test("saves a changed type when editing an artist", async ({ worker }) => {
+        const { user, backend } = renderDialog(worker);
+
+        await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByLabelText("Type")).toHaveTextContent("Group");
+        await user.click(within(dialog).getByLabelText("Type"));
+        await user.click(await screen.findByRole("option", { name: "Band" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0]).toMatchObject({ id: 7, type: "band" });
+    });
+
+    test("accepts no name longer than the backend allows", async ({ worker }) => {
         const { user } = renderDialog(worker);
 
         await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
         const dialog = await screen.findByRole("dialog");
 
         expect(within(dialog).getByLabelText("Artist name *")).toHaveAttribute("maxlength", "100");
-        expect(within(dialog).getByLabelText("Genre")).toHaveAttribute("maxlength", "100");
     });
 });

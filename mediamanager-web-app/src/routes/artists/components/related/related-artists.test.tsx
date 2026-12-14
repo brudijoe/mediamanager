@@ -15,7 +15,7 @@ function artist(
     return {
         id,
         name,
-        genre: "K-Pop",
+        type: "group",
         gender: "female",
         status,
         debutDate,

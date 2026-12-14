@@ -75,7 +75,7 @@ describe("AlbumStatusSelect", () => {
         const artistSelect = screen.getByRole("combobox", { name: "Artist" });
         await waitFor(() => expect(artistSelect).toBeEnabled());
         await user.click(artistSelect);
-        await user.click(await screen.findByRole("option", { name: "aespa · K-Pop" }));
+        await user.click(await screen.findByRole("option", { name: "aespa" }));
         await user.click(saveButton);
 
         await waitFor(() => expect(backend.albums[0]).toMatchObject({ status: "listened", artistId: 3 }));

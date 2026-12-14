@@ -20,7 +20,6 @@ export const testVideo: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
-    artistGenre: "K-Pop",
     isCollaboration: true,
     keywords: ["funny"],
     members: [{

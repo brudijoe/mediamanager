@@ -44,7 +44,6 @@ function video(members: VideoDto["members"]): VideoDto {
         status: "watched",
         artistId: 1,
         artistName: "tripleS",
-        artistGenre: "K-Pop",
         isCollaboration: false,
         keywords: [],
         members,

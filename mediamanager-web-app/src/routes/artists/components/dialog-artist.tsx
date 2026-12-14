@@ -15,9 +15,21 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { useState } from "react";
 import { useUpdateArtist } from "@/hooks/useArtists";
 import type { ArtistDto, ArtistInput } from "@/api/artists";
+import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
 
 type Gender = NonNullable<ArtistInput["gender"]>;
 type Status = NonNullable<ArtistInput["status"]>;
+
+// Passed as `items`, so the trigger shows the label ("Group") and not the value ("group").
+const GENDER_ITEMS: { label: string; value: Gender }[] = [
+  { label: "Female", value: "female" },
+  { label: "Male", value: "male" },
+  { label: "Mixed", value: "mixed" },
+];
+const STATUS_ITEMS: { label: string; value: Status }[] = [
+  { label: "Active", value: "active" },
+  { label: "Disbanded", value: "disbanded" },
+];
 
 type DialogArtistProps = {
   artist: ArtistDto;
@@ -30,7 +42,7 @@ type DialogArtistProps = {
 export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const [genre, setGenre] = useState("");
+  const [type, setType] = useState<ArtistType>("group");
   const [gender, setGender] = useState<Gender>("mixed");
   const [status, setStatus] = useState<Status>("active");
   const mutation = useUpdateArtist();
@@ -39,7 +51,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
     // Fill the form on every open, so it shows the current artist and not old, unsaved input.
     if (nextOpen) {
       setName(artist.name);
-      setGenre(artist.genre ?? "");
+      setType(artist.type);
       setGender(artist.gender);
       setStatus(artist.status);
       mutation.reset();
@@ -49,7 +61,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input: ArtistInput = { name: name.trim(), genre: genre.trim() || null, gender, status };
+    const input: ArtistInput = { name: name.trim(), type, gender, status };
     mutation.mutate({ id: artist.id, ...input }, {
       onSuccess: (saved) => {
         setOpen(false);
@@ -65,7 +77,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
         <form onSubmit={handleSubmit} className="grid gap-4">
           <DialogHeader>
             <DialogTitle>Edit {artist.name}</DialogTitle>
-            <DialogDescription>Change the name, genre, type, or status of this artist.</DialogDescription>
+            <DialogDescription>Change the name, type, gender, or status of this artist.</DialogDescription>
           </DialogHeader>
           <Field>
             <FieldLabel htmlFor="artist-name">Artist name *</FieldLabel>
@@ -81,44 +93,55 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
             />
           </Field>
           <Field>
-            <FieldLabel htmlFor="artist-genre">Genre</FieldLabel>
-            <Input
-              id="artist-genre"
-              name="genre"
-              type="text"
-              maxLength={100}
-              placeholder="e.g., K-Pop, K-Rap"
-              value={genre}
-              onChange={(event) => setGenre(event.target.value)}
-            />
+            <FieldLabel htmlFor="artist-type">Type</FieldLabel>
+            <Select items={ARTIST_TYPE_ITEMS} value={type} onValueChange={(value) => setType(value as ArtistType)}>
+              <SelectTrigger id="artist-type" className="w-full">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent alignItemWithTrigger={false}>
+                <SelectGroup>
+                  <SelectLabel>Type</SelectLabel>
+                  {ARTIST_TYPE_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
+                </SelectGroup>
+              </SelectContent>
+            </Select>
           </Field>
           <Field>
-            <FieldLabel htmlFor="artist-gender">Gender/Type</FieldLabel>
-            <Select value={gender} onValueChange={(value) => setGender(value as Gender)}>
+            <FieldLabel htmlFor="artist-gender">Gender</FieldLabel>
+            <Select items={GENDER_ITEMS} value={gender} onValueChange={(value) => setGender(value as Gender)}>
               <SelectTrigger id="artist-gender" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   <SelectLabel>Gender</SelectLabel>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="mixed">Mixed</SelectItem>
+                  {GENDER_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>
           </Field>
           <Field>
             <FieldLabel htmlFor="artist-status">Status</FieldLabel>
-            <Select value={status} onValueChange={(value) => setStatus(value as Status)}>
+            <Select items={STATUS_ITEMS} value={status} onValueChange={(value) => setStatus(value as Status)}>
               <SelectTrigger id="artist-status" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   <SelectLabel>Status</SelectLabel>
-                  <SelectItem value="active">Active</SelectItem>
-                  <SelectItem value="disbanded">Disbanded</SelectItem>
+                  {STATUS_ITEMS.map((item) => (
+                    <SelectItem key={item.value} value={item.value}>
+                      {item.label}
+                    </SelectItem>
+                  ))}
                 </SelectGroup>
               </SelectContent>
             </Select>

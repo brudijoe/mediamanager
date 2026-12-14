@@ -6,7 +6,7 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
     return {
         id: 4,
         name: "tripleS",
-        genre: "K-Pop",
+        type: "group",
         gender: "female",
         status: "active",
         debutDate: null,

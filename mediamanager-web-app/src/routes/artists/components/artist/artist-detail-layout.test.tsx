@@ -22,7 +22,7 @@ import type { VideoDto, VideoHighlightDto } from "@/types/types";
 
 type VideoMemberDto = VideoDto["members"][number];
 
-const tripleS = makeArtist({ id: 1, name: "tripleS", genre: "K-Pop", gender: "female", status: "active" });
+const tripleS = makeArtist({ id: 1, name: "tripleS", gender: "female", status: "active" });
 
 function member(overrides: Partial<MemberWithGroupsDto> & Pick<MemberWithGroupsDto, "id" | "name">) {
     return makeMember({ artistId: 1, ...overrides });
@@ -148,7 +148,7 @@ describe("ArtistDetailLayout", () => {
         const dialog = await screen.findByRole("dialog");
         const nameInput = within(dialog).getByLabelText("Artist name *");
         expect(nameInput).toHaveValue("tripleS");
-        expect(within(dialog).getByLabelText("Genre")).toHaveValue("K-Pop");
+        expect(within(dialog).getByLabelText("Type")).toHaveTextContent("Group");
 
         await user.clear(nameInput);
         await user.type(nameInput, "tripleS Renamed");
@@ -160,7 +160,7 @@ describe("ArtistDetailLayout", () => {
         expect(backend.artists[0]).toMatchObject({
             id: 1,
             name: "tripleS Renamed",
-            genre: "K-Pop",
+            type: "group",
             gender: "female",
             status: "active",
         });

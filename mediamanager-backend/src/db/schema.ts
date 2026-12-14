@@ -5,7 +5,8 @@ import { timestamps } from './shared.js';
 export const artistsTable = pgTable('artists', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
-    genre: text(),
+    // 'group', 'band' (plays instruments, e.g. QWER) or 'solo'.
+    type: text().notNull().default('group'),
     gender: text().notNull().default('mixed'),
     status: text().notNull().default('active'),
     // Shown as the year on the "Related" tab; filled from kprofiles profiles.

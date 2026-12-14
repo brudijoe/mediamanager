@@ -34,7 +34,6 @@ const video: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
-    artistGenre: "K-Pop",
     isCollaboration: false,
     keywords: [],
     members: [{

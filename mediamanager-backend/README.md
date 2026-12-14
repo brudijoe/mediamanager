@@ -29,7 +29,7 @@ unofficial YouTube Music API, which needs no key but may change without notice;
 exact release date is read from the track descriptions through the YouTube Data
 API when `YOUTUBE_API_KEY` is configured, otherwise only the year is saved.
 Saved videos also expose `POST /videos/{id}/refresh` to retry the
-metadata and subtitle lookup. Artists can have an optional genre and saved
+metadata and subtitle lookup. Artists are a group, band, or solo artist, and saved
 videos are assigned to a main artist. Artist members have searchable aliases
 and an active/former roster status. For title, channel name, and publication
 date, and duration, the backend uses the YouTube Data API when

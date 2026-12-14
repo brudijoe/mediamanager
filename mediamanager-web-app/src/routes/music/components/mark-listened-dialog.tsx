@@ -35,7 +35,7 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
     const artistItems: ArtistSelectItem[] = [
         { label: "Select an artist", value: null, disbanded: false },
         ...artists.map((artist) => ({
-            label: `${artist.name}${artist.genre ? ` · ${artist.genre}` : ""}`,
+            label: artist.name,
             value: String(artist.id),
             disbanded: artist.status === "disbanded",
         })),

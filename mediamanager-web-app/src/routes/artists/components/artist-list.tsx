@@ -62,7 +62,7 @@ export function ArtistList({ artists }: ArtistListProps) {
             <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
               <span className="truncate font-semibold">{artist.name}</span>
               <span className="text-sm text-muted-foreground">
-                {artist.genre ?? "Genre not set"} · {videoCount}{" "}
+                {videoCount}{" "}
                 {videoCount === 1 ? "video" : "videos"}
                 {/* Most artists have no music yet, so "0 releases" is left out. */}
                 {releaseCount > 0 && ` · ${releaseCountLabel(releaseCount)}`}

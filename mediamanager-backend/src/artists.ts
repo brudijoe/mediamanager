@@ -39,8 +39,7 @@ type YouTubeChannelInput = {
 
 const artistSchema = z.object({
     name: z.string().trim().min(1).max(100),
-    // An empty genre means "no genre".
-    genre: z.string().trim().max(100).nullish().transform((genre) => genre || null),
+    type: z.enum(['group', 'band', 'solo']).optional(),
     gender: z.enum(['female', 'male', 'mixed']).optional(),
     status: z.enum(['active', 'disbanded']).optional(),
     // undefined = keep the current date, e.g. when the edit dialog does not send it.

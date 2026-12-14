@@ -4,12 +4,12 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Field, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { Switch } from "@/components/ui/switch";
 import { Toolbar } from "@/components/layout/toolbar";
 import { useArtists } from "@/hooks/useArtists";
 import { ArtistList } from "./artist-list";
+import { ArtistFilters } from "./artist-filters";
+import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
 
 type GenderTab = "female" | "male" | "mixed";
 
@@ -28,17 +28,22 @@ export function ArtistTabs() {
   // Disbanded groups are rarely the focus, so they stay hidden until asked for.
   // When the switch is on, only they are shown, which keeps both lists short.
   const [showDisbanded, setShowDisbanded] = useState(false);
+  // All types are on at first; turning one off hides it.
+  const [visibleTypes, setVisibleTypes] = useState<ArtistType[]>(ARTIST_TYPE_ITEMS.map((type) => type.value));
   const [search, setSearch] = useState("");
   const { data: artists = [], isPending } = useArtists();
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
 
-  // Counts follow the switch and the search, so each number matches the list
+  // Counts follow the filters and the search, so each number matches the list
   // behind its tab. This also shows in which tab a searched group is.
   function artistsFor(tab: GenderTab) {
     return artists.filter((artist) => {
       const gender = (artist.gender || "mixed") as GenderTab;
       if (gender !== tab) {
+        return false;
+      }
+      if (!visibleTypes.includes(artist.type)) {
         return false;
       }
       const isDisbanded = artist.status === "disbanded";
@@ -61,30 +66,27 @@ export function ArtistTabs() {
 
   return (
     <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as GenderTab)}>
-      <Toolbar>
-        <div className="flex flex-wrap items-center gap-3">
-          <TabsList aria-label="Artist gender filters">
-            <TabsTrigger value="female">
-              Female <Badge variant="secondary">{artistsFor("female").length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="male">
-              Male <Badge variant="secondary">{artistsFor("male").length}</Badge>
-            </TabsTrigger>
-            <TabsTrigger value="mixed">
-              Mixed <Badge variant="secondary">{artistsFor("mixed").length}</Badge>
-            </TabsTrigger>
-          </TabsList>
-          <Field orientation="horizontal" className="w-auto items-center gap-2">
-            <Switch
-              id="only-disbanded"
-              checked={showDisbanded}
-              onCheckedChange={setShowDisbanded}
-            />
-            <FieldLabel htmlFor="only-disbanded" className="font-normal">
-              Only disbanded
-            </FieldLabel>
-          </Field>
-        </div>
+      <Toolbar
+        action={
+          <ArtistFilters
+            visibleTypes={visibleTypes}
+            onVisibleTypesChange={setVisibleTypes}
+            showDisbanded={showDisbanded}
+            onShowDisbandedChange={setShowDisbanded}
+          />
+        }
+      >
+        <TabsList aria-label="Artist gender filters">
+          <TabsTrigger value="female">
+            Female <Badge variant="secondary">{artistsFor("female").length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="male">
+            Male <Badge variant="secondary">{artistsFor("male").length}</Badge>
+          </TabsTrigger>
+          <TabsTrigger value="mixed">
+            Mixed <Badge variant="secondary">{artistsFor("mixed").length}</Badge>
+          </TabsTrigger>
+        </TabsList>
       </Toolbar>
 
       <InputGroup className="mt-3">

@@ -45,7 +45,6 @@ export function ArtistDetailLayout() {
             {!isMemberPage && !isKeywordPage && !isAlbumPage && (
                 <PageHeader
                     title={artist.name}
-                    description={artist.genre}
                     action={
                         <DialogArtist
                             artist={artist}

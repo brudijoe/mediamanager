@@ -11,7 +11,7 @@ import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { AlbumDto } from "@/types/types";
 import { ArtistMusicPage } from "./artist-music-page";
 
-const artist = { id: 4, name: "tripleS", genre: "K-Pop", members: [], youtubeChannels: [] };
+const artist = { id: 4, name: "tripleS", members: [], youtubeChannels: [] };
 
 const albums = [
     makeAlbum({

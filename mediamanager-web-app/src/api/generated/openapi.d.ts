@@ -384,7 +384,12 @@ export interface components {
         VideoDetails: components["schemas"]["VideoDetailsInput"];
         ArtistInput: {
             name: string;
-            genre?: string | null;
+            /**
+             * @description A band plays instruments (e.g. QWER); solo is one person.
+             * @default group
+             * @enum {string}
+             */
+            type: "group" | "band" | "solo";
             /**
              * @default mixed
              * @enum {string}
@@ -405,7 +410,12 @@ export interface components {
         Artist: {
             id: number;
             name: string;
-            genre: string | null;
+            /**
+             * @description A band plays instruments (e.g. QWER); solo is one person.
+             * @default group
+             * @enum {string}
+             */
+            type: "group" | "band" | "solo";
             /**
              * @default mixed
              * @enum {string}
@@ -528,7 +538,6 @@ export interface components {
             status: "to-watch" | "watching" | "watched";
             artistId: number | null;
             artistName: string | null;
-            artistGenre: string | null;
             isCollaboration: boolean;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];

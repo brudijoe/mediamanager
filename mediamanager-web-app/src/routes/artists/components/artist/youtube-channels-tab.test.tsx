@@ -12,7 +12,7 @@ const readableUrl = "https://www.youtube.com/@13년차신인김채연/videos";
 const channelName = "13년 차 신인 김채연 KimChaeYeon";
 const artist = makeArtist({
   id: 1,
-  genre: null,
+  type: "group",
   youtubeChannels: [{
     id: 8,
     artistId: 1,

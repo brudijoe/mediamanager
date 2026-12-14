@@ -3,6 +3,7 @@ import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
+import type { UserEvent } from "@testing-library/user-event";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
@@ -17,6 +18,8 @@ const testArtists = [
     makeArtist({ id: 3, name: "ARTMS" }),
     makeArtist({ id: 4, name: "BTS", gender: "male" }),
     makeArtist({ id: 5, name: "KARD", gender: "mixed" }),
+    makeArtist({ id: 6, name: "QWER", type: "band" }),
+    makeArtist({ id: 7, name: "YENA", type: "solo" }),
 ];
 
 function startBackend(worker: SetupWorker) {
@@ -32,6 +35,11 @@ function renderTabs(worker: SetupWorker) {
     return renderTabsOnly();
 }
 
+async function chooseFilter(user: UserEvent, name: string) {
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name }));
+}
+
 function renderTabsOnly() {
     return renderWithQueryClient(
         <MemoryRouter>
@@ -41,28 +49,44 @@ function renderTabsOnly() {
 }
 
 describe("ArtistTabs", () => {
-    test("shows only active artists by default and only disbanded ones when the switch is on", async ({ worker }) => {
+    test("shows only active artists by default and only disbanded ones when that filter is on", async ({ worker }) => {
         const { user } = renderTabs(worker);
 
         expect(await screen.findByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open IZ*ONE" })).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole("switch", { name: "Only disbanded" }));
+        await chooseFilter(user, "Only disbanded");
 
         expect(screen.getByRole("link", { name: "Open IZ*ONE" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 
-    test("shows the number of artists on each tab and updates it with the switch", async ({ worker }) => {
+    test("shows the number of artists on each tab and updates it with the filters", async ({ worker }) => {
         const { user } = renderTabs(worker);
 
         await screen.findByRole("link", { name: "Open tripleS" });
         const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
-        expect(tabNames()).toEqual(["Female 2", "Male 1", "Mixed 1"]);
+        expect(tabNames()).toEqual(["Female 4", "Male 1", "Mixed 1"]);
 
-        await user.click(screen.getByRole("switch", { name: "Only disbanded" }));
+        await chooseFilter(user, "Only disbanded");
 
         expect(tabNames()).toEqual(["Female 1", "Male 0", "Mixed 0"]);
+    });
+
+    test("hides the artists of a type that is turned off", async ({ worker }) => {
+        const { user } = renderTabs(worker);
+
+        expect(await screen.findByRole("link", { name: "Open QWER" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open YENA" })).toBeInTheDocument();
+
+        await chooseFilter(user, "Solo");
+        // The menu stays open, so a second filter needs no new click on "Filters".
+        await user.click(screen.getByRole("menuitemcheckbox", { name: "Band" }));
+
+        expect(screen.queryByRole("link", { name: "Open YENA" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open QWER" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        expect(screen.getByRole("menuitemcheckbox", { name: "Group" })).toBeChecked();
     });
 
     test("finds a group by a case-insensitive name and shows the matches per tab", async ({ worker }) => {

@@ -13,7 +13,7 @@ import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { AlbumDto, VideoDto } from "@/types/types";
 
 function artist(id: number, name: string) {
-  return makeArtist({ id, name, genre: "K-Pop" });
+  return makeArtist({ id, name });
 }
 
 let nextVideoId = 1;
@@ -54,7 +54,7 @@ describe("ArtistList", () => {
 
     // The order only changes once the videos are loaded.
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("K-Pop · 3 videos")).toBeInTheDocument();
+    expect(await within(triples).findByText("3 videos")).toBeInTheDocument();
     const names = screen
       .getAllByRole("link")
       .map((video) => video.getAttribute("aria-label"));
@@ -81,8 +81,8 @@ describe("ArtistList", () => {
     );
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("K-Pop · 3 videos · 2 releases")).toBeInTheDocument();
+    expect(await within(triples).findByText("3 videos · 2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
-    expect(within(aespa).getByText("K-Pop · 1 video")).toBeInTheDocument();
+    expect(within(aespa).getByText("1 video")).toBeInTheDocument();
   });
 });

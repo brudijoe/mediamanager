@@ -1084,10 +1084,11 @@ components:
           type: string
           minLength: 1
           maxLength: 100
-        genre:
+        type:
           type: string
-          nullable: true
-          maxLength: 100
+          enum: [group, band, solo]
+          default: group
+          description: A band plays instruments (e.g. QWER); solo is one person.
         gender:
           type: string
           enum: [female, male, mixed]
@@ -1107,7 +1108,7 @@ components:
       required:
         - id
         - name
-        - genre
+        - type
         - gender
         - status
         - debutDate
@@ -1118,9 +1119,11 @@ components:
           type: integer
         name:
           type: string
-        genre:
+        type:
           type: string
-          nullable: true
+          enum: [group, band, solo]
+          default: group
+          description: A band plays instruments (e.g. QWER); solo is one person.
         gender:
           type: string
           enum: [female, male, mixed]
@@ -1391,7 +1394,6 @@ components:
         - status
         - artistId
         - artistName
-        - artistGenre
         - isCollaboration
         - keywords
         - members
@@ -1459,9 +1461,6 @@ components:
           type: integer
           nullable: true
         artistName:
-          type: string
-          nullable: true
-        artistGenre:
           type: string
           nullable: true
         isCollaboration:

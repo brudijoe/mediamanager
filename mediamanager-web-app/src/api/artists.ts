@@ -11,7 +11,7 @@ export type YouTubeChannelDto = components["schemas"]["YouTubeChannel"];
 
 export type ArtistInput = {
     name: string;
-    genre: string | null;
+    type?: 'group' | 'band' | 'solo';
     gender?: 'female' | 'male' | 'mixed';
     status?: 'active' | 'disbanded';
 };

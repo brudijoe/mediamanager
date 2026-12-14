@@ -363,7 +363,7 @@ describe('backend routes', () => {
         const artists = [{
             id: 1,
             name: 'tripleS',
-            genre: 'K-Pop',
+            type: 'group',
             gender: 'female',
             status: 'active',
             createdAt: new Date('2026-01-01T00:00:00.000Z'),
@@ -408,7 +408,7 @@ describe('backend routes', () => {
     it('lists the other artists of a member who is linked to an idol', async (t) => {
         const createdAt = new Date('2026-01-01T00:00:00.000Z');
         const artist = (id: number, name: string, status: string) => ({
-            id, name, genre: 'K-Pop', gender: 'female', status, createdAt, updatedAt: createdAt,
+            id, name, type: 'group', gender: 'female', status, createdAt, updatedAt: createdAt,
         });
         const member = (id: number, artistId: number, name: string, status: string, idolId: number | null) => ({
             id, artistId, idolId, name, status, aliases: [], createdAt, updatedAt: createdAt,
@@ -717,9 +717,9 @@ describe('backend routes', () => {
         });
     });
 
-    it('creates an artist with a trimmed name and genre', async (t) => {
+    it('creates an artist with a trimmed name', async (t) => {
         t.mock.method(db, 'insert', () => ({
-            values: (values: { name: string; genre: string | null }) => ({
+            values: (values: { name: string }) => ({
                 onConflictDoNothing: () => ({
                     returning: async () => [{
                         id: 1,
@@ -734,34 +734,45 @@ describe('backend routes', () => {
         const response = await app.request('/artists', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: ' tripleS ', genre: ' K-Pop ' }),
+            body: JSON.stringify({ name: ' tripleS ' }),
         });
 
         assert.equal(response.status, 201);
         const artist = await response.json();
         assert.equal(artist.name, 'tripleS');
-        assert.equal(artist.genre, 'K-Pop');
     });
 
-    it('saves an empty or missing genre as no genre', async (t) => {
-        const savedGenres: unknown[] = [];
-        t.mock.method(db, 'insert', () => ({
-            values: (values: { name: string; genre: string | null }) => {
-                savedGenres.push(values.genre);
-                return { onConflictDoNothing: () => ({ returning: async () => [{ id: 1, ...values }] }) };
+    it('saves the type of an artist', async (t) => {
+        let savedValues: Record<string, unknown> = {};
+        t.mock.method(db, 'update', () => ({
+            set: (values: Record<string, unknown>) => {
+                savedValues = values;
+                return { where: () => ({ returning: async () => [{ id: 7, ...values }] }) };
             },
         }));
 
-        for (const body of [{ name: 'tripleS', genre: '  ' }, { name: 'tripleS' }]) {
-            const response = await app.request('/artists', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(body),
-            });
-            assert.equal(response.status, 201);
-        }
+        const response = await app.request('/artists/7', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'QWER', type: 'band' }),
+        });
 
-        assert.deepEqual(savedGenres, [null, null]);
+        assert.equal(response.status, 200);
+        assert.equal(savedValues.type, 'band');
+    });
+
+    it('rejects an unknown artist type', async (t) => {
+        t.mock.method(db, 'update', () => {
+            throw new Error('An invalid artist must not be saved');
+        });
+
+        const response = await app.request('/artists/7', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'QWER', type: 'orchestra' }),
+        });
+
+        assert.equal(response.status, 400);
     });
 
     it('saves the gender of an artist', async (t) => {
@@ -780,7 +791,7 @@ describe('backend routes', () => {
         const response = await app.request('/artists', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: 'tripleS', genre: 'K-Pop', gender: 'female' }),
+            body: JSON.stringify({ name: 'tripleS', gender: 'female' }),
         });
 
         assert.equal(response.status, 201);
@@ -817,7 +828,7 @@ describe('backend routes', () => {
         const response = await app.request('/artists/4', {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ name: 'IZ*ONE', genre: 'K-Pop', status: 'disbanded' }),
+            body: JSON.stringify({ name: 'IZ*ONE', status: 'disbanded' }),
         });
 
         assert.equal(response.status, 200);
@@ -953,7 +964,7 @@ describe('backend routes', () => {
         t.mock.method(db, 'select', () => ({
             from: (table: unknown) => table === videosTable
                 ? { orderBy: async () => videos }
-                : Promise.resolve([{ id: 2, name: 'tripleS', genre: 'K-Pop' }]),
+                : Promise.resolve([{ id: 2, name: 'tripleS', type: 'group' }]),
         }));
 
         const response = await app.request('/videos');
@@ -967,7 +978,6 @@ describe('backend routes', () => {
                 refreshRemainingMs: 0,
                 subtitleCheckedAt: null,
                 artistName: 'tripleS',
-                artistGenre: 'K-Pop',
                 members: [],
                 highlights: [],
                 thumbnailUrl: 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg',
@@ -1314,7 +1324,7 @@ describe('backend routes', () => {
             from: (table: unknown) => ({
                 where: () => {
                     if (table === artistsTable) {
-                        return { limit: async () => [{ id: 1, name: 'tripleS', genre: 'K-Pop' }] };
+                        return { limit: async () => [{ id: 1, name: 'tripleS', type: 'group' }] };
                     }
                     if (table === membersTable) {
                         return Promise.resolve([{ id: 1, artistId: 1, name: 'SooMin' }]);

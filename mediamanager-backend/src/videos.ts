@@ -201,7 +201,6 @@ app.get('/', async (context) => {
                 positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
                 durationSeconds: video.durationSeconds ?? null,
                 artistName: artist?.name ?? null,
-                artistGenre: artist?.genre ?? null,
                 members: linkedMembers,
                 highlights: videoHighlights,
             });
@@ -258,7 +257,6 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
     return context.json(addThumbnail({
         ...video,
         artistName: null,
-        artistGenre: null,
         members: [],
         highlights: [],
     }), 201);

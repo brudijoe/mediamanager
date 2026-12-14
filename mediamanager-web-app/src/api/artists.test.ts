@@ -13,7 +13,7 @@ import {
 const artist = {
     id: 1,
     name: "tripleS",
-    genre: "K-Pop",
+    type: "group" as const,
     gender: "female" as const,
     status: "active" as const,
     debutDate: null,
@@ -45,9 +45,9 @@ describe("artists API", () => {
             return response(200).json(artist)
         }))
 
-        await updateArtist({ id: 1, name: "tripleS", genre: "K-Pop" })
+        await updateArtist({ id: 1, name: "tripleS", type: "band" })
 
-        expect(sent).toEqual({ id: "1", body: { name: "tripleS", genre: "K-Pop" } })
+        expect(sent).toEqual({ id: "1", body: { name: "tripleS", type: "band" } })
     })
 
     test("creates, updates, and deletes artist YouTube channels", async ({ worker }) => {

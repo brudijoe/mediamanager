@@ -3,7 +3,7 @@
 Save YouTube videos in one place. Add a link first, then move it between
 To-Watch and Watching. When marking it watched, add a description, artist,
 at least one member, collaboration status, and a rating. Watched videos are grouped under
-their artist by publication year. Manage artist genres and searchable member
+their artist by publication year. Filter artists by type (group, band, solo) and manage searchable member
 rosters with active/former status. On save, Mediamanager checks the video's
 YouTube page for English subtitles. When configured, the backend uses the
 YouTube Data API for title, channel, and publication date, with page metadata
@@ -95,6 +95,7 @@ erDiagram
     artists {
         int id PK
         text name UK
+        text type
         text status
     }
     idols {
