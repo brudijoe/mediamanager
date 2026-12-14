@@ -167,6 +167,10 @@ The backend runs on port `3000` and the frontend on port `5173`. Vite proxies
 `/api/*` (without the `/api` prefix) and `/health` to the backend. Run just one development
 server with `npm run dev:backend` or `npm run dev:frontend`.
 
+`npm run dev` first starts Docker Desktop (if it is not running) and the
+database container (`scripts/start-database.mjs`). If the database is still
+not reachable, the backend waits for it and starts on its own once it answers.
+
 ## Database setup
 
 Create the backend environment file, set a local database password, and start

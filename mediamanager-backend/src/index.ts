@@ -5,6 +5,7 @@ import { startSubtitleChecker } from './lib/subtitleChecker.js';
 import { ensureKeywords } from './keywords.js';
 import { readEnv } from './env.js';
 import { runMigrations } from './db/migrate.js';
+import { waitForDatabase } from './db/wait-for-database.js';
 
 let env;
 try {
@@ -14,9 +15,10 @@ try {
   process.exit(1);
 }
 
-// Exits when the database is not reachable yet: Docker's restart policy starts the
-// backend again, and locally the database has to run before `npm run dev` anyway.
+// Waits for the database first, so a missing database is not a migration failure.
+// A real migration error still exits: retrying would only fail the same way.
 try {
+  await waitForDatabase();
   await runMigrations();
 } catch (error) {
   console.error('Could not apply the database migrations:', error);

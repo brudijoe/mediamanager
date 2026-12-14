@@ -2,6 +2,7 @@
   "name": "mediamanager",
   "private": true,
   "scripts": {
+    "predev": "node scripts/start-database.mjs",
     "dev": "concurrently --kill-others --names backend,frontend \"npm --prefix mediamanager-backend run dev\" \"npm --prefix mediamanager-web-app run dev\"",
     "dev:backend": "npm --prefix mediamanager-backend run dev",
     "dev:frontend": "npm --prefix mediamanager-web-app run dev",
