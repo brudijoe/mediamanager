@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Play, Trash2 } from "lucide-react";
 
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
     Select,
@@ -26,7 +25,7 @@ import {
 import type { LinkDetailsInput, LinkRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
-import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
@@ -35,6 +34,7 @@ import { SubtitleMenu } from "@/components/common/subtitle-menu";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
 import { FieldError } from "@/components/ui/field";
+import { WatchTimeline } from "@/routes/videos/components/watch-timeline";
 
 const statusItems = [
     { label: "To-Watch", value: "to-watch" },
@@ -200,45 +200,13 @@ function ThumbnailWatchPosition({ link }: { link: WatchPosition }) {
     );
 }
 
-function getWatchProgressPercent({ positionSeconds, durationSeconds }: WatchPosition) {
-    if (!durationSeconds) return null;
-
-    const percent = ((positionSeconds ?? 0) / durationSeconds) * 100;
-    // A saved position can be later than the duration (e.g. typo), so keep the bar inside 0–100.
-    return Math.min(100, Math.max(0, percent));
-}
-
-function WatchTimeline({ link }: { link: WatchPosition }) {
-    const percent = getWatchProgressPercent(link);
-    if (percent === null) return null;
-
-    return (
-        <Progress
-            value={percent}
-            aria-label="Watch progress"
-            // Progress does not forward classes to its track/indicator, so style them via data-slot.
-            className={cn(
-                // Hovering and clicking the timeline belong to the play button underneath; the
-                // `pointer-events-none` of ThumbnailControls is inherited, so it is not repeated here.
-                // No bottom padding: the hover area has to end exactly at the bar's lower edge.
-                "gap-0 px-3 pt-1.5",
-                "[&_[data-slot=progress-track]]:bg-foreground/30",
-                // Grows upwards with a transform, so the bar's lower edge and the row below do not move.
-                "[&_[data-slot=progress-track]]:origin-bottom [&_[data-slot=progress-track]]:transition-transform",
-                "group-has-[[data-slot=play-thumbnail]:hover]/thumbnail:[&_[data-slot=progress-track]]:scale-y-200",
-                "[&_[data-slot=progress-indicator]]:rounded-full [&_[data-slot=progress-indicator]]:bg-youtube",
-            )}
-        />
-    );
-}
-
 /** Bottom bar like in the YouTube player: timeline on top, controls below, on a dark gradient. */
 function ThumbnailControls({ timeline, children }: { timeline: ReactNode; children: ReactNode }) {
     return (
         <div
             data-testid="link-card-actions"
-            // The gradient and the timeline let the mouse through to the play button underneath.
-            // Only the controls row catches it, so everything above the row opens the dialog.
+            // The gradient lets the mouse through to the play button underneath. Only the timeline
+            // and the controls row catch it, so they keep their own hover and clicks.
             className="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-background/90 to-transparent pt-10"
         >
             {timeline}
@@ -419,12 +387,16 @@ export function LinkCard({
                         </div>
 
                         {link.thumbnailUrl && (
-                            <div data-testid="link-card-thumbnail" className="group/thumbnail relative mx-3 mb-3 overflow-hidden rounded-xl">
+                            <div data-testid="link-card-thumbnail" className="relative mx-3 mb-3 overflow-hidden rounded-xl">
                                 {/* Only videos in progress have a position to continue from. */}
                                 {link.status === "watching" ? (
                                     <PlayableThumbnail
                                         title={title ?? "video"}
-                                        onPlay={() => openDialog({ withTimestamp: true })}
+                                        onPlay={() => openDialog({
+                                            url: youtubeUrlAtTimestamp(link.url, link.positionSeconds ?? 0),
+                                            title: "Continue watching on YouTube?",
+                                            description: `You are about to leave Mediamanager and continue this video at ${formatYouTubeTimestamp(link.positionSeconds ?? 0)} on YouTube.`,
+                                        })}
                                     >
                                         <HighQualityThumbnail
                                             key={link.thumbnailUrl}
@@ -440,21 +412,31 @@ export function LinkCard({
                                     />
                                 )}
                                 <ThumbnailControls
-                                    timeline={link.status === "watching" && <WatchTimeline link={link} />}
+                                    timeline={link.status === "watching" && link.durationSeconds ? (
+                                        <WatchTimeline
+                                            positionSeconds={link.positionSeconds ?? 0}
+                                            durationSeconds={link.durationSeconds}
+                                            onSelect={(seconds) => openDialog({
+                                                url: youtubeUrlAtTimestamp(link.url, seconds),
+                                                title: "Watch on YouTube?",
+                                                description: `You are about to leave Mediamanager and open this video at ${formatYouTubeTimestamp(seconds)} on YouTube.`,
+                                            })}
+                                        />
+                                    ) : null}
                                 >
                                     {renderStatusSelect(playerControlClassName)}
                                     {link.status === "watching" && (
-                                        <span
-                                            title="Saved watch position"
-                                            className={cn(
-                                                // Boxed like the controls next to it, so the background has a shape.
-                                                buttonVariants({ variant: "outline", size: "sm" }),
-                                                playerControlClassName,
-                                                "tabular-nums",
-                                            )}
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            aria-label={`Change saved watch position (${formatWatchPosition(link)})`}
+                                            title="Change saved watch position"
+                                            className={cn(playerControlClassName, "tabular-nums")}
+                                            onClick={() => openDialog({ withTimestamp: true, savePositionOnly: true })}
                                         >
                                             <ThumbnailWatchPosition link={link} />
-                                        </span>
+                                        </Button>
                                     )}
                                     {/* Phones get one combined button, otherwise the controls would wrap into a second row. */}
                                     <div className="ml-auto hidden items-center gap-2 sm:flex">

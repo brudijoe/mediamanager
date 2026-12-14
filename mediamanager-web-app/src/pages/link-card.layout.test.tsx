@@ -1,7 +1,7 @@
 // Loads the real styles, so layout, hit testing, hover, and colors can be checked in the browser.
 // The other card tests live in link-card.test.tsx and run without them.
 import "@/index.css";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { userEvent as browserUserEvent } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
 import { testLink as link } from "@/testing/link-fixtures";
@@ -47,17 +47,26 @@ describe("LinkCard layout", () => {
     });
 
     describe("timeline", () => {
-        it("lets hover and clicks on the timeline and above it reach the play button", () => {
+        function timelineTrack() {
+            return screen.getByRole("progressbar", { name: "Watch progress" })
+                .querySelector("[data-slot=progress-track]") as HTMLElement;
+        }
+
+        it("catches hover and clicks on the bar itself, while the area above it belongs to the play button", () => {
             renderCard({ status: "watching", positionSeconds: 60 });
             const playButton = screen.getByRole("button", { name: "Play First video" });
+            const timeline = screen.getByRole("slider", { name: "Watch from" });
             const statusSelect = screen.getByRole("combobox", { name: "Change status" });
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const { top, left, width, height } = track.getBoundingClientRect();
+            const { top, left, width, height, bottom } = timelineTrack().getBoundingClientRect();
             const x = left + width / 2;
 
-            expect(playButton).toContainElement(document.elementFromPoint(x, top + height / 2) as HTMLElement);
-            expect(playButton).toContainElement(document.elementFromPoint(x, top - 4) as HTMLElement);
+            expect(timeline).toContainElement(document.elementFromPoint(x, top + height / 2) as HTMLElement);
+            // A bit of room around the thin bar, so it is easy to hit.
+            expect(timeline).toContainElement(document.elementFromPoint(x, top - 4) as HTMLElement);
+            expect(timeline).toContainElement(document.elementFromPoint(x, bottom + 2) as HTMLElement);
+            expect(playButton).toContainElement(
+                document.elementFromPoint(x, timeline.getBoundingClientRect().top - 2) as HTMLElement,
+            );
             // The controls below the timeline still catch their own clicks.
             const select = statusSelect.getBoundingClientRect();
             expect(statusSelect).toContainElement(
@@ -65,25 +74,11 @@ describe("LinkCard layout", () => {
             );
         });
 
-        it("ends the play area exactly at the lower edge of the timeline", () => {
-            renderCard({ status: "watching", positionSeconds: 60 });
-            const playButton = screen.getByRole("button", { name: "Play First video" });
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const { bottom, left, width } = track.getBoundingClientRect();
-            const x = left + width / 2;
-
-            expect(playButton).toContainElement(document.elementFromPoint(x, bottom - 1) as HTMLElement);
-            expect(playButton).not.toContainElement(document.elementFromPoint(x, bottom + 1) as HTMLElement);
-        });
-
         it("keeps the edges around the controls row out of the play area", () => {
             renderCard({ status: "watching", positionSeconds: 60 });
             const playButton = screen.getByRole("button", { name: "Play First video" });
             const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
-            const belowTimeline = track.getBoundingClientRect().bottom + 1;
+            const belowTimeline = timelineTrack().getBoundingClientRect().bottom + 1;
 
             const edgePoints = [
                 { x: thumbnail.left + 1, y: belowTimeline },
@@ -97,17 +92,72 @@ describe("LinkCard layout", () => {
             }
         });
 
-        it("doubles the timeline height upwards while the play area is hovered", async () => {
+        it("doubles the timeline height upwards while the timeline is hovered", async () => {
             renderCard({ status: "watching", positionSeconds: 60 });
-            const track = screen.getByRole("progressbar", { name: "Watch progress" })
-                .querySelector("[data-slot=progress-track]") as HTMLElement;
+            const track = timelineTrack();
             const before = track.getBoundingClientRect();
 
-            // The real browser mouse, because only it triggers the CSS :hover state.
+            // Hovering the play button no longer touches the timeline.
             await browserUserEvent.hover(screen.getByRole("button", { name: "Play First video" }));
+            expect(track.getBoundingClientRect().height).toBeCloseTo(before.height, 0);
+
+            // The real browser mouse, because only it triggers the CSS :hover state.
+            await browserUserEvent.hover(screen.getByRole("slider", { name: "Watch from" }));
             // Wait for the transition to finish before measuring.
             await waitFor(() => expect(track.getBoundingClientRect().height).toBeCloseTo(before.height * 2, 0));
             expect(track.getBoundingClientRect().bottom).toBeCloseTo(before.bottom, 0);
+        });
+
+        it("shows the time under the mouse above the bar", async () => {
+            renderCard({ status: "watching", positionSeconds: 60 });
+            const timeline = screen.getByRole("slider", { name: "Watch from" });
+            const track = timelineTrack().getBoundingClientRect();
+            const timelineBox = timeline.getBoundingClientRect();
+            expect(screen.queryByTestId("timeline-time")).not.toBeInTheDocument();
+
+            // Halfway through 26:33 (1593 s) is 13:17.
+            await browserUserEvent.hover(timeline, {
+                position: { x: track.left - timelineBox.left + track.width / 2, y: timelineBox.height / 2 },
+            });
+
+            const bubble = await screen.findByTestId("timeline-time");
+            expect(bubble).toHaveTextContent("13:17");
+            const bubbleBox = bubble.getBoundingClientRect();
+            expect(bubbleBox.bottom).toBeLessThanOrEqual(track.top);
+            expect(bubbleBox.left + bubbleBox.width / 2).toBeCloseTo(track.left + track.width / 2, 0);
+        });
+
+        it.each([
+            ["start", "00:00"],
+            ["end", "26:33"],
+        ])("keeps the time inside the thumbnail with a gap at the %s", async (edge, time) => {
+            renderCard({ status: "watching", positionSeconds: 60 });
+            const timeline = screen.getByRole("slider", { name: "Watch from" });
+            const thumbnail = screen.getByTestId("link-card-thumbnail").getBoundingClientRect();
+            const timelineBox = timeline.getBoundingClientRect();
+            const x = edge === "start" ? 1 : timelineBox.width - 1;
+
+            await browserUserEvent.hover(timeline, { position: { x, y: timelineBox.height / 2 } });
+
+            const bubble = await screen.findByTestId("timeline-time");
+            expect(bubble).toHaveTextContent(time);
+            const bubbleBox = bubble.getBoundingClientRect();
+            expect(bubbleBox.left).toBeGreaterThanOrEqual(thumbnail.left + 8 - 0.5);
+            expect(bubbleBox.right).toBeLessThanOrEqual(thumbnail.right - 8 + 0.5);
+        });
+
+        it("asks to watch from the clicked time on YouTube", async () => {
+            renderCard({ status: "watching", positionSeconds: 60 });
+            const timeline = screen.getByRole("slider", { name: "Watch from" });
+            const track = timelineTrack().getBoundingClientRect();
+            const timelineBox = timeline.getBoundingClientRect();
+
+            await browserUserEvent.click(timeline, {
+                position: { x: track.left - timelineBox.left + track.width / 2, y: timelineBox.height / 2 },
+            });
+
+            const dialog = await screen.findByRole("dialog", { name: "Watch on YouTube?" });
+            expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", "https://youtube.com/watch?v=first&t=797");
         });
 
         it("turns the play icon red while the play area is hovered", async () => {

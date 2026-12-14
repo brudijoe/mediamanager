@@ -69,6 +69,18 @@ function timestampErrorFor(digits: string, hourDigits: number, durationSeconds: 
     return null;
 }
 
+type OpenDialogOptions = {
+    url?: string;
+    /** Replaces the dialog title, e.g. "Watch on YouTube?". */
+    title?: string;
+    /** Replaces the dialog description. */
+    description?: string;
+    /** Shows the time input, e.g. to resume a video or a highlight. */
+    withTimestamp?: boolean;
+    /** With `withTimestamp`: only save the position, without "Continue to YouTube". */
+    savePositionOnly?: boolean;
+};
+
 type TimeFromLink = { seconds: number; error: null } | { seconds: null; error: string };
 
 /**
@@ -115,13 +127,16 @@ export function DialogOpenYouTubeLink({
     dialogDescription,
 }: {
     url: string;
-    children: (openDialog: (options?: { url?: string; withTimestamp?: boolean }) => void) => ReactNode;
+    children: (openDialog: (options?: OpenDialogOptions) => void) => ReactNode;
     dialogTitle?: string;
     dialogDescription?: string;
     timestampInput?: TimestampInput;
 }) {
     const [open, setOpen] = useState(false);
     const [timestampMode, setTimestampMode] = useState(false);
+    const [savePositionOnly, setSavePositionOnly] = useState(false);
+    const [titleOverride, setTitleOverride] = useState<string | undefined>(undefined);
+    const [descriptionOverride, setDescriptionOverride] = useState<string | undefined>(undefined);
     // One entry per digit box; an empty string is an empty box.
     const [timestampDigits, setTimestampDigits] = useState<string[]>([]);
     const timestamp = timestampDigits.join("");
@@ -144,6 +159,18 @@ export function DialogOpenYouTubeLink({
     if (activeTimestampInput) {
         targetUrl = seconds !== null ? youtubeUrlAtTimestamp(dialogUrl, seconds) : undefined;
         continueDisabled = seconds === null || activeTimestampInput.isSaving;
+    }
+
+    let title = titleOverride ?? dialogTitle ?? "Open this link on YouTube?";
+    let description = descriptionOverride
+        ?? dialogDescription
+        ?? "You are about to leave this app and open this link on YouTube.";
+    if (activeTimestampInput && savePositionOnly) {
+        title = "Save watch position";
+        description = "Enter the point where you want to resume this video.";
+    } else if (activeTimestampInput) {
+        title = "Continue watching on YouTube?";
+        description = "Enter the point where you want to resume this video.";
     }
 
     // Focus the first digit that can still go up: at 16:27 of 19:52 the "1" could only go
@@ -185,6 +212,9 @@ export function DialogOpenYouTubeLink({
                 if (!nextOpen) {
                     setTimestampDigits([]);
                     setTimestampMode(false);
+                    setSavePositionOnly(false);
+                    setTitleOverride(undefined);
+                    setDescriptionOverride(undefined);
                     setTimeLink("");
                     setTimeLinkError(null);
                 }
@@ -194,6 +224,9 @@ export function DialogOpenYouTubeLink({
                 const withTimestamp = options?.withTimestamp ?? false;
                 setDialogUrl(options?.url ?? url);
                 setTimestampMode(withTimestamp);
+                setSavePositionOnly(options?.savePositionOnly ?? false);
+                setTitleOverride(options?.title);
+                setDescriptionOverride(options?.description);
                 const initialPosition = timestampInput?.positionSeconds;
                 setTimestampDigits(withTimestamp
                     ? secondsToTimestampDigits(initialPosition ?? 0, hourDigits).split("")
@@ -205,16 +238,8 @@ export function DialogOpenYouTubeLink({
                 initialFocus={activeTimestampInput ? initialTimestampBox : undefined}
             >
                 <DialogHeader>
-                    <DialogTitle>
-                        {activeTimestampInput
-                            ? "Continue watching on YouTube?"
-                            : dialogTitle ?? "Open this link on YouTube?"}
-                    </DialogTitle>
-                    <DialogDescription>
-                        {activeTimestampInput
-                            ? "Enter the point where you want to resume this video."
-                            : dialogDescription ?? "You are about to leave this app and open this link on YouTube."}
-                    </DialogDescription>
+                    <DialogTitle>{title}</DialogTitle>
+                    <DialogDescription>{description}</DialogDescription>
                 </DialogHeader>
                 {activeTimestampInput && (
                     <FieldGroup>
@@ -262,44 +287,47 @@ export function DialogOpenYouTubeLink({
                     {activeTimestampInput && (
                         <Button
                             type="button"
-                            variant="outline"
+                            // Without "Continue to YouTube" saving is the main action.
+                            variant={savePositionOnly ? "default" : "outline"}
                             disabled={!positionChanged || activeTimestampInput.isSaving}
                             onClick={savePosition}
                         >
                             {activeTimestampInput.isSaving ? "Saving…" : "Save position"}
                         </Button>
                     )}
-                    <a
-                        className={buttonVariants()}
-                        href={targetUrl}
-                        // Without href an <a> is no link for screen readers, so name the role.
-                        role={continueDisabled ? "link" : undefined}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-disabled={continueDisabled}
-                        tabIndex={continueDisabled ? -1 : undefined}
-                        onClick={(event) => {
-                            if (continueDisabled) {
-                                event.preventDefault();
-                                return;
-                            }
-                            // YouTube must open right in this click, or the browser blocks the new tab
-                            // as a pop-up. So the link opens it, and a changed position is saved at the
-                            // same time. The dialog closes after saving, or stays open to show an error.
-                            if (positionChanged) {
-                                savePosition();
-                                return;
-                            }
-                            setOpen(false);
-                        }}
-                    >
-                        {activeTimestampInput ? (
-                            <>
-                                <CirclePlay aria-hidden="true" />
-                                Continue to YouTube
-                            </>
-                        ) : "Continue to YouTube"}
-                    </a>
+                    {!savePositionOnly && (
+                        <a
+                            className={buttonVariants()}
+                            href={targetUrl}
+                            // Without href an <a> is no link for screen readers, so name the role.
+                            role={continueDisabled ? "link" : undefined}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-disabled={continueDisabled}
+                            tabIndex={continueDisabled ? -1 : undefined}
+                            onClick={(event) => {
+                                if (continueDisabled) {
+                                    event.preventDefault();
+                                    return;
+                                }
+                                // YouTube must open right in this click, or the browser blocks the new tab
+                                // as a pop-up. So the link opens it, and a changed position is saved at the
+                                // same time. The dialog closes after saving, or stays open to show an error.
+                                if (positionChanged) {
+                                    savePosition();
+                                    return;
+                                }
+                                setOpen(false);
+                            }}
+                        >
+                            {activeTimestampInput ? (
+                                <>
+                                    <CirclePlay aria-hidden="true" />
+                                    Continue to YouTube
+                                </>
+                            ) : "Continue to YouTube"}
+                        </a>
+                    )}
                 </DialogFooter>
             </DialogContent>
         </Dialog>

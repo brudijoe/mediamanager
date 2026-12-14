@@ -206,7 +206,7 @@ describe("LinkList layout on different screens", () => {
         expect(within(actions).getByRole("button", { name: "Copy link to First video", hidden: true })).not.toBeVisible();
         expect(topOf(subtitleMenu)).toBe(topOf(status));
         // The duration is left out on phones to make room.
-        expect(within(actions).getByTitle("Saved watch position")).toHaveTextContent("1:02:34");
+        expect(within(actions).getByRole("button", { name: /Change saved watch position/ })).toHaveTextContent("1:02:34");
         expect(within(actions).getByText(/1:26:33/)).not.toBeVisible();
     });
 
