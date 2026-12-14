@@ -6,6 +6,7 @@ import {
     SelectGroup,
     SelectItem,
     SelectLabel,
+    SelectSeparator,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
@@ -16,11 +17,37 @@ import { cn } from "cn";
 import type { AlbumDto, AlbumTrackDto } from "@/types/types";
 import { FieldError } from "@/components/ui/field";
 
-// null = not rated yet; such tracks do not count for the album rating.
-const ratingItems = [
+// "–" = not rated yet, "Skip" = heard but deliberately not rated.
+// Neither counts for the album rating.
+const SKIP_VALUE = "skip";
+const notRatedItems = [
     { label: "–", value: null },
-    ...Array.from({ length: 10 }, (_, index) => ({ label: String(10 - index), value: String(10 - index) })),
+    { label: "Skip", value: SKIP_VALUE },
 ];
+const scoreItems = Array.from({ length: 10 }, (_, index) => ({ label: String(10 - index), value: String(10 - index) }));
+const ratingItems = [...notRatedItems, ...scoreItems];
+
+type TrackRating = { rating: number | null; skipped: boolean };
+
+function selectValueOf(track: AlbumTrackDto): string | null {
+    if (track.skipped) {
+        return SKIP_VALUE;
+    }
+    if (track.rating === null) {
+        return null;
+    }
+    return String(track.rating);
+}
+
+function trackRatingOf(value: string | null): TrackRating {
+    if (value === SKIP_VALUE) {
+        return { rating: null, skipped: true };
+    }
+    if (value === null) {
+        return { rating: null, skipped: false };
+    }
+    return { rating: Number(value), skipped: false };
+}
 
 function TrackRatingSelect({
     track,
@@ -29,23 +56,31 @@ function TrackRatingSelect({
 }: {
     track: AlbumTrackDto;
     disabled: boolean;
-    onChange: (rating: number | null) => void;
+    onChange: (rating: TrackRating) => void;
 }) {
     return (
         <Select
             items={ratingItems}
-            value={track.rating === null ? null : String(track.rating)}
+            value={selectValueOf(track)}
             disabled={disabled}
-            onValueChange={(value) => onChange(value === null ? null : Number(value))}
+            onValueChange={(value) => onChange(trackRatingOf(value))}
         >
-            <SelectTrigger size="sm" className="w-16 shrink-0" aria-label={`Rating for ${track.title}`}>
+            <SelectTrigger size="sm" className="w-20 shrink-0" aria-label={`Rating for ${track.title}`}>
                 <SelectValue />
             </SelectTrigger>
             <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                     <SelectLabel>Rating</SelectLabel>
-                    {ratingItems.map((item) => (
+                    {notRatedItems.map((item) => (
                         <SelectItem key={item.value ?? "none"} value={item.value}>
+                            {item.label}
+                        </SelectItem>
+                    ))}
+                </SelectGroup>
+                <SelectSeparator />
+                <SelectGroup>
+                    {scoreItems.map((item) => (
+                        <SelectItem key={item.value} value={item.value}>
                             {item.label}
                         </SelectItem>
                     ))}
@@ -78,7 +113,7 @@ export function TrackList({ album }: TrackListProps) {
                         <TrackRatingSelect
                             track={track}
                             disabled={rateMutation.isPending && rateMutation.variables?.trackId === track.id}
-                            onChange={(rating) => rateMutation.mutate({ albumId: album.id, trackId: track.id, rating })}
+                            onChange={(rating) => rateMutation.mutate({ albumId: album.id, trackId: track.id, ...rating })}
                         />
                         <a
                             href={youtubeMusicTrackUrl(track.videoId, album.youtubePlaylistId)}

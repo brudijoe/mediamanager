@@ -1,6 +1,6 @@
 # 0008: Music albums from YouTube Music
 
-- **Status:** Accepted
+- **Status:** Accepted; skipped songs added by [0009](./0009-skipped-songs.md)
 - **Date:** 2026-12-06
 
 ## Context

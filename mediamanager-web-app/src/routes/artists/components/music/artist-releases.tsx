@@ -1,15 +1,35 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Music } from "lucide-react";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
-import { EmptyState } from "@/components/common/empty-state";
 import { AlbumCover } from "@/components/music/album-cover";
 import { Badge } from "@/components/ui/badge";
-import { formatReleaseDate, groupAlbumsByYear, releaseCountLabel, releaseTypeLabels } from "@/lib/album";
+import {
+    countSkippedTracks,
+    formatReleaseDate,
+    groupAlbumsByYear,
+    joinWithDots,
+    releaseCountLabel,
+    releaseTypeLabels,
+    skippedSongsLabel,
+} from "@/lib/album";
 import { albumPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** One release in a year box. The whole row opens the album page. */
+/** "11.10.2024 · Rating: 6.6 · 1 song skipped"; rating and skipped only when there are any. */
+function releaseMetaText(album: AlbumDto): string {
+    let ratingText = null;
+    if (album.rating !== null) {
+        ratingText = `Rating: ${album.rating}`;
+    }
+    const skippedCount = countSkippedTracks(album.tracks);
+    let skippedText = null;
+    if (skippedCount > 0) {
+        skippedText = skippedSongsLabel(skippedCount);
+    }
+    return joinWithDots([formatReleaseDate(album), ratingText, skippedText]);
+}
+
+/** One release in a box. The whole row opens the album page. */
 // artistName is our artist's name: the URL needs it, and YouTube may spell the artist differently.
 function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto }) {
     return (
@@ -23,8 +43,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
                     <span className="block break-words font-semibold leading-snug">{album.title}</span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                        <span>{formatReleaseDate(album)}</span>
-                        {album.rating !== null && <span>Rating: {album.rating}</span>}
+                        <span>{releaseMetaText(album)}</span>
                     </span>
                 </span>
             </Link>
@@ -34,44 +53,60 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
 
 type ArtistReleasesProps = {
     artistName: string;
-    /** The artist's listened albums. */
+    /** The artist's listened albums that match the filters. */
     albums: AlbumDto[];
 };
 
-/** The artist's releases, grouped by year like the videos tab. */
+/** The artist's releases: first all of them, then grouped by year, like the videos tab. */
 export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
-    const [expandedYears, setExpandedYears] = useState<Set<number>>(() => new Set());
+    // "all" or a year, e.g. "2024".
+    const [expandedBoxes, setExpandedBoxes] = useState<Set<string>>(() => new Set());
 
-    if (albums.length === 0) {
-        return <EmptyState icon={Music} title={`No listened releases of ${artistName} yet`} />;
-    }
+    const groups = groupAlbumsByYear(albums);
+    // The groups are already newest first, so flattening them keeps that order.
+    const allAlbums = groups.flatMap((group) => group.albums);
 
-    function toggleYear(year: number, open: boolean) {
-        const next = new Set(expandedYears);
+    function setBoxOpen(boxId: string, open: boolean) {
+        const next = new Set(expandedBoxes);
         if (open) {
-            next.add(year);
+            next.add(boxId);
         } else {
-            next.delete(year);
+            next.delete(boxId);
         }
-        setExpandedYears(next);
+        setExpandedBoxes(next);
     }
 
     return (
         <div className="space-y-3">
-            {groupAlbumsByYear(albums).map((group) => (
-                <CollapsibleBox
-                    key={group.year}
-                    title={String(group.year)}
-                    meta={releaseCountLabel(group.albums.length)}
-                    label={`${group.year} releases (${group.albums.length})`}
-                    open={expandedYears.has(group.year)}
-                    onOpenChange={(open) => toggleYear(group.year, open)}
-                >
-                    <ul aria-label={`${artistName} releases from ${group.year}`} className="space-y-1">
-                        {group.albums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
-                    </ul>
-                </CollapsibleBox>
-            ))}
+            <CollapsibleBox
+                title="All releases"
+                meta={releaseCountLabel(allAlbums.length)}
+                label={`All releases (${allAlbums.length})`}
+                open={expandedBoxes.has("all")}
+                onOpenChange={(open) => setBoxOpen("all", open)}
+            >
+                <ul aria-label={`All ${artistName} releases`} className="space-y-1">
+                    {allAlbums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
+                </ul>
+            </CollapsibleBox>
+
+            {groups.map((group) => {
+                const yearId = String(group.year);
+                return (
+                    <CollapsibleBox
+                        key={yearId}
+                        title={yearId}
+                        meta={releaseCountLabel(group.albums.length)}
+                        label={`${group.year} releases (${group.albums.length})`}
+                        open={expandedBoxes.has(yearId)}
+                        onOpenChange={(open) => setBoxOpen(yearId, open)}
+                    >
+                        <ul aria-label={`${artistName} releases from ${group.year}`} className="space-y-1">
+                            {group.albums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
+                        </ul>
+                    </CollapsibleBox>
+                );
+            })}
         </div>
     );
 }

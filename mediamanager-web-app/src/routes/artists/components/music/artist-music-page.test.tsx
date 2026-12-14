@@ -1,4 +1,5 @@
 import { screen, within } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Outlet, Route, Routes } from "react-router";
@@ -50,8 +51,16 @@ function renderMusicPage() {
 async function renderWithAlbums(worker: SetupWorker, albumList: AlbumDto[] = albums) {
     worker.use(...createAlbumBackend(albumList).handlers);
     const result = renderMusicPage();
-    await screen.findByRole("tab", { name: "Songs" });
+    await screen.findByRole("button", { name: "Filters" });
     return result;
+}
+
+// Opens "Filters", clicks one entry and closes the menu again.
+// View and rating are radio items, the release types are checkboxes.
+async function chooseFilter(user: UserEvent, name: string, role: "menuitemradio" | "menuitemcheckbox" = "menuitemradio") {
+    await user.click(screen.getByRole("button", { name: "Filters" }));
+    await user.click(await screen.findByRole(role, { name }));
+    await user.keyboard("{Escape}");
 }
 
 describe("ArtistMusicPage", () => {
@@ -68,10 +77,53 @@ describe("ArtistMusicPage", () => {
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
     });
 
-    test("shows the songs rated 10 first and more with the filter", async ({ worker }) => {
+    test("shows all releases together, newest first", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker);
 
-        await user.click(screen.getByRole("tab", { name: "Songs" }));
+        await user.click(screen.getByRole("button", { name: "All releases (2)" }));
+        const releases = screen.getByRole("list", { name: "All tripleS releases" });
+        expect(within(releases).getAllByRole("link").map((link) => link.textContent)).toEqual([
+            expect.stringContaining("<LOVE&POP> pt.1"),
+            expect.stringContaining("ASSEMBLE24"),
+        ]);
+    });
+
+    test("shows date, rating and skipped songs of a release", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [
+            makeAlbum({
+                artistId: 4,
+                status: "listened",
+                releaseDate: "2024-10-11",
+                releaseYear: 2024,
+                rating: 6.6,
+                tracks: [makeTrack({ id: 1, skipped: true }), makeTrack({ id: 2, skipped: true })],
+            }),
+        ]);
+
+        await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
+        expect(screen.getByText("11.10.2024 · Rating: 6.6 · 2 songs skipped")).toBeInTheDocument();
+    });
+
+    test("hides release types that are turned off in the filters", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, status: "listened", type: "album", title: "Album" }),
+            makeAlbum({ id: 2, artistId: 4, status: "listened", type: "single", title: "Single" }),
+        ]);
+
+        await chooseFilter(user, "Album", "menuitemcheckbox");
+        await user.click(screen.getByRole("button", { name: "All releases (1)" }));
+        const releases = screen.getByRole("list", { name: "All tripleS releases" });
+        expect(within(releases).getByRole("link", { name: /Single/ })).toBeInTheDocument();
+        expect(within(releases).queryByRole("link", { name: /Album/ })).not.toBeInTheDocument();
+
+        await chooseFilter(user, "Single", "menuitemcheckbox");
+        expect(screen.getByText("No releases match the filters")).toBeInTheDocument();
+    });
+
+    test("shows the songs rated 10 first and more with the rating filter", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker);
+
+        await chooseFilter(user, "Songs");
         const songs = screen.getByRole("list", { name: "Best songs of tripleS" });
         expect(within(songs).getByText("Girls Never Die")).toBeInTheDocument();
         expect(within(songs).queryByText("Dimension")).not.toBeInTheDocument();
@@ -80,8 +132,7 @@ describe("ArtistMusicPage", () => {
         expect(within(songs).getByRole("link", { name: "Play Girls Never Die on YouTube Music" }))
             .toHaveAttribute("href", expect.stringContaining("music.youtube.com/watch?v=gFyymeY7-7A"));
 
-        await user.click(screen.getByRole("combobox", { name: "Minimum rating" }));
-        await user.click(await screen.findByRole("option", { name: "All" }));
+        await chooseFilter(user, "All");
 
         const allSongs = screen.getByRole("list", { name: "Best songs of tripleS" });
         expect(within(allSongs).getAllByRole("listitem").map((item) => item.textContent)).toEqual([
@@ -90,32 +141,39 @@ describe("ArtistMusicPage", () => {
         ]);
     });
 
-    test("keeps opened years open when switching to Songs and back", async ({ worker }) => {
+    test("offers the rating filter only for songs", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker);
+
+        await user.click(screen.getByRole("button", { name: "Filters" }));
+        expect(await screen.findByRole("menuitemradio", { name: "Songs" })).toBeInTheDocument();
+        expect(screen.queryByRole("menuitemradio", { name: "9+" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("menuitemradio", { name: "Songs" }));
+        expect(await screen.findByRole("menuitemradio", { name: "9+" })).toBeInTheDocument();
+    });
+
+    test("keeps opened years open when switching to songs and back", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker);
 
         await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
-        await user.click(screen.getByRole("tab", { name: "Songs" }));
-        await user.click(screen.getByRole("tab", { name: "Releases" }));
+        await chooseFilter(user, "Songs");
+        await chooseFilter(user, "Releases");
 
         expect(screen.getByRole("list", { name: "tripleS releases from 2024" })).toBeVisible();
-    });
-
-    test("shows the import on Releases and the song filter on Songs", async ({ worker }) => {
-        const { user } = await renderWithAlbums(worker);
-
-        expect(screen.getByRole("button", { name: "Import releases" })).toBeInTheDocument();
-        expect(screen.queryByRole("combobox", { name: "Minimum rating" })).not.toBeInTheDocument();
-
-        await user.click(screen.getByRole("tab", { name: "Songs" }));
-        expect(screen.getByRole("combobox", { name: "Minimum rating" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Import releases" })).not.toBeInTheDocument();
     });
 
     test("shows empty states without listened releases", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker, [makeAlbum({ artistId: 4, status: "listening" })]);
 
         expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
-        await user.click(screen.getByRole("tab", { name: "Songs" }));
+        await chooseFilter(user, "Songs");
+        expect(screen.getByText("No listened releases of tripleS yet")).toBeInTheDocument();
+    });
+
+    test("shows an empty state when no song has the rating", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [makeAlbum({ artistId: 4, status: "listened" })]);
+
+        await chooseFilter(user, "Songs");
         expect(screen.getByText("No songs with this rating yet")).toBeInTheDocument();
     });
 

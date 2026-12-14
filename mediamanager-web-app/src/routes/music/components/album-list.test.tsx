@@ -30,6 +30,19 @@ describe("AlbumList", () => {
         expect(screen.queryByTestId("album-card-2")).not.toBeInTheDocument();
     });
 
+    test("counts skipped songs as done in the rating counter", async ({ worker }) => {
+        worker.use(...createAlbumBackend([makeAlbum({ id: 1, status: "listening" })]).handlers);
+        const { user } = renderWithQueryClient(<AlbumList status="listening" />);
+
+        const card = await screen.findByTestId("album-card-1");
+        expect(card).toHaveTextContent("0/2 rated");
+
+        await user.click(within(card).getByLabelText("Rating for Peer"));
+        await user.click(await screen.findByRole("option", { name: "Skip" }));
+
+        await waitFor(() => expect(card).toHaveTextContent("1/2 rated"));
+    });
+
     test("shows albums to listen to without songs", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<AlbumList status="to-listen" />);

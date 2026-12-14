@@ -10,6 +10,7 @@ export function makeTrack(overrides: Partial<AlbumTrackDto> = {}): AlbumTrackDto
         videoId: "gFyymeY7-7A",
         durationSeconds: 162,
         rating: null,
+        skipped: false,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         ...overrides,

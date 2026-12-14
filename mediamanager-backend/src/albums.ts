@@ -94,9 +94,11 @@ const albumUpdateSchema = z.object({
     artistId: databaseId.nullable().optional(),
 }).refine((update) => Object.keys(update).length > 0);
 
+// A skipped track has no rating, so a rating together with skipped is rejected.
 const trackRatingSchema = z.object({
     rating: z.int().min(1).max(10).nullable(),
-});
+    skipped: z.boolean().default(false),
+}).refine((input) => !(input.skipped && input.rating !== null));
 
 // ---------------------------------------------------------------------------
 // Database helpers
@@ -284,7 +286,7 @@ app.delete('/:id', async (context) => {
     return context.body(null, 204);
 });
 
-app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null.'), async (context) => {
+app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null. A skipped track has no rating.'), async (context) => {
     const albumId = parseId(context.req.param('id'));
     const trackId = parseId(context.req.param('trackId'));
     if (albumId === null || trackId === null) {
@@ -295,7 +297,7 @@ app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a 
 
     const [updatedTrack] = await db
         .update(albumTracksTable)
-        .set({ rating: input.rating })
+        .set({ rating: input.rating, skipped: input.skipped })
         .where(and(eq(albumTracksTable.id, trackId), eq(albumTracksTable.albumId, albumId)))
         .returning();
     if (!updatedTrack) {

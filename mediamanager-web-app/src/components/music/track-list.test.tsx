@@ -60,6 +60,31 @@ describe("TrackList", () => {
         await waitFor(() => expect(savedRatings(backend)).toEqual([null]));
     });
 
+    test("skips a song instead of rating it", async ({ worker }) => {
+        const album = makeAlbum({ tracks: [makeTrack({ rating: 4 })] });
+        const backend = createAlbumBackend([album]);
+        worker.use(...backend.handlers);
+        const { user } = renderWithQueryClient(<TrackList album={album} />);
+
+        await user.click(screen.getByLabelText("Rating for Sad Girls Schemin'"));
+        await user.click(await screen.findByRole("option", { name: "Skip" }));
+
+        await waitFor(() => expect(backend.albums[0].tracks[0]).toMatchObject({ rating: null, skipped: true }));
+    });
+
+    test("shows a skipped song as Skip and rates it again", async ({ worker }) => {
+        const album = makeAlbum({ tracks: [makeTrack({ skipped: true })] });
+        const backend = createAlbumBackend([album]);
+        worker.use(...backend.handlers);
+        const { user } = renderWithQueryClient(<TrackList album={album} />);
+
+        expect(screen.getByLabelText("Rating for Sad Girls Schemin'")).toHaveTextContent("Skip");
+        await user.click(screen.getByLabelText("Rating for Sad Girls Schemin'"));
+        await user.click(await screen.findByRole("option", { name: "7" }));
+
+        await waitFor(() => expect(backend.albums[0].tracks[0]).toMatchObject({ rating: 7, skipped: false }));
+    });
+
     test("shows when a rating could not be saved", async ({ worker }) => {
         worker.use(http.patch("/albums/{id}/tracks/{trackId}", ({ response }) =>
             response(503).json({ error: "The database is unavailable." })));

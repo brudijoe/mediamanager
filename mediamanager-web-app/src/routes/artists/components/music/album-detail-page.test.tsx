@@ -17,7 +17,12 @@ const albums = [
         artistId: 4,
         status: "listened",
         rating: 7.5,
-        tracks: [makeTrack({ rating: 7 }), makeTrack({ id: 2, position: 2, title: "Peer", rating: 8 })],
+        tracks: [
+            makeTrack({ rating: 7 }),
+            makeTrack({ id: 2, position: 2, title: "Peer", rating: 8 }),
+            makeTrack({ id: 3, position: 3, title: "Skipped song", skipped: true }),
+            makeTrack({ id: 4, position: 4, title: "Not heard yet" }),
+        ],
     }),
     makeAlbum({ id: 2, artistId: 9, title: "Album of another artist" }),
 ];
@@ -66,6 +71,7 @@ describe("AlbumDetailPage", () => {
         expect(await screen.findByText("01.06.2026")).toBeInTheDocument();
         expect(screen.getByText("7 songs · 17 minutes")).toBeInTheDocument();
         expect(screen.getByText("7.5")).toBeInTheDocument();
+        expect(screen.getByText("3/4 songs · 1 song skipped")).toBeInTheDocument();
         expect(screen.getByText("Listened")).toBeInTheDocument();
         expect(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });

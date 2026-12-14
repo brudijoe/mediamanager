@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, boolean, timestamp, date, primaryKey, uniqueIndex } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, boolean, timestamp, date, primaryKey, uniqueIndex, check } from 'drizzle-orm/pg-core';
 import { timestamps } from './shared.js';
 
 export const artistsTable = pgTable('artists', {
@@ -159,10 +159,13 @@ export const albumTracksTable = pgTable('album_tracks', {
     videoId: text('video_id').notNull(),
     durationSeconds: integer('duration_seconds'),
     rating: integer(),
+    // Heard, but deliberately not rated (e.g. the beat is not my taste). Never has a rating.
+    skipped: boolean().notNull().default(false),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [
     uniqueIndex('album_tracks_album_position_unique').on(table.albumId, table.position),
+    check('album_tracks_skipped_without_rating', sql`NOT (${table.skipped} AND ${table.rating} IS NOT NULL)`),
 ]);
 
 // Legacy category tables, no longer used by the app. They stay here because

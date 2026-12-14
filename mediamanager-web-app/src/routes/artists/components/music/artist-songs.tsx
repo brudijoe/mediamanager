@@ -4,46 +4,11 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { collectRatedSongs, youtubeMusicTrackUrl, type RatedSong } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
 import { albumPath } from "@/lib/slug";
 import { cn } from "cn";
 import type { AlbumDto } from "@/types/types";
-
-// The value is the minimum rating. "All" still leaves out unrated songs.
-const songFilterItems = [
-    { label: "10", value: "10" },
-    { label: "9+", value: "9" },
-    { label: "8+", value: "8" },
-    { label: "All", value: "1" },
-];
-
-type SongFilterSelectProps = {
-    minRating: string;
-    onChange: (minRating: string) => void;
-};
-
-export function SongFilterSelect({ minRating, onChange }: SongFilterSelectProps) {
-    return (
-        <Select
-            items={songFilterItems}
-            value={minRating}
-            onValueChange={(value) => {
-                if (value !== null) onChange(value);
-            }}
-        >
-            <SelectTrigger size="sm" className="w-24" aria-label="Minimum rating">
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-                {songFilterItems.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                ))}
-            </SelectContent>
-        </Select>
-    );
-}
 
 // artistName is our artist's name: the URL needs it, and YouTube may spell the artist differently.
 function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) {
@@ -84,6 +49,7 @@ type ArtistSongsProps = {
     artistName: string;
     /** The artist's listened albums. */
     albums: AlbumDto[];
+    /** Minimum rating as chosen in the filters, e.g. "9". */
     minRating: string;
 };
 

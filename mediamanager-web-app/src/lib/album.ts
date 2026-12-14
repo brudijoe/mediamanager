@@ -13,6 +13,8 @@ export const releaseTypeLabels: Record<ReleaseType, string> = {
     single: "Single",
 };
 
+export const releaseTypes: ReleaseType[] = ["album", "ep", "single"];
+
 /** "01.06.2026", or only "2026" when YouTube did not provide the exact date. */
 export function formatReleaseDate(album: Pick<AlbumDto, "releaseDate" | "releaseYear">): string {
     if (album.releaseDate) {
@@ -37,6 +39,32 @@ export function releaseCountLabel(count: number): string {
         return "1 release";
     }
     return `${count} releases`;
+}
+
+/** "1 song skipped" / "2 songs skipped". */
+export function skippedSongsLabel(count: number): string {
+    if (count === 1) {
+        return "1 song skipped";
+    }
+    return `${count} songs skipped`;
+}
+
+export function countSkippedTracks(tracks: AlbumTrackDto[]): number {
+    return tracks.filter((track) => track.skipped).length;
+}
+
+/** Rated and skipped songs are both done, so "5/5" means nothing is left to listen to. */
+export function countDoneTracks(tracks: AlbumTrackDto[]): number {
+    return tracks.filter((track) => track.rating !== null || track.skipped).length;
+}
+
+/** Joins the parts of a meta line with " · " and leaves out the empty ones. */
+export function joinWithDots(parts: Array<string | null>): string {
+    return parts.filter((part) => part !== null).join(" · ");
+}
+
+export function filterAlbumsByType(albums: AlbumDto[], types: ReleaseType[]): AlbumDto[] {
+    return albums.filter((album) => types.includes(album.type));
 }
 
 /** Only listened albums belong to an artist's discography; the others are still on the Music page. */

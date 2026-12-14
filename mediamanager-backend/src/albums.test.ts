@@ -51,6 +51,7 @@ function makeTrack(overrides: Partial<AlbumTrack> = {}): AlbumTrack {
         videoId: 'gFyymeY7-7A',
         durationSeconds: 162,
         rating: null,
+        skipped: false,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
         ...overrides,
@@ -418,7 +419,28 @@ describe('album routes', () => {
         assert.equal(rated.status, 200);
         assert.equal((await rated.json()).rating, 9);
         assert.equal(unrated.status, 200);
-        assert.deepEqual(updates, [{ rating: 9 }, { rating: null }]);
+        // A new rating also takes back a skip.
+        assert.deepEqual(updates, [{ rating: 9, skipped: false }, { rating: null, skipped: false }]);
+    });
+
+    it('skips a track', async (t) => {
+        const updates = mockUpdate(t, (values) => makeTrack(values));
+
+        const response = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: null, skipped: true }));
+
+        assert.equal(response.status, 200);
+        assert.equal((await response.json()).skipped, true);
+        assert.deepEqual(updates, [{ rating: null, skipped: true }]);
+    });
+
+    it('rejects a skipped track with a rating', async (t) => {
+        mockUpdate(t, () => {
+            throw new Error('A skipped track must not get a rating.');
+        });
+
+        const response = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: 7, skipped: true }));
+
+        assert.equal(response.status, 400);
     });
 
     it('rejects ratings outside 1 to 10', async (t) => {

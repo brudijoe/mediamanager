@@ -53,11 +53,11 @@ export function createAlbumBackend(initialAlbums: AlbumDto[]) {
         }),
 
         http.patch("/albums/{id}/tracks/{trackId}", async ({ params, request, response }) => {
-            const { rating } = await request.json();
+            const { rating, skipped = false } = await request.json();
             const trackId = Number(params.trackId);
             replaceAlbum(Number(params.id), (album) => ({
                 ...album,
-                tracks: album.tracks.map((track) => (track.id === trackId ? { ...track, rating } : track)),
+                tracks: album.tracks.map((track) => (track.id === trackId ? { ...track, rating, skipped } : track)),
             }));
             const track = albums.flatMap((album) => album.tracks).find((item) => item.id === trackId);
             if (!track) {

@@ -1620,6 +1620,7 @@ components:
           description: Required (here or already saved) when status is listened.
     AlbumTrackUpdateInput:
       type: object
+      description: A skipped track has no rating; sending both is rejected.
       required:
         - rating
       properties:
@@ -1628,6 +1629,10 @@ components:
           minimum: 1
           maximum: 10
           nullable: true
+        skipped:
+          type: boolean
+          default: false
+          description: Heard, but deliberately not rated. Does not count for the album rating.
     AlbumTrack:
       type: object
       required:
@@ -1638,6 +1643,7 @@ components:
         - videoId
         - durationSeconds
         - rating
+        - skipped
         - createdAt
         - updatedAt
       properties:
@@ -1661,6 +1667,9 @@ components:
           minimum: 1
           maximum: 10
           nullable: true
+        skipped:
+          type: boolean
+          description: Heard, but deliberately not rated; rating is then null.
         createdAt:
           type: string
           format: date-time
@@ -1742,7 +1751,7 @@ components:
         rating:
           type: number
           nullable: true
-          description: Average of the rated tracks, rounded to one decimal; null if no track is rated.
+          description: Average of the rated tracks, rounded to one decimal; null if no track is rated. Skipped tracks do not count.
     AlbumList:
       type: object
       required:

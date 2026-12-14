@@ -598,8 +598,14 @@ export interface components {
             /** @description Required (here or already saved) when status is listened. */
             artistId?: number | null;
         };
+        /** @description A skipped track has no rating; sending both is rejected. */
         AlbumTrackUpdateInput: {
             rating: number | null;
+            /**
+             * @description Heard, but deliberately not rated. Does not count for the album rating.
+             * @default false
+             */
+            skipped: boolean;
         };
         AlbumTrack: {
             id: number;
@@ -611,6 +617,8 @@ export interface components {
             videoId: string;
             durationSeconds: number | null;
             rating: number | null;
+            /** @description Heard, but deliberately not rated; rating is then null. */
+            skipped: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -645,7 +653,7 @@ export interface components {
             tracks: components["schemas"]["AlbumTrack"][];
             trackCount: number;
             totalDurationSeconds: number;
-            /** @description Average of the rated tracks, rounded to one decimal; null if no track is rated. */
+            /** @description Average of the rated tracks, rounded to one decimal; null if no track is rated. Skipped tracks do not count. */
             rating: number | null;
         };
         AlbumList: {

@@ -10,10 +10,29 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
-import { albumStatusLabels, formatReleaseDate, releaseTypeLabels } from "@/lib/album";
+import {
+    albumStatusLabels,
+    countDoneTracks,
+    countSkippedTracks,
+    formatReleaseDate,
+    joinWithDots,
+    releaseTypeLabels,
+    skippedSongsLabel,
+} from "@/lib/album";
+import type { AlbumDto } from "@/types/types";
 import { formatAlbumSummary } from "@/lib/format-duration";
 import { albumPath, artistPath } from "@/lib/slug";
 import { EditAlbumDialog } from "./edit-album-dialog";
+
+/** "4/5 songs · 1 song skipped": skipped songs count as done. */
+function ratedSongsText(album: AlbumDto): string {
+    const skippedCount = countSkippedTracks(album.tracks);
+    let skippedText = null;
+    if (skippedCount > 0) {
+        skippedText = skippedSongsLabel(skippedCount);
+    }
+    return joinWithDots([`${countDoneTracks(album.tracks)}/${album.tracks.length} songs`, skippedText]);
+}
 
 function AlbumDetailSkeleton() {
     return (
@@ -87,6 +106,8 @@ export function AlbumDetailPage() {
                     <dd>{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</dd>
                     <dt className="text-muted-foreground">Rating</dt>
                     <dd>{album.rating === null ? "Not rated" : album.rating}</dd>
+                    <dt className="text-muted-foreground">Rated</dt>
+                    <dd>{ratedSongsText(album)}</dd>
                     <dt className="text-muted-foreground">Status</dt>
                     <dd>{albumStatusLabels[album.status]}</dd>
                 </dl>

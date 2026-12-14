@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import {
     collectRatedSongs,
+    countDoneTracks,
+    countSkippedTracks,
+    filterAlbumsByType,
     formatReleaseDate,
     groupAlbumsByYear,
     listenedAlbumsOf,
+    joinWithDots,
     releaseCountLabel,
+    skippedSongsLabel,
     youtubeMusicTrackUrl,
 } from "./album";
 import { formatGermanDate } from "./format-date";
@@ -106,5 +111,39 @@ describe("collectRatedSongs", () => {
         const songs = collectRatedSongs([older, newer], 9);
 
         expect(songs.map((song) => song.track.id)).toEqual([21, 22, 11, 23]);
+    });
+});
+
+describe("skipped songs", () => {
+    const tracks = [
+        makeTrack({ id: 1, rating: 8 }),
+        makeTrack({ id: 2, skipped: true }),
+        makeTrack({ id: 3 }),
+    ];
+
+    it("counts skipped songs", () => {
+        expect(countSkippedTracks(tracks)).toBe(1);
+    });
+
+    it("counts rated and skipped songs as done", () => {
+        expect(countDoneTracks(tracks)).toBe(2);
+    });
+
+    it("uses singular and plural", () => {
+        expect(skippedSongsLabel(1)).toBe("1 song skipped");
+        expect(skippedSongsLabel(2)).toBe("2 songs skipped");
+    });
+});
+
+describe("joinWithDots", () => {
+    it("joins the parts and leaves out empty ones", () => {
+        expect(joinWithDots(["11.10.2024", null, "Rating: 6.6"])).toBe("11.10.2024 · Rating: 6.6");
+    });
+});
+
+describe("filterAlbumsByType", () => {
+    it("keeps only the chosen release types", () => {
+        const albums = [makeAlbum({ id: 1, type: "album" }), makeAlbum({ id: 2, type: "single" })];
+        expect(filterAlbumsByType(albums, ["single"]).map((album) => album.id)).toEqual([2]);
     });
 });

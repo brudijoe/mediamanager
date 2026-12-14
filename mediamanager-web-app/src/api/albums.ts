@@ -64,10 +64,11 @@ export async function rateTrack(input: {
     albumId: number;
     trackId: number;
     rating: number | null;
+    skipped: boolean;
 }): Promise<AlbumTrackDto> {
     const response = await fetch(
         `/api/albums/${input.albumId}/tracks/${input.trackId}`,
-        jsonRequest("PATCH", { rating: input.rating }),
+        jsonRequest("PATCH", { rating: input.rating, skipped: input.skipped }),
     );
     if (!response.ok) {
         throw await readError(response, "Failed to rate track");

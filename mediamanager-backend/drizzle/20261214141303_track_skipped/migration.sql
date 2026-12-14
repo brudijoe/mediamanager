@@ -1,0 +1,2 @@
+ALTER TABLE "album_tracks" ADD COLUMN "skipped" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "album_tracks" ADD CONSTRAINT "album_tracks_skipped_without_rating" CHECK (NOT ("skipped" AND "rating" IS NOT NULL));
