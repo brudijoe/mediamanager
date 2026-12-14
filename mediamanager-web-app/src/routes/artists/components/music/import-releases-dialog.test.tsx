@@ -2,7 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
+import { useArtists } from "@/hooks/useArtists";
 import { createAlbumBackend, discographyHandler } from "@/testing/msw/albums";
+import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -29,7 +31,24 @@ const releases = [
 ];
 
 function renderDialog() {
-    return renderWithQueryClient(<ImportReleasesDialog artistId={4} artistName="tripleS" />);
+    return renderWithQueryClient(<ImportReleasesDialog artistId={4} artistName="tripleS" hasYouTubeChannel />);
+}
+
+// Reads the artist from the fake backend like the music page does,
+// so a newly added channel reaches the dialog.
+function DialogForSavedArtist() {
+    const { data: artists = [] } = useArtists();
+    const artist = artists.find((item) => item.id === 4);
+    if (!artist) {
+        return null;
+    }
+    return (
+        <ImportReleasesDialog
+            artistId={artist.id}
+            artistName={artist.name}
+            hasYouTubeChannel={artist.youtubeChannels.length > 0}
+        />
+    );
 }
 
 async function openDialog(worker: SetupWorker) {
@@ -110,15 +129,30 @@ describe("ImportReleasesDialog", () => {
         expect(backend.albums.map((album) => album.youtubeBrowseId)).toEqual(["MPREb_1"]);
     });
 
-    test("shows the backend hint when the artist has no channel", async ({ worker }) => {
+    test("shows when the releases cannot be loaded", async ({ worker }) => {
         worker.use(http.get("/artists/{artistId}/discography", ({ response }) =>
-            response(404).json({ error: "Add a YouTube channel to this artist to load its releases." })));
+            response(502).json({ error: "YouTube Music is not available." })));
         const { user } = renderDialog();
 
         await user.click(screen.getByRole("button", { name: "Import releases" }));
 
-        expect(await screen.findByRole("alert"))
-            .toHaveTextContent("Add a YouTube channel to this artist to load its releases.");
+        expect(await screen.findByRole("alert")).toHaveTextContent("YouTube Music is not available.");
+    });
+
+    test("offers to add a YouTube channel and then loads the releases", async ({ worker }) => {
+        const artistBackend = createArtistBackend([makeArtist()]);
+        worker.use(discographyHandler(releases), ...artistBackend.handlers);
+        const { user } = renderWithQueryClient(<DialogForSavedArtist />);
+
+        await user.click(await screen.findByRole("button", { name: "Import releases" }));
+        const dialog = await screen.findByRole("dialog", { name: "Import releases" });
+        expect(within(dialog).getByText(/it has none yet/)).toBeInTheDocument();
+
+        await user.click(within(dialog).getByRole("button", { name: "Add YouTube channel" }));
+        await user.type(await screen.findByLabelText("YouTube channel URL"), "https://www.youtube.com/@triples_official");
+        await user.click(screen.getByRole("button", { name: "Add channel" }));
+
+        expect(await within(dialog).findByRole("list", { name: "Albums" })).toBeInTheDocument();
     });
 
     test("shows a loading state", async ({ worker }) => {

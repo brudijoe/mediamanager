@@ -63,7 +63,13 @@ export function ArtistMusicPage() {
 
     return (
         <div className="space-y-6">
-            <Toolbar action={<ImportReleasesDialog artistId={artist.id} artistName={artist.name} />}>
+            <Toolbar action={(
+                <ImportReleasesDialog
+                    artistId={artist.id}
+                    artistName={artist.name}
+                    hasYouTubeChannel={artist.youtubeChannels.length > 0}
+                />
+            )}>
                 <MusicFilters
                     view={view}
                     onViewChange={setView}

@@ -2,10 +2,11 @@ import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
 import { Video } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
-import { useCreateYouTubeChannel, useDeleteYouTubeChannel, useUpdateYouTubeChannel } from "@/hooks/useArtists";
+import { useDeleteYouTubeChannel, useUpdateYouTubeChannel } from "@/hooks/useArtists";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { YouTubeChannelFormDialog } from "../youtube-channel/channel-form-dialog";
 import { DeleteYouTubeChannelDialog } from "../youtube-channel/delete-channel-dialog";
+import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 
 function YouTubeChannelRow({ channel }: { channel: YouTubeChannelDto }) {
   const update = useUpdateYouTubeChannel();
@@ -42,17 +43,10 @@ function YouTubeChannelRow({ channel }: { channel: YouTubeChannelDto }) {
 }
 
 export function YouTubeChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
-  const create = useCreateYouTubeChannel();
-
   return (
     <div className="space-y-3">
       <div className="flex justify-end">
-        <YouTubeChannelFormDialog
-          artistId={artist.id}
-          isPending={create.isPending}
-          error={create.error?.message}
-          onSave={(artistId, input, onSuccess) => create.mutate({ artistId, ...input }, { onSuccess })}
-        />
+        <AddYouTubeChannelDialog artistId={artist.id} />
       </div>
       {artist.youtubeChannels.length ? (
         artist.youtubeChannels.map((channel) => <YouTubeChannelRow key={channel.id} channel={channel} />)

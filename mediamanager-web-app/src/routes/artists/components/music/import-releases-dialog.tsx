@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateAlbum, useDiscography } from "@/hooks/useAlbums";
 import { releaseTypeLabels } from "@/lib/album";
 import type { ReleaseDto } from "@/types/types";
+import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 
 type ReleaseRowProps = {
     release: ReleaseDto;
@@ -96,19 +97,21 @@ function ReleaseListSkeleton() {
 type ImportReleasesDialogProps = {
     artistId: number;
     artistName: string;
+    /** The releases are loaded from the artist's YouTube channel, so without one there is nothing to load. */
+    hasYouTubeChannel: boolean;
 };
 
 /**
  * Imports releases from the artist's YouTube Music discography.
  * Imported albums start as "To-Listen" on the Music page, already assigned to the artist.
  */
-export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDialogProps) {
+export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }: ImportReleasesDialogProps) {
     const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     // Progress text while importing, e.g. "Importing 2 of 3…".
     const [progress, setProgress] = useState<string | null>(null);
     const [failures, setFailures] = useState<string[]>([]);
-    const discography = useDiscography(artistId, open);
+    const discography = useDiscography(artistId, open && hasYouTubeChannel);
     const createMutation = useCreateAlbum();
     const isImporting = progress !== null;
 
@@ -166,7 +169,18 @@ export function ImportReleasesDialog({ artistId, artistName }: ImportReleasesDia
     const singlesAndEps = releases.filter((release) => release.type !== "album");
 
     let content;
-    if (discography.isPending) {
+    if (!hasYouTubeChannel) {
+        // Offered right here, so nobody has to leave the dialog for the channels tab.
+        // Once the channel is saved, the artist reloads and the releases load on their own.
+        content = (
+            <div className="space-y-3">
+                <p className="text-sm text-muted-foreground">
+                    The releases are loaded from the YouTube channel of {artistName}, but it has none yet.
+                </p>
+                <AddYouTubeChannelDialog artistId={artistId} />
+            </div>
+        );
+    } else if (discography.isPending) {
         content = <ReleaseListSkeleton />;
     } else if (discography.isError) {
         content = <FieldError>{discography.error.message}</FieldError>;
