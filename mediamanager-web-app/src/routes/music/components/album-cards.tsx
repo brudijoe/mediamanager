@@ -41,7 +41,10 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
 export function ToListenAlbumCard({ album }: { album: AlbumDto }) {
     return (
         <Card data-testid={`album-card-${album.id}`} className="flex-row flex-wrap items-center gap-3 p-3">
-            <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />
+            {/* Wrapped, because Card removes its top padding when an <img> is its first child. */}
+            <div className="shrink-0">
+                <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />
+            </div>
             <div className="min-w-0 flex-1">
                 <h3 className="break-words font-semibold leading-snug">{album.title}</h3>
                 <p className="break-words text-sm text-muted-foreground">
