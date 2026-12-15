@@ -1,17 +1,13 @@
-import { useState } from "react";
 import { useOutletContext } from "react-router";
 import { Music, SearchX } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
-import { Toolbar } from "@/components/layout/toolbar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
-import { filterAlbumsByType, listenedAlbumsOf, releaseTypes } from "@/lib/album";
-import type { ReleaseType } from "@/types/types";
+import { filterAlbumsByType, listenedAlbumsOf } from "@/lib/album";
 import { ArtistReleases } from "./artist-releases";
 import { ArtistSongs } from "./artist-songs";
-import { ImportReleasesDialog } from "./import-releases-dialog";
-import { MusicFilters, type MusicView } from "./music-filters";
+import { useMusicFilterParams } from "./music-filter-params";
 
 function ArtistMusicSkeleton() {
     return (
@@ -24,17 +20,13 @@ function ArtistMusicSkeleton() {
 
 /**
  * Music tab of the artist page: the listened releases by year, or the best songs.
- * Which of the two is shown is chosen in "Filters".
+ * Which of the two is shown is chosen in "Filters", which sits in the artist page's toolbar.
  * Albums that are still being listened to stay on the Music page.
  */
 export function ArtistMusicPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: albums = [], isPending } = useAlbums();
-    const [view, setView] = useState<MusicView>("releases");
-    // All types are on at first; turning one off hides it.
-    const [visibleTypes, setVisibleTypes] = useState<ReleaseType[]>(releaseTypes);
-    // Starts with the favorites; lower ratings are one click away.
-    const [minRating, setMinRating] = useState("10");
+    const { view, visibleTypes, minRating } = useMusicFilterParams();
 
     if (isPending) {
         return <ArtistMusicSkeleton />;
@@ -63,22 +55,6 @@ export function ArtistMusicPage() {
 
     return (
         <div className="space-y-6">
-            <Toolbar action={(
-                <ImportReleasesDialog
-                    artistId={artist.id}
-                    artistName={artist.name}
-                    hasYouTubeChannel={artist.youtubeChannels.length > 0}
-                />
-            )}>
-                <MusicFilters
-                    view={view}
-                    onViewChange={setView}
-                    visibleTypes={visibleTypes}
-                    onVisibleTypesChange={setVisibleTypes}
-                    minRating={minRating}
-                    onMinRatingChange={setMinRating}
-                />
-            </Toolbar>
             {content}
         </div>
     );

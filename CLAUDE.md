@@ -123,9 +123,13 @@ old code.
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
   the name. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
-- **Main action:** put tabs and the main action in one row with `Toolbar`
-  from `@/components/layout/toolbar` (tabs left, action right; the action
-  wraps below on small screens). Action = `Button size="sm"` with a lucide
+- **Main action and filters:** put tabs, filters and the main action in one
+  row with `Toolbar` from `@/components/layout/toolbar`. Always the same
+  order: tabs left (`children`), then on the right the "Filters" menu
+  (`filters`) and at most **one** main action (`action`) as the last item.
+  The right side wraps below the tabs on small screens. Never put filters
+  or actions left next to the tabs, and no switches in the row: a filter
+  goes into the "Filters" menu. Action = `Button size="sm"` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
 - **Icon buttons:** only two sizes. `size="icon-sm"` for actions in the
   content (tables, cards, dialogs, controls on a video thumbnail);
@@ -149,10 +153,19 @@ old code.
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one
   dialog does both, pick the label from whether an existing item was passed.
-- **Detail pages** (e.g. one artist) show their name with `PageHeader` from
-  `@/components/layout/page-header`, the main action on the right.
-- **Navigation:** no "Back" buttons – the header navigation already leads
-  back to every main page.
+- **Detail pages** (one artist, member, album, keyword) start with
+  `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
+  (e.g. `Artists › tripleS › Members › ChaeWon`) and their edit action on
+  the right of that row. A parent that is a tab links to that tab
+  (`artistPath(name, "members")`). Pages with tabs (the artist) show the
+  name only in the breadcrumb and use `<h1 className="sr-only">`, so the
+  tabs stay high; pages without tabs add `PageHeader` from
+  `@/components/layout/page-header` below it (title only, no action).
+  Their facts (status, type, counts, aliases, …) go into one
+  `DetailCard` with `DetailRow`s from `@/components/common/detail-card`
+  (`media` for a cover), not into badges next to the title.
+- **Navigation:** no "Back" buttons – the header navigation leads back to
+  every main page, the breadcrumb to the pages above a detail page.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.

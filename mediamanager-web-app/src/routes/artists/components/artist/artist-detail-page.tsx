@@ -1,10 +1,14 @@
-import { useState } from "react";
+import type { ReactNode } from "react";
 import { useOutletContext, useSearchParams } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { Toolbar } from "@/components/layout/toolbar";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import { Field, FieldLabel } from "@/components/ui/field";
-import { Switch } from "@/components/ui/switch";
 import { ArtistMusicPage } from "../music/artist-music-page";
+import { ImportReleasesDialog } from "../music/import-releases-dialog";
+import { MusicFilters } from "../music/music-filters";
+import { MemberFilters } from "../members/member-filters";
+import { useOnlyFormerParam } from "../members/member-filter-params";
+import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
 import { YouTubeChannelsTab } from "./youtube-channels-tab";
 import { MemberList } from "../members/member-list";
@@ -34,14 +38,14 @@ export function ArtistDetailPage() {
   // The tab lives in the URL, so coming back from an album or member page opens the same tab.
   const [searchParams, setSearchParams] = useSearchParams();
   // Like "Only disbanded" on the artists page: former members stay hidden until asked for.
-  const [showFormer, setShowFormer] = useState(false);
+  const { onlyFormer: onlyFormerChosen } = useOnlyFormerParam();
   // Already cached by ArtistDetailLayout, so this does not load the artists again.
   const { data: allArtists = [] } = useArtists();
   const hasRelated = getRelatedArtists(artist, allArtists).length > 0;
   const selectedTab = readTab(searchParams.get("tab"), hasRelated);
   const hasFormer = artist.members.some((member) => member.status === "former");
-  // The switch state survives a change to another artist, which may have no former members.
-  const onlyFormer = showFormer && hasFormer;
+  // An old link may ask for former members of an artist that has none.
+  const onlyFormer = onlyFormerChosen && hasFormer;
 
   function selectTab(tab: ArtistTab) {
     const nextParams = new URLSearchParams(searchParams);
@@ -54,10 +58,31 @@ export function ArtistDetailPage() {
     setSearchParams(nextParams, { replace: true });
   }
 
+  // Filters and the main action of the open tab, on the right of the tabs like on every page.
+  let filters: ReactNode = null;
+  let action: ReactNode = null;
+  if (selectedTab === "music") {
+    filters = <MusicFilters />;
+    action = (
+      <ImportReleasesDialog
+        artistId={artist.id}
+        artistName={artist.name}
+        hasYouTubeChannel={artist.youtubeChannels.length > 0}
+      />
+    );
+  }
+  if (selectedTab === "youtube") {
+    action = <AddYouTubeChannelDialog artistId={artist.id} />;
+  }
+  // Without former members the filter would only lead to an empty list.
+  if (selectedTab === "members" && hasFormer) {
+    filters = <MemberFilters />;
+  }
+
   return (
     <div>
       <Tabs value={selectedTab} onValueChange={(value) => selectTab(readTab(value as string, hasRelated))} orientation="horizontal">
-        <div className="flex flex-wrap items-center gap-3">
+        <Toolbar filters={filters} action={action}>
           <TabsList>
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="music">Music</TabsTrigger>
@@ -66,16 +91,7 @@ export function ArtistDetailPage() {
             {/* Most artists share no members with others, so the tab only appears once it has content. */}
             {hasRelated && <TabsTrigger value="related">Related</TabsTrigger>}
           </TabsList>
-          {/* The switch only filters members, and without former members it would only lead to an empty list. */}
-          {selectedTab === "members" && hasFormer && (
-            <Field orientation="horizontal" className="w-auto items-center gap-2">
-              <Switch id="only-former" checked={onlyFormer} onCheckedChange={setShowFormer} />
-              <FieldLabel htmlFor="only-former" className="font-normal">
-                Only former
-              </FieldLabel>
-            </Field>
-          )}
-        </div>
+        </Toolbar>
 
         {/* Videos Tab */}
         <TabsContent value="videos" className="mt-6">

@@ -39,17 +39,6 @@ describe("YouTubeChannelsTab", () => {
     expect(link).toHaveTextContent(readableUrl);
   });
 
-  test("adds a channel from its URL", async ({ worker }) => {
-    const { user, backend } = renderTab(worker, { ...artist, youtubeChannels: [] });
-    await user.click(screen.getByRole("button", { name: "Add YouTube channel" }));
-    const dialog = screen.getByRole("dialog");
-    await user.type(within(dialog).getByLabelText("YouTube channel URL"), readableUrl);
-    await user.click(within(dialog).getByRole("button", { name: "Add channel" }));
-
-    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(backend.artists[0].youtubeChannels.map((channel) => channel.url)).toEqual([readableUrl]);
-  });
-
   test("opens edit in one click with a readable URL and saves the change", async ({ worker }) => {
     const { user, backend } = renderTab(worker);
     await user.click(screen.getByRole("button", { name: `Edit ${channelName}` }));

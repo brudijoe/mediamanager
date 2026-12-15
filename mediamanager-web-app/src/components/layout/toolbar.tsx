@@ -3,18 +3,30 @@ import type { ReactNode } from "react";
 type ToolbarProps = {
     /** Usually the TabsList. */
     children?: ReactNode;
-    /** The page's main action, e.g. an "Add …" button. Always sits on the right. */
+    /** The "Filters" menu. Sits on the right, before the action. */
+    filters?: ReactNode;
+    /** The page's main action, e.g. an "Add …" button. Always the last item on the right. */
     action?: ReactNode;
 };
 
-/** One row with tabs on the left and the main action on the right. */
-export function Toolbar({ children, action }: ToolbarProps) {
+/**
+ * One row with tabs on the left and filters plus the main action on the right.
+ * Every page uses the same order, so users always find them in the same place.
+ */
+export function Toolbar({ children, filters, action }: ToolbarProps) {
+    const hasRightSide = Boolean(filters) || Boolean(action);
+
     return (
-        // flex-wrap moves the action below the tabs when a small screen has no room for both.
+        // flex-wrap moves the right side below the tabs when a small screen has no room for both.
         <div className="flex flex-wrap items-center justify-between gap-3">
             {children}
-            {/* ml-auto keeps the action on the right, also when there are no tabs. */}
-            {action && <div className="ml-auto">{action}</div>}
+            {/* ml-auto keeps filters and action on the right, also when there are no tabs. */}
+            {hasRightSide && (
+                <div className="ml-auto flex items-center gap-2">
+                    {filters}
+                    {action}
+                </div>
+            )}
         </div>
     );
 }

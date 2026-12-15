@@ -13,43 +13,21 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { releaseTypeLabels, releaseTypes } from "@/lib/album";
 import type { ReleaseType } from "@/types/types";
-
-export type MusicView = "releases" | "songs";
-
-// The value is the minimum rating. "All" still leaves out unrated and skipped songs.
-const minRatingItems = [
-    { label: "10", value: "10" },
-    { label: "9+", value: "9" },
-    { label: "8+", value: "8" },
-    { label: "All", value: "1" },
-];
-
-type MusicFiltersProps = {
-    view: MusicView;
-    onViewChange: (view: MusicView) => void;
-    visibleTypes: ReleaseType[];
-    onVisibleTypesChange: (types: ReleaseType[]) => void;
-    minRating: string;
-    onMinRatingChange: (minRating: string) => void;
-};
+import { minRatingItems, useMusicFilterParams, type MusicView } from "./music-filter-params";
 
 /**
  * "Filters" menu of the artist's music: releases or songs, which release types,
  * and for songs the minimum rating. It stays open, so several filters can be set in a row.
+ * The values live in the URL, so this menu and the Music tab's list share them.
  */
-export function MusicFilters({
-    view,
-    onViewChange,
-    visibleTypes,
-    onVisibleTypesChange,
-    minRating,
-    onMinRatingChange,
-}: MusicFiltersProps) {
+export function MusicFilters() {
+    const { view, setView, visibleTypes, setVisibleTypes, minRating, setMinRating } = useMusicFilterParams();
+
     function toggleType(type: ReleaseType, visible: boolean) {
         if (visible) {
-            onVisibleTypesChange([...visibleTypes, type]);
+            setVisibleTypes([...visibleTypes, type]);
         } else {
-            onVisibleTypesChange(visibleTypes.filter((visibleType) => visibleType !== type));
+            setVisibleTypes(visibleTypes.filter((visibleType) => visibleType !== type));
         }
     }
 
@@ -63,10 +41,10 @@ export function MusicFilters({
                     </Button>
                 }
             />
-            <DropdownMenuContent align="start" className="w-auto">
+            <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>Show</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup value={view} onValueChange={(value) => onViewChange(value as MusicView)}>
+                    <DropdownMenuRadioGroup value={view} onValueChange={(value) => setView(value as MusicView)}>
                         <DropdownMenuRadioItem value="releases">Releases</DropdownMenuRadioItem>
                         <DropdownMenuRadioItem value="songs">Songs</DropdownMenuRadioItem>
                     </DropdownMenuRadioGroup>
@@ -90,7 +68,7 @@ export function MusicFilters({
                         <DropdownMenuSeparator />
                         <DropdownMenuGroup>
                             <DropdownMenuLabel>Rating</DropdownMenuLabel>
-                            <DropdownMenuRadioGroup value={minRating} onValueChange={(value) => onMinRatingChange(value as string)}>
+                            <DropdownMenuRadioGroup value={minRating} onValueChange={(value) => setMinRating(value as string)}>
                                 {minRatingItems.map((item) => (
                                     <DropdownMenuRadioItem key={item.value} value={item.value}>
                                         {item.label}

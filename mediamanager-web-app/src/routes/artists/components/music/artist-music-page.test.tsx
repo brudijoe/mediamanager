@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
@@ -11,6 +11,7 @@ import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { AlbumDto } from "@/types/types";
 import { ArtistMusicPage } from "./artist-music-page";
+import { MusicFilters } from "./music-filters";
 
 const artist = { id: 4, name: "tripleS", members: [], youtubeChannels: [] };
 
@@ -40,7 +41,8 @@ function renderMusicPage() {
             <Routes>
                 {/* ArtistMusicPage reads the artist from the layout's outlet context. */}
                 <Route element={<Outlet context={artist} />}>
-                    <Route index element={<ArtistMusicPage />} />
+                    {/* On the artist page "Filters" sits in the toolbar; here it sits right above the list. */}
+                    <Route index element={<><MusicFilters /><ArtistMusicPage /></>} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -51,7 +53,7 @@ function renderMusicPage() {
 async function renderWithAlbums(worker: SetupWorker, albumList: AlbumDto[] = albums) {
     worker.use(...createAlbumBackend(albumList).handlers);
     const result = renderMusicPage();
-    await screen.findByRole("button", { name: "Filters" });
+    await waitFor(() => expect(screen.queryByRole("status", { name: "Loading music" })).not.toBeInTheDocument());
     return result;
 }
 

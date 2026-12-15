@@ -1,10 +1,12 @@
-import { Link, useOutletContext, useParams } from "react-router";
+import { useOutletContext, useParams } from "react-router";
 import { CircleAlert, SearchX } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
+import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { PageHeader } from "@/components/layout/page-header";
+import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { useVideos } from "@/hooks/useVideos";
-import { artistPath } from "@/lib/slug";
+import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { HighlightsByYear } from "../videos/highlights-by-year";
 import { KeywordVideosByYear } from "./keyword-videos-by-year";
 import { findKeywordMatches } from "./keyword-matches";
@@ -28,19 +30,12 @@ export function KeywordDetailPage() {
 
     return (
         <div className="space-y-6">
-            <div className="space-y-3">
-                <PageHeader
-                    title={keyword}
-                    description={
-                        <Link to={artistPath(artist.name)} className="hover:text-foreground hover:underline">
-                            {artist.name}
-                        </Link>
-                    }
-                />
-                <p className="text-sm text-muted-foreground">
-                    Total videos: {videos.length} · Total highlights: {highlights.length}
-                </p>
-            </div>
+            <DetailBreadcrumb parents={artistBreadcrumbParents(artist.name)} current={keyword} />
+            <PageHeader title={keyword} />
+            <DetailCard>
+                <DetailRow label="Videos">{videos.length}</DetailRow>
+                <DetailRow label="Highlights">{highlights.length}</DetailRow>
+            </DetailCard>
 
             {videos.length === 0 && (
                 <EmptyState icon={SearchX} title="No videos with this keyword" />

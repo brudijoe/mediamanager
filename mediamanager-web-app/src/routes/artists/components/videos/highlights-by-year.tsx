@@ -39,7 +39,7 @@ export function HighlightsByYear({ items }: { items: HighlightWithVideo[] }) {
                     open={expandedYears[year] ?? false}
                     onOpenChange={(open) => setExpandedYears((prev) => ({ ...prev, [year]: open }))}
                 >
-                    <ul className="grid gap-2">
+                    <ul aria-label={`Highlights from ${year}`} className="grid gap-2">
                         {yearItems.map((item) => (
                             <li key={item.highlight.id} className="rounded-lg border p-3">
                                 {/* items-center: the play button has no label above it, so top alignment looks off. */}

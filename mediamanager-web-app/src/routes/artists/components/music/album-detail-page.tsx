@@ -1,13 +1,15 @@
-import { Link, useNavigate, useOutletContext, useParams } from "react-router";
+import { useNavigate, useOutletContext, useParams } from "react-router";
 import { CircleAlert, Pencil } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
+import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { PageHeader } from "@/components/layout/page-header";
 import { AlbumCover } from "@/components/music/album-cover";
 import { TrackList } from "@/components/music/track-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import {
@@ -22,6 +24,7 @@ import {
 import type { AlbumDto } from "@/types/types";
 import { formatAlbumSummary } from "@/lib/format-duration";
 import { albumPath, artistPath } from "@/lib/slug";
+import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { EditAlbumDialog } from "./edit-album-dialog";
 
 /** "4/5 songs · 1 song skipped": skipped songs count as done. */
@@ -71,16 +74,10 @@ export function AlbumDetailPage() {
 
     return (
         <div className="space-y-6">
-            <PageHeader
-                title={album.title}
-                description={
-                    <span className="flex flex-wrap items-center gap-2">
-                        <Link to={artistPath(artist.name, "music")} className="hover:text-foreground hover:underline">
-                            {artist.name}
-                        </Link>
-                        <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                    </span>
-                }
+            <DetailBreadcrumb
+                // "Music" leads back to the tab the album was opened from.
+                parents={[...artistBreadcrumbParents(artist.name), { label: "Music", to: artistPath(artist.name, "music") }]}
+                current={album.title}
                 action={
                     <EditAlbumDialog
                         album={album}
@@ -97,21 +94,18 @@ export function AlbumDetailPage() {
                 }
             />
 
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
-                <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-40 sm:size-48" />
-                <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-                    <dt className="text-muted-foreground">Released</dt>
-                    <dd>{formatReleaseDate(album)}</dd>
-                    <dt className="text-muted-foreground">Length</dt>
-                    <dd>{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</dd>
-                    <dt className="text-muted-foreground">Rating</dt>
-                    <dd>{album.rating === null ? "Not rated" : album.rating}</dd>
-                    <dt className="text-muted-foreground">Rated</dt>
-                    <dd>{ratedSongsText(album)}</dd>
-                    <dt className="text-muted-foreground">Status</dt>
-                    <dd>{albumStatusLabels[album.status]}</dd>
-                </dl>
-            </div>
+            <PageHeader title={album.title} />
+
+            <DetailCard media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-40 sm:size-48" />}>
+                <DetailRow label="Type">
+                    <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
+                </DetailRow>
+                <DetailRow label="Status">{albumStatusLabels[album.status]}</DetailRow>
+                <DetailRow label="Released">{formatReleaseDate(album)}</DetailRow>
+                <DetailRow label="Length">{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</DetailRow>
+                <DetailRow label="Rating">{album.rating === null ? "Not rated" : album.rating}</DetailRow>
+                <DetailRow label="Rated">{ratedSongsText(album)}</DetailRow>
+            </DetailCard>
 
             <section className="space-y-3">
                 <h2 className="text-xl font-semibold">Songs</h2>

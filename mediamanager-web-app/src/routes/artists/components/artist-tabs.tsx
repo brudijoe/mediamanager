@@ -67,7 +67,7 @@ export function ArtistTabs() {
   return (
     <Tabs value={selectedTab} onValueChange={(value) => setSelectedTab(value as GenderTab)}>
       <Toolbar
-        action={
+        filters={
           <ArtistFilters
             visibleTypes={visibleTypes}
             onVisibleTypesChange={setVisibleTypes}

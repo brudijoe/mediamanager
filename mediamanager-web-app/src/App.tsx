@@ -7,8 +7,6 @@ import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { ArtistDetailLayout } from "@/routes/artists/components/artist/artist-detail-layout";
 import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-detail-page";
-import { ArtistVideosPage } from "@/routes/artists/components/videos/artist-videos-page";
-import { ArtistMusicPage } from "@/routes/artists/components/music/artist-music-page";
 import { AlbumDetailPage } from "@/routes/artists/components/music/album-detail-page";
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 import { KeywordDetailPage } from "@/routes/artists/components/keywords/keyword-detail-page";
@@ -27,8 +25,10 @@ function App() {
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:artistSlug" element={<ArtistDetailLayout />}>
           <Route index element={<ArtistDetailPage />} />
-          <Route path="videos" element={<ArtistVideosPage />} />
-          <Route path="music" element={<ArtistMusicPage />} />
+          {/* Old URLs, kept so bookmarks still work. The tabs replaced them, and only there
+              the music filters and "Import releases" are shown. */}
+          <Route path="videos" element={<Navigate to=".." replace />} />
+          <Route path="music" element={<Navigate to={{ pathname: "..", search: "?tab=music" }} replace />} />
           <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
           <Route path="keywords/:keyword" element={<KeywordDetailPage />} />

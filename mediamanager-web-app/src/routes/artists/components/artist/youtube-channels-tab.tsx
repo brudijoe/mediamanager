@@ -6,7 +6,6 @@ import { useDeleteYouTubeChannel, useUpdateYouTubeChannel } from "@/hooks/useArt
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { YouTubeChannelFormDialog } from "../youtube-channel/channel-form-dialog";
 import { DeleteYouTubeChannelDialog } from "../youtube-channel/delete-channel-dialog";
-import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 
 function YouTubeChannelRow({ channel }: { channel: YouTubeChannelDto }) {
   const update = useUpdateYouTubeChannel();
@@ -42,12 +41,10 @@ function YouTubeChannelRow({ channel }: { channel: YouTubeChannelDto }) {
   );
 }
 
+/** YouTube tab of the artist page. "Add YouTube channel" sits in the artist page's toolbar. */
 export function YouTubeChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
   return (
     <div className="space-y-3">
-      <div className="flex justify-end">
-        <AddYouTubeChannelDialog artistId={artist.id} />
-      </div>
       {artist.youtubeChannels.length ? (
         artist.youtubeChannels.map((channel) => <YouTubeChannelRow key={channel.id} channel={channel} />)
       ) : (

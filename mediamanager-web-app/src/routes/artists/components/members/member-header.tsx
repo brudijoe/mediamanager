@@ -1,13 +1,14 @@
-import { Link, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { Pencil } from "lucide-react";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { PageHeader } from "@/components/layout/page-header";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { artistPath, memberPath, slugify } from "@/lib/slug";
+import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { MemberFormDialog } from "../member/member-form-dialog";
-import { OtherGroups } from "./other-groups";
+import { MemberProfile } from "./member-profile";
 
 type MemberHeaderProps = {
     artist: ArtistWithMembersDto;
@@ -16,30 +17,18 @@ type MemberHeaderProps = {
     highlightCount: number;
 };
 
-/** Title row of the member page: name, artist, status, counts, aliases and "Edit member". */
+/** Top of the member page: breadcrumb with "Edit member", name, and the profile card. */
 export function MemberHeader({ artist, member, videoCount, highlightCount }: MemberHeaderProps) {
     const updateMember = useUpdateMember();
     const navigate = useNavigate();
 
-    let statusLabel = "Former";
-    let statusVariant: "default" | "secondary" = "secondary";
-    if (member.status === "active") {
-        statusLabel = "Active";
-        statusVariant = "default";
-    }
-
+    // A fragment, so the page's space-y-6 spaces these rows like the album page.
     return (
-        <div className="space-y-3">
-            <PageHeader
-                title={member.name}
-                description={
-                    <span className="flex flex-wrap items-center gap-2">
-                        <Link to={artistPath(artist.name, "members")} className="hover:text-foreground hover:underline">
-                            {artist.name}
-                        </Link>
-                        <Badge variant={statusVariant}>{statusLabel}</Badge>
-                    </span>
-                }
+        <>
+            <DetailBreadcrumb
+                // "Members" leads back to the tab the member was opened from.
+                parents={[...artistBreadcrumbParents(artist.name), { label: "Members", to: artistPath(artist.name, "members") }]}
+                current={member.name}
                 action={
                     <MemberFormDialog
                         artistId={artist.id}
@@ -70,21 +59,9 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                 }
             />
 
-            <p className="text-sm text-muted-foreground">
-                Total videos: {videoCount} · Total highlights: {highlightCount}
-            </p>
+            <PageHeader title={member.name} />
 
-            <OtherGroups otherGroups={member.otherGroups} withVideos />
-
-            {member.aliases.length > 0 && (
-                <ul aria-label="Aliases" className="flex flex-wrap gap-1">
-                    {member.aliases.map((alias) => (
-                        <li key={alias}>
-                            <Badge variant="outline">{alias}</Badge>
-                        </li>
-                    ))}
-                </ul>
-            )}
-        </div>
+            <MemberProfile member={member} videoCount={videoCount} highlightCount={highlightCount} />
+        </>
     );
 }

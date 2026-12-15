@@ -1,4 +1,4 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
@@ -27,6 +27,11 @@ const albums = [
     }),
     makeAlbum({ id: 2, artistId: 9, title: "Album of another artist" }),
 ];
+
+/** The value next to a label in the album's facts card, e.g. "Released". */
+function detailValue(label: string) {
+    return screen.getByText(label, { selector: "dt" }).nextElementSibling;
+}
 
 function CurrentPath() {
     return <p data-testid="current-path">{useLocation().pathname}</p>;
@@ -61,19 +66,25 @@ describe("AlbumDetailPage", () => {
         expect(await screen.findByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples?tab=music");
+        // The breadcrumb leads back to the artist and to the Music tab the album was opened from.
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(within(breadcrumb).getByRole("link", { name: "Music" })).toHaveAttribute("href", "/artists/triples?tab=music");
+        expect(within(breadcrumb).getByText("<LOVE&POP> pt.1")).toHaveAttribute("aria-current", "page");
         expect(screen.getByRole("button", { name: "Edit album" })).toBeInTheDocument();
     });
 
-    test("shows release date, length, rating, status and songs", async ({ worker }) => {
+    test("shows type, status, release date, length, rating and songs", async ({ worker }) => {
         startBackend(worker);
         renderAlbumPage();
 
-        expect(await screen.findByText("01.06.2026")).toBeInTheDocument();
-        expect(screen.getByText("7 songs · 17 minutes")).toBeInTheDocument();
-        expect(screen.getByText("7.5")).toBeInTheDocument();
-        expect(screen.getByText("3/4 songs · 1 song skipped")).toBeInTheDocument();
-        expect(screen.getByText("Listened")).toBeInTheDocument();
+        await screen.findByText("01.06.2026");
+        expect(detailValue("Type")).toHaveTextContent("Album");
+        expect(detailValue("Status")).toHaveTextContent("Listened");
+        expect(detailValue("Released")).toHaveTextContent("01.06.2026");
+        expect(detailValue("Length")).toHaveTextContent("7 songs · 17 minutes");
+        expect(detailValue("Rating")).toHaveTextContent("7.5");
+        expect(detailValue("Rated")).toHaveTextContent("3/4 songs · 1 song skipped");
         expect(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });
 
