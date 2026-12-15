@@ -133,6 +133,46 @@ describe('member pictures', () => {
         assert.deepEqual(await storedFiles('members'), []);
     });
 
+    it('stores the focus of the picture and keeps it when the update leaves it out', async (t) => {
+        servePicture(t, pngBytes);
+        const member = await addMember();
+        const body = { name: 'SooMin', imageSourceUrl: 'https://kprofiles.com/soomin.png' };
+        await jsonRequest(`/members/${member.id}`, 'PATCH', body);
+        assert.equal((await findMember(member.id)).imageFocusY, 25);
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { ...body, imageFocusX: 40, imageFocusY: 10 });
+        assert.equal(response.status, 200);
+        await jsonRequest(`/members/${member.id}`, 'PATCH', body);
+
+        const saved = await findMember(member.id);
+        assert.deepEqual([saved.imageFocusX, saved.imageFocusY], [40, 10]);
+    });
+
+    it('resets the focus for a new picture', async (t) => {
+        servePicture(t, pngBytes);
+        const member = await addMember();
+        await jsonRequest(`/members/${member.id}`, 'PATCH', {
+            name: 'SooMin',
+            imageSourceUrl: 'https://kprofiles.com/old.png',
+            imageFocusX: 0,
+            imageFocusY: 0,
+        });
+
+        await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'SooMin', imageSourceUrl: 'https://kprofiles.com/new.png' });
+
+        const saved = await findMember(member.id);
+        assert.deepEqual([saved.imageFocusX, saved.imageFocusY], [50, 25]);
+    });
+
+    it('rejects a focus outside 0 to 100', async () => {
+        const member = await addMember();
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'SooMin', imageFocusY: 101 });
+
+        assert.equal(response.status, 400);
+        assert.equal((await findMember(member.id)).imageFocusY, 25);
+    });
+
     it('rejects a link that is not a picture and changes nothing', async (t) => {
         servePicture(t, Buffer.from('<!doctype html><title>Not found</title>'), { 'Content-Type': 'image/jpeg' });
         const member = await addMember();

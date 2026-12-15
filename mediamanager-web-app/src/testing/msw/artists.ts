@@ -45,6 +45,8 @@ export function makeMember(overrides: Partial<MemberDto> & Pick<MemberDto, "id" 
         aliases: [],
         imageSourceUrl: null,
         imageFile: null,
+        imageFocusX: 50,
+        imageFocusY: 25,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         otherGroups: [],
@@ -112,6 +114,8 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
             if (imageSourceUrl && imageSourceUrl !== member.imageSourceUrl) {
                 updated.imageSourceUrl = imageSourceUrl;
                 updated.imageFile = `members/${crypto.randomUUID()}.jpg`;
+                updated.imageFocusX = input.imageFocusX ?? 50;
+                updated.imageFocusY = input.imageFocusY ?? 25;
             }
             updateArtistWhere(
                 (artist) => artist.id === member.artistId,

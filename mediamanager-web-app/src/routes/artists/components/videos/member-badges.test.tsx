@@ -17,6 +17,8 @@ function artistMember(id: number, status: MemberDto["status"] = "active"): Membe
         aliases: [],
         imageSourceUrl: null,
         imageFile: null,
+        imageFocusX: 50,
+        imageFocusY: 25,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
     };

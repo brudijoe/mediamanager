@@ -40,6 +40,10 @@ export const membersTable = pgTable('members', {
     imageSourceUrl: text(),
     // The downloaded picture on the Pi (src/lib/images.ts), e.g. "members/<uuid>.jpg".
     imageFile: text(),
+    // Which part of the picture the round avatar shows, as CSS object-position in percent.
+    // Most profile photos are portraits with the face in the upper part, so y starts at 25.
+    imageFocusX: integer().notNull().default(50),
+    imageFocusY: integer().notNull().default(25),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

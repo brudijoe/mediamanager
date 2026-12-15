@@ -51,7 +51,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                             className="flex h-full w-full items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                             aria-label={`Open ${member.name}`}
                         >
-                            <ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} className="size-12" />
+                            <ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-12" />
                             {/* div, not span: the other groups are a list. */}
                             <div className="min-w-0 flex-1">
                                 <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">

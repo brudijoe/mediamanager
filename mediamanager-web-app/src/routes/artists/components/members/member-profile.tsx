@@ -22,7 +22,7 @@ export function MemberProfile({ member, videoCount, highlightCount }: MemberProf
 
     return (
         <DetailCard
-            media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} className="size-32" />}
+            media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-32" />}
         >
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>

@@ -32,6 +32,8 @@ function member(id: number, name: string, otherGroups: OtherGroupDto[]): MemberW
         aliases: [],
         imageSourceUrl: null,
         imageFile: null,
+        imageFocusX: 50,
+        imageFocusY: 25,
         otherGroups,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",

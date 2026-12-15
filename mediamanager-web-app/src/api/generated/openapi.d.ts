@@ -470,6 +470,10 @@ export interface components {
              * @description Link to a picture of the member. The server downloads it once and keeps it. Omit to keep the current picture, null to remove it.
              */
             imageSourceUrl?: string | null;
+            /** @description Horizontal part of the picture the round avatar shows (CSS object-position, percent). Omit to keep it; a new picture resets it to 50 unless it is sent along. */
+            imageFocusX?: number;
+            /** @description Vertical part of the picture the round avatar shows (CSS object-position, percent). Omit to keep it; a new picture resets it to 25 unless it is sent along. */
+            imageFocusY?: number;
         };
         Member: {
             id: number;
@@ -483,6 +487,10 @@ export interface components {
             imageSourceUrl: string | null;
             /** @description Picture stored on the server, served at /images/{imageFile}. */
             imageFile: string | null;
+            /** @description Horizontal CSS object-position of the avatar in percent (0 to 100). */
+            imageFocusX: number;
+            /** @description Vertical CSS object-position of the avatar in percent (0 to 100). */
+            imageFocusY: number;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

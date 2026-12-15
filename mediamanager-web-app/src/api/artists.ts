@@ -76,6 +76,9 @@ export async function updateMember(input: {
     aliases: string[];
     /** null removes the picture; the backend downloads a new link once. */
     imageSourceUrl: string | null;
+    /** Avatar focus in percent; left out when the picture is new, so the backend uses its default. */
+    imageFocusX?: number;
+    imageFocusY?: number;
 }): Promise<MemberDto> {
     const { id, ...body } = input;
     const response = await fetch(`/api/members/${id}`, {

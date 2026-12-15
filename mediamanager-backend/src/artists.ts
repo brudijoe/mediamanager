@@ -71,6 +71,9 @@ function cleanAliases(aliases: string[], name: string): string[] {
     return [...new Set(usefulAliases)];
 }
 
+// Same as the column defaults in src/db/schema.ts.
+const DEFAULT_IMAGE_FOCUS = { x: 50, y: 25 };
+
 const memberSchema = z.object({
     name: z.string().trim().min(1).max(100),
     status: z.enum(['active', 'former']).optional(),
@@ -82,6 +85,9 @@ const memberSchema = z.object({
         .pipe(z.url({ protocol: /^https?$/ }))
         .nullable()
         .optional(),
+    // undefined = keep the current focus (or reset it when a new picture is downloaded).
+    imageFocusX: z.number().int().min(0).max(100).optional(),
+    imageFocusY: z.number().int().min(0).max(100).optional(),
 }).transform((member) => ({ ...member, aliases: cleanAliases(member.aliases, member.name) }));
 
 const idolSchema = z.object({
@@ -447,11 +453,16 @@ members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name, up t
         }
         image = { imageSourceUrl, imageFile: newImageFile };
     }
+    // The focus of the old picture means nothing for a new one, so it starts at the default again.
+    let focus: { imageFocusX?: number; imageFocusY?: number } = {};
+    if (image.imageFile !== existing.imageFile) {
+        focus = { imageFocusX: DEFAULT_IMAGE_FOCUS.x, imageFocusY: DEFAULT_IMAGE_FOCUS.y };
+    }
 
     try {
         const [member] = await db
             .update(membersTable)
-            .set({ ...input, ...image })
+            .set({ ...focus, ...input, ...image })
             .where(eq(membersTable.id, id))
             .returning();
         if (!member) {
