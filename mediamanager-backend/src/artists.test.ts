@@ -1,0 +1,544 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it, type TestContext } from 'node:test';
+import { eq } from 'drizzle-orm';
+import app from './app.js';
+import { db } from './db/index.js';
+import { artistsTable, idolsTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { resetTestDatabase, testDb } from './testing/test-database.js';
+
+beforeEach(resetTestDatabase);
+
+// Sets or removes the YouTube Data API key for one test, so tests never depend
+// on a key that happens to be exported in the developer's shell.
+function setYouTubeApiKey(t: TestContext, value: string | undefined) {
+    const previousApiKey = process.env.YOUTUBE_API_KEY;
+    if (value === undefined) {
+        delete process.env.YOUTUBE_API_KEY;
+    } else {
+        process.env.YOUTUBE_API_KEY = value;
+    }
+    t.after(() => {
+        if (previousApiKey === undefined) {
+            delete process.env.YOUTUBE_API_KEY;
+        } else {
+            process.env.YOUTUBE_API_KEY = previousApiKey;
+        }
+    });
+}
+
+function jsonRequest(path: string, method: string, body: unknown) {
+    return app.request(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+}
+
+async function addArtist(values: Partial<typeof artistsTable.$inferInsert> = {}) {
+    const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS', ...values }).returning();
+    return artist;
+}
+
+async function addMember(artistId: number, values: Partial<typeof membersTable.$inferInsert> = {}) {
+    const [member] = await testDb.insert(membersTable).values({ artistId, name: 'SooMin', ...values }).returning();
+    return member;
+}
+
+async function addIdol(name = 'Yena') {
+    const [idol] = await testDb.insert(idolsTable).values({ name }).returning();
+    return idol;
+}
+
+async function addChannel(artistId: number, url = 'https://www.youtube.com/@triplescosmos/videos') {
+    const [channel] = await testDb
+        .insert(youtubeChannelsTable)
+        .values({ artistId, name: '@triplescosmos', url })
+        .returning();
+    return channel;
+}
+
+async function findArtist(id: number) {
+    const [artist] = await testDb.select().from(artistsTable).where(eq(artistsTable.id, id));
+    return artist;
+}
+
+async function findMember(id: number) {
+    const [member] = await testDb.select().from(membersTable).where(eq(membersTable.id, id));
+    return member;
+}
+
+async function savedChannels() {
+    return testDb.select().from(youtubeChannelsTable);
+}
+
+describe('listing artists', () => {
+    it('returns artists with their members and channels', async () => {
+        const artist = await addArtist({ gender: 'female' });
+        await addMember(artist.id, { name: 'SeoYeon' });
+        await addChannel(artist.id);
+
+        const response = await app.request('/artists');
+
+        assert.equal(response.status, 200);
+        const { artists } = await response.json();
+        assert.equal(artists.length, 1);
+        assert.equal(artists[0].name, 'tripleS');
+        assert.equal(artists[0].gender, 'female');
+        assert.deepEqual(artists[0].members.map((member: { name: string }) => member.name), ['SeoYeon']);
+        assert.deepEqual(
+            artists[0].youtubeChannels.map((channel: { url: string }) => channel.url),
+            ['https://www.youtube.com/@triplescosmos/videos'],
+        );
+    });
+
+    it('lists the other artists of a member who is linked to an idol', async () => {
+        const idol = await addIdol('Wonyoung');
+        const ive = await addArtist({ name: 'IVE' });
+        const izone = await addArtist({ name: 'IZ*ONE', status: 'disbanded' });
+        const wonyoung = await addMember(ive.id, { name: 'Wonyoung', idolId: idol.id });
+        await addMember(izone.id, { name: 'Wonyoung', idolId: idol.id });
+        const gaeul = await addMember(ive.id, { name: 'Gaeul' });
+
+        const response = await app.request('/artists');
+
+        const result = await response.json();
+        const iveResult = result.artists.find((item: { name: string }) => item.name === 'IVE');
+        const findMemberResult = (id: number) => iveResult.members.find((item: { id: number }) => item.id === id);
+        assert.deepEqual(findMemberResult(wonyoung.id).otherGroups, [{
+            artistId: izone.id,
+            artistName: 'IZ*ONE',
+            artistStatus: 'disbanded',
+            memberName: 'Wonyoung',
+            memberStatus: 'active',
+        }]);
+        assert.deepEqual(findMemberResult(gaeul.id).otherGroups, []);
+    });
+});
+
+describe('adding and editing artists', () => {
+    it('creates an artist with a trimmed name and its gender', async () => {
+        const response = await jsonRequest('/artists', 'POST', { name: ' tripleS ', gender: 'female' });
+
+        assert.equal(response.status, 201);
+        const artist = await response.json();
+        const saved = await findArtist(artist.id);
+        assert.equal(saved.name, 'tripleS');
+        assert.equal(saved.gender, 'female');
+    });
+
+    it('rejects a second artist with the same name', async () => {
+        await addArtist();
+
+        const response = await jsonRequest('/artists', 'POST', { name: 'tripleS' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'An artist with this name already exists.' });
+        assert.equal((await testDb.select().from(artistsTable)).length, 1);
+    });
+
+    it('rejects an unknown artist gender', async () => {
+        const response = await jsonRequest('/artists', 'POST', { name: 'tripleS', gender: 'group' });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await testDb.select().from(artistsTable), []);
+    });
+
+    it('saves the type, status and debut date of an artist', async () => {
+        const artist = await addArtist({ name: 'QWER' });
+
+        const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', {
+            name: 'QWER',
+            type: 'band',
+            status: 'disbanded',
+            debutDate: '2023-10-18',
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal((await response.json()).status, 'disbanded');
+        const saved = await findArtist(artist.id);
+        assert.equal(saved.type, 'band');
+        assert.equal(saved.status, 'disbanded');
+        assert.equal(saved.debutDate, '2023-10-18');
+    });
+
+    it('keeps the debut date when an artist update leaves it out', async () => {
+        const artist = await addArtist({ name: 'ARTMS', debutDate: '2024-05-31' });
+
+        const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'ARTMS' });
+
+        assert.equal(response.status, 200);
+        assert.equal((await findArtist(artist.id)).debutDate, '2024-05-31');
+    });
+
+    it('rejects invalid artist details', async () => {
+        const artist = await addArtist({ name: 'IZ*ONE' });
+
+        for (const body of [
+            { name: 'IZ*ONE', type: 'orchestra' },
+            { name: 'IZ*ONE', status: 'hiatus' },
+            { name: 'IZ*ONE', debutDate: '2024-02-30' },
+            { name: ' ' },
+        ]) {
+            const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', body);
+            assert.equal(response.status, 400, JSON.stringify(body));
+        }
+        const saved = await findArtist(artist.id);
+        assert.equal(saved.type, 'group');
+        assert.equal(saved.status, 'active');
+    });
+
+    it('answers 409 when an artist is renamed to a name that already exists', async () => {
+        await addArtist({ name: 'IVE' });
+        const artist = await addArtist({ name: 'IZ*ONE' });
+
+        const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'IVE' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'An artist with this name already exists.' });
+        assert.equal((await findArtist(artist.id)).name, 'IZ*ONE');
+    });
+
+    it('answers 404 for an unknown artist', async () => {
+        const response = await jsonRequest('/artists/99', 'PATCH', { name: 'IVE' });
+
+        assert.equal(response.status, 404);
+    });
+
+    it('leaves other database errors to the shared 503 handler', async (t) => {
+        const artist = await addArtist();
+        t.mock.method(console, 'error', () => {});
+        // The one mock left: PGlite cannot lose its connection, so the outage is simulated.
+        t.mock.method(db, 'update', () => {
+            throw new Error('Connection terminated unexpectedly');
+        });
+
+        const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'IVE' });
+
+        assert.equal(response.status, 503);
+    });
+
+    // Artists and members are only edited, never deleted: videos, albums, and members depend on them.
+    it('does not allow deleting artists or members', async () => {
+        const artist = await addArtist();
+        const member = await addMember(artist.id);
+
+        assert.equal((await app.request(`/artists/${artist.id}`, { method: 'DELETE' })).status, 404);
+        assert.equal((await app.request(`/members/${member.id}`, { method: 'DELETE' })).status, 404);
+        assert.ok(await findArtist(artist.id));
+        assert.ok(await findMember(member.id));
+    });
+});
+
+describe('members', () => {
+    it('creates a member with a former status and useful aliases only', async () => {
+        const artist = await addArtist();
+
+        const response = await jsonRequest(`/artists/${artist.id}/members`, 'POST', {
+            name: 'SooMin',
+            status: 'former',
+            // The name itself and duplicates add nothing to the search.
+            aliases: ['Soomin', '수민', '수민', ''],
+        });
+
+        assert.equal(response.status, 201);
+        const member = await findMember((await response.json()).id);
+        assert.equal(member.artistId, artist.id);
+        assert.equal(member.status, 'former');
+        assert.deepEqual(member.aliases, ['수민']);
+    });
+
+    it('answers 404 when the artist of a new member does not exist', async () => {
+        const response = await jsonRequest('/artists/99/members', 'POST', { name: 'SooMin', aliases: [] });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await testDb.select().from(membersTable), []);
+    });
+
+    it('answers 409 when the artist already has a member with this name', async () => {
+        const artist = await addArtist();
+        await addMember(artist.id, { name: 'SooMin' });
+
+        const response = await jsonRequest(`/artists/${artist.id}/members`, 'POST', { name: 'SooMin', aliases: [] });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'This artist already has a member with this name.' });
+    });
+
+    it('updates a member through the /members route from openapi.yaml', async () => {
+        const artist = await addArtist();
+        const member = await addMember(artist.id);
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', {
+            name: 'SooMin',
+            status: 'former',
+            aliases: ['수민'],
+        });
+
+        assert.equal(response.status, 200);
+        const saved = await findMember(member.id);
+        assert.equal(saved.status, 'former');
+        assert.deepEqual(saved.aliases, ['수민']);
+    });
+
+    it('no longer serves members below the artists route', async () => {
+        const response = await app.request('/artists/members/5', { method: 'PATCH' });
+
+        assert.equal(response.status, 404);
+    });
+
+    it('answers 409 when a member is renamed to a name the artist already has', async () => {
+        const artist = await addArtist();
+        await addMember(artist.id, { name: 'Yena' });
+        const member = await addMember(artist.id, { name: 'SooMin' });
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'Yena', aliases: [] });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'This artist already has a member with this name.' });
+        assert.equal((await findMember(member.id)).name, 'SooMin');
+    });
+
+    it('answers 404 for an unknown member', async () => {
+        const response = await jsonRequest('/members/99', 'PATCH', { name: 'Yena', aliases: [] });
+
+        assert.equal(response.status, 404);
+    });
+});
+
+describe('idols', () => {
+    it('creates an idol with a trimmed name', async () => {
+        const response = await jsonRequest('/idols', 'POST', { name: '  Yena  ' });
+
+        assert.equal(response.status, 201);
+        const idol = await response.json();
+        assert.equal(idol.name, 'Yena');
+        const [saved] = await testDb.select().from(idolsTable);
+        assert.equal(saved.name, 'Yena');
+    });
+
+    it('rejects an idol without a name', async () => {
+        const response = await jsonRequest('/idols', 'POST', { name: ' ' });
+
+        assert.equal(response.status, 400);
+    });
+
+    it('links a member to an idol', async () => {
+        const idol = await addIdol();
+        const member = await addMember((await addArtist()).id, { name: 'Yena' });
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', {
+            name: 'Yena',
+            aliases: [],
+            idolId: idol.id,
+        });
+
+        assert.equal(response.status, 200);
+        assert.equal((await findMember(member.id)).idolId, idol.id);
+    });
+
+    it('keeps the idol link when a member update leaves out idolId', async () => {
+        const idol = await addIdol();
+        const member = await addMember((await addArtist()).id, { name: 'Yena', idolId: idol.id });
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'Yena', aliases: ['예나'] });
+
+        assert.equal(response.status, 200);
+        assert.equal((await findMember(member.id)).idolId, idol.id);
+    });
+
+    it('removes the idol link with null', async () => {
+        const idol = await addIdol();
+        const member = await addMember((await addArtist()).id, { name: 'Yena', idolId: idol.id });
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'Yena', aliases: [], idolId: null });
+
+        assert.equal(response.status, 200);
+        assert.equal((await findMember(member.id)).idolId, null);
+    });
+
+    it('rejects an invalid idolId on a member', async () => {
+        const member = await addMember((await addArtist()).id);
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'Yena', aliases: [], idolId: 'abc' });
+
+        assert.equal(response.status, 400);
+    });
+
+    it('answers 400 when the idol of a member does not exist', async () => {
+        const member = await addMember((await addArtist()).id, { name: 'Yena' });
+
+        const response = await jsonRequest(`/members/${member.id}`, 'PATCH', { name: 'Yena', aliases: [], idolId: 999 });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Idol not found.' });
+        assert.equal((await findMember(member.id)).idolId, null);
+    });
+});
+
+describe('YouTube channels of an artist', () => {
+    it('adds a YouTube channel and normalizes its videos URL', async (t) => {
+        // Without a key the name comes from the URL, so no network request is made.
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@PandanimRS',
+        });
+
+        assert.equal(response.status, 201);
+        const [channel] = await savedChannels();
+        assert.equal(channel.artistId, artist.id);
+        assert.equal(channel.name, '@PandanimRS');
+        assert.equal(channel.url, 'https://www.youtube.com/@PandanimRS/videos');
+    });
+
+    it('retrieves the YouTube channel name when only a URL is provided', async (t) => {
+        setYouTubeApiKey(t, 'test-api-key');
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            const endpoint = new URL(String(input));
+            assert.equal(endpoint.hostname, 'www.googleapis.com');
+            assert.equal(endpoint.searchParams.get('forHandle'), '@triplescosmos');
+            return Response.json({ items: [{ snippet: { title: 'tripleS official' } }] });
+        });
+        const artist = await addArtist();
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@triplescosmos/videos',
+        });
+
+        assert.equal(response.status, 201);
+        const [channel] = await savedChannels();
+        assert.equal(channel.name, 'tripleS official');
+        assert.equal(channel.url, 'https://www.youtube.com/@triplescosmos/videos');
+    });
+
+    it('adds a YouTube channel using its URL identifier when the Data API fails', async (t) => {
+        setYouTubeApiKey(t, 'test-api-key');
+        t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 403 }));
+        t.mock.method(console, 'error', () => {});
+        const artist = await addArtist();
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@triplescosmos',
+        });
+
+        assert.equal(response.status, 201);
+        const [channel] = await savedChannels();
+        assert.equal(channel.name, '@triplescosmos');
+    });
+
+    it('uses the URL identifier instead of a provided YouTube channel name', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist({ name: 'Kim Chaeyeon' });
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            name: '13년 차 신인 김채연 KimChaeYeon',
+            url: 'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0',
+        });
+
+        assert.equal(response.status, 201);
+        const [channel] = await savedChannels();
+        assert.equal(channel.name, '@13년차신인김채연');
+        assert.equal(
+            channel.url,
+            'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0/videos',
+        );
+    });
+
+    it('rejects non-YouTube URLs for artist channels', async () => {
+        const artist = await addArtist();
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            name: 'External',
+            url: 'https://example.com/@channel',
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube channel URL.' });
+        assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('answers 404 when the artist does not exist', async (t) => {
+        setYouTubeApiKey(t, undefined);
+
+        const response = await jsonRequest('/artists/99/youtube-channels', 'POST', {
+            url: 'https://www.youtube.com/@triplescosmos',
+        });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('answers 409 when a YouTube channel is added twice', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
+
+        // Another spelling of the same channel URL.
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'youtube.com/@triplescosmos/',
+        });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), {
+            error: 'This YouTube channel has already been added to this artist.',
+        });
+        assert.equal((await savedChannels()).length, 1);
+    });
+
+    it('changes the URL and name of a channel', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const channel = await addChannel(artist.id);
+
+        const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
+            url: 'https://www.youtube.com/@triplesofficial',
+        });
+
+        assert.equal(response.status, 200);
+        const [saved] = await savedChannels();
+        assert.equal(saved.url, 'https://www.youtube.com/@triplesofficial/videos');
+        assert.equal(saved.name, '@triplesofficial');
+    });
+
+    it('answers 409 when a channel is changed to one the artist already has', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
+        const channel = await addChannel(artist.id, 'https://www.youtube.com/@triplesofficial/videos');
+
+        const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
+            url: 'https://www.youtube.com/@triplescosmos',
+        });
+
+        assert.equal(response.status, 409);
+        const [saved] = await testDb.select().from(youtubeChannelsTable).where(eq(youtubeChannelsTable.id, channel.id));
+        assert.equal(saved.url, 'https://www.youtube.com/@triplesofficial/videos');
+    });
+
+    it('answers 404 when changing an unknown channel', async (t) => {
+        setYouTubeApiKey(t, undefined);
+
+        const response = await jsonRequest('/artists/youtube-channels/99', 'PATCH', {
+            url: 'https://www.youtube.com/@triplescosmos',
+        });
+
+        assert.equal(response.status, 404);
+    });
+
+    it('deletes a YouTube channel', async () => {
+        const artist = await addArtist();
+        const channel = await addChannel(artist.id);
+
+        const response = await app.request(`/artists/youtube-channels/${channel.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+        assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('answers 404 when deleting an unknown channel', async () => {
+        const response = await app.request('/artists/youtube-channels/99', { method: 'DELETE' });
+
+        assert.equal(response.status, 404);
+    });
+});
