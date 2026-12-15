@@ -76,6 +76,8 @@ export async function updateMember(input: {
     name: string;
     status: "active" | "former";
     aliases: string[];
+    /** null removes the picture; the backend downloads a new link once. */
+    imageSourceUrl: string | null;
 }): Promise<MemberDto> {
     const { id, ...body } = input;
     const response = await fetch(`/api/members/${id}`, {

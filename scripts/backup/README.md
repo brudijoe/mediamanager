@@ -14,6 +14,9 @@ follow it. Copy the commands exactly as they are written.
 - The files are stored in the backup folder on your PC (the folder set as
   `MEDIAMANAGER_BACKUP_ROOT` in `.env`). The newest 30 files are kept; older
   ones are deleted automatically.
+- Member and channel pictures are files on the Pi, not part of the database.
+  The same run adds new pictures to the `images` subfolder of the backup
+  folder. This folder only grows; nothing in it is deleted.
 - If the Pi breaks, you set up a new Pi and load the newest file back into it.
   See [The Pi is broken](#the-pi-is-broken).
 
@@ -66,8 +69,10 @@ You only do this once per PC. Open PowerShell 7 in the repository root.
    pwsh -File .\scripts\backup\register-backup-key.ps1
    ```
 
-   The Pi accepts this key **only** for creating a database copy. Even if
-   someone steals the key, they cannot log in or change anything on the Pi.
+   The Pi accepts this key **only** for downloading a database copy and the
+   pictures. Even if someone steals the key, they cannot log in or change
+   anything on the Pi. Mediamanager must already be deployed, because the
+   deploy installs the command the key may run.
    The script ends with `Done. The backup key works …`.
 
 4. **Run the first backup.**
@@ -93,7 +98,8 @@ You only do this once per PC. Open PowerShell 7 in the repository root.
 There is nothing to do. To check that backups are running:
 
 - Open the backup folder. The newest `mediamanager-<date>.dump` should be
-  from today (or from the last day the PC was on).
+  from today (or from the last day the PC was on). The `images` subfolder
+  holds the member and channel pictures.
 - Each run writes a log file to the `logs` subfolder, one file per day.
 - If you set an ntfy topic, you get a notification when a backup fails.
 
@@ -169,10 +175,12 @@ under `/mnt/`: `D:\Backups\mediamanager` becomes `/mnt/d/Backups/mediamanager`.
    ```bash
    ansible-playbook ansible-pi-docker/restore-mediamanager.yml --ask-become-pass \
      --extra-vars dump_file=/mnt/d/Backups/mediamanager/mediamanager-2026-12-07.dump \
+     --extra-vars images_dir=/mnt/d/Backups/mediamanager/images \
      --extra-vars confirm_mediamanager_restore=true
    ```
 
-   At the end it shows how much was restored, for example
+   `images_dir` brings back the member and channel pictures. At the end it
+   shows how much was restored, for example
    `Restore finished: videos: 222, artists: 40, albums: 1`.
 
 5. **Check the app.** Open <http://192.168.0.9:5174/> and look at a few

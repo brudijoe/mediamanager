@@ -16,7 +16,7 @@ export function slugify(text: string): string {
 }
 
 /** Tabs of the artist page. The selected one is kept in the URL (?tab=music). */
-export const artistTabs = ["videos", "music", "youtube", "members", "related"] as const;
+export const artistTabs = ["videos", "music", "channels", "members", "related"] as const;
 export type ArtistTab = (typeof artistTabs)[number];
 
 /**
@@ -40,6 +40,23 @@ export function memberPath(artistName: string, memberName: string): string {
 /** URL of an album page, e.g. "/artists/triples/music/2026/12". */
 export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
     return `${artistPath(artistName)}/music/${releaseYear}/${albumId}`;
+}
+
+/**
+ * URL of a video page, e.g. "/artists/triples/videos/2026/21".
+ * The year is only for readability (like on album pages); the id identifies the video.
+ */
+export function videoPath(artistName: string, publishedAt: string | null, videoId: number): string {
+    let year = "unknown";
+    if (publishedAt) {
+        year = publishedAt.slice(0, 4);
+    }
+    return `${artistPath(artistName)}/videos/${year}/${videoId}`;
+}
+
+/** URL of a YouTube channel page, e.g. "/artists/triples/channels/3". */
+export function channelPath(artistName: string, channelId: number): string {
+    return `${artistPath(artistName)}/channels/${channelId}`;
 }
 
 /** URL of a keyword page, e.g. "/artists/triples/keywords/funny". */

@@ -11,6 +11,8 @@ const soomin: MemberDto = {
     name: "SooMin",
     status: "active",
     aliases: [],
+    imageSourceUrl: null,
+    imageFile: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -54,7 +56,25 @@ describe("MemberFormDialog", () => {
 
         expect(onSave).toHaveBeenCalledWith(
             1,
-            { name: "SeoYeon", status: "active", aliases: [] },
+            { name: "SeoYeon", status: "active", aliases: [], imageSourceUrl: null },
+            expect.any(Function),
+        );
+    });
+
+    it("sends the picture link and removes the picture when the field is emptied", async () => {
+        const { onSave, user } = renderDialog({
+            member: { ...soomin, imageSourceUrl: "https://kprofiles.com/soomin.jpg", imageFile: "members/a.jpg" },
+        });
+
+        await user.click(screen.getByRole("button", { name: "Edit" }));
+        const input = within(screen.getByRole("dialog")).getByLabelText("Picture link");
+        expect(input).toHaveValue("https://kprofiles.com/soomin.jpg");
+        await user.clear(input);
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save member" }));
+
+        expect(onSave).toHaveBeenCalledWith(
+            1,
+            expect.objectContaining({ name: "SooMin", imageSourceUrl: null }),
             expect.any(Function),
         );
     });

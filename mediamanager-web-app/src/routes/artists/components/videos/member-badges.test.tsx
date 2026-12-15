@@ -15,6 +15,8 @@ function artistMember(id: number, status: MemberDto["status"] = "active"): Membe
         name: `Member ${id}`,
         status,
         aliases: [],
+        imageSourceUrl: null,
+        imageFile: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
     };

@@ -11,18 +11,22 @@ describe("RatingBadge", () => {
         expect(badge).toHaveAttribute("data-slot", "badge");
     });
 
-    it("highlights a 10 in green", () => {
+    it("gives every level its own color, from green (10) to red (1)", () => {
         render(<RatingBadge rating={10} />);
+        render(<RatingBadge rating={7} />);
+        render(<RatingBadge rating={1} />);
 
-        expect(screen.getByLabelText("Rating 10")).toHaveClass("text-success");
+        expect(screen.getByLabelText("Rating 10")).toHaveClass("text-rating-10");
+        expect(screen.getByLabelText("Rating 7")).toHaveClass("text-rating-7");
+        expect(screen.getByLabelText("Rating 1")).toHaveClass("text-rating-1");
     });
 
-    it("keeps a 7 neutral", () => {
-        render(<RatingBadge rating={7} />);
+    it("shows an album average with its decimals and the color of its level", () => {
+        render(<RatingBadge rating={6.6} />);
 
-        const badge = screen.getByLabelText("Rating 7");
-        expect(badge).not.toHaveClass("text-success");
-        expect(badge).toHaveAttribute("data-variant", "outline");
+        const badge = screen.getByLabelText("Rating 6.6");
+        expect(badge.textContent).toBe("6.6");
+        expect(badge).toHaveClass("text-rating-6");
     });
 
     it("shows a dash when there is no rating", () => {

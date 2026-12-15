@@ -8,12 +8,35 @@ export type YouTubeDataApiVideoInfo = {
     durationSeconds: number | null;
 };
 
-export async function fetchYouTubeDataApiChannelName(url: string): Promise<string | null> {
+export type YouTubeDataApiChannelInfo = {
+    name: string | null;
+    thumbnailUrl: string | null;
+};
+
+export async function fetchYouTubeDataApiChannelInfo(url: string): Promise<YouTubeDataApiChannelInfo | null> {
     const channel = await fetchYouTubeDataApiChannel(url);
     const snippet = channel?.snippet;
-    return isRecord(snippet) && typeof snippet.title === 'string'
-        ? snippet.title.trim() || null
-        : null;
+    if (!isRecord(snippet)) {
+        return null;
+    }
+
+    const name = typeof snippet.title === 'string' ? snippet.title.trim() || null : null;
+    return { name, thumbnailUrl: pickChannelThumbnailUrl(snippet.thumbnails) };
+}
+
+// Channel avatars come as default (88px), medium (240px) and high (800px).
+// Medium is sharp enough for the list and the channel page without the big file.
+function pickChannelThumbnailUrl(thumbnails: unknown): string | null {
+    if (!isRecord(thumbnails)) {
+        return null;
+    }
+    for (const size of ['medium', 'high', 'default']) {
+        const thumbnail = thumbnails[size];
+        if (isRecord(thumbnail) && typeof thumbnail.url === 'string' && thumbnail.url.startsWith('https://')) {
+            return thumbnail.url;
+        }
+    }
+    return null;
 }
 
 // YouTube Music needs the channel ID (UC…), but artists are often saved with a

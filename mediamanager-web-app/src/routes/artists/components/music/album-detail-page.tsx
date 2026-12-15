@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import {
@@ -103,7 +104,10 @@ export function AlbumDetailPage() {
                 <DetailRow label="Status">{albumStatusLabels[album.status]}</DetailRow>
                 <DetailRow label="Released">{formatReleaseDate(album)}</DetailRow>
                 <DetailRow label="Length">{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</DetailRow>
-                <DetailRow label="Rating">{album.rating === null ? "Not rated" : album.rating}</DetailRow>
+                <DetailRow label="Rating">
+                    {album.rating === null && "Not rated"}
+                    {album.rating !== null && <RatingBadge rating={album.rating} />}
+                </DetailRow>
                 <DetailRow label="Rated">{ratedSongsText(album)}</DetailRow>
             </DetailCard>
 

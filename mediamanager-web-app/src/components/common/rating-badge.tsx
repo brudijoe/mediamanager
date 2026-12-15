@@ -1,40 +1,53 @@
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
+import { getRatingLevel } from "@/lib/rating";
 
-/**
- * Every rating from 7 to 10 is good, so there is no red or amber here.
- * The badge just gets more prominent the higher the rating is:
- * 10 = strong green, 9 = light green, 8 = gray, 7 = outline.
- */
-function getRatingClassName(rating: number) {
-    if (rating >= 10) {
-        return "bg-success/20 text-success";
-    }
-    if (rating >= 9) {
-        return "bg-success/10 text-success";
-    }
-    return undefined;
-}
+// One color per level, from green (10) to red (1); the colors are tokens in index.css.
+// Full class names, so Tailwind finds them in the source.
+const ratingClassNames: Record<number, string> = {
+    10: "bg-rating-10/15 text-rating-10",
+    9: "bg-rating-9/15 text-rating-9",
+    8: "bg-rating-8/15 text-rating-8",
+    7: "bg-rating-7/15 text-rating-7",
+    6: "bg-rating-6/15 text-rating-6",
+    5: "bg-rating-5/15 text-rating-5",
+    4: "bg-rating-4/15 text-rating-4",
+    3: "bg-rating-3/15 text-rating-3",
+    2: "bg-rating-2/15 text-rating-2",
+    1: "bg-rating-1/15 text-rating-1",
+};
 
 type RatingBadgeProps = {
     rating: number | null;
 };
 
-/** Video rating as a small badge, e.g. "9". */
+/** "Rating: [9]" for info lines (MetaLine), so the number is never shown without its meaning. */
+export function LabeledRating({ rating }: { rating: number }) {
+    return (
+        <>
+            Rating: <RatingBadge rating={rating} />
+        </>
+    );
+}
+
+/** A rating as a small badge, e.g. "9" for a video or "7.5" for an album average. */
 export function RatingBadge({ rating }: RatingBadgeProps) {
     if (rating === null) {
         return <span className="text-muted-foreground">—</span>;
     }
 
-    let variant: "secondary" | "outline" = "secondary";
-    if (rating < 8) {
-        variant = "outline";
+    const level = getRatingLevel(rating);
+    // Whole numbers keep one fixed width, so ratings line up in lists and the rating cards stay narrow.
+    // An average like "7.25" needs more room.
+    let widthClassName = "w-8";
+    if (!Number.isInteger(rating)) {
+        widthClassName = "min-w-8";
     }
 
     return (
         <Badge
-            variant={variant}
-            className={cn("w-8 tabular-nums", getRatingClassName(rating))}
+            variant="secondary"
+            className={cn(widthClassName, "tabular-nums", ratingClassNames[level])}
             aria-label={`Rating ${rating}`}
         >
             {rating}

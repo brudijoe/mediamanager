@@ -1,0 +1,93 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import type { SetupWorker } from "msw/browser";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
+import { describe, expect } from "vitest";
+import { createArtistBackend, makeArtist, makeChannel } from "@/testing/msw/artists";
+import { test } from "@/testing/msw/test";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import { ArtistDetailLayout } from "../artist/artist-detail-layout";
+import { ChannelDetailPage } from "./channel-detail-page";
+
+const channel = makeChannel({
+    id: 8,
+    name: "tripleS official",
+    url: "https://www.youtube.com/@triplescosmos/videos",
+    imageFile: "channels/0b5e7a8c-1111-4222-8333-944445555666.jpg",
+    createdAt: "2026-03-12T10:00:00.000Z",
+});
+
+function CurrentLocation() {
+    const location = useLocation();
+    return <p data-testid="current-location">{location.pathname + location.search}</p>;
+}
+
+function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/8") {
+    const backend = createArtistBackend([makeArtist({ youtubeChannels: [channel] })]);
+    worker.use(...backend.handlers);
+    const rendered = renderWithQueryClient(
+        <MemoryRouter initialEntries={[path]}>
+            <CurrentLocation />
+            <Routes>
+                <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
+                    <Route index element={<p>Artist page</p>} />
+                    <Route path="channels/:channelId" element={<ChannelDetailPage />} />
+                </Route>
+            </Routes>
+        </MemoryRouter>,
+    );
+    return { ...rendered, backend };
+}
+
+/** The value next to a label in the channel's facts card. */
+function detailValue(label: string) {
+    return screen.getByText(label, { selector: "[data-slot=card] dt" }).nextElementSibling;
+}
+
+describe("ChannelDetailPage", () => {
+    test("shows the channel with a breadcrumb back to the Channels tab", async ({ worker }) => {
+        renderChannelPage(worker);
+
+        expect(await screen.findByRole("heading", { level: 1, name: "tripleS official" })).toBeInTheDocument();
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "Channels" })).toHaveAttribute("href", "/artists/triples?tab=channels");
+        expect(await screen.findByRole("img", { name: "Picture of tripleS official" })).toHaveAttribute("src", "/api/images/channels/0b5e7a8c-1111-4222-8333-944445555666.jpg");
+        expect(detailValue("URL")).toHaveTextContent("https://www.youtube.com/@triplescosmos/videos");
+        expect(detailValue("Added")).toHaveTextContent("12.03.2026");
+        const youTubeLink = screen.getByRole("link", { name: "Open on YouTube" });
+        expect(youTubeLink).toHaveAttribute("href", "https://www.youtube.com/@triplescosmos/videos");
+        expect(youTubeLink).toHaveAttribute("target", "_blank");
+    });
+
+    test("saves a new URL from the edit dialog", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker);
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+
+        const dialog = await screen.findByRole("dialog");
+        const input = within(dialog).getByLabelText("YouTube channel URL");
+        await user.clear(input);
+        await user.type(input, "https://www.youtube.com/@newchannel");
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0].youtubeChannels[0].url).toBe("https://www.youtube.com/@newchannel");
+    });
+
+    test("deletes the channel from the edit dialog and returns to the Channels tab", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker);
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+        const dialog = await screen.findByRole("dialog");
+
+        // The first click only asks.
+        await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
+        expect(backend.artists[0].youtubeChannels).toHaveLength(1);
+        await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
+
+        await waitFor(() => expect(screen.getByTestId("current-location")).toHaveTextContent("/artists/triples?tab=channels"));
+        expect(backend.artists[0].youtubeChannels).toHaveLength(0);
+    });
+
+    test("shows not found for an unknown channel", async ({ worker }) => {
+        renderChannelPage(worker, "/artists/triples/channels/99");
+        expect(await screen.findByText("Channel not found")).toBeInTheDocument();
+    });
+});

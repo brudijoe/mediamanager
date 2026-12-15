@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { makeArtist } from "@/testing/msw/artists";
+import { makeArtist, makeChannel } from "@/testing/msw/artists";
 import { findArtistByChannelName } from "./artist-by-channel";
 
 function channel(name: string, id: number) {
-    return { id, artistId: 0, name, url: `https://www.youtube.com/@${id}`, createdAt: "", updatedAt: "" };
+    return makeChannel({ id, artistId: 0, name, url: `https://www.youtube.com/@${id}` });
 }
 
 const triples = makeArtist({ id: 4, name: "tripleS", youtubeChannels: [channel("tripleS official", 1)] });

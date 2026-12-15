@@ -2,13 +2,13 @@ import { useState, type ReactElement } from "react";
 import { Info, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
-import { cn } from "cn";
 import {
     Dialog,
     DialogClose,
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
+import { DeleteSection } from "@/components/common/delete-section";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { DatePicker } from "@/components/common/date-picker";
@@ -84,45 +84,16 @@ function EditableTrack({ albumId, track }: { albumId: number; track: AlbumTrackD
 }
 
 function DeleteAlbumSection({ album, onDeleted }: { album: Pick<AlbumDto, "id" | "title">; onDeleted: () => void }) {
-    const [confirming, setConfirming] = useState(false);
     const deleteMutation = useDeleteAlbum();
 
-    if (!confirming) {
-        return (
-            <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className={cn("justify-start", destructiveGhostClassName)}
-                onClick={() => setConfirming(true)}
-            >
-                <Trash2 aria-hidden="true" />
-                Delete album
-            </Button>
-        );
-    }
-
     return (
-        <div className="space-y-2 rounded-lg border border-destructive/40 p-3">
-            <p className="text-sm">{album.title} and the ratings of its songs will be removed.</p>
-            <div className="flex flex-wrap justify-end gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setConfirming(false)}>
-                    Keep album
-                </Button>
-                <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    disabled={deleteMutation.isPending}
-                    onClick={() => deleteMutation.mutate(album.id, { onSuccess: onDeleted })}
-                >
-                    Delete album
-                </Button>
-            </div>
-            {deleteMutation.isError && (
-                <FieldError>{deleteMutation.error.message}</FieldError>
-            )}
-        </div>
+        <DeleteSection
+            thing="album"
+            description={`${album.title} and the ratings of its songs will be removed.`}
+            isPending={deleteMutation.isPending}
+            error={deleteMutation.error?.message}
+            onConfirm={() => deleteMutation.mutate(album.id, { onSuccess: onDeleted })}
+        />
     );
 }
 

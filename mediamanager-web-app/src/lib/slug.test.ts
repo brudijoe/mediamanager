@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { albumPath, keywordPath, artistPath, memberPath, slugify } from "./slug";
+import { albumPath, keywordPath, artistPath, memberPath, slugify, videoPath } from "./slug";
 
 describe("slugify", () => {
     it.each([
@@ -26,6 +26,12 @@ describe("paths", () => {
 
     it("builds album URLs from artist, year and album id", () => {
         expect(albumPath("tripleS", 2026, 12)).toBe("/artists/triples/music/2026/12");
+    });
+
+    it("builds video URLs from artist, published year and video id", () => {
+        expect(videoPath("tripleS", "2026-03-12", 21)).toBe("/artists/triples/videos/2026/21");
+        // YouTube does not always provide a date.
+        expect(videoPath("tripleS", null, 21)).toBe("/artists/triples/videos/unknown/21");
     });
 
     it("builds keyword URLs from artist and keyword", () => {

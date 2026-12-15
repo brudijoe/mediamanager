@@ -1,9 +1,11 @@
+import { MetaLine } from "@/components/common/meta-line";
+import { LabeledRating } from "@/components/common/rating-badge";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumCover } from "@/components/music/album-cover";
 import { TrackList } from "@/components/music/track-list";
-import { countDoneTracks, formatReleaseDate, joinWithDots, releaseTypeLabels } from "@/lib/album";
+import { countDoneTracks, formatReleaseDate, releaseTypeLabels } from "@/lib/album";
 import { formatAlbumSummary } from "@/lib/format-duration";
 import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
@@ -11,10 +13,6 @@ import { DeleteAlbumButton } from "./delete-album-button";
 
 /** Full card for the "Listening" tab: details and the song list for rating. */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
-    let ratingText = null;
-    if (album.rating !== null) {
-        ratingText = `Rating: ${album.rating}`;
-    }
     // Skipped songs count as done, so the counter shows how many songs are still left.
     const progressText = `${countDoneTracks(album.tracks)}/${album.tracks.length} rated`;
 
@@ -27,14 +25,14 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
                     <p className="break-words text-sm text-muted-foreground">{album.artistName}</p>
                     <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                        <span>
-                            {joinWithDots([
+                        <MetaLine
+                            items={[
                                 formatReleaseDate(album),
                                 formatAlbumSummary(album.trackCount, album.totalDurationSeconds),
-                                ratingText,
+                                album.rating !== null && <LabeledRating rating={album.rating} />,
                                 progressText,
-                            ])}
-                        </span>
+                            ]}
+                        />
                     </div>
                 </div>
             </div>

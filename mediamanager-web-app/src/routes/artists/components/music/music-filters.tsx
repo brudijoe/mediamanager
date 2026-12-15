@@ -13,15 +13,26 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { releaseTypeLabels, releaseTypes } from "@/lib/album";
 import type { ReleaseType } from "@/types/types";
+import { ratingFilterItems } from "@/lib/rating";
 import { minRatingItems, useMusicFilterParams, type MusicView } from "./music-filter-params";
 
 /**
  * "Filters" menu of the artist's music: releases or songs, which release types,
- * and for songs the minimum rating. It stays open, so several filters can be set in a row.
+ * and the minimum rating (of the songs, or of the releases' averages). It stays open, so several filters can be set in a row.
  * The values live in the URL, so this menu and the Music tab's list share them.
  */
 export function MusicFilters() {
-    const { view, setView, visibleTypes, setVisibleTypes, minRating, setMinRating } = useMusicFilterParams();
+    const { view, setView, visibleTypes, setVisibleTypes, minRating, setMinRating, releaseRating, setReleaseRating } = useMusicFilterParams();
+
+    // Songs and releases each keep their own rating, because "All" means something else for them.
+    let ratingItems = ratingFilterItems;
+    let ratingValue = releaseRating;
+    let setRating = setReleaseRating;
+    if (view === "songs") {
+        ratingItems = minRatingItems;
+        ratingValue = minRating;
+        setRating = setMinRating;
+    }
 
     function toggleType(type: ReleaseType, visible: boolean) {
         if (visible) {
@@ -62,22 +73,17 @@ export function MusicFilters() {
                         </DropdownMenuCheckboxItem>
                     ))}
                 </DropdownMenuGroup>
-                {/* The minimum rating only applies to songs; releases show their average instead. */}
-                {view === "songs" && (
-                    <>
-                        <DropdownMenuSeparator />
-                        <DropdownMenuGroup>
-                            <DropdownMenuLabel>Rating</DropdownMenuLabel>
-                            <DropdownMenuRadioGroup value={minRating} onValueChange={(value) => setMinRating(value as string)}>
-                                {minRatingItems.map((item) => (
-                                    <DropdownMenuRadioItem key={item.value} value={item.value}>
-                                        {item.label}
-                                    </DropdownMenuRadioItem>
-                                ))}
-                            </DropdownMenuRadioGroup>
-                        </DropdownMenuGroup>
-                    </>
-                )}
+                <DropdownMenuSeparator />
+                <DropdownMenuGroup>
+                    <DropdownMenuLabel>Rating</DropdownMenuLabel>
+                    <DropdownMenuRadioGroup value={ratingValue} onValueChange={(value) => setRating(value as string)}>
+                        {ratingItems.map((item) => (
+                            <DropdownMenuRadioItem key={item.value} value={item.value}>
+                                {item.label}
+                            </DropdownMenuRadioItem>
+                        ))}
+                    </DropdownMenuRadioGroup>
+                </DropdownMenuGroup>
             </DropdownMenuContent>
         </DropdownMenu>
     );

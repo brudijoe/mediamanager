@@ -36,6 +36,10 @@ export const membersTable = pgTable('members', {
     name: text().notNull(),
     status: text().notNull().default('active'),
     aliases: text().array().notNull().default(sql`'{}'::text[]`),
+    // The link the picture was downloaded from, so the edit dialog can show it again.
+    imageSourceUrl: text(),
+    // The downloaded picture on the Pi (src/lib/images.ts), e.g. "members/<uuid>.jpg".
+    imageFile: text(),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [
@@ -49,6 +53,9 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
         .references(() => artistsTable.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     url: text().notNull(),
+    // Channel picture from the YouTube Data API, stored on the Pi (src/lib/images.ts),
+    // e.g. "channels/<uuid>.jpg". Null when the API or the picture was not reachable.
+    imageFile: text(),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

@@ -16,6 +16,7 @@ choice is not undone by accident.
 | [0008](./0008-music-albums-from-youtube-music.md) | Music albums from YouTube Music | 2026-12-06 |
 | [0009](./0009-skipped-songs.md) | Skipped songs | 2026-12-14 |
 | [0010](./0010-subtitle-check-reads-the-watch-page.md) | Subtitle check reads the watch page, not the Data API | 2026-12-15 |
+| [0011](./0011-stored-member-and-channel-pictures.md) | Member and channel pictures are stored on the Pi | 2026-12-15 |
 
 ## Adding a record
 

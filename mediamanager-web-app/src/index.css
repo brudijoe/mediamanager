@@ -29,6 +29,18 @@
   /* Traffic-light status colors: success = green, warning = amber, destructive = red. */
   --success: oklch(0.723 0.219 149.579);
   --warning: oklch(0.828 0.189 84.429);
+  /* Ratings (RatingBadge): one step per level, from green (10) over yellow (6) to red (1).
+     A level is the whole number below a rating, so 7.0 up to 7.999… uses --rating-7. */
+  --rating-10: oklch(0.72 0.2 150);
+  --rating-9: oklch(0.76 0.19 140);
+  --rating-8: oklch(0.8 0.18 128);
+  --rating-7: oklch(0.84 0.17 112);
+  --rating-6: oklch(0.86 0.17 98);
+  --rating-5: oklch(0.82 0.17 80);
+  --rating-4: oklch(0.78 0.17 62);
+  --rating-3: oklch(0.74 0.18 48);
+  --rating-2: oklch(0.7 0.19 35);
+  --rating-1: oklch(0.66 0.2 22);
   /* YouTube's own red, so the progress bar is recognizable as YouTube's. */
   --youtube: oklch(0.628 0.258 29.234);
   /* Controls on a video thumbnail, like YouTube's player: black at 30 %, lighter on hover. */
@@ -81,6 +93,16 @@
   --color-destructive: var(--destructive);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-rating-10: var(--rating-10);
+  --color-rating-9: var(--rating-9);
+  --color-rating-8: var(--rating-8);
+  --color-rating-7: var(--rating-7);
+  --color-rating-6: var(--rating-6);
+  --color-rating-5: var(--rating-5);
+  --color-rating-4: var(--rating-4);
+  --color-rating-3: var(--rating-3);
+  --color-rating-2: var(--rating-2);
+  --color-rating-1: var(--rating-1);
   --color-youtube: var(--youtube);
   --color-player-control: var(--player-control);
   --color-player-control-hover: var(--player-control-hover);

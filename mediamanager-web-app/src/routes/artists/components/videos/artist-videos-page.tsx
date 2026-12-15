@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { useOutletContext } from "react-router";
-import { Video } from "lucide-react";
+import { Search, SearchX, Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useVideos } from "@/hooks/useVideos";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import type { VideoDto } from "@/types/types";
-import { compareYearsNewestFirst, getPublishedYear } from "@/lib/published-year";
-import { ArtistVideosTableWithActions } from "./artist-videos-table-with-actions";
+import { groupByPublishedYear } from "@/lib/published-year";
+import { matchesRatingFilter } from "@/lib/rating";
+import { useVideoRatingParam } from "./video-filter-params";
+import { matchesVideoSearch } from "./video-search";
+import { VideoRowList } from "./video-row-list";
 
 function videoCountLabel(count: number) {
     if (count === 1) {
@@ -17,29 +20,26 @@ function videoCountLabel(count: number) {
 }
 
 /**
- * Artist Videos Page.
- * Shows all "watched" videos for this artist: first all of them together, then organized by year.
- * URL: /artists/:artistSlug/videos
+ * Videos tab of the artist page: all "watched" videos, first all of them together, then by year.
+ * Each row opens the video's own page.
  */
 export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: videos = [] } = useVideos();
     const [expandedBoxes, setExpandedBoxes] = useState<Set<string>>(() => new Set());
+    const [search, setSearch] = useState("");
+    // Chosen in "Filters" in the artist page's toolbar.
+    const { videoRating } = useVideoRatingParam();
 
     const watchedVideos = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
-    const videosByYear = new Map<string, VideoDto[]>();
-    watchedVideos.forEach((video) => {
-        const year = getPublishedYear(video.publishedAt);
-        if (!videosByYear.has(year)) {
-            videosByYear.set(year, []);
-        }
-        videosByYear.get(year)!.push(video);
-    });
-    const years = Array.from(videosByYear.keys()).sort(compareYearsNewestFirst);
-
     if (watchedVideos.length === 0) {
         return <EmptyState icon={Video} title={`No watched videos found for ${artist.name}`} />;
     }
+
+    const matchingVideos = watchedVideos.filter((video) => {
+        return matchesVideoSearch(video, search) && matchesRatingFilter(video.rating, videoRating);
+    });
+    const groups = groupByPublishedYear(matchingVideos, (video) => video.publishedAt);
 
     // The artist id is part of the key: switching artists keeps this component mounted,
     // so the next artist would otherwise open with the same boxes expanded.
@@ -55,20 +55,19 @@ export function ArtistVideosPage() {
         setExpandedBoxes(next);
     }
 
-    return (
-        <div className="space-y-3">
+    let content = (
+        <>
             <CollapsibleBox
                 title="All videos"
-                meta={videoCountLabel(watchedVideos.length)}
-                label={`All videos (${watchedVideos.length})`}
+                meta={videoCountLabel(matchingVideos.length)}
+                label={`All videos (${matchingVideos.length})`}
                 open={expandedBoxes.has(allVideosId)}
                 onOpenChange={(open) => setBoxOpen(allVideosId, open)}
             >
-                <ArtistVideosTableWithActions artist={artist} videos={watchedVideos} />
+                <VideoRowList artistName={artist.name} videos={matchingVideos} label={`All ${artist.name} videos`} />
             </CollapsibleBox>
 
-            {years.map((year) => {
-                const videosInYear = videosByYear.get(year) || [];
+            {groups.map(({ year, items: videosInYear }) => {
                 const yearId = `${artist.id}-${year}`;
                 return (
                     <CollapsibleBox
@@ -79,10 +78,36 @@ export function ArtistVideosPage() {
                         open={expandedBoxes.has(yearId)}
                         onOpenChange={(open) => setBoxOpen(yearId, open)}
                     >
-                        <ArtistVideosTableWithActions artist={artist} videos={videosInYear} year={year} />
+                        <VideoRowList
+                            artistName={artist.name}
+                            videos={videosInYear}
+                            label={`${artist.name} videos from ${year}`}
+                        />
                     </CollapsibleBox>
                 );
             })}
+        </>
+    );
+    if (matchingVideos.length === 0) {
+        content = <EmptyState icon={SearchX} title="No videos match your search and filters" />;
+    }
+
+    return (
+        <div className="space-y-3">
+            {/* One search for all boxes, like on the artists page. */}
+            <InputGroup>
+                <InputGroupInput
+                    type="search"
+                    aria-label="Search members and keywords"
+                    placeholder="Search members and keywords"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                />
+                <InputGroupAddon>
+                    <Search aria-hidden="true" />
+                </InputGroupAddon>
+            </InputGroup>
+            {content}
         </div>
     );
 }

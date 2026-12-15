@@ -103,7 +103,10 @@ describe("ArtistMusicPage", () => {
         ]);
 
         await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
-        expect(screen.getByText("11.10.2024 · Rating: 6.6 · 2 songs skipped")).toBeInTheDocument();
+        const release = screen.getByRole("list", { name: "tripleS releases from 2024" });
+        expect(release).toHaveTextContent("11.10.2024·Rating: 6.6·2 songs skipped");
+        // The average as a badge in the color of its level.
+        expect(within(release).getByLabelText("Rating 6.6")).toHaveClass("text-rating-6");
     });
 
     test("hides release types that are turned off in the filters", async ({ worker }) => {
@@ -143,15 +146,32 @@ describe("ArtistMusicPage", () => {
         ]);
     });
 
-    test("offers the rating filter only for songs", async ({ worker }) => {
-        const { user } = await renderWithAlbums(worker);
+    test("filters the releases by their average rating, separately from the songs", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, title: "Great", status: "listened", rating: 9.2 }),
+            makeAlbum({ id: 2, artistId: 4, title: "Good", status: "listened", rating: 8.7, releaseDate: "2024-08-01", releaseYear: 2024 }),
+        ]);
 
+        // All releases at first.
+        expect(screen.getByRole("button", { name: "All releases (2)" })).toBeInTheDocument();
+        await chooseFilter(user, "9+");
+        // 8.7 is level 8, so it is not "9+".
+        expect(screen.getByRole("button", { name: "All releases (1)" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "2024 releases (1)" })).not.toBeInTheDocument();
+
+        // The songs keep their own rating, which starts at 10.
+        await chooseFilter(user, "Songs");
         await user.click(screen.getByRole("button", { name: "Filters" }));
-        expect(await screen.findByRole("menuitemradio", { name: "Songs" })).toBeInTheDocument();
-        expect(screen.queryByRole("menuitemradio", { name: "9+" })).not.toBeInTheDocument();
+        expect(await screen.findByRole("menuitemradio", { name: "10" })).toHaveAttribute("aria-checked", "true");
+    });
 
-        await user.click(screen.getByRole("menuitemradio", { name: "Songs" }));
-        expect(await screen.findByRole("menuitemradio", { name: "9+" })).toBeInTheDocument();
+    test("shows an empty state when no release reaches the rating", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, status: "listened", rating: 7.5 }),
+        ]);
+
+        await chooseFilter(user, "10");
+        expect(screen.getByText("No releases match the filters")).toBeInTheDocument();
     });
 
     test("keeps opened years open when switching to songs and back", async ({ worker }) => {

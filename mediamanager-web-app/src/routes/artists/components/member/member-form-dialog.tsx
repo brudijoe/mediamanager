@@ -11,7 +11,7 @@ import {
     DialogTitle,
     DialogTrigger,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
     Select,
@@ -25,7 +25,7 @@ import {
 
 type MemberSave = (
     artistId: number,
-    input: { name: string; status: "active" | "former"; aliases: string[] },
+    input: { name: string; status: "active" | "former"; aliases: string[]; imageSourceUrl: string | null },
     onSuccess: () => void,
 ) => void;
 
@@ -53,6 +53,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
     const [name, setName] = useState(member?.name ?? "");
     const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
     const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
+    const [imageSourceUrl, setImageSourceUrl] = useState(member?.imageSourceUrl ?? "");
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -65,6 +66,8 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                 name: trimmedName,
                 status,
                 aliases: [...new Set(aliases.split(",").map((alias) => alias.trim()).filter(Boolean))],
+                // An empty field removes the picture.
+                imageSourceUrl: imageSourceUrl.trim() || null,
             },
             () => setOpen(false),
         );
@@ -76,6 +79,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
             setName(member?.name ?? "");
             setStatus(member?.status ?? "active");
             setAliases(member?.aliases.join(", ") ?? "");
+            setImageSourceUrl(member?.imageSourceUrl ?? "");
         }
         setOpen(nextOpen);
     }
@@ -120,6 +124,20 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                             value={aliases}
                             onChange={(event) => setAliases(event.target.value)}
                         />
+                    </Field>
+                    <Field>
+                        <FieldLabel htmlFor="member-picture">Picture link</FieldLabel>
+                        <Input
+                            id="member-picture"
+                            type="url"
+                            maxLength={2048}
+                            placeholder="https://kprofiles.com/…/soomin.jpg"
+                            value={imageSourceUrl}
+                            onChange={(event) => setImageSourceUrl(event.target.value)}
+                        />
+                        <FieldDescription>
+                            The picture is downloaded once and kept, so it stays even if the page goes offline.
+                        </FieldDescription>
                     </Field>
                     <Field>
                         <FieldLabel htmlFor="member-status">Membership status</FieldLabel>

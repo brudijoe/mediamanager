@@ -1,10 +1,11 @@
 import { useSearchParams } from "react-router";
 import { releaseTypes } from "@/lib/album";
+import { readRatingFilter } from "@/lib/rating";
 import type { ReleaseType } from "@/types/types";
 
 export type MusicView = "releases" | "songs";
 
-// The value is the minimum rating. "All" still leaves out unrated and skipped songs.
+// Songs: the value is the minimum rating. "All" still leaves out unrated and skipped songs.
 export const minRatingItems = [
     { label: "10", value: "10" },
     { label: "9+", value: "9" },
@@ -41,6 +42,7 @@ function readMinRating(value: string | null): string {
 
 /**
  * The music filters of the artist page. They live in the URL (?view=songs&types=album&rating=9),
+ * "rating" for the songs and "releaseRating" for the releases (their averages, all shown at first),
  * because the "Filters" menu sits in the artist page's toolbar and the list in the Music tab,
  * and because coming back from an album page with "Back" keeps them.
  * Default values are left out, so a plain artist link stays short.
@@ -88,8 +90,18 @@ export function useMusicFilterParams() {
         }
     }
 
+    function setReleaseRating(value: string) {
+        if (value === "all") {
+            update("releaseRating", null);
+        } else {
+            update("releaseRating", value);
+        }
+    }
+
     return {
         view: readView(searchParams.get("view")),
+        releaseRating: readRatingFilter(searchParams.get("releaseRating")),
+        setReleaseRating,
         visibleTypes: readVisibleTypes(searchParams.get("types")),
         minRating: readMinRating(searchParams.get("rating")),
         setView,

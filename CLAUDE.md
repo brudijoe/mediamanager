@@ -29,7 +29,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members/keywords, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -109,6 +109,12 @@ old code.
   "available"/"online"), `text-warning` (amber, e.g. "check not possible"),
   `text-destructive` (red, e.g. "missing"/"offline" and delete actions).
   `bg-youtube` is only for YouTube-related UI such as the watch progress bar.
+  Ratings (videos, songs, album averages) are always a `RatingBadge` from
+  `@/components/common/rating-badge` – in info lines `LabeledRating`
+  ("Rating: [9]") inside a `MetaLine` from `@/components/common/meta-line`.
+  Each level has its own token, `--rating-10` (green) over `--rating-6`
+  (yellow) to `--rating-1` (red); the level is the whole number below the
+  rating (`getRatingLevel`), so 7.0 up to 7.99… is level 7.
   New colors go into `src/index.css` as a token.
 - **Dark mode only:** the app always runs in dark mode (`class="dark"` on
   `<html>` in `index.html`), and there will be no light mode. Color tokens
@@ -153,7 +159,7 @@ old code.
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one
   dialog does both, pick the label from whether an existing item was passed.
-- **Detail pages** (one artist, member, album, keyword) start with
+- **Detail pages** (one artist, member, album, video, channel, keyword) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
   (e.g. `Artists › tripleS › Members › ChaeWon`) and their edit action on
   the right of that row. A parent that is a tab links to that tab

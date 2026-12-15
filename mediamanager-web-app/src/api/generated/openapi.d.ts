@@ -128,6 +128,23 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
+    "/images/{kind}/{file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A stored member or channel picture */
+        get: operations["getStoredImage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/idols": {
         parameters: {
             query?: never;
@@ -448,6 +465,11 @@ export interface components {
             status?: "active" | "former";
             /** @description Links the member to an idol. Omit to keep the current link, null to unlink. */
             idolId?: number | null;
+            /**
+             * Format: uri
+             * @description Link to a picture of the member. The server downloads it once and keeps it. Omit to keep the current picture, null to remove it.
+             */
+            imageSourceUrl?: string | null;
         };
         Member: {
             id: number;
@@ -457,6 +479,10 @@ export interface components {
             /** @enum {string} */
             status: "active" | "former";
             aliases: string[];
+            /** @description The link the picture was downloaded from. */
+            imageSourceUrl: string | null;
+            /** @description Picture stored on the server, served at /images/{imageFile}. */
+            imageFile: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -496,6 +522,8 @@ export interface components {
             name: string;
             /** Format: uri */
             url: string;
+            /** @description Channel picture stored on the server, served at /images/{imageFile}. Null when the YouTube Data API or the picture was not reachable. */
+            imageFile: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1174,6 +1202,38 @@ export interface operations {
             };
             /** @description The artist already has a member with this name */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getStoredImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: "members" | "channels";
+                file: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The picture. Its file name never changes its content, so it may be cached forever. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "image/*": string;
+                };
+            };
+            /** @description Picture not found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -9,10 +9,11 @@ import {
     membersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
-import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelName } from './lib/youtube-data-api.js';
+import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { ImageDownloadError, downloadAndStoreImage, removeImage } from './lib/images.js';
 
 const app = new Hono();
 // Mounted at /idols (see app.ts).
@@ -75,6 +76,11 @@ const memberSchema = z.object({
     aliases: z.array(z.string().trim().max(100)).max(20).default([]),
     // undefined = keep the current link, null = unlink from the idol.
     idolId: databaseId.nullable().optional(),
+    // undefined = keep the current picture, null = remove it.
+    imageSourceUrl: z.string().trim().max(MAX_URL_LENGTH)
+        .pipe(z.url({ protocol: /^https?$/ }))
+        .nullable()
+        .optional(),
 }).transform((member) => ({ ...member, aliases: cleanAliases(member.aliases, member.name) }));
 
 const idolSchema = z.object({
@@ -161,17 +167,35 @@ function getYouTubeChannelUrlName(url: string): string {
     return segments.at(-1)!;
 }
 
-async function resolveYouTubeChannelName(input: YouTubeChannelInput): Promise<string> {
+// Name and thumbnail come from the Data API. Without it, the name falls back to
+// the URL identifier and the channel simply has no thumbnail.
+async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise<{ name: string; thumbnailUrl: string | null }> {
     try {
-        const name = await fetchYouTubeDataApiChannelName(input.url);
-        if (name) {
-            return name;
+        const info = await fetchYouTubeDataApiChannelInfo(input.url);
+        if (info) {
+            return {
+                name: info.name ?? getYouTubeChannelUrlName(input.url),
+                thumbnailUrl: info.thumbnailUrl,
+            };
         }
     } catch (error) {
-        console.error('Could not retrieve YouTube channel name through the Data API; using the URL identifier:', error);
+        console.error('Could not retrieve YouTube channel details through the Data API; using the URL identifier:', error);
     }
 
-    return getYouTubeChannelUrlName(input.url);
+    return { name: getYouTubeChannelUrlName(input.url), thumbnailUrl: null };
+}
+
+// The channel works without a picture, so a failed download is only logged.
+async function storeChannelImage(thumbnailUrl: string | null): Promise<string | null> {
+    if (!thumbnailUrl) {
+        return null;
+    }
+    try {
+        return await downloadAndStoreImage('channels', thumbnailUrl);
+    } catch (error) {
+        console.error('Could not store the YouTube channel picture:', error);
+        return null;
+    }
 }
 
 function databaseError(context: Context, error: unknown) {
@@ -263,6 +287,7 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
     }
 
     const input = context.req.valid('json');
+    let imageFile: string | null = null;
 
     try {
         const [artist] = await db
@@ -274,14 +299,17 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
             return context.json({ error: 'Artist not found.' }, 404);
         }
 
-        const name = await resolveYouTubeChannelName(input);
+        const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
+        imageFile = await storeChannelImage(thumbnailUrl);
 
         const [channel] = await db
             .insert(youtubeChannelsTable)
-            .values({ artistId, name, url: input.url })
+            .values({ artistId, name, url: input.url, imageFile })
             .returning();
         return context.json(channel, 201);
     } catch (error) {
+        // E.g. the channel was already added: the new picture is not needed.
+        await removeImage(imageFile);
         return youtubeChannelDatabaseError(context, error);
     }
 });
@@ -294,19 +322,36 @@ app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSche
 
     const input = context.req.valid('json');
 
-    const name = await resolveYouTubeChannelName(input);
+    const [existing] = await db
+        .select({ imageFile: youtubeChannelsTable.imageFile })
+        .from(youtubeChannelsTable)
+        .where(eq(youtubeChannelsTable.id, id))
+        .limit(1);
+    if (!existing) {
+        return context.json({ error: 'YouTube channel not found.' }, 404);
+    }
+
+    const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
+    // Saving fetches the picture again, e.g. after the channel changed it.
+    const newImageFile = await storeChannelImage(thumbnailUrl);
 
     try {
         const [channel] = await db
             .update(youtubeChannelsTable)
-            .set({ name, url: input.url })
+            // Without a new picture (API not reachable) the old one stays.
+            .set({ name, url: input.url, imageFile: newImageFile ?? existing.imageFile })
             .where(eq(youtubeChannelsTable.id, id))
             .returning();
         if (!channel) {
+            await removeImage(newImageFile);
             return context.json({ error: 'YouTube channel not found.' }, 404);
+        }
+        if (newImageFile) {
+            await removeImage(existing.imageFile);
         }
         return context.json(channel);
     } catch (error) {
+        await removeImage(newImageFile);
         return youtubeChannelDatabaseError(context, error);
     }
 });
@@ -320,21 +365,23 @@ app.delete('/youtube-channels/:id', async (context) => {
     const [channel] = await db
         .delete(youtubeChannelsTable)
         .where(eq(youtubeChannelsTable.id, id))
-        .returning({ id: youtubeChannelsTable.id });
+        .returning({ imageFile: youtubeChannelsTable.imageFile });
     if (!channel) {
         return context.json({ error: 'YouTube channel not found.' }, 404);
     }
+    await removeImage(channel.imageFile);
     return context.body(null, 204);
 });
 
 // No UI for this on purpose: members are imported from kprofiles profiles together with their artist.
-app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member name and up to 20 aliases.'), async (context) => {
+app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
     }
 
     const input = context.req.valid('json');
+    let imageFile: string | null = null;
 
     try {
         const [artist] = await db
@@ -346,35 +393,75 @@ app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member n
             return context.json({ error: 'Artist not found.' }, 404);
         }
 
+        if (input.imageSourceUrl) {
+            imageFile = await downloadAndStoreImage('members', input.imageSourceUrl);
+        }
+
         const [member] = await db
             .insert(membersTable)
-            .values({ artistId, status: input.status ?? 'active', ...input })
+            .values({ artistId, status: input.status ?? 'active', ...input, imageFile })
             .returning();
         return context.json(member, 201);
     } catch (error) {
+        await removeImage(imageFile);
+        if (error instanceof ImageDownloadError) {
+            return context.json({ error: error.message }, 400);
+        }
         return memberDatabaseError(context, error);
     }
 });
 
-members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name and up to 20 aliases.'), async (context) => {
+members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid member id.' }, 400);
     }
 
-    const input = context.req.valid('json');
+    const { imageSourceUrl, ...input } = context.req.valid('json');
+
+    const [existing] = await db
+        .select({ imageSourceUrl: membersTable.imageSourceUrl, imageFile: membersTable.imageFile })
+        .from(membersTable)
+        .where(eq(membersTable.id, id))
+        .limit(1);
+    if (!existing) {
+        return context.json({ error: 'Member not found.' }, 404);
+    }
+
+    // undefined keeps the picture. The same link is not downloaded again.
+    let image = { imageSourceUrl: existing.imageSourceUrl, imageFile: existing.imageFile };
+    if (imageSourceUrl === null) {
+        image = { imageSourceUrl: null, imageFile: null };
+    }
+    let newImageFile: string | null = null;
+    if (imageSourceUrl && (imageSourceUrl !== existing.imageSourceUrl || !existing.imageFile)) {
+        try {
+            newImageFile = await downloadAndStoreImage('members', imageSourceUrl);
+        } catch (error) {
+            if (error instanceof ImageDownloadError) {
+                return context.json({ error: error.message }, 400);
+            }
+            throw error;
+        }
+        image = { imageSourceUrl, imageFile: newImageFile };
+    }
 
     try {
         const [member] = await db
             .update(membersTable)
-            .set(input)
+            .set({ ...input, ...image })
             .where(eq(membersTable.id, id))
             .returning();
         if (!member) {
+            await removeImage(newImageFile);
             return context.json({ error: 'Member not found.' }, 404);
+        }
+        if (image.imageFile !== existing.imageFile) {
+            await removeImage(existing.imageFile);
         }
         return context.json(member);
     } catch (error) {
+        await removeImage(newImageFile);
         return memberDatabaseError(context, error);
     }
 });

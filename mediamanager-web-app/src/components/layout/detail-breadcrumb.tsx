@@ -34,7 +34,8 @@ export function DetailBreadcrumb({ parents, current, action }: DetailBreadcrumbP
             <Breadcrumb className="min-w-0">
                 <BreadcrumbList>
                     {parents.map((parent) => (
-                        <Fragment key={parent.to}>
+                        // The label too: "Videos" leads to the same URL as the artist, because it is the default tab.
+                        <Fragment key={`${parent.label}|${parent.to}`}>
                             <BreadcrumbItem>
                                 <BreadcrumbLink render={<Link to={parent.to} />}>{parent.label}</BreadcrumbLink>
                             </BreadcrumbItem>

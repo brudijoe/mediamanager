@@ -34,6 +34,8 @@ function member(name: string, otherGroups: OtherGroupDto[]): MemberWithGroupsDto
         name,
         status: "active",
         aliases: [],
+        imageSourceUrl: null,
+        imageFile: null,
         otherGroups,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",

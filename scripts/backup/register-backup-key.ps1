@@ -1,7 +1,8 @@
 #requires -Version 7.4
 # One-time setup: allow the backup SSH key on the Pi and test it.
-# The Pi accepts this key only for creating a database dump. Even if the key
-# leaks, nobody can use it to log in or change anything on the Pi.
+# The Pi accepts this key only for downloading a database dump and the member
+# and channel pictures. Even if the key leaks, nobody can use it to log in or
+# change anything on the Pi.
 [CmdletBinding()]
 param()
 
@@ -21,8 +22,9 @@ if ($publicKeyParts.Count -lt 2 -or $publicKeyParts[0] -ne 'ssh-ed25519') {
     throw 'The backup public key is not a valid Ed25519 key.'
 }
 
-# This command is the only thing the key may run on the Pi.
-$forcedCommand = 'docker exec mediamanager-db sh -c ''PGPASSWORD="$POSTGRES_PASSWORD" pg_dump -w -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc'''
+# This command is the only thing the key may run on the Pi. The homelab
+# playbook installs it: "images" sends the pictures, anything else the dump.
+$forcedCommand = '/usr/local/bin/mediamanager-backup'
 $authorizedKey = 'command="{0}",restrict {1} {2} mediamanager-backup' -f `
     $forcedCommand.Replace('"', '\"'), $publicKeyParts[0], $publicKeyParts[1]
 
@@ -45,7 +47,7 @@ try {
     & ssh -i $settings.SshKeyPath -T -n -o 'BatchMode=yes' -o 'ConnectTimeout=15' `
         $settings.SshTarget > $testPath
     if ($LASTEXITCODE -ne 0 -or -not (Test-PostgresDump -Path $testPath)) {
-        throw 'The key test did not return a valid database dump.'
+        throw 'The key test did not return a valid database dump. Is Mediamanager deployed with the current homelab playbook (it installs /usr/local/bin/mediamanager-backup)?'
     }
 }
 finally {
@@ -54,4 +56,4 @@ finally {
     }
 }
 
-Write-Output 'Done. The backup key works and can only create database dumps.'
+Write-Output 'Done. The backup key works and can only download database dumps and pictures.'

@@ -9,8 +9,9 @@ import { MusicFilters } from "../music/music-filters";
 import { MemberFilters } from "../members/member-filters";
 import { useOnlyFormerParam } from "../members/member-filter-params";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
+import { VideoFilters } from "../videos/video-filters";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
-import { YouTubeChannelsTab } from "./youtube-channels-tab";
+import { ChannelsTab } from "./channels-tab";
 import { MemberList } from "../members/member-list";
 import { RelatedArtists } from "../related/related-artists";
 import { getRelatedArtists } from "../related/related-artists-data";
@@ -22,6 +23,10 @@ import { artistTabs, type ArtistTab } from "@/lib/slug";
  * The related tab is hidden without related artists, so an old link to it opens videos too.
  */
 function readTab(value: string | null, hasRelated: boolean): ArtistTab {
+  // The channels tab used to be called "youtube"; old bookmarks still open it.
+  if (value === "youtube") {
+    return "channels";
+  }
   const tab = artistTabs.find((item) => item === value);
   if (!tab) {
     return "videos";
@@ -61,6 +66,9 @@ export function ArtistDetailPage() {
   // Filters and the main action of the open tab, on the right of the tabs like on every page.
   let filters: ReactNode = null;
   let action: ReactNode = null;
+  if (selectedTab === "videos") {
+    filters = <VideoFilters />;
+  }
   if (selectedTab === "music") {
     filters = <MusicFilters />;
     action = (
@@ -71,7 +79,7 @@ export function ArtistDetailPage() {
       />
     );
   }
-  if (selectedTab === "youtube") {
+  if (selectedTab === "channels") {
     action = <AddYouTubeChannelDialog artistId={artist.id} />;
   }
   // Without former members the filter would only lead to an empty list.
@@ -86,7 +94,7 @@ export function ArtistDetailPage() {
           <TabsList>
             <TabsTrigger value="videos">Videos</TabsTrigger>
             <TabsTrigger value="music">Music</TabsTrigger>
-            <TabsTrigger value="youtube">YouTube</TabsTrigger>
+            <TabsTrigger value="channels">Channels</TabsTrigger>
             <TabsTrigger value="members">Members</TabsTrigger>
             {/* Most artists share no members with others, so the tab only appears once it has content. */}
             {hasRelated && <TabsTrigger value="related">Related</TabsTrigger>}
@@ -102,9 +110,8 @@ export function ArtistDetailPage() {
           <ArtistMusicPage />
         </TabsContent>
 
-        {/* YouTube Tab */}
-        <TabsContent value="youtube" className="mt-6">
-          <YouTubeChannelsTab artist={artist} />
+        <TabsContent value="channels" className="mt-6">
+          <ChannelsTab artist={artist} />
         </TabsContent>
 
         {/* Members Tab */}

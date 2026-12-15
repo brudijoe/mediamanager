@@ -17,10 +17,9 @@ export function ArtistDetailLayout() {
     const { data: artists = [], isPending } = useArtists();
     const location = useLocation();
     const navigate = useNavigate();
-    // Member, keyword and album pages show their own breadcrumb instead of the artist's.
-    const isMemberPage = useMatch("/artists/:artistSlug/members/:memberSlug") !== null;
-    const isKeywordPage = useMatch("/artists/:artistSlug/keywords/:keyword") !== null;
-    const isAlbumPage = useMatch("/artists/:artistSlug/music/:year/:albumId") !== null;
+    // Only the artist page itself shows the artist's breadcrumb. Its sub-pages (member, album,
+    // video, channel, keyword) show their own, which already leads back here.
+    const isArtistPage = useMatch("/artists/:artistSlug") !== null;
 
     if (isPending) {
         return <p role="status">Loading artists…</p>;
@@ -43,7 +42,7 @@ export function ArtistDetailLayout() {
 
     return (
         <div className="space-y-6">
-            {!isMemberPage && !isKeywordPage && !isAlbumPage && (
+            {isArtistPage && (
                 // One wrapper, so space-y-6 adds no gap above the breadcrumb for the hidden title.
                 <div>
                     {/* The breadcrumb shows the name, so a large title would only push the tabs down. */}

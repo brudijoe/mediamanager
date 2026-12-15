@@ -35,6 +35,12 @@ COPY --from=build /app/dist ./dist
 # The backend applies these migrations at startup (src/db/migrate.ts).
 COPY drizzle ./drizzle
 
+# Member and channel pictures (src/lib/images.ts). On the Pi this folder is a
+# Docker volume; created here and owned by node, so a new volume takes over
+# the owner and the backend can write to it.
+ENV IMAGES_DIR=/app/data/images
+RUN mkdir -p /app/data/images && chown -R node:node /app/data
+
 # Run the application as the non-root node user
 USER node
 

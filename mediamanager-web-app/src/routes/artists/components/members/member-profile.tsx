@@ -1,5 +1,7 @@
+import { User } from "lucide-react";
 import type { MemberWithGroupsDto } from "@/api/artists";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { ProfilePicture } from "@/components/common/profile-picture";
 import { Badge } from "@/components/ui/badge";
 import { OtherGroups } from "./other-groups";
 
@@ -9,7 +11,7 @@ type MemberProfileProps = {
     highlightCount: number;
 };
 
-/** Everything about the person in one card: status, counts, aliases and other groups. */
+/** Everything about the person in one card: picture, status, counts, aliases and other groups. */
 export function MemberProfile({ member, videoCount, highlightCount }: MemberProfileProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
@@ -19,7 +21,9 @@ export function MemberProfile({ member, videoCount, highlightCount }: MemberProf
     }
 
     return (
-        <DetailCard>
+        <DetailCard
+            media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} className="size-32" />}
+        >
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>
             </DetailRow>

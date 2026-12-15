@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
 import { Pencil, Plus } from "lucide-react";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,8 @@ type YouTubeChannelFormDialogProps = {
     isPending: boolean;
     error?: string;
     onSave: YouTubeChannelSave;
+    /** "Delete channel" at the end of the edit dialog; only on the channel page. */
+    deleteSection?: ReactNode;
 }
 
 /**
@@ -35,6 +37,7 @@ export function YouTubeChannelFormDialog({
     isPending,
     error,
     onSave,
+    deleteSection,
 }: YouTubeChannelFormDialogProps) {
     const [open, setOpen] = useState(false);
     const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
@@ -57,7 +60,7 @@ export function YouTubeChannelFormDialog({
     let submitLabel = channel ? "Save channel" : "Add channel";
     if (isPending) submitLabel = channel ? "Saving…" : "Adding…";
 
-    // Editing sits inside a channel row, adding is the main action of the tab.
+    // Adding is the main action of the Channels tab, editing the one of the channel page.
     let trigger = (
         <Button type="button" size="sm" onClick={openDialog}>
             <Plus aria-hidden="true" />
@@ -66,15 +69,9 @@ export function YouTubeChannelFormDialog({
     );
     if (channel) {
         trigger = (
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                aria-label={`Edit ${channel.name}`}
-                title="Edit channel"
-                onClick={openDialog}
-            >
+            <Button type="button" size="sm" onClick={openDialog}>
                 <Pencil aria-hidden="true" />
+                Edit channel
             </Button>
         );
     }
@@ -103,6 +100,7 @@ export function YouTubeChannelFormDialog({
                             />
                         </Field>
                         <FieldError>{error}</FieldError>
+                        {deleteSection}
                         <DialogFooter>
                             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                             <Button type="submit" disabled={isPending || !url.trim()}>

@@ -1,5 +1,6 @@
 import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
 import { http } from "./http";
+import { storedImagesHandler } from "./images";
 
 /** An artist as `GET /artists` returns it: tripleS, unless overridden. */
 export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): ArtistWithMembersDto {
@@ -18,6 +19,20 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
     };
 }
 
+/** A YouTube channel of tripleS (artist 4), unless overridden. */
+export function makeChannel(overrides: Partial<YouTubeChannelDto> = {}): YouTubeChannelDto {
+    return {
+        id: 8,
+        artistId: 4,
+        name: "tripleS official",
+        url: "https://www.youtube.com/@triplescosmos/videos",
+        imageFile: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        ...overrides,
+    };
+}
+
 type MemberDto = ArtistWithMembersDto["members"][number];
 
 /** A member as part of `GET /artists`: active, in no other group, unless overridden. */
@@ -27,6 +42,8 @@ export function makeMember(overrides: Partial<MemberDto> & Pick<MemberDto, "id" 
         idolId: null,
         status: "active",
         aliases: [],
+        imageSourceUrl: null,
+        imageFile: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         otherGroups: [],
@@ -63,6 +80,9 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
     const handlers = [
         http.get("/artists", ({ response }) => response(200).json({ artists })),
 
+        // Members and channels show their stored pictures.
+        storedImagesHandler,
+
         http.patch("/artists/{id}", async ({ params, request, response }) => {
             const id = Number(params.id);
             const artist = artists.find((item) => item.id === id);
@@ -81,8 +101,17 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
             if (!member) {
                 return response(404).json({ error: "Member not found" });
             }
-            const input = await request.json();
+            const { imageSourceUrl, ...input } = await request.json();
             const updated = { ...member, ...input };
+            // Like the backend: undefined keeps the picture, null removes it, a link "downloads" one.
+            if (imageSourceUrl === null) {
+                updated.imageSourceUrl = null;
+                updated.imageFile = null;
+            }
+            if (imageSourceUrl && imageSourceUrl !== member.imageSourceUrl) {
+                updated.imageSourceUrl = imageSourceUrl;
+                updated.imageFile = `members/${crypto.randomUUID()}.jpg`;
+            }
             updateArtistWhere(
                 (artist) => artist.id === member.artistId,
                 (artist) => ({
@@ -101,6 +130,7 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
                 artistId,
                 name: "New channel",
                 url,
+                imageFile: null,
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
             };

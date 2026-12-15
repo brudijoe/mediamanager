@@ -1,6 +1,7 @@
 #requires -Version 7.4
 # Download a dump of the Mediamanager database from the Pi into the backup
-# folder. It runs at most once per day, so Windows can start it at every logon.
+# folder, and add new member and channel pictures to its "images" folder.
+# It runs at most once per day, so Windows can start it at every logon.
 [CmdletBinding()]
 param(
     # Create another backup even if today's backup already exists.
@@ -36,6 +37,45 @@ function Send-FailureNotification {
     }
     catch {
         Write-Output "Could not send the ntfy notification: $($_.Exception.Message)"
+    }
+}
+
+# The pictures are kept as one folder that only grows: a file name never gets
+# new content, and nothing is deleted, so a picture removed by mistake on the
+# Pi is still in the backup.
+function Save-Pictures {
+    param(
+        [Parameter(Mandatory)]
+        [string[]] $SshArguments
+    )
+
+    $imagesFolder = Join-Path $settings.BackupFolder 'images'
+    $archivePath = Join-Path $settings.BackupFolder 'images.tar.partial'
+    New-Item -ItemType Directory -Path $imagesFolder -Force | Out-Null
+
+    try {
+        Write-Output 'Downloading the member and channel pictures from the Pi.'
+        & ssh @SshArguments 'images' > $archivePath
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not download the pictures from the Pi (ssh exit code $LASTEXITCODE)."
+        }
+        # An older backup key ignores "images" and sends the dump again.
+        if (Test-PostgresDump -Path $archivePath) {
+            throw 'The Pi sent a database dump instead of the pictures. Run register-backup-key.ps1 again.'
+        }
+
+        # Windows' own tar: Git's GNU tar (if it is on the PATH) reads "D:\…" as a remote host.
+        & (Join-Path $env:SystemRoot 'System32\tar.exe') -xf $archivePath -C $imagesFolder
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not unpack the pictures (tar exit code $LASTEXITCODE)."
+        }
+        $count = (Get-ChildItem -LiteralPath $imagesFolder -File -Recurse).Count
+        Write-Output "Pictures saved: $count in $imagesFolder"
+    }
+    finally {
+        if (Test-Path -LiteralPath $archivePath) {
+            Remove-Item -LiteralPath $archivePath
+        }
     }
 }
 
@@ -89,6 +129,8 @@ try {
     Move-Item -LiteralPath $partialPath -Destination $backupPath
     $partialPath = $null
     Write-Output "Backup saved: $backupPath"
+
+    Save-Pictures -SshArguments $sshArguments
 
     $oldBackups = Get-BackupFiles -BackupFolder $settings.BackupFolder | Select-Object -Skip $keepCount
     foreach ($oldBackup in $oldBackups) {

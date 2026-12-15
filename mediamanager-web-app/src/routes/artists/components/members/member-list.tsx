@@ -1,8 +1,9 @@
 import { Link } from "react-router";
-import { Users } from "lucide-react";
+import { User, Users } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
+import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
 import { memberPath } from "@/lib/slug";
 import { countMemberVideosAndHighlights } from "./member-counts";
@@ -21,7 +22,7 @@ function pluralize(count: number, singular: string, plural: string) {
     return `${count} ${plural}`;
 }
 
-/** Members tab of the artist page: one card per member with name and counts in one row. */
+/** Members tab of the artist page: one card per member with picture, name and counts. */
 export function MemberList({ artist, showFormer }: MemberListProps) {
     const { data: videos = [] } = useVideos();
 
@@ -47,18 +48,22 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                     <Card key={member.id} className="p-0">
                         <Link
                             to={memberPath(artist.name, member.name)}
-                            className="block h-auto w-full rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                            className="flex h-full w-full items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                             aria-label={`Open ${member.name}`}
                         >
-                            <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                                <span className="truncate font-semibold">{member.name}</span>
-                                <span className="text-sm text-muted-foreground">
-                                    {pluralize(videoCount, "total video", "total videos")} ·{" "}
-                                    {pluralize(highlightCount, "total highlight", "total highlights")}
+                            <ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} className="size-12" />
+                            {/* div, not span: the other groups are a list. */}
+                            <div className="min-w-0 flex-1">
+                                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                                    <span className="truncate font-semibold">{member.name}</span>
+                                    <span className="text-sm text-muted-foreground">
+                                        {pluralize(videoCount, "total video", "total videos")} ·{" "}
+                                        {pluralize(highlightCount, "total highlight", "total highlights")}
+                                    </span>
                                 </span>
-                            </span>
-                            <div className="mt-2 empty:hidden">
-                                <OtherGroups otherGroups={member.otherGroups} />
+                                <div className="mt-2 empty:hidden">
+                                    <OtherGroups otherGroups={member.otherGroups} />
+                                </div>
                             </div>
                         </Link>
                     </Card>

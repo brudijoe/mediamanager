@@ -319,6 +319,38 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /images/{kind}/{file}:
+    get:
+      operationId: getStoredImage
+      summary: A stored member or channel picture
+      parameters:
+        - name: kind
+          in: path
+          required: true
+          schema:
+            type: string
+            enum:
+              - members
+              - channels
+        - name: file
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The picture. Its file name never changes its content, so it may be cached forever.
+          content:
+            image/*:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Picture not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /idols:
     post:
       operationId: createIdol
@@ -1206,6 +1238,14 @@ components:
           nullable: true
           minimum: 1
           description: Links the member to an idol. Omit to keep the current link, null to unlink.
+        imageSourceUrl:
+          type: string
+          format: uri
+          nullable: true
+          maxLength: 2048
+          description: >-
+            Link to a picture of the member. The server downloads it once and keeps it.
+            Omit to keep the current picture, null to remove it.
     Member:
       type: object
       required:
@@ -1215,6 +1255,8 @@ components:
         - name
         - status
         - aliases
+        - imageSourceUrl
+        - imageFile
         - createdAt
         - updatedAt
       properties:
@@ -1236,6 +1278,14 @@ components:
           type: array
           items:
             type: string
+        imageSourceUrl:
+          type: string
+          nullable: true
+          description: The link the picture was downloaded from.
+        imageFile:
+          type: string
+          nullable: true
+          description: Picture stored on the server, served at /images/{imageFile}.
         createdAt:
           type: string
           format: date-time
@@ -1319,6 +1369,7 @@ components:
         - artistId
         - name
         - url
+        - imageFile
         - createdAt
         - updatedAt
       properties:
@@ -1331,6 +1382,12 @@ components:
         url:
           type: string
           format: uri
+        imageFile:
+          type: string
+          nullable: true
+          description: >-
+            Channel picture stored on the server, served at /images/{imageFile}.
+            Null when the YouTube Data API or the picture was not reachable.
         createdAt:
           type: string
           format: date-time

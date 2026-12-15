@@ -3,7 +3,7 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { groupByPublishedYear } from "@/lib/published-year";
 import type { VideoDto } from "@/types/types";
-import { ArtistVideosTableWithActions } from "../videos/artist-videos-table-with-actions";
+import { VideoRowList } from "../videos/video-row-list";
 
 function videoCountLabel(count: number) {
     if (count === 1) {
@@ -19,7 +19,7 @@ type KeywordVideosByYearProps = {
 
 /**
  * "Videos by Year" section of the keyword page.
- * Every year uses the same table as the artist's video page, so all actions are available here too.
+ * Every year uses the same rows as the artist's Videos tab; a row opens the video page.
  */
 export function KeywordVideosByYear({ artist, videos }: KeywordVideosByYearProps) {
     const [expandedYears, setExpandedYears] = useState<Record<string, boolean>>({});
@@ -37,7 +37,7 @@ export function KeywordVideosByYear({ artist, videos }: KeywordVideosByYearProps
                     open={expandedYears[year] ?? false}
                     onOpenChange={(open) => setExpandedYears((prev) => ({ ...prev, [year]: open }))}
                 >
-                    <ArtistVideosTableWithActions artist={artist} videos={yearVideos} year={year} />
+                    <VideoRowList artistName={artist.name} videos={yearVideos} label={`${artist.name} videos from ${year}`} />
                 </CollapsibleBox>
             ))}
         </section>

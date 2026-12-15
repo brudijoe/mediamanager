@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { CirclePlay, Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Badge } from "@/components/ui/badge";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { collectRatedSongs, youtubeMusicTrackUrl, type RatedSong } from "@/lib/album";
@@ -16,9 +16,10 @@ function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) 
 
     return (
         <li className="flex items-center gap-2 py-2 sm:gap-3">
-            <Badge variant="secondary" className="w-8 shrink-0 tabular-nums" aria-label={`Rating ${track.rating}`}>
-                {track.rating}
-            </Badge>
+            {/* shrink-0 wrapper: the badge keeps its width when the title wraps. */}
+            <span className="shrink-0">
+                <RatingBadge rating={track.rating} />
+            </span>
             <span className="min-w-0 flex-1">
                 <span className="block break-words text-sm">{track.title}</span>
                 <Link

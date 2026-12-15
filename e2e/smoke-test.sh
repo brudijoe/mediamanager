@@ -89,6 +89,20 @@ expect "the unique index from the migration rejects a duplicate" 409 'already ex
 request GET /api/artists
 expect "the artist is read back from the database" 200 '"name":"E2E Artist"'
 
+# The backend downloads the picture from nginx and keeps it in its volume.
+artist_id=$(printf '%s' "$body" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+request POST "/api/artists/$artist_id/members" '{"name":"E2E Member","imageSourceUrl":"http://frontend/e2e/member-picture.png"}'
+expect "a member picture is downloaded and stored" 201 '"imageFile":"members/'
+image_file=$(printf '%s' "$body" | grep -o '"imageFile":"[^"]*"' | cut -d'"' -f4)
+
+request GET "/api/images/$image_file"
+if [ "$status_code" = "200" ] && cmp --silent "$BODY_FILE" member-picture.png; then
+    echo "ok   the stored picture is served through /api/images"
+else
+    echo "FAIL the stored picture is not served: HTTP $status_code"
+    failures=$((failures + 1))
+fi
+
 expected_migrations=$(find ../mediamanager-backend/drizzle -name migration.sql | wc -l | tr -d ' ')
 applied_migrations=$("${COMPOSE[@]}" exec -T db \
     psql -U mediamanager -d mediamanager -Atc 'select count(*) from drizzle.__drizzle_migrations')

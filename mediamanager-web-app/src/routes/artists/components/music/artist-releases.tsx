@@ -2,12 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { AlbumCover } from "@/components/music/album-cover";
+import { MetaLine } from "@/components/common/meta-line";
+import { LabeledRating } from "@/components/common/rating-badge";
 import { Badge } from "@/components/ui/badge";
 import {
     countSkippedTracks,
     formatReleaseDate,
     groupAlbumsByYear,
-    joinWithDots,
     releaseCountLabel,
     releaseTypeLabels,
     skippedSongsLabel,
@@ -15,18 +16,18 @@ import {
 import { albumPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "11.10.2024 · Rating: 6.6 · 1 song skipped"; rating and skipped only when there are any. */
-function releaseMetaText(album: AlbumDto): string {
-    let ratingText = null;
-    if (album.rating !== null) {
-        ratingText = `Rating: ${album.rating}`;
-    }
+/** "11.10.2024 · Rating: [6.6] · 1 song skipped"; rating and skipped only when there are any. */
+function ReleaseMeta({ album }: { album: AlbumDto }) {
     const skippedCount = countSkippedTracks(album.tracks);
-    let skippedText = null;
-    if (skippedCount > 0) {
-        skippedText = skippedSongsLabel(skippedCount);
-    }
-    return joinWithDots([formatReleaseDate(album), ratingText, skippedText]);
+    return (
+        <MetaLine
+            items={[
+                formatReleaseDate(album),
+                album.rating !== null && <LabeledRating rating={album.rating} />,
+                skippedCount > 0 && skippedSongsLabel(skippedCount),
+            ]}
+        />
+    );
 }
 
 /** One release in a box. The whole row opens the album page. */
@@ -43,7 +44,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
                     <span className="block break-words font-semibold leading-snug">{album.title}</span>
                     <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
                         <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                        <span>{releaseMetaText(album)}</span>
+                        <ReleaseMeta album={album} />
                     </span>
                 </span>
             </Link>

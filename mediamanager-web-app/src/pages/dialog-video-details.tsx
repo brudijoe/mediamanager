@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useState, type ReactNode, type SubmitEvent } from "react";
 
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
@@ -128,6 +128,7 @@ export function DialogVideoDetails({
     initialStatus,
     showStatus = true,
     onSave,
+    deleteSection,
 }: {
     video: VideoDto;
     open: boolean;
@@ -137,6 +138,8 @@ export function DialogVideoDetails({
     initialStatus?: VideoDto["status"];
     showStatus?: boolean;
     onSave: (details: VideoDetailsInput, onSuccess: () => void) => void;
+    /** "Delete video" at the end of the form, like "Delete album" in the album dialog. */
+    deleteSection?: ReactNode;
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const { data: videos = [] } = useVideos();
@@ -456,6 +459,7 @@ export function DialogVideoDetails({
                     </FieldLabel>
                 </Field>
                 <FieldError>{error}</FieldError>
+                {deleteSection}
             </ScrollableDialogContent>
         </Dialog>
     );

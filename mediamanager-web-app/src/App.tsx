@@ -10,6 +10,8 @@ import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-deta
 import { AlbumDetailPage } from "@/routes/artists/components/music/album-detail-page";
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 import { KeywordDetailPage } from "@/routes/artists/components/keywords/keyword-detail-page";
+import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
+import { ChannelDetailPage } from "@/routes/artists/components/youtube-channel/channel-detail-page";
 
 function App() {
   return (
@@ -30,6 +32,8 @@ function App() {
           <Route path="videos" element={<Navigate to=".." replace />} />
           <Route path="music" element={<Navigate to={{ pathname: "..", search: "?tab=music" }} replace />} />
           <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
+          <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+          <Route path="channels/:channelId" element={<ChannelDetailPage />} />
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
           <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
         </Route>

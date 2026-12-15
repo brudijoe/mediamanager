@@ -23,6 +23,10 @@ services:
       DATABASE_URL: postgresql://mediamanager:e2e@db:5432/mediamanager
       PORT: "3000"
       CORS_ORIGIN: http://localhost:${E2E_PORT:-8090}
+    # A named volume like on the Pi, so the check also catches a folder the
+    # backend (user node) cannot write to.
+    volumes:
+      - images:/app/data/images
     depends_on:
       db:
         condition: service_healthy
@@ -33,5 +37,11 @@ services:
       target: runtime
     ports:
       - "${E2E_PORT:-8090}:80"
+    # The backend downloads this as a member picture, so the test needs no outside site.
+    volumes:
+      - ./member-picture.png:/usr/share/nginx/html/e2e/member-picture.png:ro
     depends_on:
       - mediamanager-backend
+
+volumes:
+  images:

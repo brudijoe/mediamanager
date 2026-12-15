@@ -6,7 +6,7 @@ import { MAX_KEYWORDS_PER_ITEM, MAX_MEMBERS_PER_ITEM } from './videos.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
 import { getYouTubeTimestampSeconds, getYouTubeVideoId } from './lib/youtube.js';
-import { fetchYouTubeDataApiChannelName, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
+import { fetchYouTubeDataApiChannelInfo, fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 
 // Sets or removes the YouTube Data API key for one test, so tests never depend
@@ -76,18 +76,24 @@ describe('YouTube helpers', () => {
         );
     });
 
-    it('fetches a channel name by YouTube handle through the Data API', async (t) => {
+    it('fetches the name and thumbnail of a channel by YouTube handle through the Data API', async (t) => {
         setYouTubeApiKey(t, 'test-api-key');
 
         let endpoint: URL | undefined;
         t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
             endpoint = new URL(String(input));
-            return Response.json({ items: [{ snippet: { title: 'tripleS official' } }] });
+            return Response.json({ items: [{ snippet: {
+                title: 'tripleS official',
+                thumbnails: {
+                    default: { url: 'https://yt3.ggpht.com/small' },
+                    medium: { url: 'https://yt3.ggpht.com/medium' },
+                },
+            } }] });
         });
 
-        assert.equal(
-            await fetchYouTubeDataApiChannelName('https://www.youtube.com/@triplescosmos/videos'),
-            'tripleS official',
+        assert.deepEqual(
+            await fetchYouTubeDataApiChannelInfo('https://www.youtube.com/@triplescosmos/videos'),
+            { name: 'tripleS official', thumbnailUrl: 'https://yt3.ggpht.com/medium' },
         );
         assert.equal(endpoint?.pathname, '/youtube/v3/channels');
         assert.equal(endpoint?.searchParams.get('part'), 'snippet');

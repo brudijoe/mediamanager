@@ -1,0 +1,42 @@
+import { Link } from "react-router";
+import { Tv } from "lucide-react";
+import type { ArtistWithMembersDto } from "@/api/artists";
+import { EmptyState } from "@/components/common/empty-state";
+import { ProfilePicture } from "@/components/common/profile-picture";
+import { Card } from "@/components/ui/card";
+import { channelPath } from "@/lib/slug";
+import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+
+/**
+ * Channels tab of the artist page: one card per channel, like the members.
+ * The whole card opens the channel page. "Add YouTube channel" sits in the toolbar.
+ */
+export function ChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
+    if (artist.youtubeChannels.length === 0) {
+        return <EmptyState icon={Tv} title="No YouTube channels yet" />;
+    }
+
+    return (
+        <ul aria-label={`${artist.name} channels`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {artist.youtubeChannels.map((channel) => (
+                <li key={channel.id}>
+                    <Card className="h-full p-0">
+                        <Link
+                            to={channelPath(artist.name, channel.id)}
+                            className="flex h-full items-center gap-3 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+                        >
+                            <ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />
+                            <span className="min-w-0 flex-1">
+                                <span className="block break-words font-semibold leading-snug">{channel.name}</span>
+                                {/* break-all: a channel URL has no spaces to wrap at. */}
+                                <span className="block break-all text-sm text-muted-foreground">
+                                    {displayYouTubeChannelUrl(channel.url)}
+                                </span>
+                            </span>
+                        </Link>
+                    </Card>
+                </li>
+            ))}
+        </ul>
+    );
+}
