@@ -472,7 +472,8 @@ describe("ArtistDetailLayout", () => {
 
         const chaeWonVideo = screen.getByRole("link", { name: "Open ChaeWon" });
         expect(chaeWonVideo).toHaveAttribute("href", "/artists/triples/members/chaewon");
-        expect(within(chaeWonVideo).getByText("1 total video · 2 total highlights")).toBeInTheDocument();
+        expect(within(chaeWonVideo).getByText("1 video")).toBeInTheDocument();
+        expect(within(chaeWonVideo).getByText("2 highlights")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open Former One" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Filters" }));
@@ -480,7 +481,8 @@ describe("ArtistDetailLayout", () => {
         await user.keyboard("{Escape}");
         expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=members&status=former");
         const formerVideo = screen.getByRole("link", { name: "Open Former One" });
-        expect(within(formerVideo).getByText("0 total videos · 0 total highlights")).toBeInTheDocument();
+        expect(within(formerVideo).getByText("0 videos")).toBeInTheDocument();
+        expect(within(formerVideo).getByText("0 highlights")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open ChaeWon" })).not.toBeInTheDocument();
     });
 

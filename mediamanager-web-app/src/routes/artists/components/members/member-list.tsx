@@ -3,6 +3,7 @@ import { User, Users } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
+import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
 import { memberPath } from "@/lib/slug";
@@ -54,13 +55,14 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                             <ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-12" />
                             {/* div, not span: the other groups are a list. */}
                             <div className="min-w-0 flex-1">
-                                <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                                    <span className="truncate font-semibold">{member.name}</span>
-                                    <span className="text-sm text-muted-foreground">
-                                        {pluralize(videoCount, "total video", "total videos")} ·{" "}
-                                        {pluralize(highlightCount, "total highlight", "total highlights")}
-                                    </span>
-                                </span>
+                                <span className="block break-words font-semibold leading-snug">{member.name}</span>
+                                {/* Same layout as the channel cards: name, then a short info line. */}
+                                <MetaLine
+                                    items={[
+                                        pluralize(videoCount, "video", "videos"),
+                                        pluralize(highlightCount, "highlight", "highlights"),
+                                    ]}
+                                />
                                 <div className="mt-2 empty:hidden">
                                     <OtherGroups otherGroups={member.otherGroups} />
                                 </div>

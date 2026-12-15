@@ -1,6 +1,7 @@
 import { Users } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
+import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -32,6 +33,13 @@ function sortByVideoCountThenName(
   return a.artist.name.localeCompare(b.artist.name, undefined, {
     sensitivity: "base",
   });
+}
+
+function videoCountLabel(count: number) {
+  if (count === 1) {
+    return "1 video";
+  }
+  return `${count} videos`;
 }
 
 export function ArtistList({ artists }: ArtistListProps) {
@@ -68,14 +76,16 @@ export function ArtistList({ artists }: ArtistListProps) {
               placeholderIcon={Users}
               className="size-12"
             />
-            <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
-              <span className="truncate font-semibold">{artist.name}</span>
-              <span className="text-sm text-muted-foreground">
-                {videoCount}{" "}
-                {videoCount === 1 ? "video" : "videos"}
-                {/* Most artists have no music yet, so "0 releases" is left out. */}
-                {releaseCount > 0 && ` · ${releaseCountLabel(releaseCount)}`}
-              </span>
+            {/* Same layout as the member and channel cards: name, then a short info line. */}
+            <span className="min-w-0 flex-1">
+              <span className="block break-words font-semibold leading-snug">{artist.name}</span>
+              <MetaLine
+                items={[
+                  videoCountLabel(videoCount),
+                  // Most artists have no music yet, so "0 releases" is left out.
+                  releaseCount > 0 && releaseCountLabel(releaseCount),
+                ]}
+              />
             </span>
           </Link>
         </Card>

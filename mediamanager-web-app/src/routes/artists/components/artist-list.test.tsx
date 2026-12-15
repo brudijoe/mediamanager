@@ -82,9 +82,11 @@ describe("ArtistList", () => {
     );
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("3 videos · 2 releases")).toBeInTheDocument();
+    expect(await within(triples).findByText("3 videos")).toBeInTheDocument();
+    expect(within(triples).getByText("2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
+    expect(within(aespa).queryByText(/release/)).not.toBeInTheDocument();
   });
 
   test("shows the picture of the official channel, not of a fan channel", async ({ worker }) => {

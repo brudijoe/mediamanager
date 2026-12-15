@@ -94,7 +94,7 @@ describe("MemberList", () => {
 
         const wonyoungCard = screen.getByRole("link", { name: "Open Wonyoung" });
         // Wait for the videos, so the card shows its final content.
-        expect(await within(wonyoungCard).findByText(/1 total video ·/)).toBeInTheDocument();
+        expect(await within(wonyoungCard).findByText("1 video")).toBeInTheDocument();
         expect(within(wonyoungCard).getByRole("list", { name: "Other groups" })).toHaveTextContent("IVE");
         const hitomiCard = screen.getByRole("link", { name: "Open Hitomi" });
         expect(within(hitomiCard).queryByRole("list", { name: "Other groups" })).not.toBeInTheDocument();
