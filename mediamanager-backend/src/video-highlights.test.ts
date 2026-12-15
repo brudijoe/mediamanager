@@ -1,0 +1,311 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it } from 'node:test';
+import { eq } from 'drizzle-orm';
+import {
+    artistsTable,
+    keywordsTable,
+    membersTable,
+    videoHighlightMembersTable,
+    videoHighlightsTable,
+    videoMembersTable,
+    videosTable,
+} from './db/schema.js';
+import app from './app.js';
+import { resetTestDatabase, testDb } from './testing/test-database.js';
+
+beforeEach(resetTestDatabase);
+
+function jsonRequest(path: string, method: string, body: unknown) {
+    return app.request(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+}
+
+/**
+ * One artist with two members and one video. Only Yujin is assigned to the video,
+ * so only she may appear in its highlights.
+ */
+async function addVideoWithMembers() {
+    const [artist] = await testDb.insert(artistsTable).values({ name: 'IVE' }).returning();
+    const [yujin, wonyoung] = await testDb.insert(membersTable).values([
+        { artistId: artist.id, name: 'Yujin' },
+        { artistId: artist.id, name: 'Wonyoung' },
+    ]).returning();
+    const [video] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/one' }).returning();
+    await testDb.insert(videoMembersTable).values({ videoId: video.id, memberId: yujin.id });
+    await testDb.insert(keywordsTable).values([{ name: 'funny' }, { name: 'cute' }]);
+    return { video, yujin, wonyoung };
+}
+
+async function addHighlight(videoId: number, values: { memberIds?: number[]; keywords?: string[] } = {}) {
+    const [highlight] = await testDb.insert(videoHighlightsTable).values({
+        videoId,
+        description: 'First laugh',
+        positionSeconds: 30,
+        keywords: values.keywords ?? [],
+    }).returning();
+    for (const memberId of values.memberIds ?? []) {
+        await testDb.insert(videoHighlightMembersTable).values({ highlightId: highlight.id, memberId });
+    }
+    return highlight;
+}
+
+async function savedHighlights() {
+    return testDb.select().from(videoHighlightsTable);
+}
+
+async function savedHighlightMemberIds(highlightId: number) {
+    const rows = await testDb
+        .select()
+        .from(videoHighlightMembersTable)
+        .where(eq(videoHighlightMembersTable.highlightId, highlightId));
+    return rows.map((row) => row.memberId).sort();
+}
+
+describe('adding a highlight', () => {
+    it('saves a highlight with its members and keywords', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: '  First laugh  ',
+            positionSeconds: 95,
+            // Duplicates are saved only once.
+            memberIds: [yujin.id, yujin.id],
+            keywords: ['funny', 'funny', 'cute'],
+        });
+
+        assert.equal(response.status, 201);
+        const body = await response.json();
+        assert.equal(body.description, 'First laugh');
+        assert.equal(body.positionSeconds, 95);
+        assert.deepEqual(body.keywords, ['funny', 'cute']);
+        assert.deepEqual(body.members, [
+            { id: yujin.id, name: 'Yujin', status: 'active', aliases: [], artistName: 'IVE' },
+        ]);
+        assert.deepEqual(await savedHighlightMemberIds(body.id), [yujin.id]);
+    });
+
+    it('shows the new highlight in the video list', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+        await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: 'First laugh',
+            positionSeconds: 95,
+            memberIds: [yujin.id],
+            keywords: ['funny'],
+        });
+
+        const response = await app.request('/videos');
+
+        const { videos } = await response.json();
+        assert.equal(videos[0].highlights.length, 1);
+        assert.equal(videos[0].highlights[0].description, 'First laugh');
+        assert.deepEqual(videos[0].highlights[0].members.map((member: { name: string }) => member.name), ['Yujin']);
+    });
+
+    it('answers 404 for an unknown video', async () => {
+        const response = await jsonRequest('/videos/99/highlights', 'POST', {
+            description: 'First laugh',
+            positionSeconds: 95,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await savedHighlights(), []);
+    });
+
+    it('rejects a member who is not assigned to the video', async () => {
+        const { video, wonyoung } = await addVideoWithMembers();
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: 'First laugh',
+            positionSeconds: 95,
+            memberIds: [wonyoung.id],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Highlight members must be assigned to this video.' });
+        assert.deepEqual(await savedHighlights(), []);
+    });
+
+    it('rejects an unknown keyword', async () => {
+        const { video } = await addVideoWithMembers();
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: 'First laugh',
+            positionSeconds: 95,
+            memberIds: [],
+            keywords: ['funny', 'sleepy'],
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Unknown keywords: sleepy.' });
+        assert.deepEqual(await savedHighlights(), []);
+    });
+
+    it('stops at 100 highlights per video', async () => {
+        const { video } = await addVideoWithMembers();
+        await testDb.insert(videoHighlightsTable).values(
+            Array.from({ length: 100 }, (_, index) => ({
+                videoId: video.id,
+                description: `Highlight ${index + 1}`,
+                positionSeconds: index,
+            })),
+        );
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: 'One too many',
+            positionSeconds: 500,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'A video can have at most 100 highlights.' });
+        assert.equal((await savedHighlights()).length, 100);
+    });
+});
+
+describe('editing a highlight', () => {
+    it('saves the new details and replaces the members', async () => {
+        const { video, yujin, wonyoung } = await addVideoWithMembers();
+        await testDb.insert(videoMembersTable).values({ videoId: video.id, memberId: wonyoung.id });
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id], keywords: ['funny'] });
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: ' Second laugh ',
+            positionSeconds: 120,
+            memberIds: [wonyoung.id],
+            keywords: ['cute'],
+        });
+
+        assert.equal(response.status, 200);
+        const body = await response.json();
+        assert.equal(body.description, 'Second laugh');
+        assert.deepEqual(body.members.map((member: { name: string }) => member.name), ['Wonyoung']);
+
+        const [saved] = await savedHighlights();
+        assert.equal(saved.description, 'Second laugh');
+        assert.equal(saved.positionSeconds, 120);
+        assert.deepEqual(saved.keywords, ['cute']);
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), [wonyoung.id]);
+    });
+
+    it('removes all members when none are sent', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id] });
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'First laugh',
+            positionSeconds: 30,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), []);
+    });
+
+    it('answers 404 for a highlight of another video', async () => {
+        const { video } = await addVideoWithMembers();
+        const [otherVideo] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/two' }).returning();
+        const highlight = await addHighlight(video.id);
+
+        const response = await jsonRequest(`/videos/${otherVideo.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'Changed',
+            positionSeconds: 30,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'Highlight not found.' });
+        const [saved] = await savedHighlights();
+        assert.equal(saved.description, 'First laugh');
+    });
+
+    it('answers 404 for an unknown video', async () => {
+        const response = await jsonRequest('/videos/99/highlights/1', 'PATCH', {
+            description: 'Changed',
+            positionSeconds: 30,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'Video not found.' });
+    });
+
+    it('keeps the highlight unchanged when a member is not assigned to the video', async () => {
+        const { video, yujin, wonyoung } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id] });
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'Changed',
+            positionSeconds: 30,
+            memberIds: [wonyoung.id],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 400);
+        const [saved] = await savedHighlights();
+        assert.equal(saved.description, 'First laugh');
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), [yujin.id]);
+    });
+
+    it('keeps the highlight unchanged for an unknown keyword', async () => {
+        const { video } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { keywords: ['funny'] });
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'Changed',
+            positionSeconds: 30,
+            memberIds: [],
+            keywords: ['sleepy'],
+        });
+
+        assert.equal(response.status, 400);
+        const [saved] = await savedHighlights();
+        assert.deepEqual(saved.keywords, ['funny']);
+    });
+});
+
+describe('deleting a highlight', () => {
+    it('deletes the highlight together with its member links', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id] });
+
+        const response = await app.request(`/videos/${video.id}/highlights/${highlight.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+        assert.deepEqual(await savedHighlights(), []);
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), []);
+        // The member herself stays: members are never deleted.
+        const members = await testDb.select().from(membersTable);
+        assert.equal(members.length, 2);
+    });
+
+    it('answers 404 for a highlight of another video', async () => {
+        const { video } = await addVideoWithMembers();
+        const [otherVideo] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/two' }).returning();
+        const highlight = await addHighlight(video.id);
+
+        const response = await app.request(`/videos/${otherVideo.id}/highlights/${highlight.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 404);
+        assert.equal((await savedHighlights()).length, 1);
+    });
+
+    it('deletes the highlights when their video is deleted', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+        await addHighlight(video.id, { memberIds: [yujin.id] });
+
+        const response = await app.request(`/videos/${video.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+        assert.deepEqual(await savedHighlights(), []);
+    });
+});
