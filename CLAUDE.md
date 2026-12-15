@@ -311,4 +311,14 @@ needs no error code of its own.
     nothing to do with what the test checks, e.g. the link list in the
     videos page toolbar test.
 - Backend tests use `node --test` via `tsx`; new test files must be added to
-  the `test` script in `mediamanager-backend/package.json`.
+  `test:unit` or `test:db` in `mediamanager-backend/package.json` (`npm test`
+  runs both).
+  - Tests that touch the database go into `test:db`. They run against
+    **PGlite** (in-memory Postgres with the real migrations):
+    `src/testing/test-database.ts` is preloaded and replaces `db`. Call
+    `beforeEach(resetTestDatabase)`, add data with `testDb`, call the route
+    with `app.request(...)`, and check the response and the saved rows.
+    Example: `src/keywords.test.ts`.
+  - Do not mock Drizzle (`t.mock.method(db, …)`): such mocks only check the
+    shape of the query chain and hid a real bug once (wrapped error codes).
+    `app.test.ts` and `albums.test.ts` still do this and move over step by step.

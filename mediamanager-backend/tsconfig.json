@@ -19,6 +19,7 @@
     "node_modules",
     "drizzle.config.ts",
     "dist",
-    "**/*.test.ts"
+    "**/*.test.ts",
+    "src/testing"
   ]
 }
