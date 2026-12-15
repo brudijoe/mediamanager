@@ -8,5 +8,8 @@
   // knip.jsonc in frontend and backend loads its schema from unpkg; trust only the knip path.
   "json.schemaDownload.trustedDomains": {
     "https://unpkg.com/knip@6/": true
-  }
+  },
+  "github-actions.workflows.pinned.workflows": [
+    ".github/workflows/docker-images.yml"
+  ]
 }
