@@ -323,4 +323,3 @@ needs no error code of its own.
     only check the shape of the query chain and hid a real bug once (wrapped
     error codes). A `db` mock is fine only to simulate an outage (PGlite
     cannot go offline) or to fail a test when the database is called at all.
-    `lib/subtitleChecker.test.ts` still uses fake rows and moves over later.

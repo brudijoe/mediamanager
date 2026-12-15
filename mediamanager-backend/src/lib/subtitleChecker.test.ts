@@ -1,139 +1,232 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'node:test';
-import { db } from '../db/index.js';
-import { checkVideo, millisecondsUntilNextCheck, needsSubtitleCheck } from './subtitleChecker.js';
+import { beforeEach, describe, it, type TestContext } from 'node:test';
+import { eq } from 'drizzle-orm';
+import { videosTable } from '../db/schema.js';
+import { resetTestDatabase, testDb } from '../testing/test-database.js';
+import {
+    checkAllVideos,
+    checkVideo,
+    millisecondsUntilNextCheck,
+    needsSubtitleCheck,
+} from './subtitleChecker.js';
+
+beforeEach(resetTestDatabase);
 
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 
-describe('subtitle checker', () => {
-    it('updates subtitle information and sends one notification when English subtitles are found', async (t) => {
-        const previousTopic = process.env.NTFY_TOPIC;
-        const previousServer = process.env.NTFY_SERVER;
-        process.env.NTFY_TOPIC = 'test-topic';
-        process.env.NTFY_SERVER = 'https://ntfy.example';
-        t.after(() => {
-            if (previousTopic === undefined) {
-                delete process.env.NTFY_TOPIC;
-            } else {
-                process.env.NTFY_TOPIC = previousTopic;
-            }
-            if (previousServer === undefined) {
-                delete process.env.NTFY_SERVER;
-            } else {
-                process.env.NTFY_SERVER = previousServer;
-            }
-        });
+// Sets or removes an environment variable for one test, so tests never depend
+// on a value that happens to be exported in the developer's shell.
+function setEnv(t: TestContext, name: string, value: string | undefined) {
+    const previousValue = process.env[name];
+    if (value === undefined) {
+        delete process.env[name];
+    } else {
+        process.env[name] = value;
+    }
+    t.after(() => {
+        if (previousValue === undefined) {
+            delete process.env[name];
+        } else {
+            process.env[name] = previousValue;
+        }
+    });
+}
 
-        const video = {
-            id: 8,
-            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
-            title: null,
-            channelName: null,
-            englishSubtitles: null,
-            subtitleCheckFailed: true,
-            subtitleNotifiedAt: null,
-        };
-        let storedVideo: Record<string, unknown> = video;
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({ limit: async () => [storedVideo] }),
-            }),
-        }));
+function enableNotifications(t: TestContext) {
+    setEnv(t, 'NTFY_TOPIC', 'test-topic');
+    setEnv(t, 'NTFY_SERVER', 'https://ntfy.example');
+}
 
-        const updates: Array<Record<string, unknown>> = [];
-        t.mock.method(db, 'update', () => ({
-            set: (values: Record<string, unknown>) => {
-                updates.push(values);
-                const updatedVideo = { ...storedVideo, ...values };
-                return {
-                    where: () => ({
-                        returning: async () => {
-                            storedVideo = updatedVideo;
-                            return [updatedVideo];
-                        },
-                    }),
-                };
+// A watch page with English captions, or without any when `captions` is false.
+function watchPage(title: string, captions = true) {
+    const playerResponse: Record<string, unknown> = {
+        videoDetails: { title, author: 'Example Channel' },
+    };
+    if (captions) {
+        playerResponse.captions = {
+            playerCaptionsTracklistRenderer: {
+                captionTracks: [{ languageCode: 'en', vssId: '.en' }],
             },
-        }));
+        };
+    }
+    return new Response(`ytInitialPlayerResponse = ${JSON.stringify(playerResponse)};`);
+}
 
-        const requests: Array<{ url: string; init?: RequestInit }> = [];
-        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
-            const url = String(input);
-            requests.push({ url, init });
-            if (url.startsWith('https://www.youtube.com/')) {
-                return new Response(
-                    'ytInitialPlayerResponse = {"videoDetails":{"title":"Video title","author":"Example Channel"},"captions":{"playerCaptionsTracklistRenderer":{"captionTracks":[{"languageCode":"en","vssId":".en"}]}}};',
-                );
-            }
+/**
+ * Answers YouTube with `answer` and ntfy with 200. Returns the requested URLs
+ * and the bodies sent to ntfy.
+ */
+function mockFetch(t: TestContext, answer: (url: string) => Response | Promise<Response>) {
+    const youtubeUrls: string[] = [];
+    const notifications: string[] = [];
+    t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+        const url = String(input);
+        if (url.startsWith('https://ntfy.example/')) {
+            notifications.push(String(init?.body));
             return new Response(null, { status: 200 });
-        });
+        }
+        youtubeUrls.push(url);
+        return answer(url);
+    });
+    return { youtubeUrls, notifications };
+}
 
-        const checkedVideo = await checkVideo(video.id);
+async function addVideo(values: Partial<typeof videosTable.$inferInsert> = {}) {
+    const [video] = await testDb
+        .insert(videosTable)
+        .values({ url: 'https://www.youtube.com/watch?v=wfaL-baiNUo', ...values })
+        .returning();
+    return video;
+}
 
-        assert.equal(checkedVideo?.englishSubtitles, true);
-        assert.equal(checkedVideo?.subtitleCheckFailed, false);
-        assert.equal(updates[0].title, 'Video title');
-        assert.equal(updates[0].channelName, 'Example Channel');
-        assert.ok(updates[0].subtitleCheckedAt instanceof Date);
-        assert.equal(updates[1].subtitleNotifiedAt instanceof Date, true);
-        assert.equal(requests.length, 2);
-        assert.equal(requests[1].url, 'https://ntfy.example/test-topic');
-        assert.equal(
-            requests[1].init?.body,
-            'Example Channel\nVideo title\nhttps://www.youtube.com/watch?v=wfaL-baiNUo',
-        );
+async function findVideo(id: number) {
+    const [video] = await testDb.select().from(videosTable).where(eq(videosTable.id, id));
+    return video;
+}
+
+describe('checking one video', () => {
+    it('saves the result and sends one notification when English subtitles are found', async (t) => {
+        enableNotifications(t);
+        const { youtubeUrls, notifications } = mockFetch(t, () => watchPage('Video title'));
+        const video = await addVideo({ subtitleCheckFailed: true });
 
         await checkVideo(video.id);
-        assert.equal(requests.length, 3);
-        assert.ok(requests[2].url.startsWith('https://www.youtube.com/'));
+
+        const saved = await findVideo(video.id);
+        assert.equal(saved.title, 'Video title');
+        assert.equal(saved.channelName, 'Example Channel');
+        assert.equal(saved.englishSubtitles, true);
+        assert.equal(saved.subtitleCheckFailed, false);
+        assert.ok(saved.subtitleCheckedAt instanceof Date);
+        assert.ok(saved.subtitleNotifiedAt instanceof Date);
+        assert.deepEqual(notifications, [
+            'Example Channel\nVideo title\nhttps://www.youtube.com/watch?v=wfaL-baiNUo',
+        ]);
+
+        // A second check asks YouTube again, but does not announce the subtitles twice.
+        await checkVideo(video.id);
+        assert.equal(youtubeUrls.length, 2);
+        assert.equal(notifications.length, 1);
     });
 
-    it('marks a scheduled subtitle check as failed when YouTube is unavailable', async (t) => {
-        const video = {
-            id: 9,
-            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
-        };
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({ limit: async () => [video] }),
-            }),
-        }));
+    it('does not notify when no English subtitles are found', async (t) => {
+        enableNotifications(t);
+        const { notifications } = mockFetch(t, () => watchPage('Video title', false));
+        const video = await addVideo();
 
-        let updatedValues: Record<string, unknown> | undefined;
-        t.mock.method(db, 'update', () => ({
-            set: (values: Record<string, unknown>) => {
-                updatedValues = values;
-                return { where: async () => undefined };
-            },
-        }));
-        t.mock.method(globalThis, 'fetch', async () => {
+        await checkVideo(video.id);
+
+        const saved = await findVideo(video.id);
+        assert.equal(saved.englishSubtitles, false);
+        assert.equal(saved.subtitleNotifiedAt, null);
+        assert.deepEqual(notifications, []);
+    });
+
+    it('tries the notification again on the next check when ntfy fails', async (t) => {
+        enableNotifications(t);
+        t.mock.method(console, 'error', () => {});
+        let ntfyAvailable = false;
+        let notificationsSent = 0;
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            if (String(input).startsWith('https://ntfy.example/')) {
+                if (!ntfyAvailable) {
+                    return new Response(null, { status: 500 });
+                }
+                notificationsSent += 1;
+                return new Response(null, { status: 200 });
+            }
+            return watchPage('Video title');
+        });
+        const video = await addVideo();
+
+        await checkVideo(video.id);
+        assert.equal((await findVideo(video.id)).subtitleNotifiedAt, null);
+
+        ntfyAvailable = true;
+        await checkVideo(video.id);
+        assert.equal(notificationsSent, 1);
+        assert.ok((await findVideo(video.id)).subtitleNotifiedAt instanceof Date);
+    });
+
+    it('marks the check as failed when YouTube is unavailable', async (t) => {
+        mockFetch(t, () => {
             throw new Error('YouTube is unavailable.');
         });
+        const video = await addVideo({ title: 'Saved title', englishSubtitles: false });
 
         await assert.rejects(checkVideo(video.id), /YouTube is unavailable/);
-        assert.deepEqual(updatedValues, { subtitleCheckFailed: true });
+
+        const saved = await findVideo(video.id);
+        assert.equal(saved.subtitleCheckFailed, true);
+        // The last known result stays.
+        assert.equal(saved.title, 'Saved title');
+        assert.equal(saved.englishSubtitles, false);
     });
 
     it('does not mark the video as failed when YouTube throttles the requests', async (t) => {
-        const video = {
-            id: 11,
-            url: 'https://www.youtube.com/watch?v=wfaL-baiNUo',
-        };
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({ limit: async () => [video] }),
-            }),
-        }));
-        const update = t.mock.method(db, 'update', () => {
-            throw new Error('The video must not be updated.');
-        });
-        t.mock.method(globalThis, 'fetch', async () => new Response('Too Many Requests', { status: 429 }));
+        mockFetch(t, () => new Response('Too Many Requests', { status: 429 }));
+        const video = await addVideo();
 
         await assert.rejects(checkVideo(video.id), /HTTP 429/);
-        assert.equal(update.mock.callCount(), 0);
+
+        assert.equal((await findVideo(video.id)).subtitleCheckFailed, false);
     });
 
+    it('marks subtitles named in the title as available without sending a notification', async (t) => {
+        enableNotifications(t);
+        // Burned-in subtitles are not listed as caption tracks.
+        const { youtubeUrls, notifications } = mockFetch(t, () => watchPage('Variety show episode 1 [ENG SUB]', false));
+        const video = await addVideo({ url: 'https://www.youtube.com/watch?v=HlfI9dUVdw8' });
+
+        await checkVideo(video.id);
+
+        assert.equal((await findVideo(video.id)).englishSubtitles, true);
+        assert.equal(youtubeUrls.length, 1);
+        assert.deepEqual(notifications, []);
+    });
+
+    it('returns null for an unknown video without asking YouTube', async (t) => {
+        const { youtubeUrls } = mockFetch(t, () => watchPage('Video title'));
+
+        assert.equal(await checkVideo(99), null);
+        assert.deepEqual(youtubeUrls, []);
+    });
+});
+
+describe('daily check of all videos', () => {
+    it('asks YouTube only about videos whose answer is still open', async (t) => {
+        const { youtubeUrls } = mockFetch(t, () => watchPage('Video title', false));
+        await addVideo({ url: 'https://www.youtube.com/watch?v=openVideo01', status: 'to-watch' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=openVideo02', status: 'watching', englishSubtitles: false });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=watchedVid1', status: 'watched' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=foundSubs01', englishSubtitles: true });
+
+        await checkAllVideos();
+
+        const checkedIds = youtubeUrls.map((url) => new URL(url).searchParams.get('v')).sort();
+        assert.deepEqual(checkedIds, ['openVideo01', 'openVideo02']);
+    });
+
+    it('goes on with the next video when one check fails', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        mockFetch(t, (url) => {
+            if (url.includes('v=brokenVideo')) {
+                throw new Error('YouTube is unavailable.');
+            }
+            return watchPage('Video title');
+        });
+        const broken = await addVideo({ url: 'https://www.youtube.com/watch?v=brokenVideo' });
+        const working = await addVideo({ url: 'https://www.youtube.com/watch?v=workingVid1' });
+
+        await checkAllVideos();
+
+        assert.equal((await findVideo(broken.id)).subtitleCheckFailed, true);
+        assert.equal((await findVideo(working.id)).englishSubtitles, true);
+    });
+});
+
+describe('which videos are checked and when', () => {
     it('checks only videos that are not watched and have no English subtitles yet', () => {
         assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: null }), true);
         assert.equal(needsSubtitleCheck({ status: 'watching', englishSubtitles: false }), true);
@@ -153,58 +246,9 @@ describe('subtitle checker', () => {
     });
 
     it('stays at 6:00 Berlin time when daylight saving time starts', (t) => {
-        const previousTimeZone = process.env.TZ;
-        process.env.TZ = 'Europe/Berlin';
-        t.after(() => {
-            if (previousTimeZone === undefined) {
-                delete process.env.TZ;
-            } else {
-                process.env.TZ = previousTimeZone;
-            }
-        });
+        setEnv(t, 'TZ', 'Europe/Berlin');
 
         // The clocks jump from 2:00 to 3:00 on 29 March 2026, so the night is one hour shorter.
         assert.equal(millisecondsUntilNextCheck(new Date(2026, 2, 28, 23, 0)), 6 * HOUR);
-    });
-
-    it('marks subtitles named in the title as available without sending a notification', async (t) => {
-        const video = {
-            id: 10,
-            url: 'https://www.youtube.com/watch?v=HlfI9dUVdw8',
-            title: 'Variety show episode 1 [ENG SUB]',
-            channelName: 'Example Channel',
-            englishSubtitles: null,
-            subtitleCheckFailed: false,
-            subtitleNotifiedAt: null,
-        };
-        t.mock.method(db, 'select', () => ({
-            from: () => ({
-                where: () => ({ limit: async () => [video] }),
-            }),
-        }));
-        const updates: Array<Record<string, unknown>> = [];
-        t.mock.method(db, 'update', () => ({
-            set: (values: Record<string, unknown>) => {
-                updates.push(values);
-                return {
-                    where: () => ({ returning: async () => [{ ...video, ...values }] }),
-                };
-            },
-        }));
-        const requestedUrls: string[] = [];
-        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
-            requestedUrls.push(String(input));
-            // Burned-in subtitles are not listed as caption tracks.
-            return new Response(
-                'ytInitialPlayerResponse = {"videoDetails":{"title":"Variety show episode 1 [ENG SUB]"}};',
-            );
-        });
-
-        const checkedVideo = await checkVideo(video.id);
-
-        assert.equal(checkedVideo?.englishSubtitles, true);
-        assert.equal(updates.length, 1);
-        assert.equal(requestedUrls.length, 1);
-        assert.ok(requestedUrls[0].startsWith('https://www.youtube.com/'));
     });
 });

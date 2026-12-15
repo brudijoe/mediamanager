@@ -110,7 +110,8 @@ export function needsSubtitleCheck(video: { status: string; englishSubtitles: bo
 
 let isChecking = false;
 
-async function checkAllVideos(): Promise<void> {
+// Exported for the tests; the app only starts it through startSubtitleChecker().
+export async function checkAllVideos(): Promise<void> {
     if (isChecking) return;
     isChecking = true;
 

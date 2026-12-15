@@ -8,8 +8,8 @@
     "db:push": "drizzle-kit push",
     "build": "tsc",
     "test": "npm run test:unit && npm run test:db",
-    "test:unit": "tsx --test src/app.test.ts src/db/index.test.ts src/db/wait-for-database.test.ts src/env.test.ts src/lib/keywords.test.ts src/lib/notify.test.ts src/lib/rate-limit.test.ts src/lib/subtitleChecker.test.ts src/lib/title-subtitles.test.ts src/lib/validation.test.ts src/lib/youtube-music.test.ts",
-    "test:db": "tsx --experimental-test-module-mocks --import ./src/testing/test-database.ts --test src/albums.test.ts src/artists.test.ts src/health.test.ts src/keywords.test.ts src/video-highlights.test.ts src/videos.test.ts",
+    "test:unit": "tsx --test src/app.test.ts src/db/index.test.ts src/db/wait-for-database.test.ts src/env.test.ts src/lib/keywords.test.ts src/lib/notify.test.ts src/lib/rate-limit.test.ts src/lib/title-subtitles.test.ts src/lib/validation.test.ts src/lib/youtube-music.test.ts",
+    "test:db": "tsx --experimental-test-module-mocks --import ./src/testing/test-database.ts --test src/albums.test.ts src/artists.test.ts src/health.test.ts src/keywords.test.ts src/video-highlights.test.ts src/videos.test.ts src/lib/subtitleChecker.test.ts",
     "start": "node dist/index.js",
     "knip": "knip"
   },
