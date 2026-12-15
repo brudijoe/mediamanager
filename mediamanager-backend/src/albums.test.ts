@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { describe, it, type TestContext } from 'node:test';
+import { beforeEach, describe, it, type TestContext } from 'node:test';
 import app from './app.js';
 import { calculateAlbumRating, toAlbumDto } from './albums.js';
-import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable, youtubeChannelsTable } from './db/schema.js';
 import { parseDiscographyShelves } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
+import { resetTestDatabase, testDb } from './testing/test-database.js';
+
+beforeEach(resetTestDatabase);
 
 // Real (trimmed) YouTube Music responses for tripleS – <LOVE&POP> pt.1.
 function loadFixture(name: string): unknown {
@@ -21,7 +23,10 @@ const CREATED_AT = new Date('2026-01-01T00:00:00.000Z');
 
 type Album = typeof albumsTable.$inferSelect;
 type AlbumTrack = typeof albumTracksTable.$inferSelect;
+type NewAlbum = typeof albumsTable.$inferInsert;
+type NewTrack = Omit<typeof albumTracksTable.$inferInsert, 'albumId'>;
 
+// For the helper tests, which work on plain objects without a database.
 function makeAlbum(overrides: Partial<Album> = {}): Album {
     return {
         id: 1,
@@ -58,61 +63,41 @@ function makeTrack(overrides: Partial<AlbumTrack> = {}): AlbumTrack {
     };
 }
 
-// Simulates `db.select().from(table)…` for any mix of .where/.limit/.orderBy.
-// The rows are already "filtered": each test passes the rows a query should find.
-function mockSelect(t: TestContext, rowsByTable: Map<unknown, unknown[]>) {
-    function queryResult(rows: unknown[]): any {
-        const result: any = Promise.resolve(rows);
-        result.where = () => queryResult(rows);
-        result.limit = async () => rows;
-        result.orderBy = async () => rows;
-        return result;
+async function addArtist(name = 'tripleS') {
+    const [artist] = await testDb.insert(artistsTable).values({ name }).returning();
+    return artist;
+}
+
+async function addAlbum(overrides: Partial<NewAlbum> = {}, tracks: NewTrack[] = []) {
+    const [album] = await testDb.insert(albumsTable).values({
+        artistName: 'tripleS',
+        title: '<LOVE&POP> pt.1',
+        type: 'album',
+        releaseYear: 2026,
+        youtubeBrowseId: ALBUM_BROWSE_ID,
+        ...overrides,
+    }).returning();
+    let savedTracks: AlbumTrack[] = [];
+    if (tracks.length > 0) {
+        savedTracks = await testDb
+            .insert(albumTracksTable)
+            .values(tracks.map((track) => ({ ...track, albumId: album.id })))
+            .returning();
     }
-    t.mock.method(db, 'select', () => ({
-        from: (table: unknown) => queryResult(rowsByTable.get(table) ?? []),
-    }));
+    return { album, tracks: savedTracks };
 }
 
-// Records the values of `db.update(table).set(values).where().returning()`.
-function mockUpdate(t: TestContext, returnedRow: (values: Record<string, unknown>) => unknown | undefined) {
-    const updates: Array<Record<string, unknown>> = [];
-    t.mock.method(db, 'update', () => ({
-        set: (values: Record<string, unknown>) => {
-            updates.push(values);
-            const row = returnedRow(values);
-            return { where: () => ({ returning: async () => (row ? [row] : []) }) };
-        },
-    }));
-    return updates;
+function track(position: number, values: Partial<NewTrack> = {}): NewTrack {
+    return { position, title: `Track ${position}`, videoId: `video-${position}`, durationSeconds: 100, ...values };
 }
 
-function mockDelete(t: TestContext, deletedRows: unknown[]) {
-    t.mock.method(db, 'delete', () => ({
-        where: () => ({ returning: async () => deletedRows }),
-    }));
+async function savedAlbums() {
+    return testDb.select().from(albumsTable);
 }
 
-// Simulates the insert transaction of POST /albums and records what was saved.
-function mockAlbumInsert(t: TestContext, options: { duplicate?: boolean } = {}) {
-    const saved: { album?: Record<string, unknown>; tracks?: Array<Record<string, unknown>> } = {};
-    const transaction = {
-        insert: (table: unknown) => ({
-            values: (values: any) => {
-                if (table === albumsTable) {
-                    saved.album = values;
-                    const rows = options.duplicate ? [] : [makeAlbum({ ...values, id: 1 })];
-                    return { onConflictDoNothing: () => ({ returning: async () => rows }) };
-                }
-                saved.tracks = values;
-                return {
-                    returning: async () => values.map((track: Partial<AlbumTrack>, index: number) =>
-                        makeTrack({ ...track, id: index + 1 })),
-                };
-            },
-        }),
-    };
-    t.mock.method(db, 'transaction', async (callback: (tx: unknown) => Promise<unknown>) => callback(transaction));
-    return saved;
+async function savedTracks() {
+    const tracks = await testDb.select().from(albumTracksTable);
+    return tracks.sort((first, second) => first.id - second.id);
 }
 
 function setYouTubeApiKey(t: TestContext, value: string | undefined) {
@@ -192,35 +177,47 @@ describe('album helpers', () => {
     });
 });
 
-describe('album routes', () => {
-    it('returns all albums with their tracks and derived values', async (t) => {
-        mockSelect(t, new Map<unknown, unknown[]>([
-            [albumsTable, [makeAlbum()]],
-            [albumTracksTable, [makeTrack({ rating: 9 }), makeTrack({ id: 2, position: 2, rating: 8 })]],
-        ]));
+describe('listing albums', () => {
+    it('returns all albums with their own tracks and derived values', async () => {
+        await addAlbum({}, [
+            track(1, { durationSeconds: 162, rating: 9 }),
+            track(2, { durationSeconds: 162, rating: 8 }),
+        ]);
+        await addAlbum({ title: 'Other', youtubeBrowseId: 'MPREb_other' }, [track(1, { durationSeconds: 500 })]);
 
         const response = await app.request('/albums');
 
         assert.equal(response.status, 200);
         const { albums } = await response.json();
-        assert.equal(albums.length, 1);
+        assert.equal(albums.length, 2);
         assert.equal(albums[0].trackCount, 2);
         assert.equal(albums[0].totalDurationSeconds, 324);
         assert.equal(albums[0].rating, 8.5);
+        assert.equal(albums[1].trackCount, 1);
     });
 
-    it('returns 404 for an unknown album', async (t) => {
-        mockSelect(t, new Map());
+    it('returns one album with its tracks in order', async () => {
+        const { album } = await addAlbum({}, [track(2), track(1)]);
 
+        const response = await app.request(`/albums/${album.id}`);
+
+        assert.equal(response.status, 200);
+        const body = await response.json();
+        assert.equal(body.title, '<LOVE&POP> pt.1');
+        assert.deepEqual(body.tracks.map((albumTrack: AlbumTrack) => albumTrack.position), [1, 2]);
+    });
+
+    it('returns 404 for an unknown album', async () => {
         const response = await app.request('/albums/99');
 
         assert.equal(response.status, 404);
     });
+});
 
+describe('importing an album', () => {
     it('imports an album from a playlist link', async (t) => {
         setYouTubeApiKey(t, undefined);
         const youtubeMusicRequests = mockYouTube(t);
-        const saved = mockAlbumInsert(t);
 
         const response = await app.request('/albums', jsonRequest('POST', {
             url: `  https://www.youtube.com/watch?v=gFyymeY7-7A&list=${ALBUM_PLAYLIST_ID}  `,
@@ -228,61 +225,62 @@ describe('album routes', () => {
 
         assert.equal(response.status, 201);
         assert.deepEqual(youtubeMusicRequests, [`VL${ALBUM_PLAYLIST_ID}`, ALBUM_BROWSE_ID]);
-        assert.equal(saved.album?.title, '<LOVE&POP> pt.1');
-        assert.equal(saved.album?.artistName, 'tripleS');
-        assert.equal(saved.album?.artistId, null);
-        assert.equal(saved.album?.youtubeBrowseId, ALBUM_BROWSE_ID);
-        assert.equal(saved.album?.releaseYear, 2026);
-        // Without an API key only the year is known.
-        assert.equal(saved.album?.releaseDate, null);
-        assert.equal(saved.tracks?.length, 7);
-        assert.deepEqual(saved.tracks?.[0], {
-            albumId: 1,
-            position: 1,
-            title: "Sad Girls Schemin'",
-            videoId: 'gFyymeY7-7A',
-            durationSeconds: 162,
-        });
 
-        const album = await response.json();
+        const [album] = await savedAlbums();
+        assert.equal(album.title, '<LOVE&POP> pt.1');
+        assert.equal(album.artistName, 'tripleS');
+        assert.equal(album.artistId, null);
+        assert.equal(album.youtubeBrowseId, ALBUM_BROWSE_ID);
         assert.equal(album.status, 'to-listen');
-        assert.equal(album.trackCount, 7);
-        assert.equal(album.totalDurationSeconds, 1026);
-        assert.equal(album.rating, null);
+        assert.equal(album.releaseYear, 2026);
+        // Without an API key only the year is known.
+        assert.equal(album.releaseDate, null);
+
+        const tracks = await savedTracks();
+        assert.equal(tracks.length, 7);
+        assert.equal(tracks[0].albumId, album.id);
+        assert.equal(tracks[0].position, 1);
+        assert.equal(tracks[0].title, "Sad Girls Schemin'");
+        assert.equal(tracks[0].videoId, 'gFyymeY7-7A');
+        assert.equal(tracks[0].durationSeconds, 162);
+
+        const body = await response.json();
+        assert.equal(body.trackCount, 7);
+        assert.equal(body.totalDurationSeconds, 1026);
+        assert.equal(body.rating, null);
     });
 
     it('saves the exact release date when the Data API knows it', async (t) => {
         setYouTubeApiKey(t, 'test-api-key');
         mockYouTube(t);
-        const saved = mockAlbumInsert(t);
 
         const response = await app.request('/albums', jsonRequest('POST', {
             url: `https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`,
         }));
 
         assert.equal(response.status, 201);
-        assert.equal(saved.album?.releaseDate, '2026-06-01');
-        assert.equal(saved.album?.releaseYear, 2026);
+        const [album] = await savedAlbums();
+        assert.equal(album.releaseDate, '2026-06-01');
+        assert.equal(album.releaseYear, 2026);
     });
 
     it('imports an album from the discography for an artist', async (t) => {
         setYouTubeApiKey(t, undefined);
-        mockSelect(t, new Map([[artistsTable, [{ id: 4 }]]]));
+        const artist = await addArtist();
         const youtubeMusicRequests = mockYouTube(t);
-        const saved = mockAlbumInsert(t);
 
         const response = await app.request('/albums', jsonRequest('POST', {
             browseId: ALBUM_BROWSE_ID,
-            artistId: 4,
+            artistId: artist.id,
         }));
 
         assert.equal(response.status, 201);
         assert.deepEqual(youtubeMusicRequests, [ALBUM_BROWSE_ID]);
-        assert.equal(saved.album?.artistId, 4);
+        const [album] = await savedAlbums();
+        assert.equal(album.artistId, artist.id);
     });
 
     it('does not ask YouTube Music for an unknown artist', async (t) => {
-        mockSelect(t, new Map());
         const youtubeMusicRequests = mockYouTube(t);
 
         const response = await app.request('/albums', jsonRequest('POST', {
@@ -292,6 +290,7 @@ describe('album routes', () => {
 
         assert.equal(response.status, 404);
         assert.equal(youtubeMusicRequests.length, 0);
+        assert.deepEqual(await savedAlbums(), []);
     });
 
     it('rejects links that are not albums', async (t) => {
@@ -312,25 +311,28 @@ describe('album routes', () => {
         assert.equal(youtubeMusicRequests.length, 0);
     });
 
-    it('rejects an album that was already added', async (t) => {
+    it('rejects an album that was already added, also through another link', async (t) => {
         setYouTubeApiKey(t, undefined);
         mockYouTube(t);
-        mockAlbumInsert(t, { duplicate: true });
-
-        const response = await app.request('/albums', jsonRequest('POST', {
+        const first = await app.request('/albums', jsonRequest('POST', {
             url: `https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`,
+        }));
+        assert.equal(first.status, 201);
+
+        // The playlist link leads to the same album.
+        const response = await app.request('/albums', jsonRequest('POST', {
+            url: `https://music.youtube.com/playlist?list=${ALBUM_PLAYLIST_ID}`,
         }));
 
         assert.equal(response.status, 409);
         assert.deepEqual(await response.json(), { error: 'This album has already been added.' });
+        assert.equal((await savedAlbums()).length, 1);
+        assert.equal((await savedTracks()).length, 7);
     });
 
     it('reports when YouTube Music cannot be reached', async (t) => {
         t.mock.method(console, 'error', () => {});
         t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 500 }));
-        t.mock.method(db, 'transaction', async () => {
-            throw new Error('Nothing must be saved.');
-        });
 
         const response = await app.request('/albums', jsonRequest('POST', {
             url: `https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`,
@@ -339,56 +341,80 @@ describe('album routes', () => {
         assert.equal(response.status, 502);
         const body = await response.json();
         assert.match(body.error, /Could not load the album from YouTube Music/);
+        assert.deepEqual(await savedAlbums(), []);
     });
+});
 
-    it('requires an artist before an album is marked as listened', async (t) => {
-        mockSelect(t, new Map([[albumsTable, [makeAlbum({ artistId: null })]]]));
-        const updates = mockUpdate(t, () => {
-            throw new Error('A listened album without artist must not be saved.');
-        });
+describe('editing an album', () => {
+    it('requires an artist before an album is marked as listened', async () => {
+        const { album } = await addAlbum();
 
-        const response = await app.request('/albums/1', jsonRequest('PATCH', { status: 'listened' }));
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listened' }));
 
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), {
             error: 'An artist is required when an album is marked as listened.',
         });
-        assert.equal(updates.length, 0);
+        const [saved] = await savedAlbums();
+        assert.equal(saved.status, 'to-listen');
     });
 
-    it('marks an album as listened and assigns the artist', async (t) => {
-        mockSelect(t, new Map<unknown, unknown[]>([
-            [albumsTable, [makeAlbum()]],
-            [artistsTable, [{ id: 4 }]],
-            [albumTracksTable, [makeTrack({ rating: 10 })]],
-        ]));
-        const updates = mockUpdate(t, (values) => makeAlbum(values));
+    it('marks an album as listened and assigns the artist', async () => {
+        const artist = await addArtist();
+        const { album } = await addAlbum({}, [track(1, { rating: 10 })]);
 
-        const response = await app.request('/albums/1', jsonRequest('PATCH', {
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', {
             status: 'listened',
-            artistId: 4,
+            artistId: artist.id,
         }));
 
         assert.equal(response.status, 200);
-        assert.deepEqual(updates, [{ status: 'listened', artistId: 4 }]);
-        const album = await response.json();
-        assert.equal(album.status, 'listened');
-        assert.equal(album.artistId, 4);
-        assert.equal(album.rating, 10);
+        const body = await response.json();
+        assert.equal(body.status, 'listened');
+        assert.equal(body.artistId, artist.id);
+        assert.equal(body.rating, 10);
+        const [saved] = await savedAlbums();
+        assert.equal(saved.status, 'listened');
+        assert.equal(saved.artistId, artist.id);
     });
 
-    it('keeps the release year in line with a new release date', async (t) => {
-        mockSelect(t, new Map([[albumsTable, [makeAlbum({ releaseYear: 2026 })]]]));
-        const updates = mockUpdate(t, (values) => makeAlbum(values));
+    it('rejects an artist that does not exist', async () => {
+        const { album } = await addAlbum();
 
-        const response = await app.request('/albums/1', jsonRequest('PATCH', { releaseDate: '2025-11-25' }));
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { artistId: 99 }));
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'The selected artist does not exist.' });
+        const [saved] = await savedAlbums();
+        assert.equal(saved.artistId, null);
+    });
+
+    it('changes only the fields that are sent', async () => {
+        const artist = await addArtist();
+        const { album } = await addAlbum({ artistId: artist.id, status: 'listening' });
+
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { type: 'ep' }));
 
         assert.equal(response.status, 200);
-        assert.deepEqual(updates, [{ releaseDate: '2025-11-25', releaseYear: 2025 }]);
+        const [saved] = await savedAlbums();
+        assert.equal(saved.type, 'ep');
+        assert.equal(saved.status, 'listening');
+        assert.equal(saved.artistId, artist.id);
     });
 
-    it('rejects invalid album details', async (t) => {
-        mockSelect(t, new Map([[albumsTable, [makeAlbum()]]]));
+    it('keeps the release year in line with a new release date', async () => {
+        const { album } = await addAlbum({ releaseYear: 2026 });
+
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { releaseDate: '2025-11-25' }));
+
+        assert.equal(response.status, 200);
+        const [saved] = await savedAlbums();
+        assert.equal(saved.releaseDate, '2025-11-25');
+        assert.equal(saved.releaseYear, 2025);
+    });
+
+    it('rejects invalid album details', async () => {
+        const { album } = await addAlbum();
 
         for (const body of [
             {},
@@ -397,98 +423,121 @@ describe('album routes', () => {
             { releaseDate: '25.11.2026' },
             { artistId: -1 },
         ]) {
-            const response = await app.request('/albums/1', jsonRequest('PATCH', body));
+            const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', body));
             assert.equal(response.status, 400, JSON.stringify(body));
         }
     });
 
-    it('returns 404 when updating an unknown album', async (t) => {
-        mockSelect(t, new Map());
-
+    it('returns 404 when updating an unknown album', async () => {
         const response = await app.request('/albums/99', jsonRequest('PATCH', { status: 'listening' }));
 
         assert.equal(response.status, 404);
     });
+});
 
-    it('rates a track and removes the rating again', async (t) => {
-        const updates = mockUpdate(t, (values) => makeTrack(values));
+describe('rating tracks', () => {
+    it('rates a track and removes the rating again', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1)]);
+        const path = `/albums/${album.id}/tracks/${tracks[0].id}`;
 
-        const rated = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: 9 }));
-        const unrated = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: null }));
-
+        const rated = await app.request(path, jsonRequest('PATCH', { rating: 9 }));
         assert.equal(rated.status, 200);
         assert.equal((await rated.json()).rating, 9);
+        assert.equal((await savedTracks())[0].rating, 9);
+
+        const unrated = await app.request(path, jsonRequest('PATCH', { rating: null }));
         assert.equal(unrated.status, 200);
-        // A new rating also takes back a skip.
-        assert.deepEqual(updates, [{ rating: 9, skipped: false }, { rating: null, skipped: false }]);
+        assert.equal((await savedTracks())[0].rating, null);
     });
 
-    it('skips a track', async (t) => {
-        const updates = mockUpdate(t, (values) => makeTrack(values));
+    it('skips a track, and a new rating takes the skip back', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1, { rating: 6 })]);
+        const path = `/albums/${album.id}/tracks/${tracks[0].id}`;
 
-        const response = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: null, skipped: true }));
+        const skipped = await app.request(path, jsonRequest('PATCH', { rating: null, skipped: true }));
+        assert.equal(skipped.status, 200);
+        assert.equal((await skipped.json()).skipped, true);
+        assert.equal((await savedTracks())[0].rating, null);
 
-        assert.equal(response.status, 200);
-        assert.equal((await response.json()).skipped, true);
-        assert.deepEqual(updates, [{ rating: null, skipped: true }]);
+        await app.request(path, jsonRequest('PATCH', { rating: 8 }));
+        const [saved] = await savedTracks();
+        assert.equal(saved.rating, 8);
+        assert.equal(saved.skipped, false);
     });
 
-    it('rejects a skipped track with a rating', async (t) => {
-        mockUpdate(t, () => {
-            throw new Error('A skipped track must not get a rating.');
-        });
+    it('rejects a skipped track with a rating', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1)]);
 
-        const response = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating: 7, skipped: true }));
+        const response = await app.request(
+            `/albums/${album.id}/tracks/${tracks[0].id}`,
+            jsonRequest('PATCH', { rating: 7, skipped: true }),
+        );
 
         assert.equal(response.status, 400);
+        const [saved] = await savedTracks();
+        assert.equal(saved.rating, null);
+        assert.equal(saved.skipped, false);
     });
 
-    it('rejects ratings outside 1 to 10', async (t) => {
-        mockUpdate(t, () => {
-            throw new Error('An invalid rating must not be saved.');
-        });
+    it('rejects ratings outside 1 to 10', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1)]);
 
         for (const rating of [0, 11, 7.5, '9']) {
-            const response = await app.request('/albums/1/tracks/1', jsonRequest('PATCH', { rating }));
+            const response = await app.request(
+                `/albums/${album.id}/tracks/${tracks[0].id}`,
+                jsonRequest('PATCH', { rating }),
+            );
             assert.equal(response.status, 400, String(rating));
         }
+        assert.equal((await savedTracks())[0].rating, null);
     });
 
-    it('returns 404 for a track of another album', async (t) => {
-        mockUpdate(t, () => undefined);
+    it('returns 404 for a track of another album', async () => {
+        const { tracks } = await addAlbum({}, [track(1)]);
+        const { album: otherAlbum } = await addAlbum({ youtubeBrowseId: 'MPREb_other' });
 
-        const response = await app.request('/albums/2/tracks/1', jsonRequest('PATCH', { rating: 9 }));
+        const response = await app.request(
+            `/albums/${otherAlbum.id}/tracks/${tracks[0].id}`,
+            jsonRequest('PATCH', { rating: 9 }),
+        );
 
         assert.equal(response.status, 404);
+        assert.equal((await savedTracks())[0].rating, null);
     });
+});
 
-    it('deletes a track', async (t) => {
-        mockDelete(t, [{ id: 3 }]);
+describe('deleting albums and tracks', () => {
+    it('deletes a track and keeps the others', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1), track(2)]);
 
-        const response = await app.request('/albums/1/tracks/3', { method: 'DELETE' });
+        const response = await app.request(`/albums/${album.id}/tracks/${tracks[0].id}`, { method: 'DELETE' });
 
         assert.equal(response.status, 204);
+        assert.deepEqual((await savedTracks()).map((albumTrack) => albumTrack.position), [2]);
     });
 
-    it('returns 404 when deleting an unknown track', async (t) => {
-        mockDelete(t, []);
+    it('returns 404 when deleting a track of another album', async () => {
+        const { tracks } = await addAlbum({}, [track(1)]);
+        const { album: otherAlbum } = await addAlbum({ youtubeBrowseId: 'MPREb_other' });
 
-        const response = await app.request('/albums/1/tracks/99', { method: 'DELETE' });
+        const response = await app.request(`/albums/${otherAlbum.id}/tracks/${tracks[0].id}`, { method: 'DELETE' });
 
         assert.equal(response.status, 404);
+        assert.equal((await savedTracks()).length, 1);
     });
 
-    it('deletes an album', async (t) => {
-        mockDelete(t, [{ id: 1 }]);
+    it('deletes an album together with its tracks', async () => {
+        const { album } = await addAlbum({}, [track(1), track(2)]);
+        const { album: otherAlbum } = await addAlbum({ youtubeBrowseId: 'MPREb_other' }, [track(1)]);
 
-        const response = await app.request('/albums/1', { method: 'DELETE' });
+        const response = await app.request(`/albums/${album.id}`, { method: 'DELETE' });
 
         assert.equal(response.status, 204);
+        assert.deepEqual((await savedAlbums()).map((saved) => saved.id), [otherAlbum.id]);
+        assert.deepEqual((await savedTracks()).map((saved) => saved.albumId), [otherAlbum.id]);
     });
 
-    it('returns 404 when deleting an unknown album', async (t) => {
-        mockDelete(t, []);
-
+    it('returns 404 when deleting an unknown album', async () => {
         const response = await app.request('/albums/99', { method: 'DELETE' });
 
         assert.equal(response.status, 404);
@@ -496,22 +545,20 @@ describe('album routes', () => {
 });
 
 describe('artist discography', () => {
-    const channel = {
-        id: 2,
-        artistId: 1,
-        name: 'tripleS official',
-        url: 'https://www.youtube.com/@triplescosmos/videos',
-        createdAt: CREATED_AT,
-        updatedAt: CREATED_AT,
-    };
+    async function addArtistWithChannel() {
+        const artist = await addArtist();
+        await testDb.insert(youtubeChannelsTable).values({
+            artistId: artist.id,
+            name: 'tripleS official',
+            url: 'https://www.youtube.com/@triplescosmos/videos',
+        });
+        return artist;
+    }
 
     it('lists the releases and marks the ones already imported', async (t) => {
         setYouTubeApiKey(t, 'test-api-key');
-        mockSelect(t, new Map<unknown, unknown[]>([
-            [artistsTable, [{ id: 1 }]],
-            [youtubeChannelsTable, [channel]],
-            [albumsTable, [{ browseId: ALBUM_BROWSE_ID }]],
-        ]));
+        const artist = await addArtistWithChannel();
+        await addAlbum();
 
         const albumParams = parseDiscographyShelves(loadFixture('artist'))[0].more?.params;
         let channelLookup: URL | undefined;
@@ -527,7 +574,7 @@ describe('artist discography', () => {
             return Response.json(loadFixture('discography-singles'));
         });
 
-        const response = await app.request('/artists/1/discography');
+        const response = await app.request(`/artists/${artist.id}/discography`);
 
         assert.equal(response.status, 200);
         assert.equal(channelLookup?.searchParams.get('forHandle'), '@triplescosmos');
@@ -539,10 +586,10 @@ describe('artist discography', () => {
         );
     });
 
-    it('asks for a YouTube channel when the artist has none', async (t) => {
-        mockSelect(t, new Map([[artistsTable, [{ id: 1 }]]]));
+    it('asks for a YouTube channel when the artist has none', async () => {
+        const artist = await addArtist();
 
-        const response = await app.request('/artists/1/discography');
+        const response = await app.request(`/artists/${artist.id}/discography`);
 
         assert.equal(response.status, 404);
         assert.deepEqual(await response.json(), {
@@ -552,15 +599,12 @@ describe('artist discography', () => {
 
     it('reports a handle that cannot be resolved without an API key', async (t) => {
         setYouTubeApiKey(t, undefined);
-        mockSelect(t, new Map<unknown, unknown[]>([
-            [artistsTable, [{ id: 1 }]],
-            [youtubeChannelsTable, [channel]],
-        ]));
+        const artist = await addArtistWithChannel();
         t.mock.method(globalThis, 'fetch', async () => {
             throw new Error('No request is possible without a channel ID.');
         });
 
-        const response = await app.request('/artists/1/discography');
+        const response = await app.request(`/artists/${artist.id}/discography`);
 
         assert.equal(response.status, 502);
         assert.deepEqual(await response.json(), {
@@ -568,9 +612,7 @@ describe('artist discography', () => {
         });
     });
 
-    it('returns 404 for an unknown artist', async (t) => {
-        mockSelect(t, new Map());
-
+    it('returns 404 for an unknown artist', async () => {
         const response = await app.request('/artists/99/discography');
 
         assert.equal(response.status, 404);

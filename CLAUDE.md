@@ -321,4 +321,4 @@ needs no error code of its own.
     Example: `src/keywords.test.ts`.
   - Do not mock Drizzle (`t.mock.method(db, …)`): such mocks only check the
     shape of the query chain and hid a real bug once (wrapped error codes).
-    `app.test.ts` and `albums.test.ts` still do this and move over step by step.
+    `app.test.ts` still does this and moves over step by step.
