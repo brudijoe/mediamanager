@@ -50,3 +50,42 @@ export function moveFocus(focus: ImageFocus, stepX: number, stepY: number): Imag
         y: Math.min(100, Math.max(0, focus.y + stepY)),
     };
 }
+
+// Moves one axis so the circle follows a drag of `moved` (share of the picture's size).
+function axisDrag(start: number, moved: number, visible: number): number {
+    if (visible >= 1) {
+        return start;
+    }
+    const position = start + (moved / (1 - visible)) * 100;
+    return Math.round(Math.min(100, Math.max(0, position)));
+}
+
+/**
+ * Focus after dragging the circle on the whole picture by (movedX, movedY),
+ * given as share (0 to 1) of the shown picture's width and height.
+ */
+export function dragCircle(start: ImageFocus, movedX: number, movedY: number, width: number, height: number): ImageFocus {
+    const visible = visibleShare(width, height);
+    return { x: axisDrag(start.x, movedX, visible.x), y: axisDrag(start.y, movedY, visible.y) };
+}
+
+/**
+ * Focus after dragging the picture inside the round avatar by (movedX, movedY),
+ * given as share of the avatar's size. The picture moves with the pointer, so the
+ * avatar looks the other way, like moving a photo behind a round frame.
+ */
+export function dragInAvatar(start: ImageFocus, movedX: number, movedY: number, width: number, height: number): ImageFocus {
+    const visible = visibleShare(width, height);
+    return dragCircle(start, -movedX * visible.x, -movedY * visible.y, width, height);
+}
+
+/** True when the point (share of the picture's width and height) lies inside the avatar's circle. */
+export function isInsideCircle(focus: ImageFocus, pointX: number, pointY: number, width: number, height: number): boolean {
+    const circle = focusCircle(focus, width, height);
+    const radius = circle.width / 2;
+    // Pixels of the real picture, so the circle stays round in the comparison.
+    const centerX = ((circle.left + radius) / 100) * width;
+    const centerY = ((circle.top + circle.height / 2) / 100) * height;
+    const distance = Math.hypot(pointX * width - centerX, pointY * height - centerY);
+    return distance <= (radius / 100) * width;
+}

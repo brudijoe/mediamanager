@@ -167,7 +167,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                             focus={focus}
                             onFocusChange={setFocus}
                         />
-                        <FieldDescription>Click the face. The circle shows what the round picture shows.</FieldDescription>
+                        <FieldDescription>Drag the circle onto the face, or drag the picture inside the round preview.</FieldDescription>
                     </Field>
                 )}
                 <Field>
