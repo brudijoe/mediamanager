@@ -20,7 +20,7 @@ await migrate(testDb, {
 });
 
 mock.module(new URL('../db/index.ts', import.meta.url).href, {
-    namedExports: { db: testDb },
+    exports: { db: testDb },
 });
 
 // An open PGlite keeps the process alive for about 10 more seconds after the last test.
