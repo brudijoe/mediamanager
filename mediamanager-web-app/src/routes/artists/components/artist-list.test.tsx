@@ -5,7 +5,8 @@ import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeArtist } from "@/testing/msw/artists";
+import { makeArtist, makeChannel } from "@/testing/msw/artists";
+import { storedImagesHandler } from "@/testing/msw/images";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
@@ -84,5 +85,37 @@ describe("ArtistList", () => {
     expect(await within(triples).findByText("3 videos · 2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
+  });
+
+  test("shows the picture of the official channel, not of a fan channel", async ({ worker }) => {
+    startBackend(worker);
+    worker.use(storedImagesHandler);
+    renderWithQueryClient(
+      <MemoryRouter>
+        <ArtistList
+          artists={[
+            makeArtist({
+              id: 2,
+              name: "tripleS",
+              youtubeChannels: [
+                makeChannel({ id: 1, type: "fan", imageFile: "channels/mangonim.jpg" }),
+                makeChannel({ id: 2, type: "official", imageFile: "channels/triples.jpg" }),
+              ],
+            }),
+            makeArtist({
+              id: 3,
+              name: "aespa",
+              youtubeChannels: [makeChannel({ id: 3, artistId: 3, type: "fan", imageFile: "channels/fan.jpg" })],
+            }),
+          ]}
+        />
+      </MemoryRouter>
+    );
+
+    const triples = screen.getByRole("link", { name: "Open tripleS" });
+    expect(await within(triples).findByRole("img", { name: "Picture of tripleS" }))
+      .toHaveAttribute("src", "/api/images/channels/triples.jpg");
+    const aespa = screen.getByRole("link", { name: "Open aespa" });
+    expect(within(aespa).getByRole("img", { name: "No picture for aespa" })).toBeInTheDocument();
   });
 });

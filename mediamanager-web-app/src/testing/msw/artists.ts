@@ -26,6 +26,7 @@ export function makeChannel(overrides: Partial<YouTubeChannelDto> = {}): YouTube
         artistId: 4,
         name: "tripleS official",
         url: "https://www.youtube.com/@triplescosmos/videos",
+        type: "official",
         imageFile: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
@@ -124,12 +125,13 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
 
         http.post("/artists/{artistId}/youtube-channels", async ({ params, request, response }) => {
             const artistId = Number(params.artistId);
-            const { url } = await request.json();
+            const { url, type } = await request.json();
             const channel: YouTubeChannelDto = {
                 id: nextChannelId++,
                 artistId,
                 name: "New channel",
                 url,
+                type,
                 imageFile: null,
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
@@ -146,8 +148,8 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
             if (!channel) {
                 return response(404).json({ error: "YouTube channel not found" });
             }
-            const { url } = await request.json();
-            const updated = { ...channel, url };
+            const { url, type } = await request.json();
+            const updated = { ...channel, url, type };
             updateArtistWhere(
                 (artist) => artist.id === channel.artistId,
                 (artist) => ({

@@ -22,7 +22,7 @@ describe("AlbumList", () => {
         const card = await screen.findByTestId("album-card-1");
         expect(within(card).getByRole("heading", { name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(card).toHaveTextContent("tripleS");
-        expect(card).toHaveTextContent("Album");
+        expect(card).toHaveTextContent("Type: Album");
         expect(card).toHaveTextContent("01.06.2026");
         expect(card).toHaveTextContent("7 songs · 17 minutes");
         expect(card).toHaveTextContent("Rating: 7.5");

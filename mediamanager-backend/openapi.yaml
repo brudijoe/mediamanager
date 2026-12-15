@@ -1352,16 +1352,26 @@ components:
         updatedAt:
           type: string
           format: date-time
+    YouTubeChannelType:
+      type: string
+      enum: [official, fan, member]
+      description: >-
+        official = the artist's own channel (its picture shows in the artist
+        list), fan = a fan channel (e.g. with subtitles), member = a channel
+        run by one or more members.
     YouTubeChannelInput:
       type: object
       required:
         - url
+        - type
       properties:
         url:
           type: string
           minLength: 1
           maxLength: 2048
           description: YouTube channel URL; stored with a /videos suffix.
+        type:
+          $ref: "#/components/schemas/YouTubeChannelType"
     YouTubeChannel:
       type: object
       required:
@@ -1369,6 +1379,7 @@ components:
         - artistId
         - name
         - url
+        - type
         - imageFile
         - createdAt
         - updatedAt
@@ -1382,6 +1393,8 @@ components:
         url:
           type: string
           format: uri
+        type:
+          $ref: "#/components/schemas/YouTubeChannelType"
         imageFile:
           type: string
           nullable: true

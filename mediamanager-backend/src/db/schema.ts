@@ -53,6 +53,9 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
         .references(() => artistsTable.id, { onDelete: 'cascade' }),
     name: text().notNull(),
     url: text().notNull(),
+    // 'official' (the artist's own channel, its picture shows in the artist list),
+    // 'fan' (e.g. a fan channel with subtitles) or 'member' (run by one or more members).
+    type: text().notNull().default('official'),
     // Channel picture from the YouTube Data API, stored on the Pi (src/lib/images.ts),
     // e.g. "channels/<uuid>.jpg". Null when the API or the picture was not reachable.
     imageFile: text(),

@@ -12,6 +12,7 @@ import { useUpdateYouTubeChannel } from "@/hooks/useArtists";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+import { youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { YouTubeChannelFormDialog } from "./channel-form-dialog";
 import { DeleteChannelSection } from "./delete-channel-section";
@@ -65,6 +66,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
             <DetailCard
                 media={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-32" />}
             >
+                <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
                 <DetailRow label="URL">
                     <span className="break-all">{displayYouTubeChannelUrl(channel.url)}</span>
                 </DetailRow>

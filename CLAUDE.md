@@ -122,6 +122,10 @@ old code.
   `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
+- **Filter values in info lines** carry the filter's name, so they read on
+  their own: `LabeledType` from `@/components/common/labeled-type`
+  ("Type: [Album]", "Type: [Official]") like `LabeledRating` ("Rating: [9]").
+  Not needed in a `DetailRow`, whose label already says it.
 - **Keep it minimal:** the app is self-explanatory. No page descriptions
   ("Save and organize …") and no headings that repeat what the header
   navigation or the active tab already says.

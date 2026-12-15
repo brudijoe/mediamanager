@@ -210,6 +210,7 @@ describe('channel pictures', () => {
         const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS' }).returning();
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             url: 'https://www.youtube.com/@triplescosmos',
+            type: 'official',
         });
         return await response.json() as { id: number; imageFile: string | null };
     }
@@ -227,7 +228,7 @@ describe('channel pictures', () => {
         serveChannel(t);
         const channel = await addChannel();
 
-        await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', { url: 'https://www.youtube.com/@triplescosmos' });
+        await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', { url: 'https://www.youtube.com/@triplescosmos', type: 'official' });
 
         const [saved] = await testDb.select().from(youtubeChannelsTable).where(eq(youtubeChannelsTable.id, channel.id));
         assert.notEqual(saved.imageFile, channel.imageFile);

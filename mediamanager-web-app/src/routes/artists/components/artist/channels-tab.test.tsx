@@ -8,9 +8,6 @@ import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ChannelsTab } from "./channels-tab";
 
-const encodedUrl = "https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0/videos";
-const readableUrl = "https://www.youtube.com/@13년차신인김채연/videos";
-
 function renderTab(artist: ArtistWithMembersDto) {
     return renderWithQueryClient(
         <MemoryRouter>
@@ -20,15 +17,16 @@ function renderTab(artist: ArtistWithMembersDto) {
 }
 
 describe("ChannelsTab", () => {
-    test("links each channel to its page and shows a readable URL", () => {
+    test("links each channel to its page and leaves the URL to that page", () => {
         renderTab(makeArtist({
             name: "Kim Chaeyeon",
-            youtubeChannels: [makeChannel({ id: 8, name: "13년 차 신인 김채연 KimChaeYeon", url: encodedUrl })],
+            youtubeChannels: [makeChannel({ id: 8, name: "13년 차 신인 김채연 KimChaeYeon", type: "member" })],
         }));
 
         const link = screen.getByRole("link", { name: /KimChaeYeon/ });
         expect(link).toHaveAttribute("href", "/artists/kim-chaeyeon/channels/8");
-        expect(link).toHaveTextContent(readableUrl);
+        expect(link).toHaveTextContent("Type: Member");
+        expect(link).not.toHaveTextContent("youtube.com");
     });
 
     test("shows the channel picture, or a placeholder when there is none", async ({ worker }) => {
@@ -44,6 +42,23 @@ describe("ChannelsTab", () => {
         expect(await within(list).findByRole("img", { name: "Picture of tripleS official" }))
             .toHaveAttribute("src", "/api/images/channels/triples.jpg");
         expect(within(list).getByRole("img", { name: "No picture for tripleS archive" })).toBeInTheDocument();
+    });
+
+    test("lists the official channel first and names each type", () => {
+        renderTab(makeArtist({
+            youtubeChannels: [
+                makeChannel({ id: 1, name: "MangoNim", type: "fan" }),
+                makeChannel({ id: 2, name: "KimChaeYeon", type: "member" }),
+                makeChannel({ id: 3, name: "tripleS official", type: "official" }),
+            ],
+        }));
+
+        const links = within(screen.getByRole("list", { name: "tripleS channels" })).getAllByRole("link");
+        expect(links.map((link) => link.textContent)).toEqual([
+            "tripleS officialType: Official",
+            "KimChaeYeonType: Member",
+            "MangoNimType: Fan",
+        ]);
     });
 
     test("shows an empty state without channels", () => {

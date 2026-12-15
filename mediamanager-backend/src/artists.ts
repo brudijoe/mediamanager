@@ -36,6 +36,7 @@ type OtherGroup = {
 
 type YouTubeChannelInput = {
     url: string;
+    type: 'official' | 'fan' | 'member';
 };
 
 const artistSchema = z.object({
@@ -159,6 +160,7 @@ function normalizeYouTubeChannelUrl(rawUrl: string): string | null {
 const youtubeChannelSchema = z.object({
     // pipe(z.string()) rejects the null that normalizeYouTubeChannelUrl returns for non-channel URLs.
     url: z.string().trim().max(MAX_URL_LENGTH).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
+    type: z.enum(['official', 'fan', 'member']),
 });
 
 function getYouTubeChannelUrlName(url: string): string {
@@ -280,7 +282,7 @@ app.patch('/:id', jsonBody(artistSchema, 'Please provide an artist name (1 to 10
     }
 });
 
-app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
+app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
     const artistId = Number(context.req.param('artistId'));
     if (!Number.isSafeInteger(artistId) || artistId < 1) {
         return context.json({ error: 'Please provide a valid artist id.' }, 400);
@@ -304,7 +306,7 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
 
         const [channel] = await db
             .insert(youtubeChannelsTable)
-            .values({ artistId, name, url: input.url, imageFile })
+            .values({ artistId, name, url: input.url, type: input.type, imageFile })
             .returning();
         return context.json(channel, 201);
     } catch (error) {
@@ -314,7 +316,7 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
     }
 });
 
-app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL.'), async (context) => {
+app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
     const id = Number(context.req.param('id'));
     if (!Number.isSafeInteger(id) || id < 1) {
         return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
@@ -339,7 +341,7 @@ app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSche
         const [channel] = await db
             .update(youtubeChannelsTable)
             // Without a new picture (API not reachable) the old one stays.
-            .set({ name, url: input.url, imageFile: newImageFile ?? existing.imageFile })
+            .set({ name, url: input.url, type: input.type, imageFile: newImageFile ?? existing.imageFile })
             .where(eq(youtubeChannelsTable.id, id))
             .returning();
         if (!channel) {
@@ -500,6 +502,9 @@ app.get('/:id/discography', youtubeRateLimit, async (context) => {
     if (channels.length === 0) {
         return context.json({ error: 'Add a YouTube channel to this artist to load its releases.' }, 404);
     }
+
+    // Fan and member channels are no YouTube Music artist, so the official ones go first.
+    channels.sort((a, b) => Number(a.type !== 'official') - Number(b.type !== 'official'));
 
     // An artist can have several channels (e.g. a variety channel); use the
     // first one that YouTube Music knows as an artist.

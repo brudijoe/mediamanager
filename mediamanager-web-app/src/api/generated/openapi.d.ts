@@ -512,9 +512,15 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /**
+         * @description official = the artist's own channel (its picture shows in the artist list), fan = a fan channel (e.g. with subtitles), member = a channel run by one or more members.
+         * @enum {string}
+         */
+        YouTubeChannelType: "official" | "fan" | "member";
         YouTubeChannelInput: {
             /** @description YouTube channel URL; stored with a /videos suffix. */
             url: string;
+            type: components["schemas"]["YouTubeChannelType"];
         };
         YouTubeChannel: {
             id: number;
@@ -522,6 +528,7 @@ export interface components {
             name: string;
             /** Format: uri */
             url: string;
+            type: components["schemas"]["YouTubeChannelType"];
             /** @description Channel picture stored on the server, served at /images/{imageFile}. Null when the YouTube Data API or the picture was not reachable. */
             imageFile: string | null;
             /** Format: date-time */

@@ -4,7 +4,7 @@ import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { AlbumCover } from "@/components/music/album-cover";
 import { MetaLine } from "@/components/common/meta-line";
 import { LabeledRating } from "@/components/common/rating-badge";
-import { Badge } from "@/components/ui/badge";
+import { LabeledType } from "@/components/common/labeled-type";
 import {
     countSkippedTracks,
     formatReleaseDate,
@@ -16,12 +16,13 @@ import {
 import { albumPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "11.10.2024 · Rating: [6.6] · 1 song skipped"; rating and skipped only when there are any. */
+/** "Type: [Album] · 11.10.2024 · Rating: [6.6] · 1 song skipped"; rating and skipped only when there are any. */
 function ReleaseMeta({ album }: { album: AlbumDto }) {
     const skippedCount = countSkippedTracks(album.tracks);
     return (
         <MetaLine
             items={[
+                <LabeledType key="type" label={releaseTypeLabels[album.type]} />,
                 formatReleaseDate(album),
                 album.rating !== null && <LabeledRating rating={album.rating} />,
                 skippedCount > 0 && skippedSongsLabel(skippedCount),
@@ -42,10 +43,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
                 <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />
                 <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold leading-snug">{album.title}</span>
-                    <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                        <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                        <ReleaseMeta album={album} />
-                    </span>
+                    <ReleaseMeta album={album} />
                 </span>
             </Link>
         </li>

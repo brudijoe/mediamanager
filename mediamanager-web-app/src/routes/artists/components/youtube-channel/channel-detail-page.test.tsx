@@ -51,6 +51,7 @@ describe("ChannelDetailPage", () => {
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "Channels" })).toHaveAttribute("href", "/artists/triples?tab=channels");
         expect(await screen.findByRole("img", { name: "Picture of tripleS official" })).toHaveAttribute("src", "/api/images/channels/0b5e7a8c-1111-4222-8333-944445555666.jpg");
+        expect(detailValue("Type")).toHaveTextContent("Official");
         expect(detailValue("URL")).toHaveTextContent("https://www.youtube.com/@triplescosmos/videos");
         expect(detailValue("Added")).toHaveTextContent("12.03.2026");
         const youTubeLink = screen.getByRole("link", { name: "Open on YouTube" });
@@ -70,6 +71,20 @@ describe("ChannelDetailPage", () => {
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(backend.artists[0].youtubeChannels[0].url).toBe("https://www.youtube.com/@newchannel");
+    });
+
+    test("changes the type from the edit dialog", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker);
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+
+        const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByLabelText("Type"));
+        await user.click(await screen.findByRole("option", { name: "Fan" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0].youtubeChannels[0].type).toBe("fan");
+        expect(detailValue("Type")).toHaveTextContent("Fan");
     });
 
     test("deletes the channel from the edit dialog and returns to the Channels tab", async ({ worker }) => {

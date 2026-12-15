@@ -1,6 +1,6 @@
+import { LabeledType } from "@/components/common/labeled-type";
 import { MetaLine } from "@/components/common/meta-line";
 import { LabeledRating } from "@/components/common/rating-badge";
-import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumCover } from "@/components/music/album-cover";
@@ -23,17 +23,15 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
                 <div className="min-w-0 flex-1 space-y-1">
                     <h3 className="break-words text-lg font-semibold leading-snug">{album.title}</h3>
                     <p className="break-words text-sm text-muted-foreground">{album.artistName}</p>
-                    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
-                        <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                        <MetaLine
-                            items={[
-                                formatReleaseDate(album),
-                                formatAlbumSummary(album.trackCount, album.totalDurationSeconds),
-                                album.rating !== null && <LabeledRating rating={album.rating} />,
-                                progressText,
-                            ]}
-                        />
-                    </div>
+                    <MetaLine
+                        items={[
+                            <LabeledType key="type" label={releaseTypeLabels[album.type]} />,
+                            formatReleaseDate(album),
+                            formatAlbumSummary(album.trackCount, album.totalDurationSeconds),
+                            album.rating !== null && <LabeledRating rating={album.rating} />,
+                            progressText,
+                        ]}
+                    />
                 </div>
             </div>
             <div className="flex flex-wrap items-center gap-2">

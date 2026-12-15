@@ -90,7 +90,7 @@ describe("ArtistMusicPage", () => {
         ]);
     });
 
-    test("shows date, rating and skipped songs of a release", async ({ worker }) => {
+    test("shows type, date, rating and skipped songs of a release", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker, [
             makeAlbum({
                 artistId: 4,
@@ -104,7 +104,7 @@ describe("ArtistMusicPage", () => {
 
         await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
         const release = screen.getByRole("list", { name: "tripleS releases from 2024" });
-        expect(release).toHaveTextContent("11.10.2024·Rating: 6.6·2 songs skipped");
+        expect(release).toHaveTextContent("Type: Album·11.10.2024·Rating: 6.6·2 songs skipped");
         // The average as a badge in the color of its level.
         expect(within(release).getByLabelText("Rating 6.6")).toHaveClass("text-rating-6");
     });

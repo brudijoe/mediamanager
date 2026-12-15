@@ -16,9 +16,7 @@ export type ArtistInput = {
     status?: 'active' | 'disbanded';
 };
 
-export type YouTubeChannelInput = {
-    url: string;
-};
+export type YouTubeChannelInput = components["schemas"]["YouTubeChannelInput"];
 
 async function getYouTubeChannelError(response: Response, fallback: string): Promise<string> {
     const body = await response.text();

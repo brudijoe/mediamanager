@@ -586,6 +586,40 @@ describe('artist discography', () => {
         );
     });
 
+    it('asks YouTube Music for the official channel before a fan channel', async (t) => {
+        setYouTubeApiKey(t, 'test-api-key');
+        const artist = await addArtist();
+        // Added first, so without the type it would be asked first.
+        await testDb.insert(youtubeChannelsTable).values({
+            artistId: artist.id,
+            name: 'MangoNim',
+            url: 'https://www.youtube.com/@MangoNimYT/videos',
+            type: 'fan',
+        });
+        await testDb.insert(youtubeChannelsTable).values({
+            artistId: artist.id,
+            name: 'tripleS official',
+            url: 'https://www.youtube.com/@triplescosmos/videos',
+        });
+
+        const handleLookups: (string | null)[] = [];
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL, init?: RequestInit) => {
+            const url = new URL(String(input));
+            if (url.hostname === 'www.googleapis.com') {
+                handleLookups.push(url.searchParams.get('forHandle'));
+                return Response.json({ items: [{ id: OFFICIAL_CHANNEL_ID }] });
+            }
+            const { browseId } = JSON.parse(String(init?.body));
+            if (browseId === OFFICIAL_CHANNEL_ID) return Response.json(loadFixture('artist'));
+            return Response.json(loadFixture('discography-singles'));
+        });
+
+        const response = await app.request(`/artists/${artist.id}/discography`);
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(handleLookups, ['@triplescosmos']);
+    });
+
     it('asks for a YouTube channel when the artist has none', async () => {
         const artist = await addArtist();
 

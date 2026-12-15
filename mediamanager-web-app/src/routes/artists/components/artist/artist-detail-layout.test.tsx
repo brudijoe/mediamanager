@@ -413,10 +413,14 @@ describe("ArtistDetailLayout", () => {
         await user.click(addButton);
         const dialog = await screen.findByRole("dialog");
         await user.type(within(dialog).getByLabelText("YouTube channel URL"), "https://www.youtube.com/@triples");
+        // A new channel starts as the artist's own.
+        expect(within(dialog).getByLabelText("Type")).toHaveTextContent("Official");
         await user.click(within(dialog).getByRole("button", { name: "Add channel" }));
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        expect(backend.artists[0].youtubeChannels.map((channel) => channel.url)).toEqual(["https://www.youtube.com/@triples"]);
+        expect(backend.artists[0].youtubeChannels.map((channel) => [channel.url, channel.type])).toEqual([
+            ["https://www.youtube.com/@triples", "official"],
+        ]);
     });
 
     test("opens the Channels tab from an old link to the YouTube tab", async ({ worker }) => {

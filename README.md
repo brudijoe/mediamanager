@@ -112,6 +112,7 @@ erDiagram
         int id PK
         int artistId FK
         text url
+        text type
     }
     videos {
         int id PK

@@ -14,6 +14,7 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateAlbum, useDiscography } from "@/hooks/useAlbums";
 import { releaseTypeLabels } from "@/lib/album";
+import { LabeledType } from "@/components/common/labeled-type";
 import type { ReleaseDto } from "@/types/types";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
@@ -43,7 +44,7 @@ function ReleaseRow({ release, checked, disabled, onCheckedChange }: ReleaseRowP
                     <span className="min-w-0 flex-1">
                         <span className="block break-words">{release.title}</span>
                         <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                            <Badge variant="secondary">{releaseTypeLabels[release.type]}</Badge>
+                            <span><LabeledType label={releaseTypeLabels[release.type]} /></span>
                             {release.releaseYear !== null && <span>{release.releaseYear}</span>}
                             {release.imported && <Badge variant="outline">Imported</Badge>}
                         </span>

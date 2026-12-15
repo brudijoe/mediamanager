@@ -383,6 +383,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             url: 'https://www.youtube.com/@PandanimRS',
+            type: 'official',
         });
 
         assert.equal(response.status, 201);
@@ -404,6 +405,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             url: 'https://www.youtube.com/@triplescosmos/videos',
+            type: 'official',
         });
 
         assert.equal(response.status, 201);
@@ -420,6 +422,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             url: 'https://www.youtube.com/@triplescosmos',
+            type: 'official',
         });
 
         assert.equal(response.status, 201);
@@ -434,6 +437,7 @@ describe('YouTube channels of an artist', () => {
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             name: '13년 차 신인 김채연 KimChaeYeon',
             url: 'https://www.youtube.com/@13%EB%85%84%EC%B0%A8%EC%8B%A0%EC%9D%B8%EA%B9%80%EC%B1%84%EC%97%B0',
+            type: 'official',
         });
 
         assert.equal(response.status, 201);
@@ -454,8 +458,31 @@ describe('YouTube channels of an artist', () => {
         });
 
         assert.equal(response.status, 400);
-        assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube channel URL.' });
+        assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube channel URL and type.' });
         assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('stores the type of a channel and rejects unknown types', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+
+        const fanChannel = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@MangoNimYT',
+            type: 'fan',
+        });
+        const withoutType = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@triplescosmos',
+        });
+        const unknownType = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@triplescosmos',
+            type: 'label',
+        });
+
+        assert.equal(fanChannel.status, 201);
+        assert.equal(withoutType.status, 400);
+        assert.equal(unknownType.status, 400);
+        const channels = await savedChannels();
+        assert.deepEqual(channels.map((channel) => channel.type), ['fan']);
     });
 
     it('answers 404 when the artist does not exist', async (t) => {
@@ -463,6 +490,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest('/artists/99/youtube-channels', 'POST', {
             url: 'https://www.youtube.com/@triplescosmos',
+            type: 'official',
         });
 
         assert.equal(response.status, 404);
@@ -477,6 +505,7 @@ describe('YouTube channels of an artist', () => {
         // Another spelling of the same channel URL.
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
             url: 'youtube.com/@triplescosmos/',
+            type: 'official',
         });
 
         assert.equal(response.status, 409);
@@ -486,19 +515,21 @@ describe('YouTube channels of an artist', () => {
         assert.equal((await savedChannels()).length, 1);
     });
 
-    it('changes the URL and name of a channel', async (t) => {
+    it('changes the URL, name and type of a channel', async (t) => {
         setYouTubeApiKey(t, undefined);
         const artist = await addArtist();
         const channel = await addChannel(artist.id);
 
         const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
             url: 'https://www.youtube.com/@triplesofficial',
+            type: 'member',
         });
 
         assert.equal(response.status, 200);
         const [saved] = await savedChannels();
         assert.equal(saved.url, 'https://www.youtube.com/@triplesofficial/videos');
         assert.equal(saved.name, '@triplesofficial');
+        assert.equal(saved.type, 'member');
     });
 
     it('answers 409 when a channel is changed to one the artist already has', async (t) => {
@@ -509,6 +540,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
             url: 'https://www.youtube.com/@triplescosmos',
+            type: 'official',
         });
 
         assert.equal(response.status, 409);
@@ -521,6 +553,7 @@ describe('YouTube channels of an artist', () => {
 
         const response = await jsonRequest('/artists/youtube-channels/99', 'PATCH', {
             url: 'https://www.youtube.com/@triplescosmos',
+            type: 'official',
         });
 
         assert.equal(response.status, 404);

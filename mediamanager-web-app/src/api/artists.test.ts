@@ -26,6 +26,7 @@ const channel = {
     artistId: 1,
     name: "PandanimRS",
     url: "https://www.youtube.com/@PandanimRS/videos",
+    type: "official" as const,
     imageFile: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
@@ -68,13 +69,13 @@ describe("artists API", () => {
             }),
         )
 
-        await createYouTubeChannel({ artistId: 1, url: channel.url })
-        await updateYouTubeChannel({ id: channel.id, url: channel.url })
+        await createYouTubeChannel({ artistId: 1, url: channel.url, type: "official" })
+        await updateYouTubeChannel({ id: channel.id, url: channel.url, type: "fan" })
         await deleteYouTubeChannel(channel.id)
 
         expect(sent).toEqual([
-            { create: "1", body: { url: channel.url } },
-            { update: "8", body: { url: channel.url } },
+            { create: "1", body: { url: channel.url, type: "official" } },
+            { update: "8", body: { url: channel.url, type: "fan" } },
             { delete: "8" },
         ])
     })
@@ -83,7 +84,7 @@ describe("artists API", () => {
         worker.use(http.post("/artists/{artistId}/youtube-channels", ({ response }) =>
             response(502).json({ error: "Could not retrieve the YouTube channel name." })))
 
-        await expect(createYouTubeChannel({ artistId: 1, url: "https://www.youtube.com/@example" }))
+        await expect(createYouTubeChannel({ artistId: 1, url: "https://www.youtube.com/@example", type: "official" }))
             .rejects.toThrow("Could not retrieve the YouTube channel name.")
     })
 

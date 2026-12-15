@@ -13,7 +13,9 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
 
 type YouTubeChannelSave = (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
 
@@ -41,18 +43,22 @@ export function YouTubeChannelFormDialog({
 }: YouTubeChannelFormDialogProps) {
     const [open, setOpen] = useState(false);
     const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
+    // Most channels an artist gets are its own, so a new one starts as "Official".
+    const [type, setType] = useState<YouTubeChannelType>(channel?.type ?? "official");
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
+    const typeId = `youtube-channel-type-${artistId}-${channel?.id ?? "new"}`;
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
 
-        onSave(artistId, { url: trimmedUrl }, () => setOpen(false));
+        onSave(artistId, { url: trimmedUrl, type }, () => setOpen(false));
     }
 
     function openDialog() {
         setUrl(channel ? displayYouTubeChannelUrl(channel.url) : "");
+        setType(channel?.type ?? "official");
         setOpen(true);
     }
 
@@ -98,6 +104,28 @@ export function YouTubeChannelFormDialog({
                                 value={url}
                                 onChange={(event) => setUrl(event.target.value)}
                             />
+                        </Field>
+                        <Field>
+                            <FieldLabel htmlFor={typeId}>Type</FieldLabel>
+                            <Select
+                                items={YOUTUBE_CHANNEL_TYPE_ITEMS}
+                                value={type}
+                                onValueChange={(value) => setType(value as YouTubeChannelType)}
+                            >
+                                <SelectTrigger id={typeId} className="w-full">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent alignItemWithTrigger={false}>
+                                    <SelectGroup>
+                                        <SelectLabel>Type</SelectLabel>
+                                        {YOUTUBE_CHANNEL_TYPE_ITEMS.map((item) => (
+                                            <SelectItem key={item.value} value={item.value}>
+                                                {item.label}
+                                            </SelectItem>
+                                        ))}
+                                    </SelectGroup>
+                                </SelectContent>
+                            </Select>
                         </Field>
                         <FieldError>{error}</FieldError>
                         {deleteSection}

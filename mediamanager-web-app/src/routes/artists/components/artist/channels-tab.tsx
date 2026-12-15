@@ -3,9 +3,11 @@ import { Tv } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
+import { LabeledType } from "@/components/common/labeled-type";
+import { MetaLine } from "@/components/common/meta-line";
 import { Card } from "@/components/ui/card";
 import { channelPath } from "@/lib/slug";
-import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 
 /**
  * Channels tab of the artist page: one card per channel, like the members.
@@ -18,7 +20,7 @@ export function ChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
 
     return (
         <ul aria-label={`${artist.name} channels`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {artist.youtubeChannels.map((channel) => (
+            {sortChannelsByType(artist.youtubeChannels).map((channel) => (
                 <li key={channel.id}>
                     <Card className="h-full p-0">
                         <Link
@@ -28,10 +30,8 @@ export function ChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
                             <ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />
                             <span className="min-w-0 flex-1">
                                 <span className="block break-words font-semibold leading-snug">{channel.name}</span>
-                                {/* break-all: a channel URL has no spaces to wrap at. */}
-                                <span className="block break-all text-sm text-muted-foreground">
-                                    {displayYouTubeChannelUrl(channel.url)}
-                                </span>
+                                {/* The URL is on the channel page; the card stays short. */}
+                                <MetaLine items={[<LabeledType key="type" label={youtubeChannelTypeLabel(channel.type)} />]} />
                             </span>
                         </Link>
                     </Card>
