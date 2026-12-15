@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { useOutletContext, useSearchParams } from "react-router";
+import { Music, Network, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Toolbar } from "@/components/layout/toolbar";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsContent } from "@/components/ui/tabs";
 import { ArtistMusicPage } from "../music/artist-music-page";
 import { ImportReleasesDialog } from "../music/import-releases-dialog";
 import { MusicFilters } from "../music/music-filters";
@@ -11,11 +12,15 @@ import { useOnlyFormerParam } from "../members/member-filter-params";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 import { VideoFilters } from "../videos/video-filters";
 import { ArtistVideosPage } from "../videos/artist-videos-page";
+import { ArtistTabTrigger } from "./artist-tab-trigger";
 import { ChannelsTab } from "./channels-tab";
 import { MemberList } from "../members/member-list";
 import { RelatedArtists } from "../related/related-artists";
 import { getRelatedArtists } from "../related/related-artists-data";
+import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
+import { useVideos } from "@/hooks/useVideos";
+import { listenedAlbumsOf } from "@/lib/album";
 import { artistTabs, type ArtistTab } from "@/lib/slug";
 
 /**
@@ -46,7 +51,14 @@ export function ArtistDetailPage() {
   const { onlyFormer: onlyFormerChosen } = useOnlyFormerParam();
   // Already cached by ArtistDetailLayout, so this does not load the artists again.
   const { data: allArtists = [] } = useArtists();
-  const hasRelated = getRelatedArtists(artist, allArtists).length > 0;
+  const relatedArtists = getRelatedArtists(artist, allArtists);
+  const hasRelated = relatedArtists.length > 0;
+  // Shared with the videos and music tabs, so the counts need no extra request.
+  const { data: videos } = useVideos();
+  const { data: albums } = useAlbums();
+  // Same lists as in the tabs: watched videos and listened releases (the rest stays on the main pages).
+  const videoCount = videos?.filter((video) => video.artistId === artist.id && video.status === "watched").length;
+  const releaseCount = albums ? listenedAlbumsOf(albums, artist.id).length : undefined;
   const selectedTab = readTab(searchParams.get("tab"), hasRelated);
   const hasFormer = artist.members.some((member) => member.status === "former");
   // An old link may ask for former members of an artist that has none.
@@ -91,13 +103,16 @@ export function ArtistDetailPage() {
     <div>
       <Tabs value={selectedTab} onValueChange={(value) => selectTab(readTab(value as string, hasRelated))} orientation="horizontal">
         <Toolbar filters={filters} action={action}>
-          <TabsList>
-            <TabsTrigger value="videos">Videos</TabsTrigger>
-            <TabsTrigger value="music">Music</TabsTrigger>
-            <TabsTrigger value="channels">Channels</TabsTrigger>
-            <TabsTrigger value="members">Members</TabsTrigger>
+          {/* Wraps into a second row on phones when the related tab is shown too. */}
+          <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
+            <ArtistTabTrigger value="videos" icon={Video} label="Videos" count={videoCount} />
+            <ArtistTabTrigger value="music" icon={Music} label="Music" count={releaseCount} />
+            <ArtistTabTrigger value="channels" icon={Tv} label="Channels" count={artist.youtubeChannels.length} />
+            <ArtistTabTrigger value="members" icon={Users} label="Members" count={artist.members.length} />
             {/* Most artists share no members with others, so the tab only appears once it has content. */}
-            {hasRelated && <TabsTrigger value="related">Related</TabsTrigger>}
+            {hasRelated && (
+              <ArtistTabTrigger value="related" icon={Network} label="Related" count={relatedArtists.length} />
+            )}
           </TabsList>
         </Toolbar>
 

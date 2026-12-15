@@ -11,13 +11,14 @@ import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
 import { testVideo } from "@/testing/video-fixtures";
+import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
-import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
+import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { VideoDto, VideoHighlightDto } from "@/types/types";
+import type { AlbumDto, VideoDto, VideoHighlightDto } from "@/types/types";
 
 type VideoMemberDto = VideoDto["members"][number];
 
@@ -64,10 +65,10 @@ function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDt
 
 function startBackend(
     worker: SetupWorker,
-    { artists = [tripleS], videos = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[] } = {},
+    { artists = [tripleS], videos = [], albums = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[]; albums?: AlbumDto[] } = {},
 ) {
     const artistBackend = createArtistBackend(artists);
-    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend([]).handlers);
+    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
     return artistBackend;
 }
 
@@ -193,7 +194,7 @@ describe("ArtistDetailLayout", () => {
 
         // The redirect sits inside the layout, so it runs once the artist is loaded.
         await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples"));
-        expect(screen.getByRole("tab", { name: "Videos" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: /^Videos/ })).toHaveAttribute("aria-selected", "true");
         expect(screen.getByText("No watched videos found for tripleS")).toBeInTheDocument();
     });
 
@@ -289,11 +290,50 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("No videos match your search and filters")).toBeInTheDocument();
     });
 
+    test("counts the watched videos, listened releases, channels and members in the tabs", async ({ worker }) => {
+        const artist = makeArtist({
+            ...tripleS,
+            youtubeChannels: [makeChannel({ id: 1 }), makeChannel({ id: 2 })],
+            members: [member({ id: 1, name: "SeoYeon" }), member({ id: 2, name: "HyeRin" }), member({ id: 3, name: "JiWoo", status: "former" })],
+        });
+        startBackend(worker, {
+            artists: [artist],
+            videos: [
+                video({ id: 1, artistId: 1, status: "watched" }),
+                video({ id: 2, artistId: 1, status: "watched" }),
+                // Still on the videos page, not on the artist page.
+                video({ id: 3, artistId: 1, status: "to-watch" }),
+                video({ id: 4, artistId: 2, status: "watched" }),
+            ],
+            albums: [
+                makeAlbum({ id: 1, artistId: 1, status: "listened" }),
+                // Still on the music page, not on the artist page.
+                makeAlbum({ id: 2, artistId: 1, status: "listening" }),
+            ],
+        });
+        await renderRoute("/artists/triples");
+
+        expect(screen.getByRole("tab", { name: "Videos 2" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Music 1" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Channels 2" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Members 3" })).toBeInTheDocument();
+    });
+
+    test("shows 0 for an artist without videos, releases, channels or members", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples");
+
+        expect(screen.getByRole("tab", { name: "Videos 0" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Music 0" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Channels 0" })).toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: "Members 0" })).toBeInTheDocument();
+    });
+
     test("shows music in its tab without an extra navigation button", async ({ worker }) => {
         startBackend(worker);
         const { user } = await renderRoute("/artists/triples");
 
-        await user.click(screen.getByRole("tab", { name: "Music" }));
+        await user.click(screen.getByRole("tab", { name: /^Music/ }));
         expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "View All Music" })).not.toBeInTheDocument();
     });
@@ -302,13 +342,13 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker);
         const { user } = await renderRoute("/artists/triples");
 
-        await user.click(screen.getByRole("tab", { name: "Music" }));
+        await user.click(screen.getByRole("tab", { name: /^Music/ }));
         expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music");
         // Wait for the albums, so the request does not outlive the test.
         await screen.findByText("No listened releases of tripleS yet");
 
         // Videos is the default, so it needs no parameter.
-        await user.click(screen.getByRole("tab", { name: "Videos" }));
+        await user.click(screen.getByRole("tab", { name: /^Videos/ }));
         expect(screen.getByTestId("current-search")).toBeEmptyDOMElement();
     });
 
@@ -320,15 +360,15 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker);
         await renderRoute(path);
 
-        expect(screen.getByRole("tab", { name: tabName })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: new RegExp(`^${tabName}`) })).toHaveAttribute("aria-selected", "true");
     });
 
     test("hides the related tab and opens videos instead when there are no related artists", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples?tab=related");
 
-        expect(screen.queryByRole("tab", { name: "Related" })).not.toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Videos" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.queryByRole("tab", { name: /^Related/ })).not.toBeInTheDocument();
+        expect(screen.getByRole("tab", { name: /^Videos/ })).toHaveAttribute("aria-selected", "true");
     });
 
     test("offers no member filters when there are no former members", async ({ worker }) => {
@@ -383,7 +423,7 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker);
         await renderRoute("/artists/triples?tab=youtube");
 
-        expect(screen.getByRole("tab", { name: "Channels" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: /^Channels/ })).toHaveAttribute("aria-selected", "true");
     });
 
     test("opens the related tab when an artist shares a member", async ({ worker }) => {
@@ -400,7 +440,7 @@ describe("ArtistDetailLayout", () => {
         });
         await renderRoute("/artists/triples?tab=related");
 
-        expect(screen.getByRole("tab", { name: "Related" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: /^Related/ })).toHaveAttribute("aria-selected", "true");
         expect(screen.getByRole("link", { name: /ARTMS/ })).toBeInTheDocument();
     });
 
@@ -424,7 +464,7 @@ describe("ArtistDetailLayout", () => {
         expect(await screen.findByRole("menuitemradio", { name: "9+" })).toBeInTheDocument();
         expect(screen.queryByRole("menuitemcheckbox", { name: "Only former" })).not.toBeInTheDocument();
         await user.keyboard("{Escape}");
-        await user.click(screen.getByRole("tab", { name: "Members" }));
+        await user.click(screen.getByRole("tab", { name: /^Members/ }));
 
         const chaeWonVideo = screen.getByRole("link", { name: "Open ChaeWon" });
         expect(chaeWonVideo).toHaveAttribute("href", "/artists/triples/members/chaewon");
@@ -561,7 +601,7 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker, { artists: [{ ...tripleS, members: [member({ id: 22, name: "Chae Won" })] }] });
         const { user } = await renderRoute("/artists/triples");
 
-        await user.click(screen.getByRole("tab", { name: "Members" }));
+        await user.click(screen.getByRole("tab", { name: /^Members/ }));
         const video = screen.getByRole("link", { name: /Chae Won/ });
         expect(video).toHaveAttribute("href", "/artists/triples/members/chae-won");
 
@@ -662,7 +702,7 @@ describe("ArtistDetailLayout", () => {
         await renderRoute("/artists/triples/music");
 
         await waitFor(() => expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music"));
-        expect(screen.getByRole("tab", { name: "Music" })).toHaveAttribute("aria-selected", "true");
+        expect(screen.getByRole("tab", { name: /^Music/ })).toHaveAttribute("aria-selected", "true");
         expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
     });
 
