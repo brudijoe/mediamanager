@@ -15,6 +15,7 @@ choice is not undone by accident.
 | [0007](./0007-deploy-does-not-wait-for-ci.md) | `npm run deploy` does not wait for CI | 2026-12-13 |
 | [0008](./0008-music-albums-from-youtube-music.md) | Music albums from YouTube Music | 2026-12-06 |
 | [0009](./0009-skipped-songs.md) | Skipped songs | 2026-12-14 |
+| [0010](./0010-subtitle-check-reads-the-watch-page.md) | Subtitle check reads the watch page, not the Data API | 2026-12-15 |
 
 ## Adding a record
 

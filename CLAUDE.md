@@ -28,7 +28,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
 - `docs/adr/` – architecture decision records (home network only, dark mode
-  only, nothing deleted for artists/members/keywords, migrations, subtitle
+  only, nothing deleted for artists/members/keywords, migrations, subtitle check source, subtitle
   schedule, deploy, music from YouTube Music, skipped songs). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
