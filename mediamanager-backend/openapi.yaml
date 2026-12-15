@@ -120,6 +120,12 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The artist already has a member with this name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{artistId}/youtube-channels:
     post:
       operationId: createArtistYouTubeChannel
@@ -303,6 +309,12 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "404":
           description: Member not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The artist already has a member with this name
           content:
             application/json:
               schema:

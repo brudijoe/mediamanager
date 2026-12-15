@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { asc, eq, inArray } from 'drizzle-orm';
+import { DrizzleQueryError, asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     albumsTable,
@@ -46,13 +46,21 @@ const artistSchema = z.object({
     debutDate: dateOnly.nullable().optional(),
 });
 
+// Drizzle wraps every failed query in a DrizzleQueryError, so the Postgres error
+// code is not on the error itself but on its cause.
+function getPostgresErrorCode(error: unknown): string | undefined {
+    if (!(error instanceof DrizzleQueryError)) {
+        return undefined;
+    }
+    const cause = error.cause;
+    if (cause && 'code' in cause && typeof cause.code === 'string') {
+        return cause.code;
+    }
+    return undefined;
+}
+
 function isUniqueViolation(error: unknown): boolean {
-    return Boolean(
-        error &&
-        typeof error === 'object' &&
-        'code' in error &&
-        error.code === '23505',
-    );
+    return getPostgresErrorCode(error) === '23505';
 }
 
 // Empty and duplicate aliases add nothing to the search, and neither does the name itself.
@@ -74,12 +82,7 @@ const idolSchema = z.object({
 });
 
 function isForeignKeyViolation(error: unknown): boolean {
-    return Boolean(
-        error &&
-        typeof error === 'object' &&
-        'code' in error &&
-        error.code === '23503',
-    );
+    return getPostgresErrorCode(error) === '23503';
 }
 
 // Lists the other memberships of the same idol, so the page can show what became of a member.
@@ -112,7 +115,12 @@ function memberDatabaseError(context: Context, error: unknown) {
     if (isForeignKeyViolation(error)) {
         return context.json({ error: 'Idol not found.' }, 400);
     }
-    return databaseError(context, error);
+    // A member name is unique per artist (members_artist_name_unique).
+    if (isUniqueViolation(error)) {
+        return context.json({ error: 'This artist already has a member with this name.' }, 409);
+    }
+    // Everything else is handled by app.onError.
+    throw error;
 }
 
 // Turns the ways users paste a channel ("youtube.com/@name", ".../channel/UC…/videos")

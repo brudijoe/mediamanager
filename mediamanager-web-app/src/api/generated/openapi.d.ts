@@ -882,6 +882,15 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
+            /** @description The artist already has a member with this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
         };
     };
     createArtistYouTubeChannel: {
@@ -1156,6 +1165,15 @@ export interface operations {
             };
             /** @description Member not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The artist already has a member with this name */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

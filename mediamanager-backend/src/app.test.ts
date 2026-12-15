@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
+import { DrizzleQueryError } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { artistsTable, keywordsTable, videosTable, membersTable, youtubeChannelsTable } from './db/schema.js';
 import app, { MAX_BODY_BYTES } from './app.js';
@@ -26,6 +27,13 @@ function setYouTubeApiKey(t: TestContext, value: string | undefined) {
             process.env.YOUTUBE_API_KEY = previousApiKey;
         }
     });
+}
+
+// Drizzle wraps every failed query in a DrizzleQueryError and keeps the Postgres
+// error (with its code, e.g. 23505) as the cause. Tests must throw the same shape.
+function postgresError(code: string) {
+    const cause = Object.assign(new Error(`Postgres error ${code}`), { code });
+    return new DrizzleQueryError('query', [], cause);
 }
 
 describe('YouTube helpers', () => {
@@ -538,7 +546,7 @@ describe('backend routes', () => {
             set: () => ({
                 where: () => ({
                     returning: async () => {
-                        throw Object.assign(new Error('foreign key violation'), { code: '23503' });
+                        throw postgresError('23503');
                     },
                 }),
             }),
@@ -552,6 +560,96 @@ describe('backend routes', () => {
 
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), { error: 'Idol not found.' });
+    });
+
+    it('answers 409 when a member is renamed to a name the artist already has', async (t) => {
+        t.mock.method(db, 'update', () => ({
+            set: () => ({
+                where: () => ({
+                    returning: async () => {
+                        throw postgresError('23505');
+                    },
+                }),
+            }),
+        }));
+
+        const response = await app.request('/members/5', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'Yena', aliases: [] }),
+        });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'This artist already has a member with this name.' });
+    });
+
+    it('answers 409 when an artist is renamed to a name that already exists', async (t) => {
+        t.mock.method(db, 'update', () => ({
+            set: () => ({
+                where: () => ({
+                    returning: async () => {
+                        throw postgresError('23505');
+                    },
+                }),
+            }),
+        }));
+
+        const response = await app.request('/artists/1', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'IVE' }),
+        });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'An artist with this name already exists.' });
+    });
+
+    it('answers 409 when a YouTube channel is added twice', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        t.mock.method(db, 'select', () => ({
+            from: () => ({
+                where: () => ({ limit: async () => [{ id: 1 }] }),
+            }),
+        }));
+        t.mock.method(db, 'insert', () => ({
+            values: () => ({
+                returning: async () => {
+                    throw postgresError('23505');
+                },
+            }),
+        }));
+
+        const response = await app.request('/artists/1/youtube-channels', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: 'https://www.youtube.com/@IVEstarship' }),
+        });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), {
+            error: 'This YouTube channel has already been added to this artist.',
+        });
+    });
+
+    it('leaves other database errors to the shared 503 handler', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(db, 'update', () => ({
+            set: () => ({
+                where: () => ({
+                    returning: async () => {
+                        throw postgresError('57P01');
+                    },
+                }),
+            }),
+        }));
+
+        const response = await app.request('/artists/1', {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name: 'IVE' }),
+        });
+
+        assert.equal(response.status, 503);
     });
 
     it('adds a YouTube channel and normalizes its videos URL', async (t) => {
