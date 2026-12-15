@@ -319,6 +319,8 @@ needs no error code of its own.
     `beforeEach(resetTestDatabase)`, add data with `testDb`, call the route
     with `app.request(...)`, and check the response and the saved rows.
     Example: `src/keywords.test.ts`.
-  - Do not mock Drizzle (`t.mock.method(db, …)`): such mocks only check the
-    shape of the query chain and hid a real bug once (wrapped error codes).
-    `app.test.ts` still does this and moves over step by step.
+  - Do not mock Drizzle with fake rows (`t.mock.method(db, …)`): such mocks
+    only check the shape of the query chain and hid a real bug once (wrapped
+    error codes). A `db` mock is fine only to simulate an outage (PGlite
+    cannot go offline) or to fail a test when the database is called at all.
+    `lib/subtitleChecker.test.ts` still uses fake rows and moves over later.

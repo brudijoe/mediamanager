@@ -1,0 +1,514 @@
+import assert from 'node:assert/strict';
+import { beforeEach, describe, it, type TestContext } from 'node:test';
+import { eq } from 'drizzle-orm';
+import app from './app.js';
+import {
+    artistsTable,
+    keywordsTable,
+    membersTable,
+    videoHighlightsTable,
+    videoMembersTable,
+    videosTable,
+} from './db/schema.js';
+import { resetTestDatabase, testDb } from './testing/test-database.js';
+
+beforeEach(resetTestDatabase);
+
+const VIDEO_URL = 'https://www.youtube.com/watch?v=wfaL-baiNUo';
+
+// Sets or removes an environment variable for one test, so tests never depend
+// on a value that happens to be exported in the developer's shell.
+function setEnv(t: TestContext, name: string, value: string | undefined) {
+    const previousValue = process.env[name];
+    if (value === undefined) {
+        delete process.env[name];
+    } else {
+        process.env[name] = value;
+    }
+    t.after(() => {
+        if (previousValue === undefined) {
+            delete process.env[name];
+        } else {
+            process.env[name] = previousValue;
+        }
+    });
+}
+
+function jsonRequest(path: string, method: string, body: unknown) {
+    return app.request(path, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    });
+}
+
+// The part of a YouTube watch page that the backend reads.
+function watchPage(videoDetails: Record<string, string>, extra: Record<string, unknown> = {}) {
+    return new Response(`ytInitialPlayerResponse = ${JSON.stringify({
+        videoDetails,
+        captions: {
+            playerCaptionsTracklistRenderer: {
+                captionTracks: [{ languageCode: 'en', vssId: '.en' }],
+            },
+        },
+        ...extra,
+    })};`);
+}
+
+async function addVideo(values: Partial<typeof videosTable.$inferInsert> = {}) {
+    const [video] = await testDb.insert(videosTable).values({ url: VIDEO_URL, ...values }).returning();
+    return video;
+}
+
+async function findVideo(id: number) {
+    const [video] = await testDb.select().from(videosTable).where(eq(videosTable.id, id));
+    return video;
+}
+
+async function savedMemberIds(videoId: number) {
+    const rows = await testDb.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId));
+    return rows.map((row) => row.memberId).sort();
+}
+
+describe('listing videos', () => {
+    it('returns saved videos with artist, members and a derived thumbnail URL', async () => {
+        const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS' }).returning();
+        const [member] = await testDb.insert(membersTable).values({ artistId: artist.id, name: 'SooMin' }).returning();
+        const video = await addVideo({ url: `${VIDEO_URL}&t=2283s`, artistId: artist.id, status: 'watching' });
+        await testDb.insert(videoMembersTable).values({ videoId: video.id, memberId: member.id });
+
+        const response = await app.request('/videos');
+
+        assert.equal(response.status, 200);
+        const { videos } = await response.json();
+        assert.equal(videos.length, 1);
+        assert.equal(videos[0].artistName, 'tripleS');
+        // Without a saved position, the timestamp in the URL is used.
+        assert.equal(videos[0].positionSeconds, 2283);
+        assert.equal(videos[0].thumbnailUrl, 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg');
+        assert.equal(videos[0].refreshRemainingMs, 0);
+        assert.deepEqual(videos[0].members, [
+            { id: member.id, name: 'SooMin', status: 'active', aliases: [], artistName: 'tripleS' },
+        ]);
+        assert.deepEqual(videos[0].highlights, []);
+        // Internal fields stay in the backend.
+        assert.equal('subtitleNotifiedAt' in videos[0], false);
+        assert.equal('refreshAvailableAt' in videos[0], false);
+    });
+
+    it('returns all saved videos, not only the first 100', async () => {
+        await testDb.insert(videosTable).values(
+            Array.from({ length: 101 }, (_, index) => ({ url: `https://www.youtube.com/watch?v=video${index + 1}` })),
+        );
+
+        const response = await app.request('/videos');
+
+        const { videos } = await response.json();
+        assert.equal(videos.length, 101);
+    });
+});
+
+describe('adding a video', () => {
+    it('uses YouTube Data API metadata and checks subtitles from the video page', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', 'test-api-key');
+        setEnv(t, 'NTFY_TOPIC', 'test-topic');
+        setEnv(t, 'NTFY_SERVER', 'https://ntfy.example');
+        let apiCalled = false;
+        let ntfyCalled = false;
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            const endpoint = new URL(String(input));
+            if (endpoint.hostname === 'ntfy.example') {
+                ntfyCalled = true;
+                return new Response(null, { status: 200 });
+            }
+            if (endpoint.hostname === 'www.googleapis.com') {
+                apiCalled = true;
+                return Response.json({
+                    items: [{
+                        snippet: {
+                            title: 'API video title',
+                            channelTitle: 'API channel',
+                            channelId: 'UCExampleChannelId',
+                            publishedAt: '2026-11-30T12:34:56Z',
+                        },
+                        contentDetails: { duration: 'PT12M34S' },
+                    }],
+                });
+            }
+            return watchPage({
+                title: 'Page video title',
+                author: 'Page channel',
+                channelId: 'UCExampleChannelId',
+                lengthSeconds: '754',
+            });
+        });
+
+        const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL });
+
+        assert.equal(response.status, 201);
+        assert.equal(apiCalled, true);
+        const video = await findVideo((await response.json()).id);
+        assert.equal(video.title, 'API video title');
+        assert.equal(video.channelName, 'API channel');
+        assert.equal(video.channelId, 'UCExampleChannelId');
+        assert.equal(video.publishedAt, '2026-11-30');
+        assert.equal(video.durationSeconds, 754);
+        assert.equal(video.englishSubtitles, true);
+        // Subtitles found while adding are not announced, and the scheduled
+        // check must not announce them later either.
+        assert.equal(ntfyCalled, false);
+        assert.ok(video.subtitleNotifiedAt instanceof Date);
+    });
+
+    it('trims the URL and starts watching at its timestamp', async (t) => {
+        const url = `${VIDEO_URL}&t=2283s`;
+        // Only the video page is used without a key.
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            assert.equal(new URL(String(input)).hostname, 'www.youtube.com');
+            return watchPage(
+                { title: 'Video title', author: 'Channel name', channelId: 'UCExampleChannelId', lengthSeconds: '1593' },
+                { microformat: { playerMicroformatRenderer: { publishDate: '2026-11-30' } } },
+            );
+        });
+
+        const response = await jsonRequest('/videos', 'POST', { url: `  ${url}  ` });
+
+        assert.equal(response.status, 201);
+        const result = await response.json();
+        assert.equal(result.thumbnailUrl, 'https://i.ytimg.com/vi/wfaL-baiNUo/hqdefault.jpg');
+        assert.equal(result.artistName, null);
+        assert.equal(result.status, 'watching');
+
+        const video = await findVideo(result.id);
+        assert.equal(video.url, url);
+        assert.equal(video.status, 'watching');
+        assert.equal(video.positionSeconds, 2283);
+        assert.equal(video.durationSeconds, 1593);
+        assert.equal(video.channelName, 'Channel name');
+        assert.equal(video.publishedAt, '2026-11-30');
+        assert.equal(video.englishSubtitles, true);
+        assert.equal(video.subtitleCheckFailed, false);
+    });
+
+    it('saves available metadata with an unknown subtitle status if the video page cannot be fetched', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', 'test-api-key');
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            if (new URL(String(input)).hostname === 'www.googleapis.com') {
+                return Response.json({
+                    items: [{
+                        snippet: { title: 'Video title', channelTitle: 'Channel name', publishedAt: '2026-11-30T12:34:56Z' },
+                        contentDetails: { duration: 'PT12M34S' },
+                    }],
+                });
+            }
+            throw new Error('YouTube video page unavailable.');
+        });
+
+        const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL });
+
+        assert.equal(response.status, 201);
+        const video = await findVideo((await response.json()).id);
+        assert.equal(video.title, 'Video title');
+        assert.equal(video.durationSeconds, 754);
+        assert.equal(video.englishSubtitles, null);
+        assert.equal(video.subtitleCheckFailed, true);
+    });
+
+    it('saves the video even when YouTube cannot be reached at all', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube unavailable.');
+        });
+
+        const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL });
+
+        assert.equal(response.status, 201);
+        const video = await findVideo((await response.json()).id);
+        assert.equal(video.title, null);
+        assert.equal(video.status, 'to-watch');
+        assert.equal(video.subtitleCheckFailed, true);
+    });
+
+    it('rejects invalid URLs without saving a video', async () => {
+        const response = await jsonRequest('/videos', 'POST', { url: 'https://example.com/video' });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube video URL.' });
+        assert.deepEqual(await testDb.select().from(videosTable), []);
+    });
+
+    it('rejects a URL that was already added', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube unavailable.');
+        });
+        await addVideo({ title: 'Saved title' });
+
+        const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'This video has already been added.' });
+        const videos = await testDb.select().from(videosTable);
+        assert.equal(videos.length, 1);
+        assert.equal(videos[0].title, 'Saved title');
+    });
+});
+
+describe('refreshing a video', () => {
+    it('refreshes metadata and subtitle status from the YouTube video page', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(globalThis, 'fetch', async (input: RequestInfo | URL) => {
+            assert.equal(new URL(String(input)).hostname, 'www.youtube.com');
+            return watchPage({
+                title: 'Video title',
+                author: 'Channel name',
+                channelId: 'UCExampleChannelId',
+                lengthSeconds: '1593',
+            });
+        });
+        const video = await addVideo({ subtitleCheckFailed: true });
+
+        const response = await app.request(`/videos/${video.id}/refresh`, { method: 'POST' });
+
+        assert.equal(response.status, 200);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.title, 'Video title');
+        assert.equal(saved.channelName, 'Channel name');
+        assert.equal(saved.channelId, 'UCExampleChannelId');
+        assert.equal(saved.durationSeconds, 1593);
+        assert.equal(saved.englishSubtitles, true);
+        assert.equal(saved.subtitleCheckFailed, false);
+        assert.ok(saved.subtitleCheckedAt instanceof Date);
+        // Found during a manual refresh, so the scheduled check must not send ntfy later.
+        assert.ok(saved.subtitleNotifiedAt instanceof Date);
+        assert.deepEqual(await response.json(), {
+            title: 'Video title',
+            channelName: 'Channel name',
+            channelId: 'UCExampleChannelId',
+            publishedAt: null,
+            durationSeconds: 1593,
+            englishSubtitles: true,
+            subtitleCheckedAt: saved.subtitleCheckedAt?.toISOString(),
+            subtitleCheckFailed: false,
+        });
+    });
+
+    it('starts a cooldown, during which YouTube is not asked again', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        let requests = 0;
+        t.mock.method(globalThis, 'fetch', async () => {
+            requests += 1;
+            return watchPage({ title: 'Video title', author: 'Channel name', lengthSeconds: '1593' });
+        });
+        const video = await addVideo();
+
+        const first = await app.request(`/videos/${video.id}/refresh`, { method: 'POST' });
+        const second = await app.request(`/videos/${video.id}/refresh`, { method: 'POST' });
+
+        assert.equal(first.status, 200);
+        assert.equal(second.status, 429);
+        assert.equal(second.headers.get('Retry-After'), '300');
+        const body = await second.json();
+        assert.equal(body.error, 'Refresh cooldown active.');
+        assert.ok(body.refreshRemainingMs > 0);
+        assert.equal(requests, 1);
+    });
+
+    it('keeps the saved subtitle snapshot when YouTube cannot be reached', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube video page unavailable.');
+        });
+        const checkedAt = new Date('2026-01-01T00:00:00.000Z');
+        const video = await addVideo({
+            title: 'Saved video title',
+            channelName: 'Saved channel name',
+            englishSubtitles: true,
+            subtitleCheckedAt: checkedAt,
+        });
+
+        const response = await app.request(`/videos/${video.id}/refresh`, { method: 'POST' });
+
+        assert.equal(response.status, 200);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.title, 'Saved video title');
+        assert.equal(saved.channelName, 'Saved channel name');
+        assert.equal(saved.englishSubtitles, true);
+        assert.deepEqual(saved.subtitleCheckedAt, checkedAt);
+        assert.equal(saved.subtitleCheckFailed, true);
+    });
+
+    it('answers 404 for an unknown video', async () => {
+        const response = await app.request('/videos/99/refresh', { method: 'POST' });
+
+        assert.equal(response.status, 404);
+    });
+});
+
+describe('editing video details', () => {
+    // A watched video needs a rating, an artist, a description and members.
+    async function addWatchedVideoData() {
+        const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS' }).returning();
+        const [otherArtist] = await testDb.insert(artistsTable).values({ name: 'ARTMS' }).returning();
+        const [sooMin, kotone] = await testDb.insert(membersTable).values([
+            { artistId: artist.id, name: 'SooMin' },
+            { artistId: artist.id, name: 'Kotone' },
+        ]).returning();
+        const [heejin] = await testDb.insert(membersTable).values({ artistId: otherArtist.id, name: 'HeeJin' }).returning();
+        await testDb.insert(keywordsTable).values([{ name: 'funny' }, { name: 'flirting' }]);
+        const video = await addVideo();
+        const details = {
+            description: 'Funny moment',
+            publishedAt: '2026-11-30',
+            rating: 9,
+            status: 'watched',
+            artistId: artist.id,
+            isCollaboration: false,
+            memberIds: [sooMin.id],
+            keywords: ['funny', 'flirting'],
+            positionSeconds: 2283,
+        };
+        return { video, details, sooMin, kotone, heejin };
+    }
+
+    it('saves the details and the members of a video', async () => {
+        const { video, details, sooMin } = await addWatchedVideoData();
+
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', details);
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(await response.json(), details);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.description, 'Funny moment');
+        assert.equal(saved.publishedAt, '2026-11-30');
+        assert.equal(saved.rating, 9);
+        assert.equal(saved.status, 'watched');
+        assert.equal(saved.artistId, details.artistId);
+        assert.deepEqual(saved.keywords, ['funny', 'flirting']);
+        assert.equal(saved.positionSeconds, 2283);
+        assert.deepEqual(await savedMemberIds(video.id), [sooMin.id]);
+    });
+
+    it('replaces the members and keeps the position when none is sent', async () => {
+        const { video, details, kotone } = await addWatchedVideoData();
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', details);
+        const { positionSeconds: _positionSeconds, ...detailsWithoutPosition } = details;
+
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', {
+            ...detailsWithoutPosition,
+            memberIds: [kotone.id, kotone.id],
+        });
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(await savedMemberIds(video.id), [kotone.id]);
+        assert.equal((await findVideo(video.id)).positionSeconds, 2283);
+    });
+
+    it('requires rating, artist, description and members for a watched video', async () => {
+        const { video, details } = await addWatchedVideoData();
+
+        const cases = [
+            [{ rating: null }, 'A rating is required when a video is marked as watched.'],
+            [{ artistId: null }, 'An artist is required when a video is marked as watched.'],
+            [{ description: '  ' }, 'A description is required when a video is marked as watched.'],
+            [{ memberIds: [] }, 'Select at least one member when a video is marked as watched.'],
+        ] as const;
+        for (const [change, error] of cases) {
+            const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, ...change });
+            assert.equal(response.status, 400, error);
+            assert.deepEqual(await response.json(), { error });
+        }
+        assert.equal((await findVideo(video.id)).status, 'to-watch');
+    });
+
+    it('rejects an invalid position and unknown keywords', async () => {
+        const { video, details } = await addWatchedVideoData();
+
+        const invalidPosition = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, positionSeconds: -1 });
+        assert.equal(invalidPosition.status, 400);
+
+        const unknownKeyword = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, keywords: ['unknown'] });
+        assert.equal(unknownKeyword.status, 400);
+        assert.deepEqual(await unknownKeyword.json(), { error: 'Unknown keywords: unknown.' });
+
+        assert.equal((await findVideo(video.id)).status, 'to-watch');
+    });
+
+    it('answers 404 for an artist or a member that does not exist', async () => {
+        const { video, details } = await addWatchedVideoData();
+
+        const unknownArtist = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, artistId: 99 });
+        assert.equal(unknownArtist.status, 404);
+        assert.deepEqual(await unknownArtist.json(), { error: 'The selected artist does not exist.' });
+
+        const unknownMember = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, memberIds: [99] });
+        assert.equal(unknownMember.status, 404);
+        assert.deepEqual(await unknownMember.json(), { error: 'One or more selected members do not exist.' });
+    });
+
+    it('allows members of another artist only in a collaboration', async () => {
+        const { video, details, sooMin, heejin } = await addWatchedVideoData();
+        const memberIds = [sooMin.id, heejin.id];
+
+        const rejected = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, memberIds });
+        assert.equal(rejected.status, 400);
+        assert.deepEqual(await rejected.json(), {
+            error: 'Selected members must belong to the chosen artist unless this is a collaboration.',
+        });
+
+        const collaboration = await jsonRequest(`/videos/${video.id}`, 'PATCH', {
+            ...details,
+            memberIds,
+            isCollaboration: true,
+        });
+        assert.equal(collaboration.status, 200);
+        assert.deepEqual(await savedMemberIds(video.id), [sooMin.id, heejin.id].sort());
+    });
+
+    it('rejects members without an artist', async () => {
+        const { video, details, sooMin } = await addWatchedVideoData();
+
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', {
+            ...details,
+            status: 'to-watch',
+            artistId: null,
+            memberIds: [sooMin.id],
+        });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'Select an artist before assigning members.' });
+    });
+
+    it('answers 404 for an unknown video', async () => {
+        const { details } = await addWatchedVideoData();
+
+        const response = await jsonRequest('/videos/99', 'PATCH', details);
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'Video not found.' });
+    });
+});
+
+describe('deleting a video', () => {
+    it('deletes the video with its members and highlights, but not the members themselves', async () => {
+        const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS' }).returning();
+        const [member] = await testDb.insert(membersTable).values({ artistId: artist.id, name: 'SooMin' }).returning();
+        const video = await addVideo({ artistId: artist.id });
+        await testDb.insert(videoMembersTable).values({ videoId: video.id, memberId: member.id });
+        await testDb.insert(videoHighlightsTable).values({ videoId: video.id, description: 'Laugh', positionSeconds: 5 });
+
+        const response = await app.request(`/videos/${video.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+        assert.equal(await response.text(), '');
+        assert.deepEqual(await testDb.select().from(videosTable), []);
+        assert.deepEqual(await testDb.select().from(videoMembersTable), []);
+        assert.deepEqual(await testDb.select().from(videoHighlightsTable), []);
+        assert.equal((await testDb.select().from(membersTable)).length, 1);
+    });
+});
