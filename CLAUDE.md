@@ -92,8 +92,8 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      `lg:` 1024px, …). No custom breakpoints like `min-[434px]:` and no
      container queries (`@container`, `@md:`).
    - If something does not fit, change the layout at a standard breakpoint
-     instead: e.g. fewer grid columns (the video grid has two columns only
-     from `lg:`), shorter text on phones, or one combined button.
+     instead: e.g. fewer grid columns (two "Watching" videos sit side by side
+     only from `2xl:`), shorter text on phones, or one combined button.
    - Check the narrowest width of each range: 320px (smallest phone), 640px,
      768px, and 1024px. Two-column grids make cards narrower than on a phone.
 
@@ -133,11 +133,18 @@ old code.
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
   the name. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
-- **Main action and filters:** put tabs, filters and the main action in one
-  row with `Toolbar` from `@/components/layout/toolbar`. Always the same
-  order: tabs left (`children`), then on the right the "Filters" menu
-  (`filters`) and at most **one** main action (`action`) as the last item.
-  The right side wraps below the tabs on small screens. Never put filters
+- **Main action and filters:** put tabs (or the search), filters and the
+  main action in one row with `Toolbar` from `@/components/layout/toolbar`.
+  Always the same order: tabs or search left (`children`), then on the right
+  the "Filters" menu (`filters`) and at most **one** main action (`action`)
+  as the last item. The right side wraps below the tabs on small screens.
+  Main pages have no tabs: Videos and Music show both open statuses at once
+  with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
+  (in progress left, the queue as a 320px column on the right from `lg:`)
+  and need no toolbar: their add button sits at the end of the queue column
+  (full width, below the last item or its empty state) and inside the page's
+  empty state when nothing is open. Artists put gender and type into
+  "Filters". Never put filters
   or actions left next to the tabs, and no switches in the row: a filter
   goes into the "Filters" menu. Action = `Button size="sm"` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".

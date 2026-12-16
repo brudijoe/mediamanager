@@ -22,9 +22,10 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import type { VideoDetailsInput, VideoRowProps } from "@/types/types";
+import type { VideoRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { detailsWith } from "@/lib/video-details";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
@@ -33,6 +34,7 @@ import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { SubtitleMenu } from "@/components/common/subtitle-menu";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
+import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { FieldError } from "@/components/ui/field";
 import { WatchTimeline } from "@/routes/videos/components/watch-timeline";
 
@@ -76,7 +78,7 @@ export function VideoCardSkeleton() {
 
 type VideoStatus = VideoRowProps["video"]["status"];
 
-function StatusSelect({
+export function VideoStatusSelect({
     videoId,
     status,
     disabled,
@@ -120,23 +122,6 @@ function StatusSelect({
             </SelectContent>
         </Select>
     );
-}
-
-type Video = VideoRowProps["video"];
-
-// The API always expects the full details, so changes are applied on top of the current ones.
-function detailsWith(video: Video, changes: Partial<VideoDetailsInput>): VideoDetailsInput {
-    return {
-        description: video.description,
-        publishedAt: video.publishedAt,
-        rating: video.rating,
-        status: video.status,
-        artistId: video.artistId,
-        isCollaboration: video.isCollaboration,
-        memberIds: video.members.map((member) => member.id),
-        keywords: video.keywords,
-        ...changes,
-    };
 }
 
 function PlayableThumbnail({ title, onPlay, children }: {
@@ -265,7 +250,7 @@ export function VideoCard({
     // where they get the player look.
     function renderStatusSelect(className?: string) {
         return (
-            <StatusSelect
+            <VideoStatusSelect
                 videoId={video.id}
                 status={video.status}
                 disabled={isSavingDetails}
@@ -356,7 +341,8 @@ export function VideoCard({
                                             {title || "Video title unavailable"}
                                         </span>
                                     </p>
-                                    <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
+                                    {/* Pulled up and right, so the icon lines up with the first line of the title. */}
+                                    <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} className="-mt-1 -mr-1" />
                                 </div>
                                 {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
                                 {!video.thumbnailUrl && (
@@ -467,7 +453,11 @@ export function VideoCard({
     );
 }
 
-function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
+export function DeleteVideoButton({ isDeleting, onDelete, className }: {
+    isDeleting: boolean;
+    onDelete: () => void;
+    className?: string;
+}) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -477,7 +467,7 @@ function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDe
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className="-mt-1 -mr-1 shrink-0 text-destructive hover:bg-destructive/10 hover:text-destructive"
+                className={cn(destructiveGhostClassName, "shrink-0", className)}
                 aria-label="Delete video"
                 title="Delete video"
                 disabled={isDeleting}

@@ -11,12 +11,16 @@ import {
 } from "@/components/ui/dialog"
 import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
-import { Link2 } from "lucide-react"
-import { AddButton } from "@/components/common/add-button"
+import { Link2, Plus } from "lucide-react"
 import { useState } from "react"
 import { useCreateVideo } from "@/hooks/useVideos"
 
-export function DialogLinkInline() {
+type DialogLinkInlineProps = {
+    /** Sizes the trigger to its place, e.g. `w-full` below the To-Watch column. */
+    className?: string
+}
+
+export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     const [open, setOpen] = useState(false)
     const [link, setLink] = useState("")
     const createMutation = useCreateVideo()
@@ -37,7 +41,12 @@ export function DialogLinkInline() {
     return (
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
-                render={<AddButton label="Add link" />}
+                render={
+                    <Button type="button" variant="outline" size="sm" className={className}>
+                        <Plus aria-hidden="true" />
+                        Add link
+                    </Button>
+                }
             />
             <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} className="grid gap-4">

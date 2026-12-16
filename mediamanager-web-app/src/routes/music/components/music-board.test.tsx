@@ -6,7 +6,7 @@ import { createAlbumBackend } from "@/testing/msw/albums";
 import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { AlbumList } from "./album-list";
+import { MusicBoard } from "./music-board";
 
 const albums = [
     makeAlbum({ id: 1, status: "listening", rating: 7.5 }),
@@ -14,10 +14,57 @@ const albums = [
     makeAlbum({ id: 3, status: "listened", title: "Already listened", artistId: 4 }),
 ];
 
-describe("AlbumList", () => {
+describe("MusicBoard", () => {
+    test("shows Listening and To-Listen at once, each with its count", async ({ worker }) => {
+        worker.use(...createAlbumBackend(albums).handlers);
+        renderWithQueryClient(<MusicBoard />);
+
+        const listening = await screen.findByRole("region", { name: "Listening 1" });
+        const toListen = screen.getByRole("region", { name: "To-Listen 1" });
+        expect(within(listening).getByTestId("album-card-1")).toBeInTheDocument();
+        expect(within(toListen).getByTestId("album-card-2")).toBeInTheDocument();
+        expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    });
+
+    test("offers Add music below the last album to listen to", async ({ worker }) => {
+        worker.use(...createAlbumBackend(albums).handlers);
+        renderWithQueryClient(<MusicBoard />);
+
+        const toListen = await screen.findByRole("region", { name: "To-Listen 1" });
+        const addButton = within(toListen).getByRole("button", { name: "Add music" });
+        const lastCard = within(toListen).getByTestId("album-card-2");
+        expect(lastCard.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(screen.getAllByRole("button", { name: "Add music" })).toHaveLength(1);
+    });
+
+    test("offers Add music in the empty state when no album is open", async ({ worker }) => {
+        worker.use(...createAlbumBackend([]).handlers);
+        const { user } = renderWithQueryClient(<MusicBoard />);
+
+        await user.click(await screen.findByRole("button", { name: "Add music" }));
+
+        expect(await screen.findByRole("dialog", { name: "Add an album" })).toBeInTheDocument();
+    });
+
+    test("shows an empty state in the column that has no albums", async ({ worker }) => {
+        worker.use(...createAlbumBackend([makeAlbum({ id: 2, status: "to-listen" })]).handlers);
+        renderWithQueryClient(<MusicBoard />);
+
+        const listening = await screen.findByRole("region", { name: "Listening 0" });
+        expect(within(listening).getByText("Not listening to anything")).toBeInTheDocument();
+    });
+
+    test("shows an empty state when nothing is left to listen to", async ({ worker }) => {
+        worker.use(...createAlbumBackend([makeAlbum({ id: 1, status: "listening" })]).handlers);
+        renderWithQueryClient(<MusicBoard />);
+
+        const toListen = await screen.findByRole("region", { name: "To-Listen 0" });
+        expect(within(toListen).getByText("No albums to listen to yet")).toBeInTheDocument();
+    });
+
     test("shows the details and songs of albums being listened to", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
-        renderWithQueryClient(<AlbumList status="listening" />);
+        renderWithQueryClient(<MusicBoard />);
 
         const card = await screen.findByTestId("album-card-1");
         expect(within(card).getByRole("heading", { name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
@@ -27,12 +74,11 @@ describe("AlbumList", () => {
         expect(card).toHaveTextContent("7 songs · 17 minutes");
         expect(card).toHaveTextContent("Rating: 7.5");
         expect(within(card).getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
-        expect(screen.queryByTestId("album-card-2")).not.toBeInTheDocument();
     });
 
     test("counts skipped songs as done in the rating counter", async ({ worker }) => {
         worker.use(...createAlbumBackend([makeAlbum({ id: 1, status: "listening" })]).handlers);
-        const { user } = renderWithQueryClient(<AlbumList status="listening" />);
+        const { user } = renderWithQueryClient(<MusicBoard />);
 
         const card = await screen.findByTestId("album-card-1");
         expect(card).toHaveTextContent("0/2 rated");
@@ -45,7 +91,7 @@ describe("AlbumList", () => {
 
     test("shows albums to listen to without songs", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
-        renderWithQueryClient(<AlbumList status="to-listen" />);
+        renderWithQueryClient(<MusicBoard />);
 
         const card = await screen.findByTestId("album-card-2");
         expect(card).toHaveTextContent("<ASSEMBLE25>");
@@ -56,36 +102,36 @@ describe("AlbumList", () => {
 
     test("never lists listened albums, they belong to the artist page", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
-        renderWithQueryClient(<AlbumList status="listening" />);
+        renderWithQueryClient(<MusicBoard />);
 
         await screen.findByTestId("album-card-1");
         expect(screen.queryByText("Already listened")).not.toBeInTheDocument();
     });
 
-    test("shows an empty state", async ({ worker }) => {
+    test("shows one empty state when no album is open", async ({ worker }) => {
         worker.use(...createAlbumBackend([]).handlers);
-        renderWithQueryClient(<AlbumList status="to-listen" />);
+        renderWithQueryClient(<MusicBoard />);
 
         expect(await screen.findByText("No albums yet")).toBeInTheDocument();
     });
 
     test("shows loading cards while albums load", async ({ worker }) => {
         worker.use(http.get("/albums", () => delay("infinite")));
-        renderWithQueryClient(<AlbumList status="listening" />);
+        renderWithQueryClient(<MusicBoard />);
 
         expect(screen.getByRole("status", { name: "Loading albums" })).toBeInTheDocument();
     });
 
     test("deletes an album after asking and reloads the list", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
-        const { user } = renderWithQueryClient(<AlbumList status="listening" />);
+        const { user } = renderWithQueryClient(<MusicBoard />);
 
         await user.click(await screen.findByRole("button", { name: "Delete <LOVE&POP> pt.1" }));
         const dialog = await screen.findByRole("dialog", { name: "Delete this album?" });
         await user.click(within(dialog).getByRole("button", { name: "Delete album" }));
 
         // Only a reloaded list can know that the backend deleted the album.
-        expect(await screen.findByText("No albums yet")).toBeInTheDocument();
+        expect(await screen.findByText("Not listening to anything")).toBeInTheDocument();
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
@@ -96,7 +142,7 @@ describe("AlbumList", () => {
                 response(503).json({ error: "Database is offline" })),
             ...createAlbumBackend(albums).handlers,
         );
-        const { user } = renderWithQueryClient(<AlbumList status="listening" />);
+        const { user } = renderWithQueryClient(<MusicBoard />);
 
         await user.click(await screen.findByRole("button", { name: "Delete <LOVE&POP> pt.1" }));
         const dialog = await screen.findByRole("dialog", { name: "Delete this album?" });
@@ -106,13 +152,14 @@ describe("AlbumList", () => {
         expect(screen.getByTestId("album-card-1")).toBeInTheDocument();
     });
 
-    test("moves an album to another tab when its status changes", async ({ worker }) => {
+    test("moves an album to the other column when its status changes", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
-        const { user } = renderWithQueryClient(<AlbumList status="listening" />);
+        const { user } = renderWithQueryClient(<MusicBoard />);
 
         await user.click(await screen.findByLabelText("Change status of <LOVE&POP> pt.1"));
         await user.click(await screen.findByRole("option", { name: "To-Listen" }));
 
-        expect(await screen.findByText("No albums yet")).toBeInTheDocument();
+        const toListen = await screen.findByRole("region", { name: "To-Listen 2" });
+        expect(within(toListen).getByTestId("album-card-1")).toBeInTheDocument();
     });
 });

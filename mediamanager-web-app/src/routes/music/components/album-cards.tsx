@@ -2,6 +2,7 @@ import { LabeledType } from "@/components/common/labeled-type";
 import { MetaLine } from "@/components/common/meta-line";
 import { LabeledRating } from "@/components/common/rating-badge";
 import { Card } from "@/components/ui/card";
+import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumCover } from "@/components/music/album-cover";
 import { TrackList } from "@/components/music/track-list";
@@ -11,7 +12,7 @@ import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
 import { DeleteAlbumButton } from "./delete-album-button";
 
-/** Full card for the "Listening" tab: details and the song list for rating. */
+/** Full card for the "Listening" column: details and the song list for rating. */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     // Skipped songs count as done, so the counter shows how many songs are still left.
     const progressText = `${countDoneTracks(album.tracks)}/${album.tracks.length} rated`;
@@ -45,25 +46,18 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     );
 }
 
-/** Compact card for the "To-Listen" tab. */
+/** Card for the "To-Listen" column, built like the To-Watch videos. */
 export function ToListenAlbumCard({ album }: { album: AlbumDto }) {
     return (
-        <Card data-testid={`album-card-${album.id}`} className="flex-row flex-wrap items-center gap-3 p-3">
-            {/* Wrapped, because Card removes its top padding when an <img> is its first child. */}
-            <div className="shrink-0">
-                <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />
-            </div>
-            <div className="min-w-0 flex-1">
-                <h3 className="break-words font-semibold leading-snug">{album.title}</h3>
-                <p className="break-words text-sm text-muted-foreground">
-                    {album.artistName} · {formatReleaseDate(album)}
-                </p>
-            </div>
-            <div className="flex items-center gap-1">
-                <AlbumStatusSelect album={album} />
-                <DeleteAlbumButton album={album} />
-            </div>
-        </Card>
+        <QueueCard
+            testId={`album-card-${album.id}`}
+            subtitle={`${album.artistName} · ${formatReleaseDate(album)}`}
+            title={album.title}
+            // 160px is about as high as a video thumbnail in the column, so both lists stay short.
+            media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="mx-auto size-40" />}
+            status={<AlbumStatusSelect album={album} />}
+            deleteButton={<DeleteAlbumButton album={album} />}
+        />
     );
 }
 

@@ -14,7 +14,7 @@ import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { createTestQueryClient, renderWithQueryClient } from "@/testing/render-with-query-client";
 import { pickDate } from "@/testing/pick-date";
-import { VideoList } from "./video-list";
+import { VideoBoard } from "./video-board";
 
 const video: VideoDto = {
     id: 1,
@@ -61,38 +61,100 @@ function startBackend(worker: SetupWorker, videos: VideoDto[]) {
     return backend;
 }
 
-describe("VideoList", () => {
-    test("shows the videos of a tab without a search field", async ({ worker }) => {
-        startBackend(worker, [video]);
-        renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+describe("VideoBoard", () => {
+    test("shows Watching and To-Watch at once, each with its count", async ({ worker }) => {
+        startBackend(worker, [
+            { ...video, id: 1, status: "watching" },
+            { ...video, id: 2, status: "to-watch" },
+            { ...video, id: 3, status: "to-watch" },
+            { ...video, id: 4, status: "watched" },
+        ]);
+        renderWithQueryClient(<VideoBoard />);
 
-        expect(await screen.findByTestId("video-card-1")).toBeInTheDocument();
+        const watching = await screen.findByRole("region", { name: "Watching 1" });
+        const toWatch = screen.getByRole("region", { name: "To-Watch 2" });
+        expect(within(watching).getByTestId("video-card-1")).toBeInTheDocument();
+        expect(within(toWatch).getByTestId("video-card-2")).toBeInTheDocument();
+        expect(within(toWatch).getByTestId("video-card-3")).toBeInTheDocument();
+        // Watched videos live on the artist page.
+        expect(screen.queryByTestId("video-card-4")).not.toBeInTheDocument();
         expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
+        expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     });
 
     test("shows loading cards while videos are pending", async ({ worker }) => {
         worker.use(http.get("/videos", () => delay("infinite")));
 
-        renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+        renderWithQueryClient(<VideoBoard />);
 
         const loading = await screen.findByRole("status", { name: "Loading videos" });
-        expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(2);
+        expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(3);
     });
 
-    test("shows an empty state when there are no videos", async ({ worker }) => {
-        startBackend(worker, []);
-        renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+    test("shows one empty state when no video is open", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "watched" }]);
+        renderWithQueryClient(<VideoBoard />);
 
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: /Watching/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: /To-Watch/ })).not.toBeInTheDocument();
     });
 
-    test("renders videos and deletes only after confirmation", async ({ worker }) => {
+    test("shows an empty state in the column that has no videos", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "to-watch" }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const watching = await screen.findByRole("region", { name: "Watching 0" });
+        expect(within(watching).getByText("Not watching anything")).toBeInTheDocument();
+    });
+
+    test("shows an empty state when nothing is left to watch", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "watching" }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
+        expect(within(toWatch).getByText("No videos to watch yet")).toBeInTheDocument();
+    });
+
+    test("offers Add link below the last video to watch", async ({ worker }) => {
+        startBackend(worker, [{ ...video, id: 2 }, { ...video, id: 3 }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const toWatch = await screen.findByRole("region", { name: "To-Watch 2" });
+        const addButton = within(toWatch).getByRole("button", { name: "Add link" });
+        const lastCard = within(toWatch).getByTestId("video-card-3");
+        expect(lastCard.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test("offers Add link below the empty To-Watch column", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
+        const emptyState = within(toWatch).getByText("No videos to watch yet");
+        const addButton = within(toWatch).getByRole("button", { name: "Add link" });
+        expect(emptyState.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        // Only one place to add, so the page needs no toolbar row.
+        expect(screen.getAllByRole("button", { name: "Add link" })).toHaveLength(1);
+    });
+
+    test("offers Add link in the empty state when no video is open", async ({ worker }) => {
+        startBackend(worker, []);
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByRole("button", { name: "Add link" }));
+
+        expect(await screen.findByRole("dialog", { name: "Add a YouTube video" })).toBeInTheDocument();
+    });
+
+    test("shows a video to watch as a compact row and deletes it only after confirmation", async ({ worker }) => {
         const backend = startBackend(worker, [video]);
-        const { user } = renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+        const { user } = renderWithQueryClient(<VideoBoard />);
 
         const card = await screen.findByTestId("video-card-1");
-        expect(within(card).getByText("First video")).toBeInTheDocument();
-        expect(within(card).queryByRole("link", { name: "First video" })).not.toBeInTheDocument();
+        expect(within(card).getByRole("heading", { name: "First video" })).toBeInTheDocument();
+        // The compact row leaves out the player controls of a video being watched.
+        expect(within(card).queryByRole("button", { name: /Copy link/ })).not.toBeInTheDocument();
 
         await user.click(within(card).getByRole("button", { name: "Delete video" }));
         expect(backend.videos).toHaveLength(1);
@@ -102,20 +164,35 @@ describe("VideoList", () => {
         expect(backend.videos).toEqual([]);
     });
 
+    test("moves a video to Watching when its status changes", async ({ worker }) => {
+        // With a duration: a watching video without one refreshes itself, and that late
+        // request would reach the fake backend of the next test.
+        startBackend(worker, [{ ...video, durationSeconds: 600 }]);
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByLabelText("Change status"));
+        await user.click(await screen.findByRole("option", { name: "Watching" }));
+
+        const watching = await screen.findByRole("region", { name: "Watching 1" });
+        expect(within(watching).getByTestId("video-card-1")).toBeInTheDocument();
+        expect(screen.getByRole("region", { name: "To-Watch 0" })).toBeInTheDocument();
+    });
+
     test("keeps the refresh countdown when cached videos are shown again", () => {
         // Loaded a minute ago with 5 minutes left, so 4 minutes are left now.
         const queryClient = createTestQueryClient();
-        queryClient.setQueryData(queryKeys.videos, [{ ...video, refreshRemainingMs: 300_000 }], {
+        queryClient.setQueryData(queryKeys.videos, [{ ...video, status: "watching", durationSeconds: 600, refreshRemainingMs: 300_000 }], {
             updatedAt: Date.now() - 60_000,
         });
-        renderWithQueryClient(<VideoList filterStatus="to-watch" />, queryClient);
+        renderWithQueryClient(<VideoBoard />, queryClient);
 
         expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
     });
 
-    test("rechecks metadata for an individual saved video", async ({ worker }) => {
-        startBackend(worker, [video]);
-        const { user } = renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+    test("rechecks metadata for an individual video being watched", async ({ worker }) => {
+        // With a duration, so the card does not start a refresh on its own.
+        startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
+        const { user } = renderWithQueryClient(<VideoBoard />);
 
         await user.click(await screen.findByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
 
@@ -123,39 +200,34 @@ describe("VideoList", () => {
         expect(await screen.findByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
     });
 
-    test("moves a video to watched after collecting its description, rating, and artist", async ({ worker }) => {
-        const backend = startBackend(worker, [video]);
-        const { user } = renderWithQueryClient(<VideoList filterStatus="to-watch" />);
+    test.for(["to-watch", "watching"] as const)(
+        "moves a %s video to watched after collecting its description, rating, and artist",
+        async (status, { worker }) => {
+            const backend = startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
+            const { user } = renderWithQueryClient(<VideoBoard />);
 
-        await user.click(await screen.findByLabelText("Change status"));
-        await user.click(await screen.findByRole("option", { name: "Watched" }));
-        await pickDate(user, "Published on", "2025-12-01");
-        await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
-        await user.click(screen.getByRole("radio", { name: "8 Very good" }));
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+            await user.click(await screen.findByLabelText("Change status"));
+            await user.click(await screen.findByRole("option", { name: "Watched" }));
+            await pickDate(user, "Published on", "2025-12-01");
+            await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
+            await user.click(screen.getByRole("radio", { name: "8 Very good" }));
+            await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
-        // Watched videos leave the To-Watch list.
-        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
-        expect(backend.videos[0]).toMatchObject({
-            description: "Funny moment",
-            publishedAt: "2025-12-01",
-            rating: 8,
-            status: "watched",
-            artistId: 1,
-            members: [expect.objectContaining({ id: 1 })],
-        });
-    });
-
-    test("keeps watched videos out of the To-Watch list", async ({ worker }) => {
-        startBackend(worker, [{ ...video, status: "watched" }]);
-        renderWithQueryClient(<VideoList filterStatus="to-watch" />);
-
-        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
-        expect(screen.queryByTestId("video-card-1")).not.toBeInTheDocument();
-    });
+            // Watched videos leave the page.
+            expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+            expect(backend.videos[0]).toMatchObject({
+                description: "Funny moment",
+                publishedAt: "2025-12-01",
+                rating: 8,
+                status: "watched",
+                artistId: 1,
+                members: [expect.objectContaining({ id: 1 })],
+            });
+        },
+    );
 });
 
-describe("VideoList layout on different screens", () => {
+describe("VideoBoard layout on different screens", () => {
     // A gray 16:9 picture, so the thumbnail gets its real height without loading from YouTube.
     const thumbnailUrl = `data:image/svg+xml,${encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="1280" height="720" fill="gray"/></svg>',
@@ -176,16 +248,16 @@ describe("VideoList layout on different screens", () => {
         await page.viewport(414, 896);
     });
 
-    /** Renders the list like on the page (with its padding) at the given screen width. */
+    /** Renders the board like on the page (with its padding) at the given screen width. */
     async function renderOnScreen(worker: SetupWorker, width: number, videoCount = 2) {
         // Sizes and hiding need the real layout, so load the app styles.
         await import("@/index.css");
         await page.viewport(width, 900);
         const videos = [watchingVideo, { ...watchingVideo, id: 2 }].slice(0, videoCount);
-        startBackend(worker, videos);
+        startBackend(worker, [...videos, { ...video, id: 3, title: "Next video" }]);
         renderWithQueryClient(
             <div className={pageContainerClassName}>
-                <VideoList filterStatus="watching" />
+                <VideoBoard />
             </div>,
         );
         for (const image of await screen.findAllByRole("img", { name: "Thumbnail for First video" }) as HTMLImageElement[]) {
@@ -223,7 +295,8 @@ describe("VideoList layout on different screens", () => {
 
     test.for([
         { width: 640, columns: 1 },
-        { width: 1024, columns: 2 },
+        { width: 1024, columns: 1 },
+        { width: 1536, columns: 2 },
     ])("shows separate buttons and the full time in one row at $width px ($columns column(s))", async ({ width, columns }, { worker }) => {
         const actions = await renderOnScreen(worker, width);
         const status = within(actions).getByRole("combobox", { name: "Change status" });
@@ -239,27 +312,52 @@ describe("VideoList layout on different screens", () => {
         expect(sideBySide).toBe(columns === 2);
     });
 
-    test("shows two videos side by side from 1024px", async ({ worker }) => {
-        await renderOnScreen(worker, 1024);
+    test("puts To-Watch below Watching on a tablet", async ({ worker }) => {
+        await renderOnScreen(worker, 768, 1);
 
-        const first = screen.getByTestId("video-card-1").getBoundingClientRect();
-        const second = screen.getByTestId("video-card-2").getBoundingClientRect();
-        expect(second.top).toBe(first.top);
-        expect(second.left).toBeGreaterThan(first.right);
+        const watching = screen.getByRole("region", { name: "Watching 1" }).getBoundingClientRect();
+        const toWatch = screen.getByRole("region", { name: "To-Watch 1" }).getBoundingClientRect();
+        expect(toWatch.top).toBeGreaterThan(watching.bottom);
     });
 
-    test("lets a single video take the whole width at 1024px", async ({ worker }) => {
+    test("puts To-Watch in a column right of Watching from 1024px", async ({ worker }) => {
         await renderOnScreen(worker, 1024, 1);
 
-        const card = screen.getByTestId("video-card-1");
-        const list = card.parentElement as HTMLElement;
-        expect(card.getBoundingClientRect().width).toBe(list.getBoundingClientRect().width);
+        const watching = screen.getByRole("region", { name: "Watching 1" }).getBoundingClientRect();
+        const toWatch = screen.getByRole("region", { name: "To-Watch 1" }).getBoundingClientRect();
+        expect(toWatch.top).toBe(watching.top);
+        expect(toWatch.left).toBeGreaterThan(watching.right);
+        expect(toWatch.width).toBe(320);
+        // A single video fills the space next to the column.
+        expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(watching.width);
     });
 
-    test("stops a single video at 1024px wide on large screens", async ({ worker }) => {
-        await renderOnScreen(worker, 1440, 1);
+    test("stacks title, thumbnail, and controls of a video to watch on a 320px phone", async ({ worker }) => {
+        await renderOnScreen(worker, 320, 1);
 
-        expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(1024);
+        const card = screen.getByTestId("video-card-3");
+        const title = within(card).getByRole("heading", { name: "Next video" }).getBoundingClientRect();
+        const thumbnail = (card.querySelector("img") as HTMLImageElement).getBoundingClientRect();
+        const status = within(card).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(thumbnail.top).toBeGreaterThan(title.bottom);
+        expect(status.top).toBeGreaterThan(thumbnail.bottom);
+        expect(deleteButton.top).toBe(status.top);
+        expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+    });
+
+    test("shows the whole title of a video to watch, however long", async ({ worker }) => {
+        await import("@/index.css");
+        const longTitle = "A very long video title ".repeat(8).trim();
+        startBackend(worker, [{ ...video, title: longTitle }]);
+        renderWithQueryClient(<div className="w-80"><VideoBoard /></div>);
+
+        const title = await screen.findByRole("heading", { name: longTitle });
+        // Not cut off: the box is as high as the text inside it.
+        expect(title.scrollHeight).toBe(title.clientHeight);
+        // More than the two lines it was cut to before.
+        const lineHeight = parseFloat(getComputedStyle(title).lineHeight);
+        expect(title.getBoundingClientRect().height).toBeGreaterThan(2 * lineHeight);
     });
 
     // The player look only changes the background: icons keep shadcn's size for each button size.

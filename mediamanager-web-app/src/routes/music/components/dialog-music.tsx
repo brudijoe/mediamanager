@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { Link2 } from "lucide-react";
-import { AddButton } from "@/components/common/add-button";
+import { Link2, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,7 +15,12 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useCreateAlbum } from "@/hooks/useAlbums";
 
-export function DialogMusic() {
+type DialogMusicProps = {
+    /** Sizes the trigger to its place, e.g. `w-full` below the To-Watch column. */
+    className?: string;
+};
+
+export function DialogMusic({ className }: DialogMusicProps) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
   const createMutation = useCreateAlbum();
@@ -41,7 +45,12 @@ export function DialogMusic() {
       }}
     >
       <DialogTrigger
-        render={<AddButton label="Add music" />}
+        render={
+                    <Button type="button" variant="outline" size="sm" className={className}>
+                        <Plus aria-hidden="true" />
+                        Add music
+                    </Button>
+                }
       />
       <DialogContent className="sm:max-w-lg">
         <form onSubmit={handleSubmit} className="grid gap-4">

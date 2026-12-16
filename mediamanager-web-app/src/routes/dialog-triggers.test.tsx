@@ -8,7 +8,7 @@ import { healthHandler, operational } from "@/testing/msw/health";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { MusicPage } from "./music/music-page";
+import { DialogMusic } from "./music/components/dialog-music";
 import { EntertainmentPage } from "./entertainment/entertainment-page";
 import { DialogLinkInline } from "./videos/components/dialog-link-inline";
 
@@ -16,7 +16,7 @@ import { DialogLinkInline } from "./videos/components/dialog-link-inline";
 // and a render function that drops its props loses the click handler.
 describe("dialog triggers", () => {
     test.for([
-        ["Add music", MusicPage],
+        ["Add music", DialogMusic],
         ["Add entertainment", EntertainmentPage],
         ["Add link", DialogLinkInline],
     ] as const)("%s opens its dialog", async ([buttonName, Page], { worker }) => {
