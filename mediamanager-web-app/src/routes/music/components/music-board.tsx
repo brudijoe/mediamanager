@@ -21,8 +21,8 @@ export function MusicBoard() {
                     current={<AlbumCardSkeleton />}
                     queue={
                         <div className="grid gap-3">
-                            <QueueCardSkeleton mediaClassName="mx-auto size-40" />
-                            <QueueCardSkeleton mediaClassName="mx-auto size-40" />
+                            <QueueCardSkeleton mediaClassName="size-20" />
+                            <QueueCardSkeleton mediaClassName="size-20" />
                         </div>
                     }
                 />

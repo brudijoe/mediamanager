@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 type DetailFactsProps = {
     /** The rows, as DetailRow elements. */
     children: ReactNode;
-    /** Optional picture on the left, e.g. the album cover. On phones it sits above the rows; from sm it sits left of them, both flush with the top below the title. */
+    /** Optional picture on the left, e.g. the album cover. It sits left of the rows when both fit, otherwise above them. */
     media?: ReactNode;
 };
 
@@ -13,10 +13,13 @@ type DetailFactsProps = {
  * cards (e.g. the album being listened to) use it directly, so facts look the same everywhere.
  */
 export function DetailFacts({ children, media }: DetailFactsProps) {
+    // Wraps by the room in the card, not by a breakpoint: the rows move below the picture
+    // only when they would get less than 176px (basis-44). So a small cover stays beside
+    // them on a phone, and a large one moves up only where it really does not fit.
     return (
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+        <div className="flex flex-wrap items-start gap-4">
             {media}
-            <dl className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+            <dl className="grid min-w-0 flex-1 basis-44 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
         </div>
     );
 }

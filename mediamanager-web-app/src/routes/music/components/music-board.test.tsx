@@ -76,7 +76,8 @@ describe("MusicBoard", () => {
         expect(card).toHaveTextContent("tripleS");
         expect(factOf(card, "Type")).toBe("Album");
         expect(card).toHaveTextContent("01.06.2026");
-        expect(factOf(card, "Length")).toBe("7 songs · 17 minutes");
+        expect(factOf(card, "Songs")).toBe("7");
+        expect(factOf(card, "Length")).toBe("17 minutes");
         expect(factOf(card, "Rating")).toBe("7.5");
         // The status select at the bottom already shows the status.
         expect(within(card).queryByText("Status", { selector: "dt" })).not.toBeInTheDocument();
@@ -96,14 +97,21 @@ describe("MusicBoard", () => {
         await waitFor(() => expect(factOf(card, "Rated")).toBe("1/2 songs · 1 song skipped"));
     });
 
-    test("shows albums to listen to without songs", async ({ worker }) => {
+    test("shows albums to listen to with short facts and without songs", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<MusicBoard />);
 
         const card = await screen.findByTestId("album-card-2");
         expect(card).toHaveTextContent("<ASSEMBLE25>");
+        expect(within(card).getByText("tripleS")).toBeInTheDocument();
         // Only the year is known for this album.
-        expect(card).toHaveTextContent("tripleS · 2025");
+        expect(factOf(card, "Released")).toBe("2025");
+        expect(factOf(card, "Songs")).toBe("7");
+        // The status select already shows the status.
+        expect(within(card).queryByText("Status")).not.toBeInTheDocument();
+        // Length and ratings follow on the Listening card.
+        expect(within(card).queryByText("Length")).not.toBeInTheDocument();
+        expect(within(card).queryByText("Rated")).not.toBeInTheDocument();
         expect(within(card).queryByRole("list")).not.toBeInTheDocument();
     });
 

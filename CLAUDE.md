@@ -96,6 +96,13 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      only from `2xl:`), shorter text on phones, or one combined button.
    - Check the narrowest width of each range: 320px (smallest phone), 640px,
      768px, and 1024px. Two-column grids make cards narrower than on a phone.
+   - A picture next to text (cover, avatar beside facts) wraps by the room it
+     has, not by a breakpoint: `flex flex-wrap` with a minimum width on the
+     text (`flex-1 basis-44`), like `DetailFacts`. A breakpoint like
+     `sm:flex-row` stacks it on every phone, even where it would fit (480px),
+     and keeps it side by side in a narrow column. This is not a custom
+     breakpoint or container query; use breakpoints for the page layout
+     (columns, header) as before.
 
 ## Frontend design conventions
 

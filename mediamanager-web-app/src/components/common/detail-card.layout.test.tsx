@@ -46,6 +46,17 @@ describe("DetailCard", () => {
         expect(cover.right).toBeLessThanOrEqual(label.left);
     });
 
+    // Wrapping follows the room, not the sm breakpoint: a wide phone already has space beside the cover.
+    it("puts the picture left of the rows on a 480px phone", async () => {
+        await page.viewport(480, 800);
+        render(<AlbumLikeCard />);
+
+        const cover = screen.getByRole("img", { name: "Cover" }).getBoundingClientRect();
+        const label = screen.getByText("Released").getBoundingClientRect();
+        expect(cover.right).toBeLessThanOrEqual(label.left);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    });
+
     // Under the title, picture and rows both start at the same line, whether the cover
     // is taller (album) or the rows are (video).
     it("lines up the tops of the picture and the rows below the title from 640px", async () => {

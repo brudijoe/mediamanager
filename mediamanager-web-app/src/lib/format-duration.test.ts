@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAlbumSummary, formatTotalDuration, formatTrackDuration } from "./format-duration";
+import { formatTotalDuration, formatTrackDuration } from "./format-duration";
 
 describe("formatTrackDuration", () => {
     it("formats minutes without a leading zero, like YouTube Music", () => {
@@ -26,12 +26,5 @@ describe("formatTotalDuration", () => {
     it("adds hours for long albums", () => {
         expect(formatTotalDuration(3900)).toBe("1 hour 5 minutes");
         expect(formatTotalDuration(7200)).toBe("2 hours");
-    });
-});
-
-describe("formatAlbumSummary", () => {
-    it("combines song count and total duration", () => {
-        expect(formatAlbumSummary(7, 1026)).toBe("7 songs · 17 minutes");
-        expect(formatAlbumSummary(1, 162)).toBe("1 song · 3 minutes");
     });
 });

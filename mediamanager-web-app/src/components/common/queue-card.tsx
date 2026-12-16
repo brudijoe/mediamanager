@@ -8,7 +8,7 @@ type QueueCardProps = {
     /** Small line above the title: the channel or the artist. */
     subtitle: ReactNode;
     title: string;
-    /** The thumbnail (as wide as the card) or the cover (160px, centered). */
+    /** The thumbnail (as wide as the card) or the small cover with the album facts. */
     media: ReactNode;
     status: ReactNode;
     deleteButton: ReactNode;
@@ -18,7 +18,7 @@ type QueueCardProps = {
 
 /**
  * Card for the To-Watch and To-Listen columns. Both use this one layout, so they only
- * differ in their picture (16:9 thumbnail or square cover): names on top with delete
+ * differ in their picture (16:9 thumbnail, or a small cover with facts): names on top with delete
  * at the right, the picture below, and the status at the bottom.
  */
 export function QueueCard({ testId, subtitle, title, media, status, deleteButton, children }: QueueCardProps) {

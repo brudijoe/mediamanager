@@ -13,7 +13,7 @@ const coverUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 
 describe("ToListenAlbumCard layout", () => {
     // Same order as the To-Watch cards: names with delete, picture, then status.
-    test("stacks the title, a centered 160px cover, and the controls", async () => {
+    test("stacks the title, the small cover with its facts, and the controls", async () => {
         renderWithQueryClient(
             <div className="w-80">
                 <ToListenAlbumCard album={makeAlbum({ status: "to-listen", coverUrl })} />
@@ -27,16 +27,31 @@ describe("ToListenAlbumCard layout", () => {
         const deleteButton = within(card).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
 
         expect(cover.top).toBeGreaterThan(title.bottom);
-        expect(cover.width).toBe(160);
-        expect(cover.height).toBe(160);
-        const cardBox = card.getBoundingClientRect();
-        expect(cover.left - cardBox.left).toBeCloseTo(cardBox.right - cover.right, 0);
+        expect(cover.width).toBe(80);
         expect(status.top).toBeGreaterThan(cover.bottom);
         // Delete sits right of the artist line, above the title.
-        const artistLine = within(card).getByText(/^tripleS ·/).getBoundingClientRect();
+        const artistLine = within(card).getByText("tripleS").getBoundingClientRect();
         expect(deleteButton.left).toBeGreaterThan(artistLine.right);
         expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(artistLine.top + artistLine.height / 2, 0);
         expect(deleteButton.bottom).toBeLessThanOrEqual(title.top + 4);
+    });
+
+    // The column is 320px from lg; a 320px phone leaves about 270px for the card's content.
+    test("keeps the facts right of the cover on a 320px phone", async () => {
+        await page.viewport(320, 640);
+        renderWithQueryClient(
+            <div className="w-[296px]">
+                <ToListenAlbumCard album={makeAlbum({ status: "to-listen", coverUrl })} />
+            </div>,
+        );
+
+        const cover = (await screen.findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
+        const card = screen.getByTestId(`album-card-${makeAlbum().id}`);
+        const facts = within(card).getByText("Released").closest("dl")!.getBoundingClientRect();
+
+        expect(facts.left).toBeGreaterThanOrEqual(cover.right);
+        expect(facts.top).toBeCloseTo(cover.top, 0);
+        expect(facts.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
     });
 });
 
@@ -66,6 +81,37 @@ describe("ListeningAlbumCard layout", () => {
         expect(status.left - cardBox.left).toBeLessThan(20);
     });
 
+    // The facts follow the room in the card, not the sm breakpoint: beside the cover on a
+    // 480px phone, below it on a 400px one.
+    test("puts the facts beside the cover as soon as both fit", async () => {
+        await page.viewport(480, 800);
+        renderWithQueryClient(
+            <div className="w-[448px]">
+                <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
+            </div>,
+        );
+
+        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
+        const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
+        const facts = within(card).getByText("Released").closest("dl")!.getBoundingClientRect();
+        expect(facts.left).toBeGreaterThanOrEqual(cover.right);
+        expect(facts.top).toBeCloseTo(cover.top, 0);
+    });
+
+    test("puts the facts below the cover on a 400px phone", async () => {
+        await page.viewport(400, 800);
+        renderWithQueryClient(
+            <div className="w-[368px]">
+                <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
+            </div>,
+        );
+
+        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
+        const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
+        const facts = within(card).getByText("Released").closest("dl")!.getBoundingClientRect();
+        expect(facts.top).toBeGreaterThanOrEqual(cover.bottom);
+    });
+
     // From xl the Listening column (next to To-Listen) is about 870px wide.
     test("puts the songs right of the facts from 1280px", async () => {
         await page.viewport(1280, 800);
@@ -83,7 +129,7 @@ describe("ListeningAlbumCard layout", () => {
         expect(songs.left).toBeGreaterThanOrEqual(facts.right);
         expect(songs.top).toBeLessThan(facts.bottom);
         expect(status.top).toBeGreaterThan(songs.bottom);
-        // Same 160px cover as on the album page and the To-Listen cards.
+        // Same 160px cover as on the album page.
         const cover = within(card).getByRole("img", { name: /^Cover of/ }).getBoundingClientRect();
         expect(cover.width).toBe(160);
         expect(cover.height).toBe(160);

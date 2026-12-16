@@ -1,9 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { DetailFacts } from "@/components/common/detail-card";
 import { AlbumCover } from "@/components/music/album-cover";
+import { AlbumFactRows } from "@/components/music/album-fact-rows";
 import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
-import { formatReleaseDate } from "@/lib/album";
 import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
 import { DeleteAlbumButton } from "./delete-album-button";
@@ -34,15 +35,21 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     );
 }
 
-/** Card for the "To-Listen" column, built like the To-Watch videos. */
+/**
+ * Card for the "To-Listen" column, built like the To-Watch videos: a short version of the
+ * Listening card with a small cover and only the facts that help to pick the next album.
+ */
 export function ToListenAlbumCard({ album }: { album: AlbumDto }) {
     return (
         <QueueCard
             testId={`album-card-${album.id}`}
-            subtitle={`${album.artistName} · ${formatReleaseDate(album)}`}
+            subtitle={album.artistName}
             title={album.title}
-            // 160px is about as high as a video thumbnail in the column, so both lists stay short.
-            media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="mx-auto size-40" />}
+            media={
+                <DetailFacts media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-20" />}>
+                    <AlbumFactRows album={album} short showStatus={false} />
+                </DetailFacts>
+            }
             status={<AlbumStatusSelect album={album} />}
             deleteButton={<DeleteAlbumButton album={album} />}
         />

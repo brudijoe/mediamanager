@@ -82,7 +82,8 @@ describe("AlbumDetailPage", () => {
         expect(detailValue("Type")).toHaveTextContent("Album");
         expect(detailValue("Status")).toHaveTextContent("Listened");
         expect(detailValue("Released")).toHaveTextContent("01.06.2026");
-        expect(detailValue("Length")).toHaveTextContent("7 songs · 17 minutes");
+        expect(detailValue("Songs")).toHaveTextContent("7");
+        expect(detailValue("Length")).toHaveTextContent("17 minutes");
         expect(detailValue("Rating")).toHaveTextContent("7.5");
         expect(detailValue("Rated")).toHaveTextContent("3/4 songs · 1 song skipped");
         expect(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();

@@ -35,8 +35,3 @@ export function formatTotalDuration(seconds: number): string {
     }
     return `${plural(hours, "hour", "hours")} ${plural(minutes, "minute", "minutes")}`;
 }
-
-/** "7 songs · 17 minutes" */
-export function formatAlbumSummary(trackCount: number, totalDurationSeconds: number): string {
-    return `${plural(trackCount, "song", "songs")} · ${formatTotalDuration(totalDurationSeconds)}`;
-}
