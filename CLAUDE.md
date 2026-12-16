@@ -181,7 +181,10 @@ old code.
   its facts stay in one card. The facts (status, type, counts, aliases, …)
   are `DetailRow`s in that card (`media` for a cover), not badges next to
   the title. Cards elsewhere that show the same facts use `DetailFacts`
-  with the same rows (e.g. the Listening album card with `AlbumFactRows`).
+  with the same rows. An album shows cover, facts and songs with
+  `AlbumFactsAndSongs` on its page (inside `DetailTitleCard`) and on the
+  Listening card, so both look the same; the songs move right of the facts
+  from `lg:` on the page and from `xl:` next to To-Listen.
 - **Cards in a list** (Watching, Listening, To-Watch, To-Listen) share one
   order: the names (channel or artist, title) on top with the delete icon
   at the right, then picture and facts, and the status select at the

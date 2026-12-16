@@ -1,5 +1,4 @@
 import { Music } from "lucide-react";
-import { cn } from "cn";
 import { EmptyState } from "@/components/common/empty-state";
 import { QueueCardSkeleton } from "@/components/common/queue-card";
 import { StatusBoard, StatusSection } from "@/components/layout/status-board";
@@ -64,12 +63,10 @@ function ListeningList({ albums }: { albums: AlbumDto[] }) {
         return <EmptyState icon={Music} title="Not listening to anything" />;
     }
 
-    // Two cards side by side only from 2xl: next to the To-Listen column, smaller
-    // screens would leave the song lists too little room.
-    const hasTwoColumns = albums.length > 1;
-
+    // One album per row: a wide card shows its songs right of the facts, two narrow
+    // cards side by side would push the songs below them again.
     return (
-        <div className={cn("grid gap-3", hasTwoColumns && "2xl:grid-cols-2")}>
+        <div className="grid gap-3">
             {albums.map((album) => <ListeningAlbumCard key={album.id} album={album} />)}
         </div>
     );

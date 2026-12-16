@@ -1,10 +1,8 @@
-import { DetailFacts } from "@/components/common/detail-card";
 import { Card } from "@/components/ui/card";
 import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumCover } from "@/components/music/album-cover";
-import { AlbumFactRows } from "@/components/music/album-fact-rows";
-import { TrackList } from "@/components/music/track-list";
+import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
 import { formatReleaseDate } from "@/lib/album";
 import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
@@ -12,7 +10,7 @@ import { DeleteAlbumButton } from "./delete-album-button";
 
 /**
  * Full card for the "Listening" column: names with delete on top, the facts like on the
- * album page, the songs for rating, and the status at the bottom left like on videos.
+ * album page, the songs for rating (right of the facts from xl), and the status at the bottom left like on videos.
  */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     return (
@@ -28,10 +26,7 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
                 </div>
                 <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{album.title}</h3>
             </div>
-            <DetailFacts media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-24" />}>
-                <AlbumFactRows album={album} showStatus={false} />
-            </DetailFacts>
-            <TrackList album={album} />
+            <AlbumFactsAndSongs album={album} songsBesideFrom="xl" showStatus={false} />
             <div>
                 <AlbumStatusSelect album={album} />
             </div>

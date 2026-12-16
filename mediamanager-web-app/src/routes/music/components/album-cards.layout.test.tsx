@@ -1,6 +1,7 @@
 // Loads the real styles, so sizes can be measured in the browser.
 import "@/index.css";
 import { screen, within } from "@testing-library/react";
+import { page } from "vitest/browser";
 import { describe, expect } from "vitest";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { test } from "@/testing/msw/test";
@@ -42,6 +43,7 @@ describe("ToListenAlbumCard layout", () => {
 describe("ListeningAlbumCard layout", () => {
     // Like the other cards: delete at the top right next to the artist, the status at the bottom left.
     test("puts delete at the top right and the status at the bottom", async () => {
+        await page.viewport(414, 896);
         renderWithQueryClient(
             <div className="w-80">
                 <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
@@ -62,5 +64,44 @@ describe("ListeningAlbumCard layout", () => {
         expect(deleteButton.right).toBeLessThanOrEqual(cardBox.right);
         expect(status.top).toBeGreaterThan(songs.bottom);
         expect(status.left - cardBox.left).toBeLessThan(20);
+    });
+
+    // From xl the Listening column (next to To-Listen) is about 870px wide.
+    test("puts the songs right of the facts from 1280px", async () => {
+        await page.viewport(1280, 800);
+        renderWithQueryClient(
+            <div className="w-[870px]">
+                <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
+            </div>,
+        );
+
+        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
+        const facts = within(card).getByText("Released").closest("dl")!.getBoundingClientRect();
+        const songs = within(card).getByRole("list", { name: /^Songs of/ }).getBoundingClientRect();
+        const status = within(card).getByRole("combobox", { name: /^Change status/ }).getBoundingClientRect();
+
+        expect(songs.left).toBeGreaterThanOrEqual(facts.right);
+        expect(songs.top).toBeLessThan(facts.bottom);
+        expect(status.top).toBeGreaterThan(songs.bottom);
+        // Same 160px cover as on the album page and the To-Listen cards.
+        const cover = within(card).getByRole("img", { name: /^Cover of/ }).getBoundingClientRect();
+        expect(cover.width).toBe(160);
+        expect(cover.height).toBe(160);
+    });
+
+    // At lg the column is only about 615px: the songs would squeeze the facts.
+    test("keeps the songs below the facts at 1024px", async () => {
+        await page.viewport(1024, 800);
+        renderWithQueryClient(
+            <div className="w-[615px]">
+                <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
+            </div>,
+        );
+
+        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
+        const facts = within(card).getByText("Released").closest("dl")!.getBoundingClientRect();
+        const songs = within(card).getByRole("list", { name: /^Songs of/ }).getBoundingClientRect();
+
+        expect(songs.top).toBeGreaterThanOrEqual(facts.bottom);
     });
 });

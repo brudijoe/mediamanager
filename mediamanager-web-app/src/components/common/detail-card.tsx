@@ -26,14 +26,33 @@ type DetailCardProps = DetailFactsProps & {
     title: string;
 };
 
-/** The title and facts of a detail page (member, album, video, …) in one card. */
+/** The title and facts of a detail page (member, video, …) in one card. */
 export function DetailCard({ title, children, media }: DetailCardProps) {
+    return (
+        <DetailTitleCard title={title}>
+            <DetailFacts media={media}>{children}</DetailFacts>
+        </DetailTitleCard>
+    );
+}
+
+type DetailTitleCardProps = {
+    /** The page title. */
+    title: string;
+    /** Everything below the title, e.g. the facts and songs of an album. */
+    children: ReactNode;
+};
+
+/**
+ * The card of a `DetailCard` with any content below the title. Use it when a page shows
+ * more than facts in that card, e.g. the album page with its songs.
+ */
+export function DetailTitleCard({ title, children }: DetailTitleCardProps) {
     return (
         <Card>
             <CardContent className="space-y-4">
                 {/* min-w-0 and break-words let long titles wrap on a phone. */}
                 <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
-                <DetailFacts media={media}>{children}</DetailFacts>
+                {children}
             </CardContent>
         </Card>
     );

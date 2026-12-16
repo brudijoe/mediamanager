@@ -3,12 +3,9 @@ import { CircleAlert, Pencil } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { AlbumCover } from "@/components/music/album-cover";
-import { AlbumFactRows } from "@/components/music/album-fact-rows";
-import { TrackList } from "@/components/music/track-list";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { DetailCard } from "@/components/common/detail-card";
+import { DetailTitleCard } from "@/components/common/detail-card";
+import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import { albumPath, artistPath } from "@/lib/slug";
@@ -20,7 +17,7 @@ function AlbumDetailSkeleton() {
         <div className="space-y-6" role="status" aria-label="Loading album">
             <Skeleton className="h-9 w-2/3" />
             <div className="flex gap-4">
-                <Skeleton className="size-32 rounded-md" />
+                <Skeleton className="size-40 rounded-md" />
                 <div className="flex-1 space-y-2">
                     <Skeleton className="h-4 w-1/2" />
                     <Skeleton className="h-4 w-1/3" />
@@ -72,16 +69,10 @@ export function AlbumDetailPage() {
                 }
             />
 
-            <DetailCard title={album.title} media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-40 sm:size-48" />}>
-                <AlbumFactRows album={album} />
-            </DetailCard>
-
-            <section className="space-y-3">
-                <h2 className="text-xl font-semibold">Songs</h2>
-                <Card className="p-3">
-                    <TrackList album={album} />
-                </Card>
-            </section>
+            {/* Like the Listening card, with the songs right of the facts as soon as they fit. */}
+            <DetailTitleCard title={album.title}>
+                <AlbumFactsAndSongs album={album} songsBesideFrom="lg" />
+            </DetailTitleCard>
         </div>
     );
 }

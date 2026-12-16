@@ -102,7 +102,9 @@ export function TrackList({ album }: TrackListProps) {
         <div className="space-y-2">
             <ol aria-label={`Songs of ${album.title}`} className="divide-y">
                 {album.tracks.map((track) => (
-                    <li key={track.id} className="flex items-center gap-2 py-1.5 sm:gap-3">
+                    // No padding above the first and below the last song: the rows only need
+                    // room around the dividers, and the list lines up with the cover next to it.
+                    <li key={track.id} className="flex items-center gap-2 py-1.5 first:pt-0 last:pb-0 sm:gap-3">
                         <span className="w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
                             {track.position}
                         </span>
