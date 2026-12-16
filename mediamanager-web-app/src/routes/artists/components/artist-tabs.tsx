@@ -89,30 +89,26 @@ export function ArtistTabs() {
         </TabsList>
       </Toolbar>
 
-      <InputGroup className="mt-3">
-        <InputGroupInput
-          type="search"
-          aria-label="Search artists"
-          placeholder="Search artists"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-        />
-        <InputGroupAddon>
-          <Search aria-hidden="true" />
-        </InputGroupAddon>
-      </InputGroup>
+      {/* Same spacing as the artist detail page: the search sits where the tab content
+          starts on every page (mt-6), and the list follows close below it (space-y-3). */}
+      <div className="mt-6 space-y-3">
+        <InputGroup>
+          <InputGroupInput
+            type="search"
+            aria-label="Search artists"
+            placeholder="Search artists"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+          />
+          <InputGroupAddon>
+            <Search aria-hidden="true" />
+          </InputGroupAddon>
+        </InputGroup>
 
-      <TabsContent value="female" className="mt-6">
-        {tabContent}
-      </TabsContent>
-
-      <TabsContent value="male" className="mt-6">
-        {tabContent}
-      </TabsContent>
-
-      <TabsContent value="mixed" className="mt-6">
-        {tabContent}
-      </TabsContent>
+        <TabsContent value="female">{tabContent}</TabsContent>
+        <TabsContent value="male">{tabContent}</TabsContent>
+        <TabsContent value="mixed">{tabContent}</TabsContent>
+      </div>
     </Tabs>
   );
 }
