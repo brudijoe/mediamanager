@@ -5,7 +5,7 @@ import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeArtist, makeChannel } from "@/testing/msw/artists";
+import { makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { storedImagesHandler } from "@/testing/msw/images";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -68,7 +68,7 @@ describe("ArtistList", () => {
     ]);
   });
 
-  test("shows the number of listened releases", async ({ worker }) => {
+  test("shows the number of listened releases, also when it is 0", async ({ worker }) => {
     startBackend(worker, [
       makeAlbum({ id: 1, artistId: 2, status: "listened" }),
       makeAlbum({ id: 2, artistId: 2, status: "listened" }),
@@ -87,7 +87,31 @@ describe("ArtistList", () => {
     expect(await within(triples).findByText("2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
-    expect(within(aespa).queryByText(/release/)).not.toBeInTheDocument();
+    expect(within(aespa).getByText("0 releases")).toBeInTheDocument();
+  });
+
+  test("shows the number of members, except for solo artists", async ({ worker }) => {
+    startBackend(worker);
+    renderWithQueryClient(
+      <MemoryRouter>
+        <ArtistList
+          artists={[
+            makeArtist({
+              id: 2,
+              name: "tripleS",
+              members: [makeMember({ id: 1, name: "SeoYeon" }), makeMember({ id: 2, name: "HyeRin" })],
+            }),
+            makeArtist({ id: 3, name: "IU", type: "solo", members: [makeMember({ id: 3, name: "IU" })] }),
+            makeArtist({ id: 4, name: "aespa" }),
+          ]}
+        />
+      </MemoryRouter>
+    );
+
+    const triples = screen.getByRole("link", { name: "Open tripleS" });
+    expect(await within(triples).findByText("2 members")).toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Open IU" })).queryByText(/member/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("link", { name: "Open aespa" })).getByText("0 members")).toBeInTheDocument();
   });
 
   test("shows the picture of the official channel, not of a fan channel", async ({ worker }) => {

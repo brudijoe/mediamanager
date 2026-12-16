@@ -42,6 +42,13 @@ function videoCountLabel(count: number) {
   return `${count} videos`;
 }
 
+function memberCountLabel(count: number) {
+  if (count === 1) {
+    return "1 member";
+  }
+  return `${count} members`;
+}
+
 export function ArtistList({ artists }: ArtistListProps) {
   const { data: videos = [] } = useVideos();
   const { data: albums = [] } = useAlbums();
@@ -82,8 +89,9 @@ export function ArtistList({ artists }: ArtistListProps) {
               <MetaLine
                 items={[
                   videoCountLabel(videoCount),
-                  // Most artists have no music yet, so "0 releases" is left out.
-                  releaseCount > 0 && releaseCountLabel(releaseCount),
+                  releaseCountLabel(releaseCount),
+                  // A solo artist is their own only member, so the count says nothing.
+                  artist.type !== "solo" && memberCountLabel(artist.members.length),
                 ]}
               />
             </span>
