@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 type DetailCardProps = {
     /** The rows, as DetailRow elements. */
     children: ReactNode;
-    /** Optional picture on the left, e.g. the album cover. On phones it sits above the rows. */
+    /** Optional picture on the left, e.g. the album cover. On phones it sits above the rows; from sm the picture and the rows are centered on each other. */
     media?: ReactNode;
 };
 
@@ -12,7 +12,7 @@ type DetailCardProps = {
 export function DetailCard({ children, media }: DetailCardProps) {
     return (
         <Card>
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
                 {media}
                 <dl className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
             </CardContent>

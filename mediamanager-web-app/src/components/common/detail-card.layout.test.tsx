@@ -33,4 +33,17 @@ describe("DetailCard", () => {
         const label = screen.getByText("Released").getBoundingClientRect();
         expect(cover.right).toBeLessThanOrEqual(label.left);
     });
+
+    // Picture and rows are two boxes: the shorter one sits in the middle of the taller one,
+    // whether that is a tall cover (album) or many rows (video).
+    it("centers the picture and the rows on each other from 640px", async () => {
+        await page.viewport(1024, 800);
+        render(<AlbumLikeCard />);
+
+        const cover = screen.getByRole("img", { name: "Cover" }).getBoundingClientRect();
+        const rows = screen.getByText("Released").closest("dl")!.getBoundingClientRect();
+        const coverMiddle = cover.top + cover.height / 2;
+        const rowsMiddle = rows.top + rows.height / 2;
+        expect(Math.abs(coverMiddle - rowsMiddle)).toBeLessThanOrEqual(1);
+    });
 });
