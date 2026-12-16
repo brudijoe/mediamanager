@@ -16,16 +16,11 @@ import { useState } from "react";
 import { useUpdateArtist } from "@/hooks/useArtists";
 import type { ArtistDto, ArtistInput } from "@/api/artists";
 import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
+import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
 
-type Gender = NonNullable<ArtistInput["gender"]>;
 type Status = NonNullable<ArtistInput["status"]>;
 
-// Passed as `items`, so the trigger shows the label ("Group") and not the value ("group").
-const GENDER_ITEMS: { label: string; value: Gender }[] = [
-  { label: "Female", value: "female" },
-  { label: "Male", value: "male" },
-  { label: "Mixed", value: "mixed" },
-];
+// Passed as `items`, so the trigger shows the label ("Active") and not the value ("active").
 const STATUS_ITEMS: { label: string; value: Status }[] = [
   { label: "Active", value: "active" },
   { label: "Disbanded", value: "disbanded" },
@@ -43,7 +38,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<ArtistType>("group");
-  const [gender, setGender] = useState<Gender>("mixed");
+  const [gender, setGender] = useState<ArtistGender>("mixed");
   const [status, setStatus] = useState<Status>("active");
   const mutation = useUpdateArtist();
 
@@ -112,14 +107,14 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
           </Field>
           <Field>
             <FieldLabel htmlFor="artist-gender">Gender</FieldLabel>
-            <Select items={GENDER_ITEMS} value={gender} onValueChange={(value) => setGender(value as Gender)}>
+            <Select items={ARTIST_GENDER_ITEMS} value={gender} onValueChange={(value) => setGender(value as ArtistGender)}>
               <SelectTrigger id="artist-gender" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   <SelectLabel>Gender</SelectLabel>
-                  {GENDER_ITEMS.map((item) => (
+                  {ARTIST_GENDER_ITEMS.map((item) => (
                     <SelectItem key={item.value} value={item.value}>
                       {item.label}
                     </SelectItem>

@@ -10,8 +10,11 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
+import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
 
 type ArtistFiltersProps = {
+  visibleGenders: ArtistGender[];
+  onVisibleGendersChange: (genders: ArtistGender[]) => void;
   visibleTypes: ArtistType[];
   onVisibleTypesChange: (types: ArtistType[]) => void;
   showDisbanded: boolean;
@@ -20,11 +23,21 @@ type ArtistFiltersProps = {
 
 /** "Filters" menu of the artists page. It stays open, so several filters can be set in a row. */
 export function ArtistFilters({
+  visibleGenders,
+  onVisibleGendersChange,
   visibleTypes,
   onVisibleTypesChange,
   showDisbanded,
   onShowDisbandedChange,
 }: ArtistFiltersProps) {
+  function toggleGender(gender: ArtistGender, visible: boolean) {
+    if (visible) {
+      onVisibleGendersChange([...visibleGenders, gender]);
+    } else {
+      onVisibleGendersChange(visibleGenders.filter((visibleGender) => visibleGender !== gender));
+    }
+  }
+
   function toggleType(type: ArtistType, visible: boolean) {
     if (visible) {
       onVisibleTypesChange([...visibleTypes, type]);
@@ -44,6 +57,19 @@ export function ArtistFilters({
         }
       />
       <DropdownMenuContent align="end" className="w-auto">
+        <DropdownMenuGroup>
+          <DropdownMenuLabel>Gender</DropdownMenuLabel>
+          {ARTIST_GENDER_ITEMS.map((gender) => (
+            <DropdownMenuCheckboxItem
+              key={gender.value}
+              checked={visibleGenders.includes(gender.value)}
+              onCheckedChange={(checked) => toggleGender(gender.value, checked)}
+            >
+              {gender.label}
+            </DropdownMenuCheckboxItem>
+          ))}
+        </DropdownMenuGroup>
+        <DropdownMenuSeparator />
         <DropdownMenuGroup>
           <DropdownMenuLabel>Type</DropdownMenuLabel>
           {ARTIST_TYPE_ITEMS.map((type) => (

@@ -18,8 +18,8 @@ describe("ArtistsPage", () => {
         renderWithQueryClient(<MemoryRouter><ArtistsPage /></MemoryRouter>);
 
         // Wait until the artists are loaded, so the missing button is not just still loading.
-        expect(await screen.findByText("No artists in this category yet.")).toBeInTheDocument();
-        expect(screen.getByRole("tablist", { name: "Artist gender filters" })).toBeInTheDocument();
+        expect(await screen.findByText("No artists yet")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /add artist/i })).not.toBeInTheDocument();
     });
 });

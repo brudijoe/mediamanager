@@ -10,7 +10,7 @@ import { http } from "@/testing/msw/http";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { ArtistTabs } from "./artist-tabs";
+import { ArtistBrowser } from "./artist-browser";
 
 const testArtists = [
     makeArtist({ id: 1, name: "tripleS" }),
@@ -30,9 +30,9 @@ function startBackend(worker: SetupWorker) {
     );
 }
 
-function renderTabs(worker: SetupWorker) {
+function renderBrowser(worker: SetupWorker) {
     startBackend(worker);
-    return renderTabsOnly();
+    return renderBrowserOnly();
 }
 
 async function chooseFilter(user: UserEvent, name: string) {
@@ -40,17 +40,17 @@ async function chooseFilter(user: UserEvent, name: string) {
     await user.click(await screen.findByRole("menuitemcheckbox", { name }));
 }
 
-function renderTabsOnly() {
+function renderBrowserOnly() {
     return renderWithQueryClient(
         <MemoryRouter>
-            <ArtistTabs />
+            <ArtistBrowser />
         </MemoryRouter>,
     );
 }
 
-describe("ArtistTabs", () => {
+describe("ArtistBrowser", () => {
     test("shows only active artists by default and only disbanded ones when that filter is on", async ({ worker }) => {
-        const { user } = renderTabs(worker);
+        const { user } = renderBrowser(worker);
 
         expect(await screen.findByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open IZ*ONE" })).not.toBeInTheDocument();
@@ -61,20 +61,41 @@ describe("ArtistTabs", () => {
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 
-    test("shows the number of artists on each tab and updates it with the filters", async ({ worker }) => {
-        const { user } = renderTabs(worker);
+    test("shows artists of all genders in one list", async ({ worker }) => {
+        renderBrowser(worker);
+
+        expect(await screen.findByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open BTS" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open KARD" })).toBeInTheDocument();
+        expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+    });
+
+    test("hides the artists of a gender that is turned off", async ({ worker }) => {
+        const { user } = renderBrowser(worker);
+
+        await screen.findByRole("link", { name: "Open BTS" });
+        await chooseFilter(user, "Male");
+        await user.click(screen.getByRole("menuitemcheckbox", { name: "Mixed" }));
+
+        expect(screen.queryByRole("link", { name: "Open BTS" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open KARD" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        expect(screen.getByRole("menuitemcheckbox", { name: "Female" })).toBeChecked();
+    });
+
+    test("shows a hint when the filters hide every artist", async ({ worker }) => {
+        const { user } = renderBrowser(worker);
 
         await screen.findByRole("link", { name: "Open tripleS" });
-        const tabNames = () => screen.getAllByRole("tab").map((tab) => tab.textContent);
-        expect(tabNames()).toEqual(["Female 4", "Male 1", "Mixed 1"]);
+        await chooseFilter(user, "Female");
+        await user.click(screen.getByRole("menuitemcheckbox", { name: "Male" }));
+        await user.click(screen.getByRole("menuitemcheckbox", { name: "Mixed" }));
 
-        await chooseFilter(user, "Only disbanded");
-
-        expect(tabNames()).toEqual(["Female 1", "Male 0", "Mixed 0"]);
+        expect(screen.getByText("No artists match the filters.")).toBeInTheDocument();
     });
 
     test("hides the artists of a type that is turned off", async ({ worker }) => {
-        const { user } = renderTabs(worker);
+        const { user } = renderBrowser(worker);
 
         expect(await screen.findByRole("link", { name: "Open QWER" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Open YENA" })).toBeInTheDocument();
@@ -89,20 +110,19 @@ describe("ArtistTabs", () => {
         expect(screen.getByRole("menuitemcheckbox", { name: "Group" })).toBeChecked();
     });
 
-    test("finds a group by a case-insensitive name and shows the matches per tab", async ({ worker }) => {
-        const { user } = renderTabs(worker);
+    test("finds a group by a case-insensitive name", async ({ worker }) => {
+        const { user } = renderBrowser(worker);
 
         await screen.findByRole("link", { name: "Open tripleS" });
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "triples");
 
         expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open ARTMS" })).not.toBeInTheDocument();
-        const tabNames = screen.getAllByRole("tab").map((tab) => tab.textContent);
-        expect(tabNames).toEqual(["Female 1", "Male 0", "Mixed 0"]);
+        expect(screen.queryByRole("link", { name: "Open BTS" })).not.toBeInTheDocument();
     });
 
     test("shows a hint when no group matches the search", async ({ worker }) => {
-        const { user } = renderTabs(worker);
+        const { user } = renderBrowser(worker);
 
         await screen.findByRole("link", { name: "Open tripleS" });
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "unknown");
@@ -114,9 +134,9 @@ describe("ArtistTabs", () => {
         startBackend(worker);
         // Added last, so it answers before the backend.
         worker.use(http.get("/artists", () => delay("infinite")));
-        renderTabsOnly();
+        renderBrowserOnly();
 
         expect(await screen.findByRole("status", { name: "Loading artists" })).toBeInTheDocument();
-        expect(screen.queryByText("No artists in this category yet.")).not.toBeInTheDocument();
+        expect(screen.queryByText("No artists yet")).not.toBeInTheDocument();
     });
 });

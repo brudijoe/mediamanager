@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type ToolbarProps = {
-    /** Usually the TabsList. */
+    /** Tabs or a search field, on the left. */
     children?: ReactNode;
     /** The "Filters" menu. Sits on the right, before the action. */
     filters?: ReactNode;
@@ -10,7 +10,7 @@ type ToolbarProps = {
 };
 
 /**
- * One row with tabs on the left and filters plus the main action on the right.
+ * One row with tabs (or a search) on the left and filters plus the main action on the right.
  * Every page uses the same order, so users always find them in the same place.
  */
 export function Toolbar({ children, filters, action }: ToolbarProps) {
