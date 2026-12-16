@@ -1,5 +1,6 @@
 import { Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { cn } from "cn";
 import {
     useDeleteVideo,
     useVideos,
@@ -29,13 +30,15 @@ export function VideoList({ filterStatus }: VideoListProps) {
     }
 
     const filteredVideos = videos.filter((video) => video.status === filterStatus);
+    // A single video takes the whole width; a second column would only stay empty.
+    const hasTwoColumns = filteredVideos.length > 1;
 
     return (
         <section className="space-y-6">
             {filteredVideos.length === 0 ? (
                 <EmptyState icon={Video} title="No videos yet" />
             ) : (
-                <div className="grid gap-3 lg:grid-cols-2">
+                <div className={cn("grid gap-3", hasTwoColumns && "lg:grid-cols-2")}>
                     {filteredVideos.map((video) => (
                         <VideoCard
                             key={video.id}

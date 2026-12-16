@@ -177,11 +177,12 @@ describe("VideoList layout on different screens", () => {
     });
 
     /** Renders the list like on the page (with its padding) at the given screen width. */
-    async function renderOnScreen(worker: SetupWorker, width: number) {
+    async function renderOnScreen(worker: SetupWorker, width: number, videoCount = 2) {
         // Sizes and hiding need the real layout, so load the app styles.
         await import("@/index.css");
         await page.viewport(width, 900);
-        startBackend(worker, [watchingVideo, { ...watchingVideo, id: 2 }]);
+        const videos = [watchingVideo, { ...watchingVideo, id: 2 }].slice(0, videoCount);
+        startBackend(worker, videos);
         renderWithQueryClient(
             <div className={pageContainerClassName}>
                 <VideoList filterStatus="watching" />
@@ -236,6 +237,23 @@ describe("VideoList layout on different screens", () => {
         const [firstCard, secondCard] = [screen.getByTestId("video-card-1"), screen.getByTestId("video-card-2")];
         const sideBySide = topOf(firstCard) === topOf(secondCard);
         expect(sideBySide).toBe(columns === 2);
+    });
+
+    test("shows two videos side by side from 1024px", async ({ worker }) => {
+        await renderOnScreen(worker, 1024);
+
+        const first = screen.getByTestId("video-card-1").getBoundingClientRect();
+        const second = screen.getByTestId("video-card-2").getBoundingClientRect();
+        expect(second.top).toBe(first.top);
+        expect(second.left).toBeGreaterThan(first.right);
+    });
+
+    test("lets a single video take the whole width at 1024px", async ({ worker }) => {
+        await renderOnScreen(worker, 1024, 1);
+
+        const card = screen.getByTestId("video-card-1");
+        const list = card.parentElement as HTMLElement;
+        expect(card.getBoundingClientRect().width).toBe(list.getBoundingClientRect().width);
     });
 
     // The player look only changes the background: icons keep shadcn's size for each button size.
