@@ -169,23 +169,17 @@ function isHealthChecking(health: Health) {
 /** The traffic-light dot. Also used inside the mobile header menu. */
 export function SystemStatusDot() {
     const health = useHealth()
-    const isOperational = health.isOperational
     const indicatorColor = getIndicatorColor(
         isHealthChecking(health),
-        isOperational,
+        health.isOperational,
         health.isError,
     )
 
     return (
-        <span className="relative flex size-3">
-            <span
-                data-testid="system-status-dot"
-                className={cn("relative inline-flex size-3 rounded-full", indicatorColor)}
-            />
-            {isOperational && (
-                <span className="absolute inline-flex size-full animate-ping rounded-full bg-success opacity-40" />
-            )}
-        </span>
+        <span
+            data-testid="system-status-dot"
+            className={cn("flex size-3 shrink-0 rounded-full", indicatorColor)}
+        />
     )
 }
 
