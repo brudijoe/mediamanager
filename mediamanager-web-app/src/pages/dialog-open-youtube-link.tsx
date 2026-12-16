@@ -1,7 +1,8 @@
 import { useRef, useState, type ReactNode } from "react";
-import { CirclePlay } from "lucide-react";
+import { CirclePlay, Info } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -154,6 +155,10 @@ export function DialogOpenYouTubeLink({
     }
     const savedPositionSeconds = activeTimestampInput?.positionSeconds ?? 0;
     const positionChanged = seconds !== null && seconds !== savedPositionSeconds;
+    // Otherwise "Save position" is just disabled after pasting a link, which looks like a bug.
+    const linkHasSavedPosition = timeLink.trim() !== ""
+        && timeLinkError === null
+        && seconds === savedPositionSeconds;
     let targetUrl: string | undefined = dialogUrl;
     let continueDisabled = false;
     if (activeTimestampInput) {
@@ -273,6 +278,12 @@ export function DialogOpenYouTubeLink({
                                 onChange={(event) => changeTimeLink(event.target.value)}
                             />
                             {timeLinkError && <FieldError>{timeLinkError}</FieldError>}
+                            {linkHasSavedPosition && (
+                                <Alert role="note">
+                                    <Info />
+                                    <AlertTitle>This position is already saved.</AlertTitle>
+                                </Alert>
+                            )}
                         </Field>
                     </FieldGroup>
                 )}

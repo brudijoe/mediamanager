@@ -192,10 +192,20 @@ old code.
   and renders nothing when empty, so `<FieldError>{error}</FieldError>` needs
   no `{error && …}`. Which errors a component shows itself is described in
   "Data loading and errors" below.
-- **Hints that need action** (data YouTube did not provide, a missing
-  channel or members): `WarningAlert` from `@/components/common/warning-alert`
-  (amber icon, title says what is missing, description what to do). Purely
-  informative hints use shadcn's `Alert` with the `Info` icon.
+- **Messages in forms and dialogs** have three levels, like the status
+  colors:
+  - **Error (red):** `FieldError` under the field. Saving is not possible
+    (a missing required field, an invalid link or time).
+  - **Warning (amber):** `WarningAlert` from
+    `@/components/common/warning-alert` for something the user has to fix or
+    add (data YouTube did not provide, a missing channel or members). The
+    title says what is missing, the description what to do. When the app can
+    start the fix, pass it as `action` (e.g. an "Open on YouTube" link), so
+    the user does not have to look for it.
+  - **Info (neutral):** shadcn's `Alert role="note"` with the `Info` icon and
+    an `AlertTitle`, when nothing needs to be done but the user should know
+    why something is the way it is, e.g. "This position is already saved."
+    next to a disabled save button, or "YouTube only provided the year …".
 - **Required fields:** the label shows `(required)` (visible only, the control
   carries `required`/`aria-required`). Forms with more than one required
   field, or with controls the browser cannot check (radio cards, combobox,

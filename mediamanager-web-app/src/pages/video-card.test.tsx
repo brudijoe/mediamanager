@@ -512,6 +512,8 @@ describe("VideoCard", () => {
 
         await chooseWatched(user);
         expect(screen.getByRole("note")).toHaveTextContent("YouTube did not provide a publication date.");
+        expect(within(screen.getByRole("note")).getByRole("link", { name: "Open on YouTube" }))
+            .toHaveAttribute("href", video.url);
 
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
         expect(props.onSaveDetails).not.toHaveBeenCalled();
@@ -764,6 +766,20 @@ describe("VideoCard", () => {
             expect(timestampValue(dialog)).toBe("1526");
             expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
             expect(within(dialog).getByRole("button", { name: "Save position" })).toBeEnabled();
+        });
+
+        test("says when the time in the link is already the saved position", async () => {
+            const user = userEvent.setup();
+            const dialog = await openResumeDialog(user);
+
+            await pasteLink(user, dialog, "https://www.youtube.com/watch?v=hnd_600CsKk&t=60");
+
+            expect(within(dialog).getByRole("note")).toHaveTextContent("This position is already saved.");
+            expect(within(dialog).getByRole("button", { name: "Save position" })).toBeDisabled();
+
+            await user.clear(within(dialog).getByLabelText("YouTube link with time (optional)"));
+            await user.paste("https://www.youtube.com/watch?v=hnd_600CsKk&t=926s");
+            expect(within(dialog).queryByRole("note")).not.toBeInTheDocument();
         });
 
         test("also accepts short links with a minutes-and-seconds time", async () => {

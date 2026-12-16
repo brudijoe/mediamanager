@@ -1,10 +1,11 @@
 import { useState, type ReactNode, type SubmitEvent } from "react";
+import { ExternalLink } from "lucide-react";
 
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import { getHighlightKeywords } from "@/lib/video-keywords";
@@ -301,7 +302,21 @@ export function DialogVideoDetails({
                         <FieldError>{visibleErrors.publishedAt}</FieldError>
                         {/* Inside the field, so it reads as part of the date and not of the status above. */}
                         {!publishedAt && (
-                            <WarningAlert title="YouTube did not provide a publication date.">
+                            <WarningAlert
+                                title="YouTube did not provide a publication date."
+                                action={
+                                    // A real link (not a Button with an <a>), so it keeps the link role.
+                                    <a
+                                        href={video.url}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        className={buttonVariants({ variant: "outline", size: "sm" })}
+                                    >
+                                        <ExternalLink aria-hidden="true" />
+                                        Open on YouTube
+                                    </a>
+                                }
+                            >
                                 Look it up on the video page.
                             </WarningAlert>
                         )}
