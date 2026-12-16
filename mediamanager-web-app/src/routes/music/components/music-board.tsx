@@ -78,7 +78,7 @@ function ListeningList({ albums }: { albums: AlbumDto[] }) {
 // New albums always start as To-Listen, so "Add music" sits at the end of this column
 // instead of taking a whole row above the page.
 function ToListenList({ albums }: { albums: AlbumDto[] }) {
-    let list = <EmptyState icon={Music} title="No albums to listen to yet" />;
+    let list = <EmptyState icon={Music} title="No music to listen to yet" />;
     if (albums.length > 0) {
         list = (
             <div className="grid gap-3">

@@ -64,7 +64,7 @@ describe("MusicBoard", () => {
         renderWithQueryClient(<MusicBoard />);
 
         const toListen = await screen.findByRole("region", { name: "To-Listen 0" });
-        expect(within(toListen).getByText("No albums to listen to yet")).toBeInTheDocument();
+        expect(within(toListen).getByText("No music to listen to yet")).toBeInTheDocument();
     });
 
     test("shows the details and songs of albums being listened to", async ({ worker }) => {
