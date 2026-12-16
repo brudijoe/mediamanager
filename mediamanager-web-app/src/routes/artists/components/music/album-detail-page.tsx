@@ -3,40 +3,17 @@ import { CircleAlert, Pencil } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { PageHeader } from "@/components/layout/page-header";
 import { AlbumCover } from "@/components/music/album-cover";
+import { AlbumFactRows } from "@/components/music/album-fact-rows";
 import { TrackList } from "@/components/music/track-list";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { DetailCard, DetailRow } from "@/components/common/detail-card";
-import { RatingBadge } from "@/components/common/rating-badge";
+import { DetailCard } from "@/components/common/detail-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
-import {
-    albumStatusLabels,
-    countDoneTracks,
-    countSkippedTracks,
-    formatReleaseDate,
-    joinWithDots,
-    releaseTypeLabels,
-    skippedSongsLabel,
-} from "@/lib/album";
-import type { AlbumDto } from "@/types/types";
-import { formatAlbumSummary } from "@/lib/format-duration";
 import { albumPath, artistPath } from "@/lib/slug";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { EditAlbumDialog } from "./edit-album-dialog";
-
-/** "4/5 songs · 1 song skipped": skipped songs count as done. */
-function ratedSongsText(album: AlbumDto): string {
-    const skippedCount = countSkippedTracks(album.tracks);
-    let skippedText = null;
-    if (skippedCount > 0) {
-        skippedText = skippedSongsLabel(skippedCount);
-    }
-    return joinWithDots([`${countDoneTracks(album.tracks)}/${album.tracks.length} songs`, skippedText]);
-}
 
 function AlbumDetailSkeleton() {
     return (
@@ -95,20 +72,8 @@ export function AlbumDetailPage() {
                 }
             />
 
-            <PageHeader title={album.title} />
-
-            <DetailCard media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-40 sm:size-48" />}>
-                <DetailRow label="Type">
-                    <Badge variant="secondary">{releaseTypeLabels[album.type]}</Badge>
-                </DetailRow>
-                <DetailRow label="Status">{albumStatusLabels[album.status]}</DetailRow>
-                <DetailRow label="Released">{formatReleaseDate(album)}</DetailRow>
-                <DetailRow label="Length">{formatAlbumSummary(album.trackCount, album.totalDurationSeconds)}</DetailRow>
-                <DetailRow label="Rating">
-                    {album.rating === null && "Not rated"}
-                    {album.rating !== null && <RatingBadge rating={album.rating} />}
-                </DetailRow>
-                <DetailRow label="Rated">{ratedSongsText(album)}</DetailRow>
+            <DetailCard title={album.title} media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-40 sm:size-48" />}>
+                <AlbumFactRows album={album} />
             </DetailCard>
 
             <section className="space-y-3">

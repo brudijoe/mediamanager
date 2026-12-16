@@ -11,7 +11,7 @@ type MemberProfileProps = {
     highlightCount: number;
 };
 
-/** Everything about the person in one card: picture, status, counts, aliases and other groups. */
+/** Everything about the person in one card: name, picture, status, counts, aliases and other groups. */
 export function MemberProfile({ member, videoCount, highlightCount }: MemberProfileProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
@@ -22,6 +22,7 @@ export function MemberProfile({ member, videoCount, highlightCount }: MemberProf
 
     return (
         <DetailCard
+            title={member.name}
             media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-32" />}
         >
             <DetailRow label="Status">

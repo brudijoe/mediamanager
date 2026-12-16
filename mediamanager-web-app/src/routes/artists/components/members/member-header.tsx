@@ -3,7 +3,6 @@ import { Pencil } from "lucide-react";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { PageHeader } from "@/components/layout/page-header";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { artistPath, memberPath, slugify } from "@/lib/slug";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
@@ -58,8 +57,6 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                     />
                 }
             />
-
-            <PageHeader title={member.name} />
 
             <MemberProfile member={member} videoCount={videoCount} highlightCount={highlightCount} />
         </>

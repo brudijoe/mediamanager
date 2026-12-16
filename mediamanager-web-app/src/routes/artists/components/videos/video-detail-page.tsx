@@ -7,7 +7,6 @@ import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { PageHeader } from "@/components/layout/page-header";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useArtists } from "@/hooks/useArtists";
@@ -117,9 +116,8 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 }
             />
 
-            <PageHeader title={name} />
-
             <DetailCard
+                title={name}
                 media={(
                     <VideoThumbnail
                         url={video.thumbnailUrl}

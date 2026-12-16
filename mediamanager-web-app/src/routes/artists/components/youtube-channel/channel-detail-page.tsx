@@ -6,7 +6,6 @@ import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { PageHeader } from "@/components/layout/page-header";
 import { buttonVariants } from "@/components/ui/button";
 import { useUpdateYouTubeChannel } from "@/hooks/useArtists";
 import { formatGermanDate } from "@/lib/format-date";
@@ -61,9 +60,8 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                 }
             />
 
-            <PageHeader title={channel.name} />
-
             <DetailCard
+                title={channel.name}
                 media={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-32" />}
             >
                 <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>

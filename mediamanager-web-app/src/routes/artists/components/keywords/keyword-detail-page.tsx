@@ -3,7 +3,6 @@ import { CircleAlert, SearchX } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { PageHeader } from "@/components/layout/page-header";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { useVideos } from "@/hooks/useVideos";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
@@ -31,8 +30,7 @@ export function KeywordDetailPage() {
     return (
         <div className="space-y-6">
             <DetailBreadcrumb parents={artistBreadcrumbParents(artist.name)} current={keyword} />
-            <PageHeader title={keyword} />
-            <DetailCard>
+            <DetailCard title={keyword}>
                 <DetailRow label="Videos">{videos.length}</DetailRow>
                 <DetailRow label="Highlights">{highlights.length}</DetailRow>
             </DetailCard>

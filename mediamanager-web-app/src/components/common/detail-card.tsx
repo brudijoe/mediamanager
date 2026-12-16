@@ -1,20 +1,39 @@
 import type { ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 
-type DetailCardProps = {
+type DetailFactsProps = {
     /** The rows, as DetailRow elements. */
     children: ReactNode;
-    /** Optional picture on the left, e.g. the album cover. On phones it sits above the rows; from sm the picture and the rows are centered on each other. */
+    /** Optional picture on the left, e.g. the album cover. On phones it sits above the rows; from sm it sits left of them, both flush with the top below the title. */
     media?: ReactNode;
 };
 
-/** The facts of a detail page (member, album, keyword) in one card, as label/value rows. */
-export function DetailCard({ children, media }: DetailCardProps) {
+/**
+ * A picture with its label/value rows. Detail pages show it in a `DetailCard`; other
+ * cards (e.g. the album being listened to) use it directly, so facts look the same everywhere.
+ */
+export function DetailFacts({ children, media }: DetailFactsProps) {
+    return (
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+            {media}
+            <dl className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+        </div>
+    );
+}
+
+type DetailCardProps = DetailFactsProps & {
+    /** The page title. It sits inside the card, so the name and its facts stay together. */
+    title: string;
+};
+
+/** The title and facts of a detail page (member, album, video, …) in one card. */
+export function DetailCard({ title, children, media }: DetailCardProps) {
     return (
         <Card>
-            <CardContent className="flex flex-col gap-4 sm:flex-row sm:items-center">
-                {media}
-                <dl className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+            <CardContent className="space-y-4">
+                {/* min-w-0 and break-words let long titles wrap on a phone. */}
+                <h1 className="min-w-0 text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
+                <DetailFacts media={media}>{children}</DetailFacts>
             </CardContent>
         </Card>
     );
