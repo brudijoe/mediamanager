@@ -176,11 +176,16 @@ old code.
   the right of that row. A parent that is a tab links to that tab
   (`artistPath(name, "members")`). Pages with tabs (the artist) show the
   name only in the breadcrumb and use `<h1 className="sr-only">`, so the
-  tabs stay high; pages without tabs add `PageHeader` from
-  `@/components/layout/page-header` below it (title only, no action).
-  Their facts (status, type, counts, aliases, …) go into one
-  `DetailCard` with `DetailRow`s from `@/components/common/detail-card`
-  (`media` for a cover), not into badges next to the title.
+  tabs stay high; pages without tabs show their `h1` as the `title` of
+  one `DetailCard` from `@/components/common/detail-card`, so the name and
+  its facts stay in one card. The facts (status, type, counts, aliases, …)
+  are `DetailRow`s in that card (`media` for a cover), not badges next to
+  the title. Cards elsewhere that show the same facts use `DetailFacts`
+  with the same rows (e.g. the Listening album card with `AlbumFactRows`).
+- **Cards in a list** (Watching, Listening, To-Watch, To-Listen) share one
+  order: the names (channel or artist, title) on top with the delete icon
+  at the right, then picture and facts, and the status select at the
+  bottom left.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.

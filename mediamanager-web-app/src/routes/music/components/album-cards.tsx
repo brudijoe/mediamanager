@@ -1,47 +1,40 @@
-import { LabeledType } from "@/components/common/labeled-type";
-import { MetaLine } from "@/components/common/meta-line";
-import { LabeledRating } from "@/components/common/rating-badge";
+import { DetailFacts } from "@/components/common/detail-card";
 import { Card } from "@/components/ui/card";
 import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumCover } from "@/components/music/album-cover";
+import { AlbumFactRows } from "@/components/music/album-fact-rows";
 import { TrackList } from "@/components/music/track-list";
-import { countDoneTracks, formatReleaseDate, releaseTypeLabels } from "@/lib/album";
-import { formatAlbumSummary } from "@/lib/format-duration";
+import { formatReleaseDate } from "@/lib/album";
 import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
 import { DeleteAlbumButton } from "./delete-album-button";
 
-/** Full card for the "Listening" column: details and the song list for rating. */
+/**
+ * Full card for the "Listening" column: names with delete on top, the facts like on the
+ * album page, the songs for rating, and the status at the bottom left like on videos.
+ */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
-    // Skipped songs count as done, so the counter shows how many songs are still left.
-    const progressText = `${countDoneTracks(album.tracks)}/${album.tracks.length} rated`;
-
     return (
         <Card data-testid={`album-card-${album.id}`} className="gap-3 p-3">
-            <div className="flex gap-3">
-                <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-20 sm:size-24" />
-                <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="break-words text-lg font-semibold leading-snug">{album.title}</h3>
-                    <p className="break-words text-sm text-muted-foreground">{album.artistName}</p>
-                    <MetaLine
-                        items={[
-                            <LabeledType key="type" label={releaseTypeLabels[album.type]} />,
-                            formatReleaseDate(album),
-                            formatAlbumSummary(album.trackCount, album.totalDurationSeconds),
-                            album.rating !== null && <LabeledRating rating={album.rating} />,
-                            progressText,
-                        ]}
-                    />
+            <div>
+                <div className="flex items-center gap-2">
+                    <p className="min-w-0 flex-1 break-words text-sm text-muted-foreground">{album.artistName}</p>
+                    {/* Top right, like on all other video and album cards. The negative margins
+                        keep the line as high as its text and put the icon at the corner. */}
+                    <div className="-my-1 -mr-1 shrink-0">
+                        <DeleteAlbumButton album={album} />
+                    </div>
                 </div>
+                <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{album.title}</h3>
             </div>
-            <div className="flex flex-wrap items-center gap-2">
-                <AlbumStatusSelect album={album} />
-                <div className="ml-auto">
-                    <DeleteAlbumButton album={album} />
-                </div>
-            </div>
+            <DetailFacts media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-24" />}>
+                <AlbumFactRows album={album} showStatus={false} />
+            </DetailFacts>
             <TrackList album={album} />
+            <div>
+                <AlbumStatusSelect album={album} />
+            </div>
         </Card>
     );
 }

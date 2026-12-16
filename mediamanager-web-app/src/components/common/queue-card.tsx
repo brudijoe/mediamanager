@@ -18,22 +18,24 @@ type QueueCardProps = {
 
 /**
  * Card for the To-Watch and To-Listen columns. Both use this one layout, so they only
- * differ in their picture (16:9 thumbnail or square cover): names on top, the picture
- * below, and status and delete at the bottom, like the cards in progress.
+ * differ in their picture (16:9 thumbnail or square cover): names on top with delete
+ * at the right, the picture below, and the status at the bottom.
  */
 export function QueueCard({ testId, subtitle, title, media, status, deleteButton, children }: QueueCardProps) {
     return (
         <Card data-testid={testId} className="gap-3 p-3">
-            <div className="min-w-0">
-                <p className="break-words text-sm text-muted-foreground">{subtitle}</p>
+            <div>
+                <div className="flex items-center gap-2">
+                    <p className="min-w-0 flex-1 break-words text-sm text-muted-foreground">{subtitle}</p>
+                    {/* Top right, like on the cards in progress. The negative margins keep the
+                        line as high as its text and put the icon at the corner. */}
+                    <div className="-my-1 -mr-1 shrink-0">{deleteButton}</div>
+                </div>
                 {/* Never cut off: the column has room, and the whole title tells videos apart. */}
                 <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{title}</h3>
             </div>
             {media}
-            <div className="flex items-center gap-2">
-                {status}
-                <div className="ml-auto">{deleteButton}</div>
-            </div>
+            <div>{status}</div>
             {children}
         </Card>
     );

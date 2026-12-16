@@ -332,7 +332,20 @@ describe("VideoBoard layout on different screens", () => {
         expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(watching.width);
     });
 
-    test("stacks title, thumbnail, and controls of a video to watch on a 320px phone", async ({ worker }) => {
+    test("puts the channel with delete above the title of a video being watched", async ({ worker }) => {
+        await renderOnScreen(worker, 320, 1);
+
+        const card = screen.getByTestId("video-card-1");
+        const channelLine = within(card).getByText("Channel unavailable").getBoundingClientRect();
+        const title = within(card).getByRole("heading", { name: "First video" }).getBoundingClientRect();
+        const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(title.top).toBeGreaterThanOrEqual(channelLine.bottom);
+        expect(deleteButton.left).toBeGreaterThan(channelLine.right);
+        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(channelLine.top + channelLine.height / 2, 0);
+        expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+    });
+
+    test("stacks names with delete, thumbnail, and status of a video to watch on a 320px phone", async ({ worker }) => {
         await renderOnScreen(worker, 320, 1);
 
         const card = screen.getByTestId("video-card-3");
@@ -342,7 +355,10 @@ describe("VideoBoard layout on different screens", () => {
         const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
         expect(thumbnail.top).toBeGreaterThan(title.bottom);
         expect(status.top).toBeGreaterThan(thumbnail.bottom);
-        expect(deleteButton.top).toBe(status.top);
+        // Delete sits right of the channel line, above the title.
+        const channelLine = within(card).getByText("Channel unavailable").getBoundingClientRect();
+        expect(deleteButton.left).toBeGreaterThan(channelLine.right);
+        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(channelLine.top + channelLine.height / 2, 0);
         expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
     });
 

@@ -320,29 +320,32 @@ export function VideoCard({
                     <>
                         <div className="space-y-2 p-3">
                             <div className="space-y-2">
-                                <div className="flex items-start gap-2">
-                                    <p className="line-clamp-3 min-w-0 flex-1 [overflow-wrap:anywhere] text-sm leading-snug">
-                                        {channelUrl && video.channelName ? (
-                                            <button
-                                                type="button"
-                                                className="cursor-pointer text-muted-foreground hover:underline"
-                                                onClick={() => openDialog({
-                                                    url: channelUrl,
-                                                })}
-                                            >
-                                                {video.channelName}
-                                            </button>
-                                        ) : (
-                                            <span className="text-muted-foreground">
-                                                {video.channelName || "Channel unavailable"}
-                                            </span>
-                                        )}{" - "}
-                                        <span className="font-semibold">
-                                            {title || "Video title unavailable"}
-                                        </span>
-                                    </p>
-                                    {/* Pulled up and right, so the icon lines up with the first line of the title. */}
-                                    <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} className="-mt-1 -mr-1" />
+                                {/* Same order as the other cards: channel with delete, then the title. */}
+                                <div>
+                                    <div className="flex items-center gap-2">
+                                        <p className="min-w-0 flex-1 break-words text-sm text-muted-foreground">
+                                            {channelUrl && video.channelName ? (
+                                                <button
+                                                    type="button"
+                                                    className="cursor-pointer hover:underline"
+                                                    onClick={() => openDialog({
+                                                        url: channelUrl,
+                                                    })}
+                                                >
+                                                    {video.channelName}
+                                                </button>
+                                            ) : (
+                                                video.channelName || "Channel unavailable"
+                                            )}
+                                        </p>
+                                        {/* The negative margins keep the line as high as its text and put the icon at the corner. */}
+                                        <div className="-my-1 -mr-1 shrink-0">
+                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
+                                        </div>
+                                    </div>
+                                    <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
+                                        {title || "Video title unavailable"}
+                                    </h3>
                                 </div>
                                 {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
                                 {!video.thumbnailUrl && (
@@ -453,11 +456,7 @@ export function VideoCard({
     );
 }
 
-export function DeleteVideoButton({ isDeleting, onDelete, className }: {
-    isDeleting: boolean;
-    onDelete: () => void;
-    className?: string;
-}) {
+export function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
     const [open, setOpen] = useState(false);
 
     return (
@@ -467,7 +466,7 @@ export function DeleteVideoButton({ isDeleting, onDelete, className }: {
                 type="button"
                 variant="ghost"
                 size="icon-sm"
-                className={cn(destructiveGhostClassName, "shrink-0", className)}
+                className={destructiveGhostClassName}
                 aria-label="Delete video"
                 title="Delete video"
                 disabled={isDeleting}

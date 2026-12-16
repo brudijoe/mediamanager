@@ -14,6 +14,11 @@ const albums = [
     makeAlbum({ id: 3, status: "listened", title: "Already listened", artistId: 4 }),
 ];
 
+/** The value of a fact row (DetailRow) in a card, e.g. "Album" for "Type". */
+function factOf(card: HTMLElement, label: string) {
+    return within(card).getByText(label, { selector: "dt" }).nextElementSibling?.textContent;
+}
+
 describe("MusicBoard", () => {
     test("shows Listening and To-Listen at once, each with its count", async ({ worker }) => {
         worker.use(...createAlbumBackend(albums).handlers);
@@ -69,10 +74,12 @@ describe("MusicBoard", () => {
         const card = await screen.findByTestId("album-card-1");
         expect(within(card).getByRole("heading", { name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(card).toHaveTextContent("tripleS");
-        expect(card).toHaveTextContent("Type: Album");
+        expect(factOf(card, "Type")).toBe("Album");
         expect(card).toHaveTextContent("01.06.2026");
-        expect(card).toHaveTextContent("7 songs · 17 minutes");
-        expect(card).toHaveTextContent("Rating: 7.5");
+        expect(factOf(card, "Length")).toBe("7 songs · 17 minutes");
+        expect(factOf(card, "Rating")).toBe("7.5");
+        // The status select at the bottom already shows the status.
+        expect(within(card).queryByText("Status", { selector: "dt" })).not.toBeInTheDocument();
         expect(within(card).getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });
 
@@ -81,12 +88,12 @@ describe("MusicBoard", () => {
         const { user } = renderWithQueryClient(<MusicBoard />);
 
         const card = await screen.findByTestId("album-card-1");
-        expect(card).toHaveTextContent("0/2 rated");
+        expect(factOf(card, "Rated")).toBe("0/2 songs");
 
         await user.click(within(card).getByLabelText("Rating for Peer"));
         await user.click(await screen.findByRole("option", { name: "Skip" }));
 
-        await waitFor(() => expect(card).toHaveTextContent("1/2 rated"));
+        await waitFor(() => expect(factOf(card, "Rated")).toBe("1/2 songs · 1 song skipped"));
     });
 
     test("shows albums to listen to without songs", async ({ worker }) => {
