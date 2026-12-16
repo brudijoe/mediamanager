@@ -8,21 +8,14 @@ import {
     DialogTrigger,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { DeleteSection } from "@/components/common/delete-section";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Alert, AlertTitle } from "@/components/ui/alert";
 import { DatePicker } from "@/components/common/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { useDeleteAlbum, useDeleteTrack, useUpdateAlbum } from "@/hooks/useAlbums";
-import { albumStatusLabels, releaseTypeLabels } from "@/lib/album";
+import { useDeleteTrack, useUpdateAlbum } from "@/hooks/useAlbums";
+import { releaseTypeLabels } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
-import type { AlbumDto, AlbumStatus, AlbumTrackDto, AlbumUpdateInput, ReleaseType } from "@/types/types";
-
-const statusItems: Array<{ label: string; value: AlbumStatus }> = [
-    { label: albumStatusLabels["to-listen"], value: "to-listen" },
-    { label: albumStatusLabels.listening, value: "listening" },
-    { label: albumStatusLabels.listened, value: "listened" },
-];
+import type { AlbumDto, AlbumTrackDto, AlbumUpdateInput, ReleaseType } from "@/types/types";
 
 const typeItems: Array<{ label: string; value: ReleaseType }> = [
     { label: releaseTypeLabels.album, value: "album" },
@@ -83,31 +76,15 @@ function EditableTrack({ albumId, track }: { albumId: number; track: AlbumTrackD
     );
 }
 
-function DeleteAlbumSection({ album, onDeleted }: { album: Pick<AlbumDto, "id" | "title">; onDeleted: () => void }) {
-    const deleteMutation = useDeleteAlbum();
-
-    return (
-        <DeleteSection
-            thing="album"
-            description={`${album.title} and the ratings of its songs will be removed.`}
-            isPending={deleteMutation.isPending}
-            error={deleteMutation.error?.message}
-            onConfirm={() => deleteMutation.mutate(album.id, { onSuccess: onDeleted })}
-        />
-    );
-}
-
 type EditAlbumDialogProps = {
     album: AlbumDto;
     trigger: ReactElement;
     /** Called with the saved album, e.g. to fix the URL when the year changed. */
     onSaved?: (album: AlbumDto) => void;
-    onDeleted: () => void;
 };
 
-export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbumDialogProps) {
+export function EditAlbumDialog({ album, trigger, onSaved }: EditAlbumDialogProps) {
     const [open, setOpen] = useState(false);
-    const [status, setStatus] = useState<AlbumStatus>(album.status);
     const [type, setType] = useState<ReleaseType>(album.type);
     const [releaseDate, setReleaseDate] = useState(album.releaseDate ?? "");
     const updateMutation = useUpdateAlbum();
@@ -116,7 +93,6 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
         setOpen(nextOpen);
         if (nextOpen) {
             // Start from the saved values, not from an earlier cancelled edit.
-            setStatus(album.status);
             setType(album.type);
             setReleaseDate(album.releaseDate ?? "");
             updateMutation.reset();
@@ -128,7 +104,6 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
 
         // Only send what changed.
         const changes: AlbumUpdateInput = {};
-        if (status !== album.status) changes.status = status;
         if (type !== album.type) changes.type = type;
         const savedReleaseDate = album.releaseDate ?? "";
         if (releaseDate !== savedReleaseDate) changes.releaseDate = releaseDate || null;
@@ -162,27 +137,7 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                     </>
                 }
             >
-                <div className="grid gap-4 sm:grid-cols-3">
-                    <Field>
-                        <FieldLabel htmlFor="album-status">Status</FieldLabel>
-                        <Select
-                            items={statusItems}
-                            value={status}
-                            onValueChange={(value) => {
-                                const selected = statusItems.find((item) => item.value === value);
-                                if (selected) setStatus(selected.value);
-                            }}
-                        >
-                            <SelectTrigger id="album-status" className="w-full">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false}>
-                                {statusItems.map((item) => (
-                                    <SelectItem key={item.value} value={item.value}>{item.label}</SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                    </Field>
+                <div className="grid gap-4 sm:grid-cols-2">
                     <Field>
                         <FieldLabel htmlFor="album-type">Type</FieldLabel>
                         <Select
@@ -230,8 +185,6 @@ export function EditAlbumDialog({ album, trigger, onSaved, onDeleted }: EditAlbu
                         ))}
                     </ol>
                 </section>
-
-                <DeleteAlbumSection album={album} onDeleted={onDeleted} />
 
                 <FieldError>{updateMutation.isError ? updateMutation.error.message : undefined}</FieldError>
             </ScrollableDialogContent>

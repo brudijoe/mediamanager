@@ -10,6 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import { albumPath, artistPath } from "@/lib/slug";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
+import { AlbumStatusSelect } from "@/routes/music/components/album-status-select";
+import { DeleteAlbumButton } from "@/routes/music/components/delete-album-button";
 import { EditAlbumDialog } from "./edit-album-dialog";
 
 function AlbumDetailSkeleton() {
@@ -64,14 +66,22 @@ export function AlbumDetailPage() {
                         }
                         // A new release date can change the year, which is part of the URL.
                         onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
-                        onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
                     />
                 }
             />
 
             {/* Like the Listening card, with the songs right of the facts as soon as they fit. */}
-            <DetailTitleCard title={album.title}>
-                <AlbumFactsAndSongs album={album} songsBesideFrom="lg" />
+            <DetailTitleCard
+                title={album.title}
+                deleteButton={(
+                    <DeleteAlbumButton
+                        album={album}
+                        onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
+                    />
+                )}
+                status={<AlbumStatusSelect album={album} />}
+            >
+                <AlbumFactsAndSongs album={album} songsBesideFrom="lg" showStatus={false} />
             </DetailTitleCard>
         </div>
     );

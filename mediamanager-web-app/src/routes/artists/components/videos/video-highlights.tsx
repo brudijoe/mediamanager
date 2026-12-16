@@ -1,15 +1,18 @@
+import { Sparkles } from "lucide-react";
+import { DeleteIconButton } from "@/components/common/delete-icon-button";
+import { DetailFacts, DetailRow } from "@/components/common/detail-card";
+import { EmptyState } from "@/components/common/empty-state";
 import { TimestampButton } from "@/components/common/timestamp-button";
+import { StatusSection } from "@/components/layout/status-board";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideos";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
-import { DeleteVideoHighlightButton } from "./delete-video-highlight-button";
-import { HighlightDetails } from "./highlight-details";
+import { HighlightMembers } from "./highlight-members";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
-
-// The backend stores at most 100 highlights per video.
-const MAX_HIGHLIGHTS = 100;
 
 type SaveHighlight = (
     videoId: number,
@@ -18,7 +21,7 @@ type SaveHighlight = (
     onSuccess: () => void,
 ) => void;
 
-type HighlightRowProps = {
+type HighlightCardProps = {
     video: VideoDto;
     highlight: VideoHighlightDto;
     isSaving: boolean;
@@ -26,10 +29,15 @@ type HighlightRowProps = {
     isDeleting: boolean;
     deleteError?: string;
     onSave: SaveHighlight;
-    onDelete: (onSuccess: () => void) => void;
+    onOpenDelete: () => void;
+    onDelete: () => Promise<unknown>;
 };
 
-function HighlightRow({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onDelete }: HighlightRowProps) {
+/**
+ * One highlight, built like the cards in the To-Watch column: the description on top with
+ * edit and delete at the right, then members and keywords, and the time at the bottom left.
+ */
+function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
     const time = formatYouTubeTimestamp(highlight.positionSeconds);
 
     // Saving a new time keeps everything else of the highlight.
@@ -48,11 +56,52 @@ function HighlightRow({ video, highlight, isSaving, saveError, isDeleting, delet
     }
 
     return (
-        <li className="rounded-lg border p-3">
-            {/* On phones the buttons go below the details, so the details get the full width. */}
-            <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                <HighlightDetails highlight={highlight} videoArtistName={video.artistName} />
-                <div className="flex shrink-0 items-center gap-1 self-end sm:self-auto">
+        <li>
+            <Card className="gap-3 p-3">
+                <div className="flex items-start gap-2">
+                    <h3 className="min-w-0 flex-1 font-semibold leading-snug [overflow-wrap:anywhere]">
+                        {highlight.description}
+                    </h3>
+                    {/* The negative margins keep the line as high as its text and put the icons at the corner. */}
+                    <div className="-my-1 -mr-1 flex shrink-0 items-center">
+                        <VideoHighlightDialog
+                            video={video}
+                            highlight={highlight}
+                            isPending={isSaving}
+                            error={saveError}
+                            onSave={onSave}
+                        />
+                        <DeleteIconButton
+                            thing="highlight"
+                            label={`Delete highlight ${highlight.description}`}
+                            description={highlight.description}
+                            isPending={isDeleting}
+                            error={deleteError}
+                            onOpen={onOpenDelete}
+                            onConfirm={onDelete}
+                        />
+                    </div>
+                </div>
+                {/* Only what was saved: empty rows would make the narrow column long. */}
+                {(highlight.members.length > 0 || highlight.keywords.length > 0) && (
+                    <DetailFacts>
+                        {highlight.members.length > 0 && (
+                            <DetailRow label="Members">
+                                <HighlightMembers members={highlight.members} videoArtistName={video.artistName} />
+                            </DetailRow>
+                        )}
+                        {highlight.keywords.length > 0 && (
+                            <DetailRow label="Keywords">
+                                <span className="flex flex-wrap gap-1">
+                                    {highlight.keywords.map((keyword) => (
+                                        <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                                    ))}
+                                </span>
+                            </DetailRow>
+                        )}
+                    </DetailFacts>
+                )}
+                <div>
                     <DialogOpenYouTubeLink
                         url={video.url}
                         timestampInput={{
@@ -72,28 +121,17 @@ function HighlightRow({ video, highlight, isSaving, saveError, isDeleting, delet
                             />
                         )}
                     </DialogOpenYouTubeLink>
-                    <VideoHighlightDialog
-                        video={video}
-                        highlight={highlight}
-                        isPending={isSaving}
-                        error={saveError}
-                        onSave={onSave}
-                    />
-                    <DeleteVideoHighlightButton
-                        highlight={highlight}
-                        isPending={isDeleting}
-                        error={deleteError}
-                        onDelete={onDelete}
-                    />
                 </div>
-            </div>
-            {saveError && <FieldError className="mt-2">{saveError}</FieldError>}
-            {deleteError && <FieldError className="mt-2">{deleteError}</FieldError>}
+                <FieldError>{saveError}</FieldError>
+            </Card>
         </li>
     );
 }
 
-/** "Highlights" section of the video page: add, edit, delete, and jump to a highlight on YouTube. */
+/**
+ * "Highlights" column of the video page, like the To-Watch column: compact cards, an empty
+ * state, and "Add highlight" at the end. Add, edit, delete, and jump to a highlight on YouTube.
+ */
 export function VideoHighlights({ video }: { video: VideoDto }) {
     const saveMutation = useSaveVideoHighlight();
     const deleteMutation = useDeleteVideoHighlight();
@@ -112,53 +150,48 @@ export function VideoHighlights({ video }: { video: VideoDto }) {
         newHighlightError = saveMutation.error?.message;
     }
 
+    let list = <EmptyState icon={Sparkles} title="No highlights yet" />;
+    if (highlights.length > 0) {
+        list = (
+            <ul aria-label="Highlights" className="grid gap-3">
+                {highlights.map((highlight) => {
+                    let saveError;
+                    if (savedHighlightId === highlight.id) {
+                        saveError = saveMutation.error?.message;
+                    }
+                    let deleteError;
+                    if (deletedHighlightId === highlight.id) {
+                        deleteError = deleteMutation.error?.message;
+                    }
+                    return (
+                        <HighlightCard
+                            key={highlight.id}
+                            video={video}
+                            highlight={highlight}
+                            isSaving={saveMutation.isPending && savedHighlightId === highlight.id}
+                            saveError={saveError}
+                            isDeleting={deleteMutation.isPending && deletedHighlightId === highlight.id}
+                            deleteError={deleteError}
+                            onSave={saveHighlight}
+                            onOpenDelete={() => deleteMutation.reset()}
+                            onDelete={() => deleteMutation.mutateAsync({ videoId: video.id, highlightId: highlight.id })}
+                        />
+                    );
+                })}
+            </ul>
+        );
+    }
+
+    // No limit shown: nobody saves 100 highlights, and the backend says so if it ever happens.
     return (
-        <section className="space-y-3">
-            <div className="flex items-center justify-between gap-3">
-                <h2 className="text-xl font-semibold">
-                    Highlights ({highlights.length}/{MAX_HIGHLIGHTS})
-                </h2>
-                <VideoHighlightDialog
-                    video={video}
-                    disabled={highlights.length >= MAX_HIGHLIGHTS}
-                    isPending={saveMutation.isPending && savedHighlightId === undefined}
-                    error={newHighlightError}
-                    onSave={saveHighlight}
-                />
-            </div>
-            {highlights.length === 0 && (
-                <p className="text-sm text-muted-foreground">No highlights saved for this video.</p>
-            )}
-            {highlights.length > 0 && (
-                <ul aria-label="Highlights" className="grid gap-2">
-                    {highlights.map((highlight) => {
-                        let saveError;
-                        if (savedHighlightId === highlight.id) {
-                            saveError = saveMutation.error?.message;
-                        }
-                        let deleteError;
-                        if (deletedHighlightId === highlight.id) {
-                            deleteError = deleteMutation.error?.message;
-                        }
-                        return (
-                            <HighlightRow
-                                key={highlight.id}
-                                video={video}
-                                highlight={highlight}
-                                isSaving={saveMutation.isPending && savedHighlightId === highlight.id}
-                                saveError={saveError}
-                                isDeleting={deleteMutation.isPending && deletedHighlightId === highlight.id}
-                                deleteError={deleteError}
-                                onSave={saveHighlight}
-                                onDelete={(onSuccess) => deleteMutation.mutate(
-                                    { videoId: video.id, highlightId: highlight.id },
-                                    { onSuccess },
-                                )}
-                            />
-                        );
-                    })}
-                </ul>
-            )}
-        </section>
+        <StatusSection title="Highlights" count={highlights.length}>
+            {list}
+            <VideoHighlightDialog
+                video={video}
+                isPending={saveMutation.isPending && savedHighlightId === undefined}
+                error={newHighlightError}
+                onSave={saveHighlight}
+            />
+        </StatusSection>
     );
 }

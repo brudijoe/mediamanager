@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Play, Trash2 } from "lucide-react";
+import { Play } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -13,15 +13,6 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
 import type { VideoRowProps } from "@/types/types";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
@@ -34,7 +25,7 @@ import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { SubtitleMenu } from "@/components/common/subtitle-menu";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
-import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
+import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { FieldError } from "@/components/ui/field";
 import { WatchTimeline } from "@/routes/videos/components/watch-timeline";
 
@@ -124,7 +115,7 @@ export function VideoStatusSelect({
     );
 }
 
-function PlayableThumbnail({ title, onPlay, children }: {
+export function PlayableThumbnail({ title, onPlay, children }: {
     title: string;
     onPlay: () => void;
     children: ReactNode;
@@ -186,7 +177,7 @@ function ThumbnailWatchPosition({ video }: { video: WatchPosition }) {
 }
 
 /** Bottom bar like in the YouTube player: timeline on top, controls below, on a dark gradient. */
-function ThumbnailControls({ timeline, children }: { timeline: ReactNode; children: ReactNode }) {
+export function ThumbnailControls({ timeline, children }: { timeline: ReactNode; children: ReactNode }) {
     return (
         <div
             data-testid="video-card-actions"
@@ -448,7 +439,7 @@ export function VideoCard({
                     onOpenChange={setDetailsDialogOpen}
                     isPending={isSavingDetails}
                     error={detailsError ?? undefined}
-                    initialStatus="watched"
+                    saveStatus="watched"
                     onSave={onSaveDetails}
                 />
             )}
@@ -457,51 +448,12 @@ export function VideoCard({
 }
 
 export function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
-    const [open, setOpen] = useState(false);
-
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            {/* Icon only: it sits next to the title, where a text label would steal space on phones. */}
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={destructiveGhostClassName}
-                aria-label="Delete video"
-                title="Delete video"
-                disabled={isDeleting}
-                onClick={() => setOpen(true)}
-            >
-                <Trash2 aria-hidden="true" />
-            </Button>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Delete this video?</DialogTitle>
-                    <DialogDescription>
-                        This action cannot be undone. The video will be removed from your list.
-                    </DialogDescription>
-                </DialogHeader>
-                <DialogFooter>
-                    <DialogClose
-                        render={
-                            <Button type="button" variant="outline">
-                                Cancel
-                            </Button>
-                        }
-                    />
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={isDeleting}
-                        onClick={() => {
-                            onDelete();
-                            setOpen(false);
-                        }}
-                    >
-                        Delete video
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <DeleteIconButton
+            thing="video"
+            description="This action cannot be undone. The video will be removed from your list."
+            isPending={isDeleting}
+            onConfirm={onDelete}
+        />
     );
 }

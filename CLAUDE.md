@@ -188,7 +188,17 @@ old code.
   its facts stay in one card. The facts (status, type, counts, aliases, …)
   are `DetailRow`s in that card (`media` for a cover), not badges next to
   the title. Cards elsewhere that show the same facts use `DetailFacts`
-  with the same rows. An album shows cover, facts and songs with
+  with the same rows. Deleting and the status are not part of the edit
+  dialog: like on the cards in a list, the trash icon sits in the card
+  right of the title (`deleteButton` of `DetailCard` / `DetailTitleCard`)
+  and the status select at the bottom left (`status`), not as a fact row.
+  A video shows them like the Watching card instead: play on the
+  thumbnail, status and copy link in the bar at its bottom
+  (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its highlights
+  are the right column of a `StatusBoard`, like To-Watch: "Highlights"
+  with the count (no limit shown), compact cards, an `EmptyState`, and
+  "Add highlight" at the end.
+  An album shows cover, facts and songs with
   `AlbumFactsAndSongs` on its page (inside `DetailTitleCard`) and on the
   Listening card, so both look the same; the songs move right of the facts
   from `lg:` on the page and from `xl:` next to To-Listen.
@@ -245,10 +255,14 @@ old code.
 - **Choosing an artist:** use `ArtistCombobox` from
   `@/components/common/artist-combobox` (type to filter, disbanded artists in
   their own group), not a `Select`: the artist list keeps growing.
-- **Delete triggers** (trash icon in a list, "Delete album" in a dialog):
-  `variant="ghost"` with `destructiveGhostClassName` from
-  `@/components/common/destructive-ghost`. Only the confirm button in the
-  dialog uses `variant="destructive"`.
+- **Delete triggers:** `DeleteIconButton` from
+  `@/components/common/delete-icon-button` – the trash icon at the top right
+  of a card or detail card, which asks in a dialog ("Delete this album?")
+  before deleting. It uses `variant="ghost"` with `destructiveGhostClassName`
+  from `@/components/common/destructive-ghost`; only the confirm button in
+  the dialog uses `variant="destructive"`. Edit dialogs have no delete
+  button (a song in the album dialog is the exception: it is part of what
+  the dialog edits).
 - **Base UI triggers:** `DialogTrigger`, `DialogClose`, `DropdownMenuTrigger`, …
   already render a `<button>`. Never nest a `<Button>` inside them; pass it via
   the `render` prop instead:

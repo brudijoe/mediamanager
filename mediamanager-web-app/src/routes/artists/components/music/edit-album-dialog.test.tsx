@@ -2,7 +2,7 @@
 import "@/index.css";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
-import { describe, expect, vi } from "vitest";
+import { describe, expect } from "vitest";
 import { Button } from "@/components/ui/button";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
@@ -30,7 +30,6 @@ async function openDialog(worker: SetupWorker, album: AlbumDto = defaultAlbum) {
         <EditAlbumDialog
             album={album}
             trigger={<Button>Edit album</Button>}
-            onDeleted={vi.fn()}
         />,
     );
     await user.click(screen.getByRole("button", { name: "Edit album" }));
@@ -59,16 +58,6 @@ describe("EditAlbumDialog", () => {
 
         await waitFor(() => expect(backend.albums[0].type).toBe("ep"));
         expect(sentChanges).toEqual([{ type: "ep" }]);
-    });
-
-    test("changes the status", async ({ worker }) => {
-        const { backend, user } = await openDialog(worker);
-
-        await user.click(screen.getByRole("combobox", { name: "Status" }));
-        await user.click(await screen.findByRole("option", { name: "Listening" }));
-        await user.click(screen.getByRole("button", { name: "Save album" }));
-
-        await waitFor(() => expect(backend.albums[0].status).toBe("listening"));
     });
 
     test("removes the exact release date when the field is cleared", async ({ worker }) => {

@@ -87,13 +87,12 @@ describe("ChannelDetailPage", () => {
         expect(detailValue("Type")).toHaveTextContent("Fan");
     });
 
-    test("deletes the channel from the edit dialog and returns to the Channels tab", async ({ worker }) => {
+    test("deletes the channel with the trash icon and returns to the Channels tab", async ({ worker }) => {
         const { user, backend } = renderChannelPage(worker);
-        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
-        const dialog = await screen.findByRole("dialog");
 
         // The first click only asks.
-        await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
+        await user.click(await screen.findByRole("button", { name: "Delete channel" }));
+        const dialog = await screen.findByRole("dialog", { name: "Delete this channel?" });
         expect(backend.artists[0].youtubeChannels).toHaveLength(1);
         await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
 

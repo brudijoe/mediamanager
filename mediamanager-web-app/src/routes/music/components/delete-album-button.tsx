@@ -1,59 +1,32 @@
-import { useState } from "react";
-import { Trash2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
-import {
-    Dialog,
-    DialogClose,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog";
+import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { useDeleteAlbum } from "@/hooks/useAlbums";
 import type { AlbumDto } from "@/types/types";
-import { FieldError } from "@/components/ui/field";
 
-export function DeleteAlbumButton({ album }: { album: Pick<AlbumDto, "id" | "title"> }) {
-    const [open, setOpen] = useState(false);
+type DeleteAlbumButtonProps = {
+    album: Pick<AlbumDto, "id" | "title">;
+    /** E.g. to leave the album page, which shows nothing once the album is gone. */
+    onDeleted?: () => void;
+};
+
+export function DeleteAlbumButton({ album, onDeleted }: DeleteAlbumButtonProps) {
     const deleteMutation = useDeleteAlbum();
 
+    async function deleteAlbum() {
+        // mutateAsync instead of mutate's onSuccess: the reload removes the album, which can unmount
+        // this button before mutate's callbacks would run, so the page would never leave.
+        await deleteMutation.mutateAsync(album.id);
+        onDeleted?.();
+    }
+
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
-            <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className={destructiveGhostClassName}
-                aria-label={`Delete ${album.title}`}
-                title="Delete album"
-                onClick={() => setOpen(true)}
-            >
-                <Trash2 />
-            </Button>
-            <DialogContent>
-                <DialogHeader>
-                    <DialogTitle>Delete this album?</DialogTitle>
-                    <DialogDescription>
-                        {album.title} and the ratings of its songs will be removed.
-                    </DialogDescription>
-                </DialogHeader>
-                {deleteMutation.isError && (
-                    <FieldError>{deleteMutation.error.message}</FieldError>
-                )}
-                <DialogFooter>
-                    <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
-                    <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={deleteMutation.isPending}
-                        onClick={() => deleteMutation.mutate(album.id, { onSuccess: () => setOpen(false) })}
-                    >
-                        Delete album
-                    </Button>
-                </DialogFooter>
-            </DialogContent>
-        </Dialog>
+        <DeleteIconButton
+            thing="album"
+            label={`Delete ${album.title}`}
+            description={`${album.title} and the ratings of its songs will be removed.`}
+            isPending={deleteMutation.isPending}
+            error={deleteMutation.error?.message}
+            onOpen={() => deleteMutation.reset()}
+            onConfirm={deleteAlbum}
+        />
     );
 }

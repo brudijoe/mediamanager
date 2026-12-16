@@ -74,13 +74,15 @@ describe("AlbumDetailPage", () => {
         expect(screen.getByRole("button", { name: "Edit album" })).toBeInTheDocument();
     });
 
-    test("shows type, status, release date, length, rating and songs", async ({ worker }) => {
+    test("shows type, release date, length, rating and songs", async ({ worker }) => {
         startBackend(worker);
         renderAlbumPage();
 
         await screen.findByText("01.06.2026");
         expect(detailValue("Type")).toHaveTextContent("Album");
-        expect(detailValue("Status")).toHaveTextContent("Listened");
+        // The status is the select at the bottom of the card, not a fact row.
+        expect(screen.queryByText("Status", { selector: "dt" })).not.toBeInTheDocument();
+        expect(screen.getByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" })).toHaveTextContent("Listened");
         expect(detailValue("Released")).toHaveTextContent("01.06.2026");
         expect(detailValue("Songs")).toHaveTextContent("7");
         expect(detailValue("Length")).toHaveTextContent("17 minutes");
@@ -118,15 +120,26 @@ describe("AlbumDetailPage", () => {
         expect(await screen.findByText("24.12.2025")).toBeInTheDocument();
     });
 
+    test("changes the status right away with the select at the bottom of the card", async ({ worker }) => {
+        const backend = startBackend(worker);
+        const { user } = renderAlbumPage();
+
+        await user.click(await screen.findByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" }));
+        await user.click(await screen.findByRole("option", { name: "Listening" }));
+
+        await waitFor(() => expect(screen.getByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" })).toHaveTextContent("Listening"));
+        expect(backend.albums[0].status).toBe("listening");
+    });
+
     test("goes back to the artist after deleting the album", async ({ worker }) => {
         const backend = startBackend(worker);
         const { user } = renderAlbumPage();
 
-        await user.click(await screen.findByRole("button", { name: "Edit album" }));
-        await user.click(await screen.findByRole("button", { name: "Delete album" }));
+        await user.click(await screen.findByRole("button", { name: "Delete <LOVE&POP> pt.1" }));
         // The first click only asks; the second one deletes.
+        const dialog = await screen.findByRole("dialog", { name: "Delete this album?" });
         expect(backend.albums).toHaveLength(2);
-        await user.click(screen.getAllByRole("button", { name: "Delete album" }).at(-1)!);
+        await user.click(within(dialog).getByRole("button", { name: "Delete album" }));
 
         expect(await screen.findByText("Artist page")).toBeInTheDocument();
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples");

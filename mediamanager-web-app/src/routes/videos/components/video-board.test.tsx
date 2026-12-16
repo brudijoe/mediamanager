@@ -208,6 +208,9 @@ describe("VideoBoard", () => {
 
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));
+            // The status was picked on the card already, so the dialog does not ask for it again.
+            const dialog = await screen.findByRole("dialog", { name: "Complete watched video details" });
+            expect(within(dialog).queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
             await pickDate(user, "Published on", "2025-12-01");
             await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
             await user.click(screen.getByRole("radio", { name: "8 Very good" }));

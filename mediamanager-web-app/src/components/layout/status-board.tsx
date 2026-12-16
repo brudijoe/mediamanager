@@ -15,7 +15,9 @@ type StatusBoardProps = {
  */
 export function StatusBoard({ current, queue }: StatusBoardProps) {
     return (
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        // items-start: each column keeps its own height. Otherwise a card that is a column itself
+        // (the video page) would stretch to a long queue and end in empty space.
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
             {current}
             {queue}
         </div>

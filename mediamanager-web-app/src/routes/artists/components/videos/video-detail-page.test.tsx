@@ -103,20 +103,29 @@ describe("VideoDetailPage", () => {
             .toHaveAttribute("href", "/artists/triples/keywords/funny");
     });
 
-    test("opens the video on YouTube after asking", async ({ worker }) => {
+    test("plays the video on YouTube from the thumbnail after asking", async ({ worker }) => {
         startBackend(worker);
         const { user } = renderVideoPage();
 
-        await user.click(await screen.findByRole("button", { name: "Open on YouTube" }));
+        await user.click(await screen.findByRole("button", { name: "Play Dance Practice" }));
         const dialog = await screen.findByRole("dialog");
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", video.url);
+    });
+
+    test("offers the copy link on the thumbnail instead of a YouTube row", async ({ worker }) => {
+        startBackend(worker);
+        renderVideoPage();
+
+        expect(await screen.findByRole("button", { name: "Copy link to Dance Practice" })).toBeInTheDocument();
+        expect(screen.queryByText("YouTube", { selector: "dt" })).not.toBeInTheDocument();
     });
 
     test("lists the highlights with their actions", async ({ worker }) => {
         startBackend(worker);
         renderVideoPage();
 
-        expect(await screen.findByRole("heading", { level: 2, name: "Highlights (1/100)" })).toBeInTheDocument();
+        // Only the count: the backend's limit of 100 is never reached in practice.
+        expect(await screen.findByRole("heading", { level: 2, name: "Highlights 1" })).toBeInTheDocument();
         const highlights = screen.getByRole("list", { name: "Highlights" });
         expect(within(highlights).getByText("Funny Face")).toBeInTheDocument();
         expect(within(highlights).getByRole("button", { name: "Open Funny Face at 01:05 on YouTube" })).toBeInTheDocument();
@@ -138,19 +147,65 @@ describe("VideoDetailPage", () => {
         expect(await screen.findByText("24.12.2025")).toBeInTheDocument();
     });
 
-    test("deletes the video from the edit dialog and goes back to the artist", async ({ worker }) => {
+    test("changes the status right away with the select on the thumbnail", async ({ worker }) => {
         const backend = startBackend(worker);
         const { user } = renderVideoPage();
 
-        await user.click(await screen.findByRole("button", { name: "Edit video" }));
-        const dialog = await screen.findByRole("dialog");
-        await user.click(within(dialog).getByRole("button", { name: "Delete video" }));
+        await user.click(await screen.findByRole("combobox", { name: "Change status" }));
+        await user.click(await screen.findByRole("option", { name: "Watching" }));
+
+        await waitFor(() => expect(screen.getByRole("combobox", { name: "Change status" })).toHaveTextContent("Watching"));
+        expect(backend.videos[0].status).toBe("watching");
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    test("asks for the details before marking a video as watched", async ({ worker }) => {
+        const backend = startBackend(worker, [{ ...video, status: "watching" }]);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("combobox", { name: "Change status" }));
+        await user.click(await screen.findByRole("option", { name: "Watched" }));
+        const dialog = await screen.findByRole("dialog", { name: "Complete watched video details" });
+        // Nothing is saved before the details are confirmed.
+        expect(backend.videos[0].status).toBe("watching");
+        await user.click(within(dialog).getByRole("button", { name: "Save as watched" }));
+
+        await waitFor(() => expect(backend.videos[0].status).toBe("watched"));
+    });
+
+    test("deletes the video with the trash icon and goes back to the artist", async ({ worker }) => {
+        const backend = startBackend(worker);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Delete video" }));
         // The first click only asks; the video is still there.
+        const dialog = await screen.findByRole("dialog", { name: "Delete this video?" });
         expect(backend.videos).toHaveLength(1);
         await user.click(within(dialog).getByRole("button", { name: "Delete video" }));
 
         await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples"));
         expect(backend.videos).toHaveLength(0);
+    });
+
+    test("shows an empty state and the add button when the video has no highlights", async ({ worker }) => {
+        startBackend(worker, [{ ...video, highlights: [] }]);
+        renderVideoPage();
+
+        expect(await screen.findByRole("heading", { level: 2, name: "Highlights 0" })).toBeInTheDocument();
+        expect(screen.getByText("No highlights yet")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
+    });
+
+    test("deletes a highlight after asking", async ({ worker }) => {
+        const backend = startBackend(worker);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Delete highlight Funny Face" }));
+        const dialog = await screen.findByRole("dialog", { name: "Delete this highlight?" });
+        await user.click(within(dialog).getByRole("button", { name: "Delete highlight" }));
+
+        expect(await screen.findByText("No highlights yet")).toBeInTheDocument();
+        expect(backend.videos[0].highlights).toHaveLength(0);
     });
 
     test("does not show a video of another artist", async ({ worker }) => {

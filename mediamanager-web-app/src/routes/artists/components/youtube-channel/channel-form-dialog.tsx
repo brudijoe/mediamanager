@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { Pencil, Plus } from "lucide-react";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
@@ -25,8 +25,6 @@ type YouTubeChannelFormDialogProps = {
     isPending: boolean;
     error?: string;
     onSave: YouTubeChannelSave;
-    /** "Delete channel" at the end of the edit dialog; only on the channel page. */
-    deleteSection?: ReactNode;
 }
 
 /**
@@ -39,7 +37,6 @@ export function YouTubeChannelFormDialog({
     isPending,
     error,
     onSave,
-    deleteSection,
 }: YouTubeChannelFormDialogProps) {
     const [open, setOpen] = useState(false);
     const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
@@ -128,7 +125,6 @@ export function YouTubeChannelFormDialog({
                             </Select>
                         </Field>
                         <FieldError>{error}</FieldError>
-                        {deleteSection}
                         <DialogFooter>
                             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                             <Button type="submit" disabled={isPending || !url.trim()}>

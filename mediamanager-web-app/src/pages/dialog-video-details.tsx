@@ -1,4 +1,4 @@
-import { useState, type ReactNode, type SubmitEvent } from "react";
+import { useState, type SubmitEvent } from "react";
 import { ExternalLink } from "lucide-react";
 
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
@@ -21,15 +21,6 @@ import {
     Dialog,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { ArtistCombobox } from "@/components/common/artist-combobox";
 import { findArtistByChannelName } from "@/lib/artist-by-channel";
@@ -37,12 +28,6 @@ import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
 import { VideoRatingCards } from "./video-rating-cards";
-
-const statusItems = [
-    { label: "To-Watch", value: "to-watch" },
-    { label: "Watching", value: "watching" },
-    { label: "Watched", value: "watched" },
-] as const;
 
 type DetailErrors = {
     publishedAt?: string;
@@ -126,21 +111,17 @@ export function DialogVideoDetails({
     onOpenChange,
     isPending,
     error,
-    initialStatus,
-    showStatus = true,
+    saveStatus,
     onSave,
-    deleteSection,
 }: {
     video: VideoDto;
     open: boolean;
     onOpenChange: (open: boolean) => void;
     isPending: boolean;
     error?: string;
-    initialStatus?: VideoDto["status"];
-    showStatus?: boolean;
+    /** Status to save with the details, e.g. "watched" when it was picked in a status select. Default: unchanged. */
+    saveStatus?: VideoDto["status"];
     onSave: (details: VideoDetailsInput, onSuccess: () => void) => void;
-    /** "Delete video" at the end of the form, like "Delete album" in the album dialog. */
-    deleteSection?: ReactNode;
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const { data: videos = [] } = useVideos();
@@ -154,7 +135,8 @@ export function DialogVideoDetails({
     // The backend fetches the date from YouTube; ask for it only when that failed.
     const needsPublishedAt = !video.publishedAt;
     const [rating, setRating] = useState(video.rating?.toString() ?? "");
-    const [status, setStatus] = useState<VideoDto["status"]>(initialStatus ?? video.status);
+    // No status field here: the status select on the card or page picks it before the dialog opens.
+    const status = saveStatus ?? video.status;
     // undefined until the user picks or removes an artist. Until then the video's own artist
     // is shown, or for a new video the artist whose YouTube channel uploaded it.
     const [pickedArtistId, setPickedArtistId] = useState<number | null | undefined>(undefined);
@@ -259,35 +241,6 @@ export function DialogVideoDetails({
                     </>
                 }
             >
-                {showStatus && (
-                    <Field>
-                        <FieldLabel htmlFor={`video-status-${video.id}`}>Status</FieldLabel>
-                        <Select
-                            items={statusItems}
-                            value={status}
-                            onValueChange={(value) => {
-                                const selectedStatus = statusItems.find((item) => item.value === value);
-                                if (selectedStatus) {
-                                    setStatus(selectedStatus.value);
-                                }
-                            }}
-                        >
-                            <SelectTrigger id={`video-status-${video.id}`} className="w-full">
-                                <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent alignItemWithTrigger={false}>
-                                <SelectGroup>
-                                    <SelectLabel>Status</SelectLabel>
-                                    {statusItems.map((item) => (
-                                        <SelectItem key={item.value} value={item.value}>
-                                            {item.label}
-                                        </SelectItem>
-                                    ))}
-                                </SelectGroup>
-                            </SelectContent>
-                        </Select>
-                    </Field>
-                )}
                 {needsPublishedAt && (
                     <Field id={fieldIds.publishedAt}>
                         <FieldLabel htmlFor={`video-published-at-${video.id}`}>
@@ -300,7 +253,7 @@ export function DialogVideoDetails({
                             invalid={Boolean(visibleErrors.publishedAt)}
                         />
                         <FieldError>{visibleErrors.publishedAt}</FieldError>
-                        {/* Inside the field, so it reads as part of the date and not of the status above. */}
+                        {/* Inside the field, so it reads as part of the date. */}
                         {!publishedAt && (
                             <WarningAlert
                                 title="YouTube did not provide a publication date."
@@ -474,7 +427,6 @@ export function DialogVideoDetails({
                     </FieldLabel>
                 </Field>
                 <FieldError>{error}</FieldError>
-                {deleteSection}
             </ScrollableDialogContent>
         </Dialog>
     );

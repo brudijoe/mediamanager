@@ -18,7 +18,6 @@ import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-tim
 type VideoHighlightDialogProps = {
     video: VideoDto;
     highlight?: VideoHighlightDto;
-    disabled?: boolean;
     isPending: boolean;
     error?: string;
     onSave: (
@@ -36,7 +35,6 @@ type VideoHighlightDialogProps = {
 export function VideoHighlightDialog({
     video,
     highlight,
-    disabled = false,
     isPending,
     error,
     onSave,
@@ -90,14 +88,14 @@ export function VideoHighlightDialog({
         >
             <Button
                 type="button"
-                // "Add" looks like the other "+ Add …" main actions; "Edit" is a small icon next to play and delete.
-                variant={highlight ? "ghost" : "default"}
+                // "Add" sits at the end of the Highlights column like "Add link" in To-Watch; "Edit" is a small icon next to delete.
+                variant={highlight ? "ghost" : "outline"}
                 size={highlight ? "icon-sm" : "sm"}
+                className={highlight ? undefined : "w-full"}
                 aria-label={highlight
                     ? `Edit highlight ${highlight.description}`
                     : `Add highlight to ${video.title || "video"}`}
                 title={highlight ? "Edit highlight" : "Add highlight"}
-                disabled={disabled}
                 onClick={() => setOpen(true)}
             >
                 {highlight

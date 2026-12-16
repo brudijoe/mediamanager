@@ -62,6 +62,17 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
             return response(204).empty();
         }),
 
+        http.delete("/videos/{id}/highlights/{highlightId}", ({ params, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found" });
+            }
+
+            const highlights = (video.highlights ?? []).filter((highlight) => highlight.id !== Number(params.highlightId));
+            replaceVideo({ ...video, highlights });
+            return response(204).empty();
+        }),
+
         // Like a successful check on YouTube: English subtitles were found.
         http.post("/videos/{id}/refresh", ({ params, response }) => {
             const video = findVideo(params.id);

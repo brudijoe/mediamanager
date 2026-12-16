@@ -1,34 +1,83 @@
 import { useState } from "react";
 import { useNavigate, useOutletContext, useParams } from "react-router";
-import { CircleAlert, CirclePlay, Pencil } from "lucide-react";
+import { CircleAlert, Pencil } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { CopyLinkButton } from "@/components/common/copy-link-button";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { playerControlClassName } from "@/components/common/player-control";
 import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
+import { StatusBoard } from "@/components/layout/status-board";
 import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useArtists } from "@/hooks/useArtists";
 import { useUpdateVideoDetails, useVideos } from "@/hooks/useVideos";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath, videoPath } from "@/lib/slug";
+import { detailsWith } from "@/lib/video-details";
 import { getVideoKeywords } from "@/lib/video-keywords";
-import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
+import { VideoStatusSelect } from "@/pages/video-card";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
-import { DeleteVideoSection } from "./delete-video-section";
+import { DeleteArtistVideoButton } from "./delete-artist-video-button";
 import { KeywordBadges } from "./keyword-badges";
 import { MemberBadges } from "./member-badges";
 import { VideoHighlights } from "./video-highlights";
-import { VideoThumbnail } from "./video-thumbnail";
+import { VideoDetailThumbnail } from "./video-detail-thumbnail";
+
+type VideoStatus = VideoDto["status"];
+
+/** The video card while loading: title, thumbnail and six fact rows, like the real card. */
+function VideoCardSkeleton() {
+    return (
+        <Card>
+            <CardContent className="space-y-4">
+                <Skeleton className="h-8 w-2/3" />
+                {/* Wraps like DetailFacts: the rows sit beside the thumbnail when they fit. */}
+                <div className="flex flex-wrap items-start gap-4">
+                    <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
+                    <div className="min-w-0 flex-1 basis-44 space-y-3">
+                        {Array.from({ length: 6 }, (_, index) => (
+                            <Skeleton key={index} className="h-5 w-3/4" />
+                        ))}
+                    </div>
+                </div>
+            </CardContent>
+        </Card>
+    );
+}
+
+/** One compact highlight card while loading: description, then the time button. */
+function HighlightCardSkeleton() {
+    return (
+        <Card className="gap-3 p-3">
+            <Skeleton className="h-5 w-2/3" />
+            <Skeleton className="h-7 w-16" />
+        </Card>
+    );
+}
 
 function VideoDetailSkeleton() {
     return (
         <div className="space-y-6" role="status" aria-label="Loading video">
-            <Skeleton className="h-9 w-2/3" />
-            <Skeleton className="h-48 w-full rounded-xl" />
+            {/* The breadcrumb with "Edit video" on the right. */}
+            <div className="flex items-center justify-between gap-4">
+                <Skeleton className="h-5 w-1/2" />
+                <Skeleton className="h-7 w-24" />
+            </div>
+            <StatusBoard
+                current={<VideoCardSkeleton />}
+                queue={
+                    <div className="space-y-3">
+                        <Skeleton className="h-7 w-32" />
+                        <HighlightCardSkeleton />
+                        <HighlightCardSkeleton />
+                    </div>
+                }
+            />
         </div>
     );
 }
@@ -47,7 +96,7 @@ function publishedText(publishedAt: string | null): string {
 }
 
 /**
- * One video of an artist: its facts, YouTube links and highlights, with "Edit video".
+ * One video of an artist: thumbnail to play it, its facts and highlights, with "Edit video".
  * URL: /artists/:artistSlug/videos/:year/:videoId
  */
 export function VideoDetailPage() {
@@ -74,7 +123,11 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
     // Already cached by the artist layout; needed to follow a video that moved to another artist.
     const { data: artists = [] } = useArtists();
     const updateMutation = useUpdateVideoDetails();
+    // Its own mutation, so a failed status change shows its error below the select, not in the dialog.
+    const statusMutation = useUpdateVideoDetails();
     const [editOpen, setEditOpen] = useState(false);
+    // Set when "Watched" was picked in the status select, so the dialog saves that status.
+    const [editStatus, setEditStatus] = useState<VideoStatus | undefined>(undefined);
     const name = videoName(video);
 
     // The year and the artist are part of the URL, so a change would otherwise lead to "Video not found".
@@ -97,9 +150,19 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
         });
     }
 
-    function openEditDialog() {
+    function openEditDialog(status?: VideoStatus) {
         updateMutation.reset();
+        setEditStatus(status);
         setEditOpen(true);
+    }
+
+    function changeStatus(status: VideoStatus) {
+        // Watched videos need artist, rating, and description, so ask for them first (like on the cards).
+        if (status === "watched") {
+            openEditDialog("watched");
+            return;
+        }
+        statusMutation.mutate({ id: video.id, details: detailsWith(video, { status }) });
     }
 
     return (
@@ -109,52 +172,57 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 parents={[...artistBreadcrumbParents(artist.name), { label: "Videos", to: artistPath(artist.name) }]}
                 current={name}
                 action={
-                    <Button size="sm" onClick={openEditDialog}>
+                    <Button size="sm" onClick={() => openEditDialog()}>
                         <Pencil aria-hidden="true" />
                         Edit video
                     </Button>
                 }
             />
 
-            <DetailCard
-                title={name}
-                media={(
-                    <VideoThumbnail
-                        url={video.thumbnailUrl}
-                        title={video.title || "video"}
-                        highQuality
-                        className="w-full sm:w-64"
-                    />
+            {/* Like the Videos page: the video on the left, its highlights as the 320px column on the right from lg:. */}
+            <StatusBoard
+                current={(
+                    <DetailCard
+                        title={name}
+                        deleteButton={(
+                            <DeleteArtistVideoButton
+                                video={video}
+                                onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
+                            />
+                        )}
+                        media={(
+                            <VideoDetailThumbnail
+                                video={video}
+                                statusSelect={(
+                                    <VideoStatusSelect
+                                        videoId={video.id}
+                                        status={video.status}
+                                        disabled={statusMutation.isPending}
+                                        onChange={changeStatus}
+                                        className={playerControlClassName}
+                                    />
+                                )}
+                            />
+                        )}
+                        // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
+                        status={statusMutation.isError ? <FieldError>{statusMutation.error.message}</FieldError> : undefined}
+                    >
+                        <DetailRow label="Rating">
+                            <RatingBadge rating={video.rating} />
+                        </DetailRow>
+                        <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
+                        <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
+                        <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
+                        <DetailRow label="Members">
+                            <MemberBadges video={video} artistMembers={artist.members} />
+                        </DetailRow>
+                        <DetailRow label="Keywords">
+                            <KeywordBadges artistName={artist.name} keywords={getVideoKeywords(video)} />
+                        </DetailRow>
+                    </DetailCard>
                 )}
-            >
-                <DetailRow label="Rating">
-                    <RatingBadge rating={video.rating} />
-                </DetailRow>
-                <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
-                <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
-                <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
-                <DetailRow label="Members">
-                    <MemberBadges video={video} artistMembers={artist.members} />
-                </DetailRow>
-                <DetailRow label="Keywords">
-                    <KeywordBadges artistName={artist.name} keywords={getVideoKeywords(video)} />
-                </DetailRow>
-                <DetailRow label="YouTube">
-                    <span className="flex flex-wrap items-center gap-2">
-                        <DialogOpenYouTubeLink url={video.url}>
-                            {(openDialog) => (
-                                <Button type="button" variant="outline" size="sm" onClick={() => openDialog()}>
-                                    <CirclePlay aria-hidden="true" />
-                                    Open on YouTube
-                                </Button>
-                            )}
-                        </DialogOpenYouTubeLink>
-                        <CopyLinkButton url={video.url} title={video.title} />
-                    </span>
-                </DetailRow>
-            </DetailCard>
-
-            <VideoHighlights video={video} />
+                queue={<VideoHighlights video={video} />}
+            />
 
             {/* Only mounted while open, so every opening starts from the saved values (like in the old table). */}
             {editOpen && (
@@ -162,16 +230,10 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 video={video}
                 open
                 onOpenChange={setEditOpen}
-                showStatus={false}
+                saveStatus={editStatus}
                 isPending={updateMutation.isPending}
                 error={updateMutation.error?.message}
                 onSave={saveDetails}
-                deleteSection={(
-                    <DeleteVideoSection
-                        video={video}
-                        onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
-                    />
-                )}
             />
             )}
         </div>

@@ -1,0 +1,86 @@
+import { useState, type ReactNode } from "react";
+import { Trash2 } from "lucide-react";
+import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { FieldError } from "@/components/ui/field";
+
+type DeleteIconButtonProps = {
+    /** What is deleted, e.g. "album": the dialog asks "Delete this album?" and confirms with "Delete album". */
+    thing: string;
+    /** Name of the icon button; defaults to "Delete album". A list names the item, e.g. "Delete Peer". */
+    label?: string;
+    /** What will be removed, shown in the dialog. */
+    description: ReactNode;
+    isPending: boolean;
+    error?: string;
+    /** Called when the dialog opens, e.g. to clear the error of an earlier try. */
+    onOpen?: () => void;
+    /** Deletes. The dialog closes when it resolves and stays open with `error` when it throws. */
+    onConfirm: () => unknown;
+};
+
+/**
+ * The trash icon at the top right of a card or detail page, with a dialog that asks first.
+ * Cards and detail pages share it, so deleting looks and works the same everywhere.
+ */
+export function DeleteIconButton({ thing, label, description, isPending, error, onOpen, onConfirm }: DeleteIconButtonProps) {
+    const [open, setOpen] = useState(false);
+    const buttonLabel = label ?? `Delete ${thing}`;
+
+    function changeOpen(nextOpen: boolean) {
+        setOpen(nextOpen);
+        if (nextOpen) {
+            onOpen?.();
+        }
+    }
+
+    async function confirm() {
+        try {
+            await onConfirm();
+        } catch {
+            // The caller shows the error through `error`.
+            return;
+        }
+        setOpen(false);
+    }
+
+    return (
+        <Dialog open={open} onOpenChange={changeOpen}>
+            {/* Icon only: it sits next to a title or the edit button, where a text label would steal space on phones. */}
+            <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className={destructiveGhostClassName}
+                aria-label={buttonLabel}
+                title={`Delete ${thing}`}
+                disabled={isPending}
+                onClick={() => changeOpen(true)}
+            >
+                <Trash2 aria-hidden="true" />
+            </Button>
+            <DialogContent>
+                <DialogHeader>
+                    <DialogTitle>Delete this {thing}?</DialogTitle>
+                    <DialogDescription className="break-words">{description}</DialogDescription>
+                </DialogHeader>
+                <FieldError>{error}</FieldError>
+                <DialogFooter>
+                    <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
+                    <Button type="button" variant="destructive" disabled={isPending} onClick={confirm}>
+                        {isPending ? "Deleting…" : `Delete ${thing}`}
+                    </Button>
+                </DialogFooter>
+            </DialogContent>
+        </Dialog>
+    );
+}

@@ -68,7 +68,7 @@ export function ToWatchVideoCard({ video }: { video: VideoDto }) {
                     onOpenChange={setDetailsDialogOpen}
                     isPending={updateMutation.isPending}
                     error={updateMutation.error?.message}
-                    initialStatus="watched"
+                    saveStatus="watched"
                     onSave={(details, onSuccess) => updateMutation.mutate(
                         { id: video.id, details },
                         { onSuccess },

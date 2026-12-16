@@ -14,7 +14,7 @@ import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
 import { YouTubeChannelFormDialog } from "./channel-form-dialog";
-import { DeleteChannelSection } from "./delete-channel-section";
+import { DeleteChannelButton } from "./delete-channel-button";
 
 /**
  * One YouTube channel of an artist: picture, link and "Edit channel".
@@ -50,18 +50,18 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                         isPending={update.isPending}
                         error={update.error?.message}
                         onSave={(_, input, onSuccess) => update.mutate({ id: channel.id, ...input }, { onSuccess })}
-                        deleteSection={(
-                            <DeleteChannelSection
-                                channel={channel}
-                                onDeleted={() => navigate(channelsTab, { replace: true })}
-                            />
-                        )}
                     />
                 }
             />
 
             <DetailCard
                 title={channel.name}
+                deleteButton={(
+                    <DeleteChannelButton
+                        channel={channel}
+                        onDeleted={() => navigate(channelsTab, { replace: true })}
+                    />
+                )}
                 media={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-32" />}
             >
                 <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
