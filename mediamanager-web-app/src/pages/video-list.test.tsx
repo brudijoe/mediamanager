@@ -256,6 +256,12 @@ describe("VideoList layout on different screens", () => {
         expect(card.getBoundingClientRect().width).toBe(list.getBoundingClientRect().width);
     });
 
+    test("stops a single video at 1024px wide on large screens", async ({ worker }) => {
+        await renderOnScreen(worker, 1440, 1);
+
+        expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(1024);
+    });
+
     // The player look only changes the background: icons keep shadcn's size for each button size.
     test("keeps shadcn's icon sizes in the controls on the thumbnail", async ({ worker }) => {
         const actions = await renderOnScreen(worker, 1024);

@@ -30,7 +30,9 @@ export function VideoList({ filterStatus }: VideoListProps) {
     }
 
     const filteredVideos = videos.filter((video) => video.status === filterStatus);
-    // A single video takes the whole width; a second column would only stay empty.
+    // A single video takes the whole width, as a second column would only stay empty.
+    // Its width stops at 1024px, as on the widest one-column screen; wider, its
+    // thumbnail would be taller than the window.
     const hasTwoColumns = filteredVideos.length > 1;
 
     return (
@@ -38,7 +40,7 @@ export function VideoList({ filterStatus }: VideoListProps) {
             {filteredVideos.length === 0 ? (
                 <EmptyState icon={Video} title="No videos yet" />
             ) : (
-                <div className={cn("grid gap-3", hasTwoColumns && "lg:grid-cols-2")}>
+                <div className={cn("grid gap-3", hasTwoColumns ? "lg:grid-cols-2" : "max-w-5xl")}>
                     {filteredVideos.map((video) => (
                         <VideoCard
                             key={video.id}
