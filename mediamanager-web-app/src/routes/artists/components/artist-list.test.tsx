@@ -83,7 +83,8 @@ describe("ArtistList", () => {
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
     expect(await within(triples).findByText("3 videos")).toBeInTheDocument();
-    expect(within(triples).getByText("2 releases")).toBeInTheDocument();
+    // Albums load separately from the videos, so they can arrive later.
+    expect(await within(triples).findByText("2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
     expect(within(aespa).queryByText(/release/)).not.toBeInTheDocument();
