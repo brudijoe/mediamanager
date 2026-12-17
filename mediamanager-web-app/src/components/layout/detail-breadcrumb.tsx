@@ -28,7 +28,9 @@ type DetailBreadcrumbProps = {
 export function DetailBreadcrumb({ parents, current }: DetailBreadcrumbProps) {
     return (
         // min-w-0 lets a long trail wrap on small screens instead of widening the page.
-        <Breadcrumb className="min-w-0">
+        // min-h-8: as high as a search field, so the first row of every page has the same height
+        // (with or without a search, filters or action) and the content does not jump between pages.
+        <Breadcrumb className="flex min-h-8 min-w-0 items-center">
             <BreadcrumbList>
                 {parents.map((parent) => (
                     <Fragment key={`${parent.label}|${parent.to}`}>

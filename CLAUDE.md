@@ -245,13 +245,22 @@ old code.
   `sr-only` h1), then one card per section with its counts: Videos, Music,
   Channels, Members, and Related only when an artist shares members. Each
   section is its own page (`artistPath(name, "music")`) with
-  `ArtistSectionHeader` (breadcrumb, `sr-only` h1) and its toolbar. Videos
+  `ArtistSectionHeader` (breadcrumb, `sr-only` h1). A page without a
+  search passes its filters and action to the header (`filters`, `action`),
+  so they sit right of the breadcrumb instead of in a row of their own
+  (music, a music year, channels, members); a page with a search (videos)
+  keeps its `Toolbar` below the breadcrumb. Videos
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Filters live in the URL and the year links keep them.
   Old `?tab=` links are sent to the section's page.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
+- **First row:** the first row of every page is 32px high, as high as a
+  search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
+  a `sm` button or a search all start the content at the same height and
+  nothing jumps when the user moves between pages. Keep it that way: no
+  taller control (`size="lg"`, a second line) in the first row on desktop.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.

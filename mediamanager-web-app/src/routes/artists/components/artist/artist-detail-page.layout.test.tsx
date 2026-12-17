@@ -1,6 +1,6 @@
 // Loads the real styles, so sizes and positions can be measured in the browser.
 import "@/index.css";
-import { screen, waitFor, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { page } from "vitest/browser";
@@ -13,6 +13,7 @@ import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { testVideo } from "@/testing/video-fixtures";
+import { ArtistsPage } from "../../artists-page";
 import { ArtistDetailLayout } from "./artist-detail-layout";
 import { ArtistDetailPage } from "./artist-detail-page";
 import { ArtistDetailsPage } from "./artist-details-page";
@@ -45,6 +46,7 @@ async function renderArtistPage(worker: SetupWorker, width: number, artists = [t
         <div className={pageContainerClassName}>
             <MemoryRouter initialEntries={[path]}>
                 <Routes>
+                    <Route path="/artists" element={<ArtistsPage />} />
                     <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                         <Route index element={<ArtistDetailPage />} />
                         <Route path="details" element={<ArtistDetailsPage />} />
@@ -69,6 +71,17 @@ async function findDetailsCard() {
 }
 
 describe("ArtistDetailPage layout", () => {
+    // The artists page starts with a search, the artist page only with the breadcrumb.
+    test.for([450, 1920])("starts tripleS at the same height as on the artists page at %i px, so nothing jumps", async (width, { worker }) => {
+        await renderArtistPage(worker, width, [tripleS], "/artists");
+        const onArtistsPage = (await screen.findByRole("link", { name: "Open tripleS" })).getBoundingClientRect();
+        cleanup();
+
+        await renderArtistPage(worker, width, [tripleS]);
+        const onArtistPage = (await findSectionCards())[0].getBoundingClientRect();
+        expect(onArtistPage.top).toBe(onArtistsPage.top);
+    });
+
     test.for([
         { width: 320, columns: 1 },
         { width: 640, columns: 2 },

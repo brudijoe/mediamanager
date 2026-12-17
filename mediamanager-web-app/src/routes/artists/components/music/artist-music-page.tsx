@@ -2,7 +2,6 @@ import { useOutletContext, useParams } from "react-router";
 import { CircleAlert, Music, SearchX } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
-import { Toolbar } from "@/components/layout/toolbar";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
@@ -67,8 +66,6 @@ export function ArtistMusicPage() {
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Music"
                 title={`${artist.name} music`}
-            />
-            <Toolbar
                 filters={<MusicFilters />}
                 action={(
                     <ImportReleasesDialog
@@ -117,8 +114,8 @@ export function ArtistMusicYearPage() {
                 parents={artistSectionParents(artist.name, "music")}
                 current={year}
                 title={`${artist.name} releases from ${year}`}
+                filters={<MusicFilters releasesOnly />}
             />
-            <Toolbar filters={<MusicFilters releasesOnly />} />
             {content}
         </div>
     );

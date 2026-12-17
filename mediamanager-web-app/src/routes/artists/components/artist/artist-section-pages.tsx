@@ -1,6 +1,5 @@
 import { Navigate, useOutletContext } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { Toolbar } from "@/components/layout/toolbar";
 import { useArtists } from "@/hooks/useArtists";
 import { artistPath } from "@/lib/slug";
 import { MemberFilters } from "../members/member-filters";
@@ -23,8 +22,8 @@ export function ArtistChannelsPage() {
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Channels"
                 title={`${artist.name} channels`}
+                action={<AddYouTubeChannelDialog artistId={artist.id} />}
             />
-            <Toolbar action={<AddYouTubeChannelDialog artistId={artist.id} />} />
             <ChannelList artist={artist} />
         </div>
     );
@@ -45,9 +44,9 @@ export function ArtistMembersPage() {
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Members"
                 title={`${artist.name} members`}
+                // Without former members the filter would only lead to an empty list.
+                filters={hasFormer ? <MemberFilters /> : undefined}
             />
-            {/* Without former members the filter would only lead to an empty list. */}
-            {hasFormer && <Toolbar filters={<MemberFilters />} />}
             <MemberList artist={artist} showFormer={onlyFormer} />
         </div>
     );
