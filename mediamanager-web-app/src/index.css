@@ -143,6 +143,16 @@
   }
   html {
     @apply font-sans;
+    /* A thin scrollbar in the color of shadcn's ScrollArea thumb, instead of the
+       browser's wide gray one. */
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+    /* Keep room for the scrollbar on short pages too, so the centered content
+       does not move sideways between short and long pages. Only from sm:, as
+       phones lay their scrollbar over the page and need no room for it. */
+    @variant sm {
+      scrollbar-gutter: stable;
+    }
   }
   ::selection {
     @apply bg-selection text-selection-foreground;
