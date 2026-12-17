@@ -29,11 +29,10 @@ describe("ToListenAlbumCard layout", () => {
         expect(cover.top).toBeGreaterThan(title.bottom);
         expect(cover.width).toBe(80);
         expect(status.top).toBeGreaterThan(cover.bottom);
-        // Delete sits right of the artist line, above the title.
-        const artistLine = within(card).getByText("tripleS").getBoundingClientRect();
-        expect(deleteButton.left).toBeGreaterThan(artistLine.right);
-        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(artistLine.top + artistLine.height / 2, 0);
-        expect(deleteButton.bottom).toBeLessThanOrEqual(title.top + 4);
+        // Delete sits in the status row, at the right edge.
+        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
+        expect(deleteButton.left).toBeGreaterThan(status.right);
+        expect(card.getBoundingClientRect().right - deleteButton.right).toBeLessThan(20);
     });
 
     // The column is 320px from lg; a 320px phone leaves about 270px for the card's content.
@@ -57,7 +56,7 @@ describe("ToListenAlbumCard layout", () => {
 
 describe("ListeningAlbumCard layout", () => {
     // Like the other cards: delete at the top right next to the artist, the status at the bottom left.
-    test("puts delete at the top right and the status at the bottom", async () => {
+    test("puts the status at the bottom left and delete at the bottom right", async () => {
         await page.viewport(414, 896);
         renderWithQueryClient(
             <div className="w-80">
@@ -67,18 +66,15 @@ describe("ListeningAlbumCard layout", () => {
 
         const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
         const cardBox = card.getBoundingClientRect();
-        const artistLine = within(card).getByText("tripleS").getBoundingClientRect();
-        const title = within(card).getByRole("heading").getBoundingClientRect();
         const songs = within(card).getByRole("list", { name: /^Songs of/ }).getBoundingClientRect();
         const status = within(card).getByRole("combobox", { name: /^Change status/ }).getBoundingClientRect();
         const deleteButton = within(card).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
 
-        expect(deleteButton.left).toBeGreaterThan(artistLine.right);
-        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(artistLine.top + artistLine.height / 2, 0);
-        expect(deleteButton.bottom).toBeLessThanOrEqual(title.top + 4);
-        expect(deleteButton.right).toBeLessThanOrEqual(cardBox.right);
         expect(status.top).toBeGreaterThan(songs.bottom);
         expect(status.left - cardBox.left).toBeLessThan(20);
+        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
+        expect(deleteButton.right).toBeLessThanOrEqual(cardBox.right);
+        expect(cardBox.right - deleteButton.right).toBeLessThan(20);
     });
 
     // The facts follow the room in the card, not the sm breakpoint: beside the cover on a

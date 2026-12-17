@@ -1,14 +1,15 @@
 import { useState } from "react";
+import { cn } from "cn";
 import { useNavigate, useOutletContext, useParams } from "react-router";
-import { CircleAlert, Pencil } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { EditIconButton } from "@/components/common/edit-icon-button";
 import { playerControlClassName } from "@/components/common/player-control";
 import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { StatusBoard } from "@/components/layout/status-board";
-import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,11 +64,7 @@ function HighlightCardSkeleton() {
 function VideoDetailSkeleton() {
     return (
         <div className="space-y-6" role="status" aria-label="Loading video">
-            {/* The breadcrumb with "Edit video" on the right. */}
-            <div className="flex items-center justify-between gap-4">
-                <Skeleton className="h-5 w-1/2" />
-                <Skeleton className="h-7 w-24" />
-            </div>
+            <Skeleton className="h-5 w-1/2" />
             <StatusBoard
                 current={<VideoCardSkeleton />}
                 queue={
@@ -171,12 +168,6 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 // "Videos" leads back to the tab the video was opened from.
                 parents={[...artistBreadcrumbParents(artist.name), { label: "Videos", to: artistPath(artist.name) }]}
                 current={name}
-                action={
-                    <Button size="sm" onClick={() => openEditDialog()}>
-                        <Pencil aria-hidden="true" />
-                        Edit video
-                    </Button>
-                }
             />
 
             {/* Like the Videos page: the video on the left, its highlights as the 320px column on the right from lg:. */}
@@ -184,15 +175,26 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 current={(
                     <DetailCard
                         title={name}
-                        deleteButton={(
-                            <DeleteArtistVideoButton
-                                video={video}
-                                onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
-                            />
-                        )}
                         media={(
                             <VideoDetailThumbnail
                                 video={video}
+                                // Edit and delete sit on the thumbnail too, like delete on the Watching card.
+                                actions={(
+                                    <>
+                                        {/* Outlined like copy link next to it. */}
+                                        <EditIconButton
+                                            thing="video"
+                                            variant="outline"
+                                            className={cn("text-muted-foreground", playerControlClassName)}
+                                            onClick={() => openEditDialog()}
+                                        />
+                                        <DeleteArtistVideoButton
+                                            video={video}
+                                            onThumbnail
+                                            onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
+                                        />
+                                    </>
+                                )}
                                 statusSelect={(
                                     <VideoStatusSelect
                                         videoId={video.id}

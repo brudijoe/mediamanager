@@ -8,12 +8,15 @@ import { VideoThumbnail } from "./video-thumbnail";
 
 /**
  * The thumbnail on the video page, a slim version of the Watching card: play on the picture,
- * status at the bottom left and copy link at the bottom right. So the page needs no extra "YouTube" row.
+ * status at the bottom left, copy link, edit and delete at the bottom right. So the page needs
+ * no extra "YouTube" row, and everything the user can change sits in one bar.
  */
-export function VideoDetailThumbnail({ video, statusSelect }: {
+export function VideoDetailThumbnail({ video, statusSelect, actions }: {
     video: Pick<VideoDto, "url" | "title" | "thumbnailUrl">;
     /** The status select, which gets the player look here, like on the Watching card. */
     statusSelect: ReactNode;
+    /** Edit and delete, right of copy link. */
+    actions: ReactNode;
 }) {
     const title = video.title || "video";
 
@@ -27,8 +30,9 @@ export function VideoDetailThumbnail({ video, statusSelect }: {
                     </PlayableThumbnail>
                     <ThumbnailControls timeline={null}>
                         {statusSelect}
-                        <div className="ml-auto">
+                        <div className="ml-auto flex items-center gap-2">
                             <CopyLinkButton url={video.url} title={video.title} className={playerControlClassName} />
+                            {actions}
                         </div>
                     </ThumbnailControls>
                 </div>

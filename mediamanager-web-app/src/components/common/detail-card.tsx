@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { CardActions } from "@/components/common/card-actions";
 import { Card, CardContent } from "@/components/ui/card";
 
 type DetailFactsProps = {
@@ -27,16 +28,16 @@ export function DetailFacts({ children, media }: DetailFactsProps) {
 type DetailCardProps = DetailFactsProps & {
     /** The page title. It sits inside the card, so the name and its facts stay together. */
     title: string;
-    /** Trash icon right of the title, like on the cards in a list. */
-    deleteButton?: ReactNode;
+    /** Edit and trash icon at the bottom right, like on the cards in a list. */
+    actions?: ReactNode;
     /** Status select at the bottom left, like on the cards in a list. */
     status?: ReactNode;
 };
 
 /** The title and facts of a detail page (member, video, …) in one card. */
-export function DetailCard({ title, deleteButton, status, children, media }: DetailCardProps) {
+export function DetailCard({ title, actions, status, children, media }: DetailCardProps) {
     return (
-        <DetailTitleCard title={title} deleteButton={deleteButton} status={status}>
+        <DetailTitleCard title={title} actions={actions} status={status}>
             <DetailFacts media={media}>{children}</DetailFacts>
         </DetailTitleCard>
     );
@@ -45,8 +46,8 @@ export function DetailCard({ title, deleteButton, status, children, media }: Det
 type DetailTitleCardProps = {
     /** The page title. */
     title: string;
-    /** Trash icon right of the title, like on the cards in a list. */
-    deleteButton?: ReactNode;
+    /** Edit and trash icon at the bottom right, like on the cards in a list. */
+    actions?: ReactNode;
     /** Status select at the bottom left, like on the cards in a list. */
     status?: ReactNode;
     /** Everything below the title, e.g. the facts and songs of an album. */
@@ -57,17 +58,14 @@ type DetailTitleCardProps = {
  * The card of a `DetailCard` with any content below the title. Use it when a page shows
  * more than facts in that card, e.g. the album page with its songs.
  */
-export function DetailTitleCard({ title, deleteButton, status, children }: DetailTitleCardProps) {
+export function DetailTitleCard({ title, actions, status, children }: DetailTitleCardProps) {
     return (
         <Card>
             <CardContent className="space-y-4">
-                <div className="flex items-start gap-2">
-                    {/* min-w-0 and break-words let long titles wrap on a phone. */}
-                    <h1 className="min-w-0 flex-1 text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
-                    {deleteButton && <div className="shrink-0">{deleteButton}</div>}
-                </div>
+                {/* break-words lets long titles wrap on a phone. */}
+                <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
                 {children}
-                {status && <div>{status}</div>}
+                {(status || actions) && <CardActions actions={actions}>{status}</CardActions>}
             </CardContent>
         </Card>
     );

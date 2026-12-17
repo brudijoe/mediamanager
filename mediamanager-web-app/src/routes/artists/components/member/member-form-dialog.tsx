@@ -36,7 +36,7 @@ type MemberFormDialogProps = {
     isPending: boolean;
     error?: string;
     onSave: MemberSave;
-    /** Custom open button, e.g. a bigger "Edit member" button on the member page. */
+    /** Custom open button, e.g. the pencil icon on the member page. */
     trigger?: ReactElement;
 }
 

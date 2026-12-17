@@ -115,9 +115,11 @@ export function VideoStatusSelect({
     );
 }
 
-export function PlayableThumbnail({ title, onPlay, children }: {
+export function PlayableThumbnail({ title, onPlay, twoControlRowsOnPhones = false, children }: {
     title: string;
     onPlay: () => void;
+    /** The Watching card puts delete in a second row of controls on phones, so the circle moves up. */
+    twoControlRowsOnPhones?: boolean;
     children: ReactNode;
 }) {
     return (
@@ -130,11 +132,14 @@ export function PlayableThumbnail({ title, onPlay, children }: {
         >
             {children}
             {/* Centered in the space above the controls bar (about 48px high: 28px controls, padding
-                and timeline), not in the whole thumbnail: on small phones the bar would otherwise
-                cover the lower half of the circle. */}
+                and timeline; about 84px with a second row), not in the whole thumbnail: on small
+                phones the bar would otherwise cover the lower half of the circle. */}
             <span
                 data-testid="play-icon-area"
-                className="absolute inset-x-0 top-0 bottom-12 flex items-center justify-center"
+                className={cn(
+                    "absolute inset-x-0 top-0 flex items-center justify-center",
+                    twoControlRowsOnPhones ? "bottom-21 sm:bottom-12" : "bottom-12",
+                )}
             >
                 <span
                     className={cn(
@@ -311,29 +316,23 @@ export function VideoCard({
                     <>
                         <div className="space-y-2 p-3">
                             <div className="space-y-2">
-                                {/* Same order as the other cards: channel with delete, then the title. */}
+                                {/* Same order as the other cards: channel, then the title. */}
                                 <div>
-                                    <div className="flex items-center gap-2">
-                                        <p className="min-w-0 flex-1 break-words text-sm text-muted-foreground">
-                                            {channelUrl && video.channelName ? (
-                                                <button
-                                                    type="button"
-                                                    className="cursor-pointer hover:underline"
-                                                    onClick={() => openDialog({
-                                                        url: channelUrl,
-                                                    })}
-                                                >
-                                                    {video.channelName}
-                                                </button>
-                                            ) : (
-                                                video.channelName || "Channel unavailable"
-                                            )}
-                                        </p>
-                                        {/* The negative margins keep the line as high as its text and put the icon at the corner. */}
-                                        <div className="-my-1 -mr-1 shrink-0">
-                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
-                                        </div>
-                                    </div>
+                                    <p className="break-words text-sm text-muted-foreground">
+                                        {channelUrl && video.channelName ? (
+                                            <button
+                                                type="button"
+                                                className="cursor-pointer hover:underline"
+                                                onClick={() => openDialog({
+                                                    url: channelUrl,
+                                                })}
+                                            >
+                                                {video.channelName}
+                                            </button>
+                                        ) : (
+                                            video.channelName || "Channel unavailable"
+                                        )}
+                                    </p>
                                     <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
                                         {title || "Video title unavailable"}
                                     </h3>
@@ -352,6 +351,8 @@ export function VideoCard({
                                         )}
                                         <div className="ml-auto flex items-center gap-2">
                                             {renderVideoActions(false)}
+                                            {/* Delete last, as far from the status as possible, like on every card. */}
+                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
                                         </div>
                                     </div>
                                 )}
@@ -372,6 +373,7 @@ export function VideoCard({
                                 {video.status === "watching" ? (
                                     <PlayableThumbnail
                                         title={title ?? "video"}
+                                        twoControlRowsOnPhones
                                         onPlay={() => openDialog({
                                             url: youtubeUrlAtTimestamp(video.url, video.positionSeconds ?? 0),
                                             title: "Continue watching on YouTube?",
@@ -418,12 +420,22 @@ export function VideoCard({
                                             <ThumbnailWatchPosition video={video} />
                                         </Button>
                                     )}
-                                    {/* Phones get one combined button, otherwise the controls would wrap into a second row. */}
+                                    {/* Phones get one combined button, otherwise the controls would need even more room. */}
                                     <div className="ml-auto hidden items-center gap-2 sm:flex">
                                         {renderVideoActions(true)}
                                     </div>
                                     <div className="ml-auto sm:hidden">
                                         {renderSubtitleMenu()}
+                                    </div>
+                                    {/* Delete last, as far from the status as possible, like on every card. A 320px
+                                        phone has no room for it in the first row, so phones always put it in its own
+                                        row at the right; that way the layout does not depend on the time shown. */}
+                                    <div className="flex w-full justify-end sm:w-auto">
+                                        <DeleteVideoButton
+                                            isDeleting={isDeleting}
+                                            onDelete={onDelete}
+                                            onThumbnail
+                                        />
                                     </div>
                                 </ThumbnailControls>
                             </div>
@@ -447,9 +459,15 @@ export function VideoCard({
     );
 }
 
-export function DeleteVideoButton({ isDeleting, onDelete }: { isDeleting: boolean; onDelete: () => void }) {
+export function DeleteVideoButton({ isDeleting, onDelete, onThumbnail = false }: {
+    isDeleting: boolean;
+    onDelete: () => void;
+    /** Outlined on the player background, like the other controls on the thumbnail. */
+    onThumbnail?: boolean;
+}) {
     return (
         <DeleteIconButton
+            onThumbnail={onThumbnail}
             thing="video"
             description="This action cannot be undone. The video will be removed from your list."
             isPending={isDeleting}

@@ -1,4 +1,5 @@
 import { User } from "lucide-react";
+import type { ReactNode } from "react";
 import type { MemberWithGroupsDto } from "@/api/artists";
 import { DetailCard, DetailRow } from "@/components/common/detail-card";
 import { ProfilePicture } from "@/components/common/profile-picture";
@@ -9,10 +10,12 @@ type MemberProfileProps = {
     member: MemberWithGroupsDto;
     videoCount: number;
     highlightCount: number;
+    /** Pencil at the bottom right of the card. Members are never deleted, so there is no trash icon. */
+    editButton: ReactNode;
 };
 
 /** Everything about the person in one card: name, picture, status, counts, aliases and other groups. */
-export function MemberProfile({ member, videoCount, highlightCount }: MemberProfileProps) {
+export function MemberProfile({ member, videoCount, highlightCount, editButton }: MemberProfileProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
     if (member.status === "active") {
@@ -23,6 +26,7 @@ export function MemberProfile({ member, videoCount, highlightCount }: MemberProf
     return (
         <DetailCard
             title={member.name}
+            actions={editButton}
             media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-32" />}
         >
             <DetailRow label="Status">

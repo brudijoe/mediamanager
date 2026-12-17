@@ -103,4 +103,21 @@ describe("VideoDetailPage layout", () => {
         expect(facts.left).toBeGreaterThan(thumbnail.right);
         expect(facts.top).toBe(thumbnail.top);
     });
+
+    // Status, copy link, edit, and delete share the bar on the thumbnail, also on the smallest phone.
+    test("keeps the controls on the thumbnail in one row on a 320px phone", async ({ worker }) => {
+        await page.viewport(320, 900);
+        worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
+        renderVideoPage();
+
+        await findFacts();
+        const status = screen.getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const edit = screen.getByRole("button", { name: "Edit video" }).getBoundingClientRect();
+        const deleteButton = screen.getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(edit.top).toBe(status.top);
+        expect(deleteButton.top).toBe(status.top);
+        // Delete is the last control, right of edit.
+        expect(deleteButton.left).toBeGreaterThan(edit.right);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    });
 });

@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { CardActions } from "@/components/common/card-actions";
 import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailFacts } from "@/components/common/detail-card";
@@ -10,27 +11,20 @@ import { AlbumStatusSelect } from "./album-status-select";
 import { DeleteAlbumButton } from "./delete-album-button";
 
 /**
- * Full card for the "Listening" column: names with delete on top, the facts like on the
- * album page, the songs for rating (right of the facts from xl), and the status at the bottom left like on videos.
+ * Full card for the "Listening" column: names on top, the facts like on the album page, the
+ * songs for rating (right of the facts from xl), and the status with delete at the bottom like on videos.
  */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     return (
         <Card data-testid={`album-card-${album.id}`} className="gap-3 p-3">
             <div>
-                <div className="flex items-center gap-2">
-                    <p className="min-w-0 flex-1 break-words text-sm text-muted-foreground">{album.artistName}</p>
-                    {/* Top right, like on all other video and album cards. The negative margins
-                        keep the line as high as its text and put the icon at the corner. */}
-                    <div className="-my-1 -mr-1 shrink-0">
-                        <DeleteAlbumButton album={album} />
-                    </div>
-                </div>
+                <p className="break-words text-sm text-muted-foreground">{album.artistName}</p>
                 <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{album.title}</h3>
             </div>
             <AlbumFactsAndSongs album={album} songsBesideFrom="xl" showStatus={false} />
-            <div>
+            <CardActions actions={<DeleteAlbumButton album={album} />}>
                 <AlbumStatusSelect album={album} />
-            </div>
+            </CardActions>
         </Card>
     );
 }

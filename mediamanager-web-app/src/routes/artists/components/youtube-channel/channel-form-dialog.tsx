@@ -1,5 +1,6 @@
 import { useState, type SubmitEvent } from "react";
-import { Pencil, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
+import { EditIconButton } from "@/components/common/edit-icon-button";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -63,7 +64,7 @@ export function YouTubeChannelFormDialog({
     let submitLabel = channel ? "Save channel" : "Add channel";
     if (isPending) submitLabel = channel ? "Saving…" : "Adding…";
 
-    // Adding is the main action of the Channels tab, editing the one of the channel page.
+    // Adding is the main action of the Channels tab; editing is the pencil in the card of the channel page.
     let trigger = (
         <Button type="button" size="sm" onClick={openDialog}>
             <Plus aria-hidden="true" />
@@ -71,12 +72,7 @@ export function YouTubeChannelFormDialog({
         </Button>
     );
     if (channel) {
-        trigger = (
-            <Button type="button" size="sm" onClick={openDialog}>
-                <Pencil aria-hidden="true" />
-                Edit channel
-            </Button>
-        );
+        trigger = <EditIconButton thing="channel" onClick={openDialog} />;
     }
 
     return (

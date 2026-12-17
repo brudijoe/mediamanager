@@ -1,9 +1,9 @@
 import { useNavigate, useOutletContext, useParams } from "react-router";
-import { CircleAlert, Pencil } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { Button } from "@/components/ui/button";
+import { EditIconButton } from "@/components/common/edit-icon-button";
 import { DetailTitleCard } from "@/components/common/detail-card";
 import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -55,29 +55,24 @@ export function AlbumDetailPage() {
                 // "Music" leads back to the tab the album was opened from.
                 parents={[...artistBreadcrumbParents(artist.name), { label: "Music", to: artistPath(artist.name, "music") }]}
                 current={album.title}
-                action={
-                    <EditAlbumDialog
-                        album={album}
-                        trigger={
-                            <Button size="sm">
-                                <Pencil aria-hidden="true" />
-                                Edit album
-                            </Button>
-                        }
-                        // A new release date can change the year, which is part of the URL.
-                        onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
-                    />
-                }
             />
 
             {/* Like the Listening card, with the songs right of the facts as soon as they fit. */}
             <DetailTitleCard
                 title={album.title}
-                deleteButton={(
-                    <DeleteAlbumButton
-                        album={album}
-                        onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
-                    />
+                actions={(
+                    <>
+                        <EditAlbumDialog
+                            album={album}
+                            trigger={<EditIconButton thing="album" />}
+                            // A new release date can change the year, which is part of the URL.
+                            onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
+                        />
+                        <DeleteAlbumButton
+                            album={album}
+                            onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
+                        />
+                    </>
                 )}
                 status={<AlbumStatusSelect album={album} />}
             >

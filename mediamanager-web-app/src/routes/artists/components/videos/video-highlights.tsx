@@ -1,4 +1,5 @@
 import { Sparkles } from "lucide-react";
+import { CardActions } from "@/components/common/card-actions";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { DetailFacts, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
@@ -34,8 +35,8 @@ type HighlightCardProps = {
 };
 
 /**
- * One highlight, built like the cards in the To-Watch column: the description on top with
- * edit and delete at the right, then members and keywords, and the time at the bottom left.
+ * One highlight, built like the cards in the To-Watch column: the description on top, then
+ * members and keywords, and the time at the bottom left with edit and delete at the right.
  */
 function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
     const time = formatYouTubeTimestamp(highlight.positionSeconds);
@@ -58,30 +59,9 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
     return (
         <li>
             <Card className="gap-3 p-3">
-                <div className="flex items-start gap-2">
-                    <h3 className="min-w-0 flex-1 font-semibold leading-snug [overflow-wrap:anywhere]">
-                        {highlight.description}
-                    </h3>
-                    {/* The negative margins keep the line as high as its text and put the icons at the corner. */}
-                    <div className="-my-1 -mr-1 flex shrink-0 items-center">
-                        <VideoHighlightDialog
-                            video={video}
-                            highlight={highlight}
-                            isPending={isSaving}
-                            error={saveError}
-                            onSave={onSave}
-                        />
-                        <DeleteIconButton
-                            thing="highlight"
-                            label={`Delete highlight ${highlight.description}`}
-                            description={highlight.description}
-                            isPending={isDeleting}
-                            error={deleteError}
-                            onOpen={onOpenDelete}
-                            onConfirm={onDelete}
-                        />
-                    </div>
-                </div>
+                <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
+                    {highlight.description}
+                </h3>
                 {/* Only what was saved: empty rows would make the narrow column long. */}
                 {(highlight.members.length > 0 || highlight.keywords.length > 0) && (
                     <DetailFacts>
@@ -101,7 +81,28 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                         )}
                     </DetailFacts>
                 )}
-                <div>
+                <CardActions
+                    actions={(
+                        <>
+                            <VideoHighlightDialog
+                                video={video}
+                                highlight={highlight}
+                                isPending={isSaving}
+                                error={saveError}
+                                onSave={onSave}
+                            />
+                            <DeleteIconButton
+                                thing="highlight"
+                                label={`Delete highlight ${highlight.description}`}
+                                description={highlight.description}
+                                isPending={isDeleting}
+                                error={deleteError}
+                                onOpen={onOpenDelete}
+                                onConfirm={onDelete}
+                            />
+                        </>
+                    )}
+                >
                     <DialogOpenYouTubeLink
                         url={video.url}
                         timestampInput={{
@@ -121,7 +122,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                             />
                         )}
                     </DialogOpenYouTubeLink>
-                </div>
+                </CardActions>
                 <FieldError>{saveError}</FieldError>
             </Card>
         </li>

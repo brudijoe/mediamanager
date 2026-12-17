@@ -69,4 +69,27 @@ describe("DetailCard", () => {
         expect(cover.top).toBe(rows.top);
         expect(cover.top).toBeGreaterThan(title.bottom);
     });
+
+    it("puts the status at the bottom left and the actions at the bottom right, below a title of full width", async () => {
+        await page.viewport(320, 640);
+        render(
+            <DetailCard
+                title="A title"
+                status={<button type="button">Status</button>}
+                actions={<button type="button">Delete</button>}
+            >
+                <DetailRow label="Released">01.06.2026</DetailRow>
+            </DetailCard>,
+        );
+
+        const card = screen.getByRole("heading", { level: 1 }).closest('[data-slot="card"]')!.getBoundingClientRect();
+        const title = screen.getByRole("heading", { level: 1 }).getBoundingClientRect();
+        const rows = screen.getByText("Released").closest("dl")!.getBoundingClientRect();
+        const status = screen.getByRole("button", { name: "Status" }).getBoundingClientRect();
+        const deleteButton = screen.getByRole("button", { name: "Delete" }).getBoundingClientRect();
+        expect(card.right - title.right).toBeLessThan(20);
+        expect(status.top).toBeGreaterThan(rows.bottom);
+        expect(deleteButton.top).toBe(status.top);
+        expect(card.right - deleteButton.right).toBeLessThan(20);
+    });
 });

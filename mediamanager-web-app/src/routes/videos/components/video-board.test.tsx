@@ -335,20 +335,47 @@ describe("VideoBoard layout on different screens", () => {
         expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(watching.width);
     });
 
-    test("puts the channel with delete above the title of a video being watched", async ({ worker }) => {
+    test("puts the channel above the title of a video being watched", async ({ worker }) => {
         await renderOnScreen(worker, 320, 1);
 
         const card = screen.getByTestId("video-card-1");
         const channelLine = within(card).getByText("Channel unavailable").getBoundingClientRect();
         const title = within(card).getByRole("heading", { name: "First video" }).getBoundingClientRect();
-        const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
         expect(title.top).toBeGreaterThanOrEqual(channelLine.bottom);
-        expect(deleteButton.left).toBeGreaterThan(channelLine.right);
-        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(channelLine.top + channelLine.height / 2, 0);
-        expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
     });
 
-    test("stacks names with delete, thumbnail, and status of a video to watch on a 320px phone", async ({ worker }) => {
+    // A 320px phone has no room for delete next to status, time, and the combined button.
+    test("puts delete in a second row at the right of the thumbnail controls on a 320px phone", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 320, 1);
+
+        const status = within(actions).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const subtitleMenu = within(actions).getByRole("button", { name: "No English subtitles found" }).getBoundingClientRect();
+        const deleteButton = within(actions).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(deleteButton.top).toBeGreaterThan(status.bottom);
+        expect(deleteButton.right).toBeCloseTo(subtitleMenu.right, 0);
+    });
+
+    test("puts delete as the last control in the row on the thumbnail from 640px", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 640, 1);
+
+        const status = within(actions).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const copyLink = within(actions).getByRole("button", { name: "Copy link to First video" }).getBoundingClientRect();
+        const deleteButton = within(actions).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(deleteButton.top).toBe(status.top);
+        expect(deleteButton.left).toBeGreaterThan(copyLink.right);
+    });
+
+    test("outlines delete on the thumbnail like the other controls there", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 640, 1);
+
+        const copyLink = getComputedStyle(within(actions).getByRole("button", { name: "Copy link to First video" }));
+        const deleteButton = getComputedStyle(within(actions).getByRole("button", { name: "Delete video" }));
+        expect(parseFloat(deleteButton.borderTopWidth)).toBeGreaterThan(0);
+        expect(deleteButton.borderTopColor).toBe(copyLink.borderTopColor);
+        expect(deleteButton.backgroundColor).toBe(copyLink.backgroundColor);
+    });
+
+    test("stacks names, thumbnail, and status with delete of a video to watch on a 320px phone", async ({ worker }) => {
         await renderOnScreen(worker, 320, 1);
 
         const card = screen.getByTestId("video-card-3");
@@ -358,10 +385,9 @@ describe("VideoBoard layout on different screens", () => {
         const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
         expect(thumbnail.top).toBeGreaterThan(title.bottom);
         expect(status.top).toBeGreaterThan(thumbnail.bottom);
-        // Delete sits right of the channel line, above the title.
-        const channelLine = within(card).getByText("Channel unavailable").getBoundingClientRect();
-        expect(deleteButton.left).toBeGreaterThan(channelLine.right);
-        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(channelLine.top + channelLine.height / 2, 0);
+        // Delete sits in the status row, at the right edge.
+        expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
+        expect(deleteButton.left).toBeGreaterThan(status.right);
         expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
     });
 

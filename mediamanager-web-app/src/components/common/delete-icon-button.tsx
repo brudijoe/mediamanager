@@ -1,6 +1,8 @@
 import { useState, type ReactNode } from "react";
 import { Trash2 } from "lucide-react";
+import { cn } from "cn";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
+import { playerControlClassName } from "@/components/common/player-control";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -26,13 +28,15 @@ type DeleteIconButtonProps = {
     onOpen?: () => void;
     /** Deletes. The dialog closes when it resolves and stays open with `error` when it throws. */
     onConfirm: () => unknown;
+    /** On a video thumbnail it looks like the other controls there: outlined, on the player background. */
+    onThumbnail?: boolean;
 };
 
 /**
- * The trash icon at the top right of a card or detail page, with a dialog that asks first.
+ * The trash icon at the bottom right of a card or detail page, with a dialog that asks first.
  * Cards and detail pages share it, so deleting looks and works the same everywhere.
  */
-export function DeleteIconButton({ thing, label, description, isPending, error, onOpen, onConfirm }: DeleteIconButtonProps) {
+export function DeleteIconButton({ thing, label, description, isPending, error, onOpen, onConfirm, onThumbnail = false }: DeleteIconButtonProps) {
     const [open, setOpen] = useState(false);
     const buttonLabel = label ?? `Delete ${thing}`;
 
@@ -55,12 +59,12 @@ export function DeleteIconButton({ thing, label, description, isPending, error, 
 
     return (
         <Dialog open={open} onOpenChange={changeOpen}>
-            {/* Icon only: it sits next to a title or the edit button, where a text label would steal space on phones. */}
+            {/* Icon only: it sits next to the status and the edit button, where a text label would steal space on phones. */}
             <Button
                 type="button"
-                variant="ghost"
+                variant={onThumbnail ? "outline" : "ghost"}
                 size="icon-sm"
-                className={destructiveGhostClassName}
+                className={cn(destructiveGhostClassName, onThumbnail && playerControlClassName)}
                 aria-label={buttonLabel}
                 title={`Delete ${thing}`}
                 disabled={isPending}

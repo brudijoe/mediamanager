@@ -179,8 +179,7 @@ old code.
   dialog does both, pick the label from whether an existing item was passed.
 - **Detail pages** (one artist, member, album, video, channel, keyword) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
-  (e.g. `Artists › tripleS › Members › ChaeWon`) and their edit action on
-  the right of that row. A parent that is a tab links to that tab
+  (e.g. `Artists › tripleS › Members › ChaeWon`). A parent that is a tab links to that tab
   (`artistPath(name, "members")`). Pages with tabs (the artist) show the
   name only in the breadcrumb and use `<h1 className="sr-only">`, so the
   tabs stay high; pages without tabs show their `h1` as the `title` of
@@ -189,11 +188,12 @@ old code.
   are `DetailRow`s in that card (`media` for a cover), not badges next to
   the title. Cards elsewhere that show the same facts use `DetailFacts`
   with the same rows. Deleting and the status are not part of the edit
-  dialog: like on the cards in a list, the trash icon sits in the card
-  right of the title (`deleteButton` of `DetailCard` / `DetailTitleCard`)
-  and the status select at the bottom left (`status`), not as a fact row.
-  A video shows them like the Watching card instead: play on the
-  thumbnail, status and copy link in the bar at its bottom
+  dialog: like on the cards in a list, the card ends with one action row
+  (`CardActions`): the status select at the bottom left (`status`), not as a
+  fact row, and edit (`EditIconButton`) and the trash icon at the bottom
+  right (`actions` of `DetailCard` / `DetailTitleCard`). The title keeps the
+  full width. A video shows them like the Watching card instead: play on the
+  thumbnail, status, copy link, edit and delete in the bar at its bottom
   (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its highlights
   are the right column of a `StatusBoard`, like To-Watch: "Highlights"
   with the count (no limit shown), compact cards, an `EmptyState`, and
@@ -202,10 +202,16 @@ old code.
   `AlbumFactsAndSongs` on its page (inside `DetailTitleCard`) and on the
   Listening card, so both look the same; the songs move right of the facts
   from `lg:` on the page and from `xl:` next to To-Listen.
-- **Cards in a list** (Watching, Listening, To-Watch, To-Listen) share one
-  order: the names (channel or artist, title) on top with the delete icon
-  at the right, then picture and facts, and the status select at the
-  bottom left.
+- **Cards in a list** (Watching, Listening, To-Watch, To-Listen, highlights)
+  share one order: the names (channel or artist, title) on top, then picture
+  and facts, and at the bottom one action row (`CardActions` from
+  `@/components/common/card-actions`): what the user sets on the left (status
+  select, a highlight's time), what they do with the item on the right
+  (edit, then delete as the last item). So the user finds everything they
+  can change in one place, and delete sits farthest from the status. On a
+  video thumbnail the bar at its bottom is that row; on phones the Watching
+  card puts delete in a second row of that bar (no room next to status, time
+  and the combined button at 320px).
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
@@ -256,8 +262,8 @@ old code.
   `@/components/common/artist-combobox` (type to filter, disbanded artists in
   their own group), not a `Select`: the artist list keeps growing.
 - **Delete triggers:** `DeleteIconButton` from
-  `@/components/common/delete-icon-button` – the trash icon at the top right
-  of a card or detail card, which asks in a dialog ("Delete this album?")
+  `@/components/common/delete-icon-button` – the trash icon at the bottom
+  right of a card or detail card (last item of its action row), which asks in a dialog ("Delete this album?")
   before deleting. It uses `variant="ghost"` with `destructiveGhostClassName`
   from `@/components/common/destructive-ghost`; only the confirm button in
   the dialog uses `variant="destructive"`. Edit dialogs have no delete

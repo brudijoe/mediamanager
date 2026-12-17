@@ -1,7 +1,6 @@
 import { useNavigate } from "react-router";
-import { Pencil } from "lucide-react";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
-import { Button } from "@/components/ui/button";
+import { EditIconButton } from "@/components/common/edit-icon-button";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { artistPath, memberPath, slugify } from "@/lib/slug";
@@ -16,7 +15,7 @@ type MemberHeaderProps = {
     highlightCount: number;
 };
 
-/** Top of the member page: breadcrumb with "Edit member", name, and the profile card. */
+/** Top of the member page: breadcrumb, then the profile card with name and "Edit member". */
 export function MemberHeader({ artist, member, videoCount, highlightCount }: MemberHeaderProps) {
     const updateMember = useUpdateMember();
     const navigate = useNavigate();
@@ -28,7 +27,13 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                 // "Members" leads back to the tab the member was opened from.
                 parents={[...artistBreadcrumbParents(artist.name), { label: "Members", to: artistPath(artist.name, "members") }]}
                 current={member.name}
-                action={
+            />
+
+            <MemberProfile
+                member={member}
+                videoCount={videoCount}
+                highlightCount={highlightCount}
+                editButton={
                     <MemberFormDialog
                         artistId={artist.id}
                         member={member}
@@ -48,17 +53,10 @@ export function MemberHeader({ artist, member, videoCount, highlightCount }: Mem
                                 },
                             );
                         }}
-                        trigger={
-                            <Button size="sm">
-                                <Pencil aria-hidden="true" />
-                                Edit member
-                            </Button>
-                        }
+                        trigger={<EditIconButton thing="member" />}
                     />
                 }
             />
-
-            <MemberProfile member={member} videoCount={videoCount} highlightCount={highlightCount} />
         </>
     );
 }
