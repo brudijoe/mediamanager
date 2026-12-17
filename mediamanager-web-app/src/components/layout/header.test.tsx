@@ -46,12 +46,14 @@ describe("Header", () => {
         expect(video).toHaveAttribute("target", "_blank");
     });
 
-    it("links the keywords page next to the utilities, not in the main navigation", () => {
+    it("links the keywords and coverage pages next to the utilities, not in the main navigation", () => {
         renderHeader();
 
         const navigation = screen.getByRole("navigation", { name: "Main categories" });
         expect(within(navigation).queryByRole("link", { name: "Keywords" })).not.toBeInTheDocument();
+        expect(within(navigation).queryByRole("link", { name: "Coverage" })).not.toBeInTheDocument();
         expect(screen.getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/keywords");
+        expect(screen.getByRole("link", { name: "Coverage" })).toHaveAttribute("href", "/coverage");
     });
 
     it("shows the keywords link with a visible label and separates GitHub from the utilities", () => {
@@ -61,7 +63,7 @@ describe("Header", () => {
         expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
     });
 
-    it("shows only keywords, system status and GitHub in the mobile menu", async () => {
+    it("shows only keywords, coverage, system status and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();
 
@@ -69,13 +71,15 @@ describe("Header", () => {
 
         const menu = await screen.findByRole("dialog", { name: "Menu" });
         expect(within(menu).getByRole("button", { name: "System status" })).toBeInTheDocument();
-        // The main pages are already in the header, so the menu only has these two links.
-        const videos = within(menu).getAllByRole("link");
-        expect(videos).toHaveLength(2);
-        expect(videos[0]).toHaveAccessibleName("Keywords");
-        expect(videos[0]).toHaveAttribute("href", "/keywords");
-        expect(videos[1]).toHaveAccessibleName("GitHub repository");
-        expect(videos[1]).toHaveAttribute("href", GITHUB_URL);
+        // The main pages are already in the header, so the menu only has these links.
+        const links = within(menu).getAllByRole("link");
+        expect(links).toHaveLength(3);
+        expect(links[0]).toHaveAccessibleName("Keywords");
+        expect(links[0]).toHaveAttribute("href", "/keywords");
+        expect(links[1]).toHaveAccessibleName("Coverage");
+        expect(links[1]).toHaveAttribute("href", "/coverage");
+        expect(links[2]).toHaveAccessibleName("GitHub repository");
+        expect(links[2]).toHaveAttribute("href", GITHUB_URL);
     });
 
     it("keeps the main pages usable while the mobile menu is open", async () => {

@@ -16,7 +16,7 @@ function AlbumLikeCard() {
 
 describe("DetailCard", () => {
     it("shows the title inside the card, above the picture and the rows", async () => {
-        await page.viewport(1024, 800);
+        await page.viewport(1920, 1000);
         render(<AlbumLikeCard />);
 
         const heading = screen.getByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" });
@@ -37,18 +37,9 @@ describe("DetailCard", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    it("puts the picture left of the rows from 640px", async () => {
-        await page.viewport(640, 800);
-        render(<AlbumLikeCard />);
-
-        const cover = screen.getByRole("img", { name: "Cover" }).getBoundingClientRect();
-        const label = screen.getByText("Released").getBoundingClientRect();
-        expect(cover.right).toBeLessThanOrEqual(label.left);
-    });
-
     // Wrapping follows the room, not the sm breakpoint: a wide phone already has space beside the cover.
-    it("puts the picture left of the rows on a 480px phone", async () => {
-        await page.viewport(480, 800);
+    it("puts the picture left of the rows on the 450px phone", async () => {
+        await page.viewport(450, 800);
         render(<AlbumLikeCard />);
 
         const cover = screen.getByRole("img", { name: "Cover" }).getBoundingClientRect();
@@ -59,8 +50,8 @@ describe("DetailCard", () => {
 
     // Under the title, picture and rows both start at the same line, whether the cover
     // is taller (album) or the rows are (video).
-    it("lines up the tops of the picture and the rows below the title from 640px", async () => {
-        await page.viewport(1024, 800);
+    it("lines up the tops of the picture and the rows below the title", async () => {
+        await page.viewport(1920, 1000);
         render(<AlbumLikeCard />);
 
         const title = screen.getByRole("heading", { level: 1 }).getBoundingClientRect();
@@ -93,11 +84,11 @@ describe("DetailCard", () => {
         expect(card.right - deleteButton.right).toBeLessThan(20);
     });
 
-    // Without a status a row of its own would only hold the icon, e.g. on the member page.
+    // Without a status a row of its own would only hold the icon, e.g. on the channel page.
     it("puts the actions beside the last row instead of in a row of their own when there is no status", async () => {
         await page.viewport(320, 640);
         render(
-            <DetailCard title="ChaeWon" actions={<button type="button">Edit member</button>}>
+            <DetailCard title="tripleS" actions={<button type="button">Edit channel</button>}>
                 <DetailRow label="Status">Active</DetailRow>
                 <DetailRow label="Videos">3</DetailRow>
             </DetailCard>,
@@ -105,7 +96,7 @@ describe("DetailCard", () => {
 
         const card = screen.getByRole("heading", { level: 1 }).closest('[data-slot="card"]')!.getBoundingClientRect();
         const lastRow = screen.getByText("Videos", { selector: "dt" }).getBoundingClientRect();
-        const edit = screen.getByRole("button", { name: "Edit member" }).getBoundingClientRect();
+        const edit = screen.getByRole("button", { name: "Edit channel" }).getBoundingClientRect();
         expect(edit.bottom).toBeLessThanOrEqual(lastRow.bottom + 4);
         expect(edit.top).toBeLessThan(lastRow.bottom);
         expect(card.right - edit.right).toBeLessThan(20);

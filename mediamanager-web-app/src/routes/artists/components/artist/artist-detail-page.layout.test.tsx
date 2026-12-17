@@ -82,12 +82,11 @@ describe("ArtistDetailPage layout", () => {
         expect(onArtistPage.top).toBe(onArtistsPage.top);
     });
 
+    // The phone and the desktop monitor the app is used on, and the smallest phone for overflow.
     test.for([
         { width: 320, columns: 1 },
-        { width: 640, columns: 2 },
-        { width: 768, columns: 2 },
-        { width: 1024, columns: 3 },
-        { width: 1536, columns: 3 },
+        { width: 450, columns: 1 },
+        { width: 1920, columns: 3 },
     ])("shows the cards of one height, $columns side by side at $width px, without horizontal scrolling", async ({ width, columns }, { worker }) => {
         await renderArtistPage(worker, width, withRelated);
 
@@ -101,7 +100,8 @@ describe("ArtistDetailPage layout", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    test.for([768, 1536])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
+    // 768px is the narrowest width with the column, 1920px the desktop.
+    test.for([768, 1920])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
         await renderArtistPage(worker, width, [tripleS], "/artists/triples/details");
 
         const card = (await findDetailsCard()).getBoundingClientRect();
@@ -116,11 +116,14 @@ describe("ArtistDetailPage layout", () => {
         expect(card.bottom - edit.bottom).toBeLessThan(20);
     });
 
-    test("shows the details card across the whole width of a phone, the placeholder below it", async ({ worker }) => {
-        await renderArtistPage(worker, 320, [tripleS], "/artists/triples/details");
+    test.for([
+        { width: 320, cardWidth: 288 },
+        { width: 450, cardWidth: 418 },
+    ])("shows the details card across the whole width of a $width px phone, the placeholder below it", async ({ width, cardWidth }, { worker }) => {
+        await renderArtistPage(worker, width, [tripleS], "/artists/triples/details");
 
         const card = (await findDetailsCard()).getBoundingClientRect();
-        expect(card.width).toBe(288);
+        expect(card.width).toBe(cardWidth);
         expect(screen.getByText("Under construction").getBoundingClientRect().top).toBeGreaterThan(card.bottom);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });

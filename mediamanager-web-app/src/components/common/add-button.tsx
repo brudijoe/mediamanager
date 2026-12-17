@@ -10,7 +10,7 @@ type AddButtonProps = ComponentProps<typeof Button> & {
 
 /**
  * "+ Add …" main action of a toolbar. On phones it shows only the "+" icon,
- * so it fits in the same row as the tabs instead of wrapping below them.
+ * so it fits in the same row as the rest of the toolbar instead of wrapping below it.
  */
 export function AddButton({ label, className, ...props }: AddButtonProps) {
     return (

@@ -56,6 +56,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Frontend coverage report (HTML in `mediamanager-web-app/coverage/`) | `npm --prefix mediamanager-web-app run test:coverage` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | Backend coverage report (table in the terminal) | `npm --prefix mediamanager-backend run test:coverage` |
+| Coverage of both, saved to the history on `/coverage` | `npm run coverage` (commit the changed `coverage-history.json`) |
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
@@ -433,6 +434,12 @@ needs no error code of its own.
   - Mocking a hook or component (`vi.mock`) is fine only when it has
     nothing to do with what the test checks, e.g. the link list in the
     videos page toolbar test.
+- **Coverage history:** `npm run coverage` (`scripts/coverage/`) runs both
+  coverage reports and appends the totals (lines, branches, functions, with
+  date and commit) to `src/routes/coverage/coverage-history.json` in the web
+  app. The `/coverage` page shows them as a table with the change since the
+  run before. Only measured on demand, not in CI. The helpers have their own
+  tests (`node --test scripts/`, part of `npm test` and CI).
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   `test:unit` or `test:db` in `mediamanager-backend/package.json` (`npm test`
   runs both).

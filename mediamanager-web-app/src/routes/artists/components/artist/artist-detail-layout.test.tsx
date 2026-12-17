@@ -425,12 +425,13 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("button", { name: "Filters" })).not.toBeInTheDocument();
     });
 
-    test("shows the filters and the import of the music page in one row", async ({ worker }) => {
+    // Where they sit (right of the breadcrumb) is checked in artist-section-header.layout.test.tsx.
+    test("offers the filters and the import of releases on the music page", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples/music");
 
-        const row = screen.getByRole("button", { name: "Filters" }).parentElement;
-        expect(row).toContainElement(screen.getByRole("button", { name: "Import releases" }));
+        expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Import releases" })).toBeInTheDocument();
     });
 
     test("keeps the music filters in the URL and reads them back", async ({ worker }) => {
@@ -617,7 +618,7 @@ describe("ArtistDetailLayout", () => {
         expect(detailValue("Videos")).toHaveTextContent("1");
         expect(detailValue("Highlights")).toHaveTextContent("1");
 
-        // Same rows as on the Videos tab, leading to the same video page.
+        // Same rows as on the videos page, leading to the same video page.
         await secondUser.click(screen.getByRole("button", { name: "2026 videos (1)" }));
         const list = screen.getByRole("list", { name: "tripleS videos from 2026" });
         expect(within(list).getByRole("link", { name: /Video description/ })).toHaveAttribute("href", "/artists/triples/videos/2026/21");

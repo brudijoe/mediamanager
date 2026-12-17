@@ -32,4 +32,4 @@ dist-ssr
 .vitest
 
 # Coverage report (npm run test:coverage)
-coverage
+/coverage

@@ -71,8 +71,9 @@ async function findFactsCard() {
 describe("MemberDetailPage layout", () => {
     test.for([
         { width: 320, cardWidth: 288 },
-        // A third of the row, like the cards on the artist page.
-        { width: 1024, cardWidth: 312 },
+        { width: 450, cardWidth: 418 },
+        // A third of the 1440px content, like the cards on the artist page.
+        { width: 1920, cardWidth: 451 },
     ])("shows the member's card as wide as an artist page card, the highlights below, at $width px", async ({ width, cardWidth }, { worker }) => {
         await renderMemberPage(worker, width);
 
@@ -83,7 +84,8 @@ describe("MemberDetailPage layout", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    test.for([768, 1536])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
+    // 768px is the narrowest width with the column, 1920px the desktop.
+    test.for([768, 1920])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
         await renderMemberPage(worker, width, "/artists/triples/members/chaewon/details");
 
         const card = await findFactsCard();
@@ -96,11 +98,14 @@ describe("MemberDetailPage layout", () => {
         expect(card.bottom - edit.bottom).toBeLessThan(20);
     });
 
-    test("puts the placeholder below the details on a phone, without horizontal scrolling", async ({ worker }) => {
-        await renderMemberPage(worker, 320, "/artists/triples/members/chaewon/details");
+    test.for([
+        { width: 320, cardWidth: 288 },
+        { width: 450, cardWidth: 418 },
+    ])("puts the placeholder below the details on a $width px phone, without horizontal scrolling", async ({ width, cardWidth }, { worker }) => {
+        await renderMemberPage(worker, width, "/artists/triples/members/chaewon/details");
 
         const card = await findFactsCard();
-        expect(card.width).toBe(288);
+        expect(card.width).toBe(cardWidth);
         expect(screen.getByText("Under construction").getBoundingClientRect().top).toBeGreaterThan(card.bottom);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });

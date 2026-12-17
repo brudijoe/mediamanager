@@ -55,7 +55,7 @@ async function findFacts() {
 
 describe("VideoDetailPage layout", () => {
     test("the thumbnail is a bit higher than the facts beside it, never lower", async ({ worker }) => {
-        await page.viewport(1024, 900);
+        await page.viewport(1920, 1000);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         renderVideoPage();
 
@@ -67,7 +67,7 @@ describe("VideoDetailPage layout", () => {
     });
 
     test("the video card keeps its height next to a long highlights column", async ({ worker }) => {
-        await page.viewport(1024, 900);
+        await page.viewport(1920, 1000);
         const highlights = Array.from({ length: 6 }, (_, index) => ({
             id: index + 1,
             videoId: 1,
@@ -94,14 +94,16 @@ describe("VideoDetailPage layout", () => {
         expect(card.bottom - facts.bottom).toBeLessThan(40);
     });
 
-    test("keeps the facts beside the thumbnail at 640px", async ({ worker }) => {
-        await page.viewport(640, 900);
+    // The thumbnail takes the whole width of the phone, so the facts follow below it.
+    test("puts the facts below the full-width thumbnail on the 450px phone", async ({ worker }) => {
+        await page.viewport(450, 900);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         renderVideoPage();
 
         const { thumbnail, facts } = await measure();
-        expect(facts.left).toBeGreaterThan(thumbnail.right);
-        expect(facts.top).toBe(thumbnail.top);
+        expect(facts.top).toBeGreaterThanOrEqual(thumbnail.bottom);
+        expect(facts.left).toBe(thumbnail.left);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
     // Status, copy link, edit, and delete share the bar on the thumbnail, also on the smallest phone.

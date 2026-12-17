@@ -1,0 +1,17 @@
+[
+  {
+    "date": "2026-12-17T11:38:13.510Z",
+    "commit": "6b5f40f",
+    "uncommittedChanges": true,
+    "frontend": {
+      "lines": 95.13,
+      "branches": 88.7,
+      "functions": 96.19
+    },
+    "backend": {
+      "lines": 97.76,
+      "branches": 84.53,
+      "functions": 88.84
+    }
+  }
+]

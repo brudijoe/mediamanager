@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { Menu, Tags, X } from "lucide-react";
+import { Gauge, Menu, Tags, X } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDialog, SystemStatusDot } from "@/components/system-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { GITHUB_URL, KEYWORDS_PATH } from "./header-links";
+import { COVERAGE_PATH, GITHUB_URL, KEYWORDS_PATH } from "./header-links";
 
 const menuRowClassName =
   "flex w-full items-center justify-between border-b border-border py-3 pr-2 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted";
@@ -61,6 +61,15 @@ export function HeaderMenu() {
             >
               Keywords
               <Tags className="size-4" aria-hidden="true" />
+            </Link>
+
+            <Link
+              to={COVERAGE_PATH}
+              className={menuRowClassName}
+              onClick={() => setIsMenuOpen(false)}
+            >
+              Coverage
+              <Gauge className="size-4" aria-hidden="true" />
             </Link>
 
             <button

@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router";
-import { Tags } from "lucide-react";
+import { Gauge, Tags } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatus } from "@/components/system-status";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES } from "./header-links";
+import { COVERAGE_PATH, GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
 function navLinkClassName({ isActive }: { isActive: boolean }) {
@@ -63,6 +63,10 @@ export function Header() {
           <NavLink to={KEYWORDS_PATH} className={keywordsLinkClassName}>
             Keywords
             <Tags aria-hidden="true" />
+          </NavLink>
+          <NavLink to={COVERAGE_PATH} className={keywordsLinkClassName}>
+            Coverage
+            <Gauge aria-hidden="true" />
           </NavLink>
           <SystemStatus />
           {/* data-vertical: is needed to beat the separator's own data-vertical:self-stretch. */}

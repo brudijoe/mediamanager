@@ -30,3 +30,6 @@ lerna-debug.log*
 
 # member and channel pictures of the local backend (IMAGES_DIR)
 data/
+
+# Coverage report (npm run test:coverage), its totals go to coverage-history.json
+lcov.info

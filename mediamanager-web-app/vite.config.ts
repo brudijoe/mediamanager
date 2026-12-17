@@ -59,7 +59,8 @@ export default defineConfig({
         "src/main.tsx",
         "src/**/*.d.ts",
       ],
-      reporter: ["text-summary", "html"],
+      // json-summary: the totals that `npm run coverage` saves to the history.
+      reporter: ["text-summary", "html", "json-summary"],
     },
   },
 })

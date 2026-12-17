@@ -12,5 +12,7 @@ export async function pickDate(user: UserEvent, label: string, isoDate: string) 
     // The day buttons are named like "Monday, December 1st, 2025".
     const month = date.toLocaleDateString("en-US", { month: "long" });
     const dayName = new RegExp(`${month} ${date.getDate()}(st|nd|rd|th)?, ${date.getFullYear()}`);
-    await user.click(screen.getByRole("button", { name: dayName }));
+    // findBy: the calendar shows the days of the chosen month a moment after the selection,
+    // which takes longer under load (e.g. the whole suite with coverage).
+    await user.click(await screen.findByRole("button", { name: dayName }));
 }

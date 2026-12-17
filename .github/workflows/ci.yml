@@ -47,6 +47,10 @@ jobs:
       - name: Test
         run: npm test
 
+      # The helpers of `npm run coverage` (repository root) need no dependencies.
+      - name: Test the coverage scripts
+        run: node --test ../scripts/
+
       # Fails when schema.ts changed but no migration was generated; the Pi would
       # otherwise run code against columns that do not exist. --explain is a dry
       # run and compares with the last snapshot in drizzle/, so no database is needed.
