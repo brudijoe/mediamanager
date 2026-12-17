@@ -23,7 +23,7 @@ type ArtistSectionHeaderProps = {
  */
 export function ArtistSectionHeader({ parents, current, title, filters, action }: ArtistSectionHeaderProps) {
     return (
-        // One wrapper, so the page's space-y-6 adds no gap above the breadcrumb for the hidden title.
+        // One wrapper, so the page's space-y-3 adds no gap above the breadcrumb for the hidden title.
         <div>
             <h1 className="sr-only">{title}</h1>
             <Toolbar filters={filters} action={action}>

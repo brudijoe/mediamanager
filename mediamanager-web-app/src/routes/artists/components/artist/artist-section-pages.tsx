@@ -17,7 +17,7 @@ export function ArtistChannelsPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Channels"
@@ -39,7 +39,7 @@ export function ArtistMembersPage() {
     const onlyFormer = onlyFormerChosen && hasFormer;
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Members"
@@ -64,7 +64,7 @@ export function ArtistRelatedPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Related"

@@ -9,7 +9,7 @@ export function EntertainmentPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
 
   return (
-    <section className="space-y-6">
+    <section className="space-y-3">
       {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
       <h1 className="sr-only">Entertainment</h1>
       <Toolbar

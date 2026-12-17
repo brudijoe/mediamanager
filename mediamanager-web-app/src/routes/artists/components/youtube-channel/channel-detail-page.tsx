@@ -39,7 +39,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
     const channelsPage = artistPath(artist.name, "channels");
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <DetailBreadcrumb
                 parents={artistSectionParents(artist.name, "channels")}
                 current={channel.name}

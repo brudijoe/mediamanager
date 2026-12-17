@@ -64,7 +64,7 @@ function HighlightCardSkeleton() {
 
 function VideoDetailSkeleton() {
     return (
-        <div className="space-y-6" role="status" aria-label="Loading video">
+        <div className="space-y-3" role="status" aria-label="Loading video">
             <Skeleton className="h-5 w-1/2" />
             <StatusBoard
                 current={<VideoCardSkeleton />}
@@ -164,7 +164,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <DetailBreadcrumb
                 // The year leads to the other videos of that year.
                 parents={videoYearParents(artist.name, video.publishedAt)}

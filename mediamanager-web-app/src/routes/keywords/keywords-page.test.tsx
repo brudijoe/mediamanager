@@ -22,8 +22,9 @@ describe("KeywordsPage", () => {
         worker.use(...createKeywordBackend(keywords).handlers);
         renderWithQueryClient(<KeywordsPage />);
 
-        expect(screen.getByRole("heading", { level: 1, name: "Keywords" })).toBeInTheDocument();
         const table = await screen.findByRole("table", { name: "Keywords" });
+        // The count sits next to the title, like "Watching [3]" on the videos page.
+        expect(screen.getByRole("heading", { level: 1, name: "Keywords 3" })).toBeInTheDocument();
         const rows = within(table).getAllByRole("row").slice(1);
         expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual([
             expect.stringContaining("funny"),

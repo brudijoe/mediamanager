@@ -1,4 +1,5 @@
 import { cn } from "cn";
+import { Card } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { CoverageMeasurement, CoverageTotals } from "./coverage-history";
 
@@ -38,7 +39,8 @@ function TotalsCell({ totals, previous }: { totals: CoverageTotals; previous: Co
                 {metrics.map((metric) => (
                     <div key={metric} className="flex flex-wrap items-baseline gap-x-2">
                         <dt className="text-muted-foreground">{metricLabels[metric]}</dt>
-                        <dd className="flex items-baseline gap-2">
+                        {/* flex-wrap: on the smallest phone the change moves below the value. */}
+                        <dd className="flex flex-wrap items-baseline gap-x-2">
                             {totals[metric].toFixed(2)} %
                             <Change current={totals[metric]} previous={previous?.[metric]} />
                         </dd>
@@ -55,29 +57,32 @@ export function CoverageTable({ measurements }: { measurements: CoverageMeasurem
     const rows = measurements.map((measurement, index) => ({ measurement, previous: measurements[index - 1] })).reverse();
 
     return (
-        <Table aria-label="Coverage history">
-            <TableHeader>
-                <TableRow>
-                    <TableHead>Measured</TableHead>
-                    <TableHead>Frontend</TableHead>
-                    <TableHead>Backend</TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {rows.map(({ measurement, previous }) => (
-                    <TableRow key={measurement.date}>
-                        <TableCell className="align-top whitespace-normal">
-                            <div>{dateFormat.format(new Date(measurement.date))}</div>
-                            <div className="text-sm text-muted-foreground">
-                                {measurement.commit}
-                                {measurement.uncommittedChanges && " + changes"}
-                            </div>
-                        </TableCell>
-                        <TotalsCell totals={measurement.frontend} previous={previous?.frontend} />
-                        <TotalsCell totals={measurement.backend} previous={previous?.backend} />
+        // In a card like the lists on the other pages, so the table does not float on the background.
+        <Card className="p-2">
+            <Table aria-label="Coverage history">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead>Measured</TableHead>
+                        <TableHead>Frontend</TableHead>
+                        <TableHead>Backend</TableHead>
                     </TableRow>
-                ))}
-            </TableBody>
-        </Table>
+                </TableHeader>
+                <TableBody>
+                    {rows.map(({ measurement, previous }) => (
+                        <TableRow key={measurement.date}>
+                            <TableCell className="align-top whitespace-normal">
+                                <div>{dateFormat.format(new Date(measurement.date))}</div>
+                                <div className="text-sm text-muted-foreground">
+                                    {measurement.commit}
+                                    {measurement.uncommittedChanges && " + changes"}
+                                </div>
+                            </TableCell>
+                            <TotalsCell totals={measurement.frontend} previous={previous?.frontend} />
+                            <TotalsCell totals={measurement.backend} previous={previous?.backend} />
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+        </Card>
     );
 }

@@ -94,7 +94,7 @@ export function ArtistDetailPage() {
     const relatedCount = getRelatedArtists(artist, allArtists).length;
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader parents={[{ label: "Artists", to: "/artists" }]} current={artist.name} title={artist.name} />
             {/* The same grid as the artists page, so both look alike. */}
             <ul aria-label={`${artist.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

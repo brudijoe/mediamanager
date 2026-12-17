@@ -28,7 +28,7 @@ export function KeywordDetailPage() {
     const { videos, highlights } = findKeywordMatches(allVideos, artist.id, keyword);
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <DetailBreadcrumb parents={artistBreadcrumbParents(artist.name)} current={keyword} />
             <DetailCard title={keyword}>
                 <DetailRow label="Videos">{videos.length}</DetailRow>

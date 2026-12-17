@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SortButton } from "@/components/common/sort-button";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useKeywords } from "@/hooks/useKeywords";
@@ -59,37 +60,40 @@ export function KeywordTable() {
     }
 
     return (
-        // Fixed layout: the keyword column takes the free space and wraps long names,
-        // the others keep their width, so the edit button always fits on small screens.
-        <Table aria-label="Keywords" className="table-fixed">
-            <TableHeader>
-                <TableRow>
-                    <TableHead aria-sort={ariaSort(sort, "name")} className="h-auto py-1 whitespace-normal">
-                        <div className="flex flex-wrap gap-x-3">
-                            {sortButton("name")}
-                            {/* Small screens hide the count columns, so their sort buttons sit here. */}
-                            <span className="contents sm:hidden">
-                                {sortButton("videos")}
-                                {sortButton("highlights")}
-                            </span>
-                        </div>
-                    </TableHead>
-                    <TableHead aria-sort={ariaSort(sort, "videos")} className="hidden w-28 sm:table-cell">
-                        {sortButton("videos")}
-                    </TableHead>
-                    <TableHead aria-sort={ariaSort(sort, "highlights")} className="hidden w-32 sm:table-cell">
-                        {sortButton("highlights")}
-                    </TableHead>
-                    <TableHead className="w-12">
-                        <span className="sr-only">Actions</span>
-                    </TableHead>
-                </TableRow>
-            </TableHeader>
-            <TableBody>
-                {sortKeywords(keywords, sort).map((keyword) => (
-                    <KeywordRow key={keyword.id} keyword={keyword} />
-                ))}
-            </TableBody>
-        </Table>
+        // In a card like the lists on the other pages, so the table does not float on the background.
+        <Card className="p-2">
+            {/* Fixed layout: the keyword column takes the free space and wraps long names,
+                the others keep their width, so the edit button always fits on small screens. */}
+            <Table aria-label="Keywords" className="table-fixed">
+                <TableHeader>
+                    <TableRow>
+                        <TableHead aria-sort={ariaSort(sort, "name")} className="h-auto py-1 whitespace-normal">
+                            <div className="flex flex-wrap gap-x-3">
+                                {sortButton("name")}
+                                {/* Small screens hide the count columns, so their sort buttons sit here. */}
+                                <span className="contents sm:hidden">
+                                    {sortButton("videos")}
+                                    {sortButton("highlights")}
+                                </span>
+                            </div>
+                        </TableHead>
+                        <TableHead aria-sort={ariaSort(sort, "videos")} className="hidden w-28 sm:table-cell">
+                            {sortButton("videos")}
+                        </TableHead>
+                        <TableHead aria-sort={ariaSort(sort, "highlights")} className="hidden w-32 sm:table-cell">
+                            {sortButton("highlights")}
+                        </TableHead>
+                        <TableHead className="w-12">
+                            <span className="sr-only">Actions</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {sortKeywords(keywords, sort).map((keyword) => (
+                        <KeywordRow key={keyword.id} keyword={keyword} />
+                    ))}
+                </TableBody>
+            </Table>
+        </Card>
     );
 }

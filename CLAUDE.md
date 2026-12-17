@@ -149,7 +149,8 @@ old code.
   navigation or the active tab already says.
 - **Headings:** one `h1` per page. Main pages (Videos, Artists, Music,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
+  the name. Keywords and Coverage keep a visible `h1` (`PageHeader`),
+  because on a phone they are only in the menu. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
@@ -260,9 +261,17 @@ old code.
 - **First row:** the first row of every page is 32px high, as high as a
   search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
   a `sm` button or a search all start the content at the same height and
-  nothing jumps when the user moves between pages. Keep it that way: no
+  nothing jumps when the user moves between pages. On Videos and Music the
+  first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
+  like the toolbar's `space-y-3`); their loading state keeps its place with
+  `StatusSectionSkeleton`. Pages outside the main navigation (Keywords,
+  Coverage) show a visible title with `PageHeader`: the same style and
+  32px row as the status headings, with an optional count badge. Keep it that way: no
   taller control (`size="lg"`, a second line) in the first row on desktop.
-- **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.
+- **Spacing:** pages use `space-y-3` between their rows (first row, cards,
+  boxes), the same 12px as `gap-3` in lists and grids, so the first row sits
+  close to the content below it. Every page uses the same value, so the
+  content does not jump between pages.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.
 - **Empty states:** use `EmptyState` from `@/components/common/empty-state`
@@ -338,7 +347,7 @@ old code.
 - Use `cn()` to combine class names instead of template strings. Import it
   directly with `import { cn } from "cn"` (there is no `@/lib/utils`).
 - **Reusing styles:** write Tailwind classes directly in the markup. Short
-  combinations like `text-sm text-muted-foreground` or `space-y-6` stay
+  combinations like `text-sm text-muted-foreground` or `space-y-3` stay
   inline; they are the style. When a *longer* class pattern repeats in three
   or more files, first look for an existing shadcn component, then extract a
   small component (structure + styles, e.g. `ScrollableDialogContent`), and

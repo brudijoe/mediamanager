@@ -1,7 +1,7 @@
 import { Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { QueueCardSkeleton } from "@/components/common/queue-card";
-import { StatusBoard, StatusSection } from "@/components/layout/status-board";
+import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { useAlbums } from "@/hooks/useAlbums";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
@@ -18,13 +18,15 @@ export function MusicBoard() {
         return (
             <div role="status" aria-label="Loading albums">
                 <StatusBoard
-                    current={<AlbumCardSkeleton />}
-                    queue={
-                        <div className="grid gap-3">
-                            <QueueCardSkeleton mediaClassName="size-20" />
-                            <QueueCardSkeleton mediaClassName="size-20" />
-                        </div>
-                    }
+                    current={<StatusSectionSkeleton><AlbumCardSkeleton /></StatusSectionSkeleton>}
+                    queue={(
+                        <StatusSectionSkeleton>
+                            <div className="grid gap-3">
+                                <QueueCardSkeleton mediaClassName="size-20" />
+                                <QueueCardSkeleton mediaClassName="size-20" />
+                            </div>
+                        </StatusSectionSkeleton>
+                    )}
                 />
             </div>
         );

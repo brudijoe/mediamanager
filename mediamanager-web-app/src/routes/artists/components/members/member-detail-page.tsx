@@ -34,7 +34,7 @@ export function MemberDetailPage() {
     });
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader parents={artistSectionParents(artist.name, "members")} current={member.name} title={member.name} />
             {/* The same grid as the artist page, so the card is as wide as the artist's. */}
             <ul aria-label={`${member.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">

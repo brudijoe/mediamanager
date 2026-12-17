@@ -54,7 +54,7 @@ export function MemberDetailsPage() {
     );
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={[...artistSectionParents(artist.name, "members"), { label: member.name, to: memberPath(artist.name, member.name) }]}
                 current="Details"

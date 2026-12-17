@@ -119,7 +119,7 @@ export function ArtistVideosPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={artistBreadcrumbParents(artist.name)}
                 current="Videos"
@@ -159,7 +159,7 @@ export function ArtistVideoYearPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader
                 parents={artistSectionParents(artist.name, "videos")}
                 current={year}

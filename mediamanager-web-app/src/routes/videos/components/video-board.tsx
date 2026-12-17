@@ -2,7 +2,7 @@ import { Video } from "lucide-react";
 import { cn } from "cn";
 import { EmptyState } from "@/components/common/empty-state";
 import { QueueCardSkeleton } from "@/components/common/queue-card";
-import { StatusBoard, StatusSection } from "@/components/layout/status-board";
+import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import {
     useDeleteVideo,
     useRefreshVideoMetadata,
@@ -25,13 +25,15 @@ export function VideoBoard() {
         return (
             <div role="status" aria-label="Loading videos">
                 <StatusBoard
-                    current={<VideoCardSkeleton />}
-                    queue={
-                        <div className="grid gap-3">
-                            <QueueCardSkeleton mediaClassName="aspect-video w-full" />
-                            <QueueCardSkeleton mediaClassName="aspect-video w-full" />
-                        </div>
-                    }
+                    current={<StatusSectionSkeleton><VideoCardSkeleton /></StatusSectionSkeleton>}
+                    queue={(
+                        <StatusSectionSkeleton>
+                            <div className="grid gap-3">
+                                <QueueCardSkeleton mediaClassName="aspect-video w-full" />
+                                <QueueCardSkeleton mediaClassName="aspect-video w-full" />
+                            </div>
+                        </StatusSectionSkeleton>
+                    )}
                 />
             </div>
         );

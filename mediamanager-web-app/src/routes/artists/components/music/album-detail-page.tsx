@@ -16,7 +16,7 @@ import { EditAlbumDialog } from "./edit-album-dialog";
 
 function AlbumDetailSkeleton() {
     return (
-        <div className="space-y-6" role="status" aria-label="Loading album">
+        <div className="space-y-3" role="status" aria-label="Loading album">
             <Skeleton className="h-9 w-2/3" />
             <div className="flex gap-4">
                 <Skeleton className="size-40 rounded-md" />
@@ -50,7 +50,7 @@ export function AlbumDetailPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <DetailBreadcrumb
                 // The year leads to the other releases of that year.
                 parents={albumYearParents(artist.name, album.releaseYear)}

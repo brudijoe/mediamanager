@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type StatusBoardProps = {
     /** What is in progress right now (Watching, Listening): the large cards. */
@@ -35,11 +36,23 @@ export function StatusSection({ title, count, children }: StatusSectionProps) {
     const headingId = useId();
 
     return (
+        // The heading is the first row of the page: 32px high (min-h-8) and 12px above the content
+        // (space-y-3), like the search of the artists page, so the first card starts at the same height.
         <section aria-labelledby={headingId} className="min-w-0 space-y-3">
-            <h2 id={headingId} className="flex items-center gap-2 text-xl font-semibold">
+            <h2 id={headingId} className="flex min-h-8 items-center gap-2 text-xl font-semibold">
                 {title} <Badge variant="secondary">{count}</Badge>
             </h2>
             {children}
         </section>
+    );
+}
+
+/** A `StatusSection` while it loads: the heading's place stays, so the cards do not jump down once loaded. */
+export function StatusSectionSkeleton({ children }: { children: ReactNode }) {
+    return (
+        <div className="space-y-3">
+            <Skeleton className="h-8 w-36" />
+            {children}
+        </div>
     );
 }

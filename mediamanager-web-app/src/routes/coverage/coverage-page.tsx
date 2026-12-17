@@ -15,7 +15,7 @@ export function CoveragePage() {
     }
 
     return (
-        <section className="space-y-6">
+        <section className="space-y-3">
             <PageHeader title="Coverage" />
             {content}
         </section>

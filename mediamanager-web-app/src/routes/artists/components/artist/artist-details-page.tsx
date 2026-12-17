@@ -40,7 +40,7 @@ export function ArtistDetailsPage() {
     }
 
     return (
-        <div className="space-y-6">
+        <div className="space-y-3">
             <ArtistSectionHeader parents={artistBreadcrumbParents(artist.name)} current="Details" title={`${artist.name} details`} />
             {/* The 320px profile column, like a member's; the space right of it is still a placeholder. */}
             <ProfileLayout

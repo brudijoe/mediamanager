@@ -4,7 +4,7 @@ import { ArtistBrowser } from "./components/artist-browser";
 // through the backend (POST /artists), which brings members and aliases along.
 export function ArtistsPage() {
   return (
-    <section className="space-y-6">
+    <section className="space-y-3">
       {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
       <h1 className="sr-only">Artists</h1>
       <ArtistBrowser />
