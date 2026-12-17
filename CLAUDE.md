@@ -94,8 +94,18 @@ Mediamanager saves YouTube videos and organizes them by artist. See
    - If something does not fit, change the layout at a standard breakpoint
      instead: e.g. fewer grid columns (two "Watching" videos sit side by side
      only from `2xl:`), shorter text on phones, or one combined button.
-   - Check the narrowest width of each range: 320px (smallest phone), 640px,
-     768px, and 1024px. Two-column grids make cards narrower than on a phone.
+   - **Two target screens:** the app is used mainly on a phone (Moto g75,
+     about 450px wide in the browser, so one column, e.g. one artist card per
+     row on `/artists`) and on a 4K desktop monitor at 200% scaling, which
+     is 1920px wide in the browser (all breakpoints up to `2xl:` apply;
+     the page content is capped at 1440px by `pageContainerClassName`; the
+     empty margins left and right are intended, like on most large sites).
+     Design and check these
+     two first; they decide what a page looks like. Widths in between
+     (tablets, small laptops) matter little: they only must not break (no
+     overlap, no horizontal scrolling), they need not look polished.
+   - Also check 320px (smallest phone) for overflow. Two-column grids make
+     cards narrower than on a phone.
    - A picture next to text (cover, avatar beside facts) wraps by the room it
      has, not by a breakpoint: `flex flex-wrap` with a minimum width on the
      text (`flex-1 min-w-44`), like `DetailFacts`. A breakpoint like
