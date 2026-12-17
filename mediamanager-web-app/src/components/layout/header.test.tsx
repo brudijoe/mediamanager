@@ -26,7 +26,8 @@ describe("Header", () => {
 
         const navigation = screen.getByRole("navigation", { name: "Main categories" });
         const labels = within(navigation).getAllByRole("link").map((video) => video.textContent);
-        expect(labels).toEqual(["Videos", "Artists", "Music"]);
+        // Videos and Music look alike, so they sit side by side; Artists links to both.
+        expect(labels).toEqual(["Videos", "Music", "Artists"]);
     });
 
     it("links the logo to the videos page", () => {

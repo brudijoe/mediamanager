@@ -147,7 +147,7 @@ old code.
 - **Keep it minimal:** the app is self-explanatory. No page descriptions
   ("Save and organize …") and no headings that repeat what the header
   navigation or the active tab already says.
-- **Headings:** one `h1` per page. Main pages (Videos, Artists, Music,
+- **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
   the name. Keywords and Coverage keep a visible `h1` (`PageHeader`),
   because on a phone they are only in the menu. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
@@ -258,6 +258,11 @@ old code.
   Old `?tab=` links are sent to the section's page.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
+  The main pages are in the order Videos, Music, Artists: Videos and Music
+  look alike, and Artists links to both. Every header link has its icon
+  right of the label (`size-4`): the main pages the same icons as the
+  artist's sections (`Video`, `Music`, `Users`), like Keywords, Coverage and
+  System status.
 - **First row:** the first row of every page is 32px high, as high as a
   search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
   a `sm` button or a search all start the content at the same height and

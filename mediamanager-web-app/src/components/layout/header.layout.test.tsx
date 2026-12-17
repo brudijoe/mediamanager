@@ -29,4 +29,23 @@ describe("Header layout", () => {
         expect(Math.abs(coverage.top + coverage.height / 2 - (artists.top + artists.height / 2))).toBeLessThan(2);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
+
+    // The smallest phone and the phone the app is used on: the main pages with their icons and the menu button.
+    it.for([320, 450])("fits the main pages and the menu button in one row at %i px", async (width) => {
+        await page.viewport(width, 800);
+        render(
+            <MemoryRouter>
+                <Header />
+            </MemoryRouter>,
+        );
+
+        const videos = screen.getByRole("link", { name: "Videos" }).getBoundingClientRect();
+        // Artists is the last of the main pages.
+        const artists = screen.getByRole("link", { name: "Artists" }).getBoundingClientRect();
+        const menu = screen.getByRole("button", { name: "Open menu" }).getBoundingClientRect();
+        expect(artists.top).toBe(videos.top);
+        expect(menu.left).toBeGreaterThanOrEqual(artists.right);
+        expect(menu.right).toBeLessThanOrEqual(window.innerWidth);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    });
 });
