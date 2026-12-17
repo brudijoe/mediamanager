@@ -1,12 +1,10 @@
-import { User } from "lucide-react";
 import type { ReactNode } from "react";
 import type { MemberWithGroupsDto } from "@/api/artists";
-import { DetailCard, DetailRow } from "@/components/common/detail-card";
-import { ProfilePicture } from "@/components/common/profile-picture";
+import { DetailRow, FactsCard } from "@/components/common/detail-card";
 import { Badge } from "@/components/ui/badge";
 import { OtherGroups } from "./other-groups";
 
-type MemberProfileProps = {
+type MemberFactsCardProps = {
     member: MemberWithGroupsDto;
     videoCount: number;
     highlightCount: number;
@@ -14,8 +12,11 @@ type MemberProfileProps = {
     editButton: ReactNode;
 };
 
-/** Everything about the person in one card: name, picture, status, counts, aliases and other groups. */
-export function MemberProfile({ member, videoCount, highlightCount, editButton }: MemberProfileProps) {
+/**
+ * The facts about the person: status, counts, aliases and other groups. Name and picture are
+ * on the member page's card that leads here, so this card does not repeat them.
+ */
+export function MemberFactsCard({ member, videoCount, highlightCount, editButton }: MemberFactsCardProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
     if (member.status === "active") {
@@ -23,12 +24,9 @@ export function MemberProfile({ member, videoCount, highlightCount, editButton }
         statusVariant = "default";
     }
 
+    // Keep the rows in step with countMemberDetails, which the member's card shows.
     return (
-        <DetailCard
-            title={member.name}
-            actions={editButton}
-            media={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-32" />}
-        >
+        <FactsCard actions={editButton}>
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>
             </DetailRow>
@@ -50,6 +48,6 @@ export function MemberProfile({ member, videoCount, highlightCount, editButton }
                     <OtherGroups otherGroups={member.otherGroups} withVideos />
                 </DetailRow>
             )}
-        </DetailCard>
+        </FactsCard>
     );
 }

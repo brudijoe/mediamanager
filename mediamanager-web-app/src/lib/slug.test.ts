@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { albumPath, keywordPath, artistPath, memberPath, slugify, videoPath } from "./slug";
+import { UNKNOWN_YEAR } from "./published-year";
+import { albumPath, artistYearPath, keywordPath, artistPath, memberPath, slugify, videoPath, yearFromSegment } from "./slug";
 
 describe("slugify", () => {
     it.each([
@@ -42,8 +43,15 @@ describe("paths", () => {
         expect(artistPath("트리플에스")).toBe(`/artists/${encodeURIComponent("트리플에스")}`);
     });
 
-    it("adds the artist tab, except for the default videos tab", () => {
-        expect(artistPath("tripleS", "videos")).toBe("/artists/triples");
-        expect(artistPath("tripleS", "music")).toBe("/artists/triples?tab=music");
+    it("builds the URL of an artist's section", () => {
+        expect(artistPath("tripleS", "videos")).toBe("/artists/triples/videos");
+        expect(artistPath("tripleS", "music")).toBe("/artists/triples/music");
+    });
+
+    it("builds the URL of one year, with \"unknown\" for videos without a date", () => {
+        expect(artistYearPath("tripleS", "videos", "2026")).toBe("/artists/triples/videos/2026");
+        expect(artistYearPath("tripleS", "videos", UNKNOWN_YEAR)).toBe("/artists/triples/videos/unknown");
+        expect(yearFromSegment("unknown")).toBe(UNKNOWN_YEAR);
+        expect(yearFromSegment("2026")).toBe("2026");
     });
 });

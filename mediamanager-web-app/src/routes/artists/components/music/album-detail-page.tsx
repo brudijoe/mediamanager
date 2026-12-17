@@ -8,8 +8,8 @@ import { DetailTitleCard } from "@/components/common/detail-card";
 import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
-import { albumPath, artistPath } from "@/lib/slug";
-import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
+import { albumPath, artistYearPath } from "@/lib/slug";
+import { albumYearParents } from "../artist/artist-breadcrumb";
 import { AlbumStatusSelect } from "@/routes/music/components/album-status-select";
 import { DeleteAlbumButton } from "@/routes/music/components/delete-album-button";
 import { EditAlbumDialog } from "./edit-album-dialog";
@@ -52,8 +52,8 @@ export function AlbumDetailPage() {
     return (
         <div className="space-y-6">
             <DetailBreadcrumb
-                // "Music" leads back to the tab the album was opened from.
-                parents={[...artistBreadcrumbParents(artist.name), { label: "Music", to: artistPath(artist.name, "music") }]}
+                // The year leads to the other releases of that year.
+                parents={albumYearParents(artist.name, album.releaseYear)}
                 current={album.title}
             />
 
@@ -70,7 +70,7 @@ export function AlbumDetailPage() {
                         />
                         <DeleteAlbumButton
                             album={album}
-                            onDeleted={() => navigate(artistPath(artist.name, "music"), { replace: true })}
+                            onDeleted={() => navigate(artistYearPath(artist.name, "music", String(album.releaseYear)), { replace: true })}
                         />
                     </>
                 )}

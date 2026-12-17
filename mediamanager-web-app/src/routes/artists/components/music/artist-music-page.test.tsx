@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
-import { MemoryRouter, Outlet, Route, Routes } from "react-router";
+import { MemoryRouter, Outlet, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
 import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
@@ -10,8 +10,7 @@ import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { AlbumDto } from "@/types/types";
-import { ArtistMusicPage } from "./artist-music-page";
-import { MusicFilters } from "./music-filters";
+import { ArtistMusicPage, ArtistMusicYearPage } from "./artist-music-page";
 
 const artist = { id: 4, name: "tripleS", members: [], youtubeChannels: [] };
 
@@ -35,14 +34,20 @@ const albums = [
     makeAlbum({ id: 4, artistId: 9, title: "Other artist", status: "listened" }),
 ];
 
-function renderMusicPage() {
+function CurrentUrl() {
+    const location = useLocation();
+    return <p data-testid="current-url">{location.pathname + location.search}</p>;
+}
+
+function renderMusicPage(path = "/artists/triples/music") {
     return renderWithQueryClient(
-        <MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>
+            <CurrentUrl />
             <Routes>
-                {/* ArtistMusicPage reads the artist from the layout's outlet context. */}
-                <Route element={<Outlet context={artist} />}>
-                    {/* On the artist page "Filters" sits in the toolbar; here it sits right above the list. */}
-                    <Route index element={<><MusicFilters /><ArtistMusicPage /></>} />
+                {/* The music pages read the artist from the layout's outlet context. */}
+                <Route path="/artists/:artistSlug" element={<Outlet context={artist} />}>
+                    <Route path="music" element={<ArtistMusicPage />} />
+                    <Route path="music/:year" element={<ArtistMusicYearPage />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -50,9 +55,9 @@ function renderMusicPage() {
 }
 
 // Starts the fake backend with these albums and waits until the page shows them.
-async function renderWithAlbums(worker: SetupWorker, albumList: AlbumDto[] = albums) {
+async function renderWithAlbums(worker: SetupWorker, albumList: AlbumDto[] = albums, path?: string) {
     worker.use(...createAlbumBackend(albumList).handlers);
-    const result = renderMusicPage();
+    const result = renderMusicPage(path);
     await waitFor(() => expect(screen.queryByRole("status", { name: "Loading music" })).not.toBeInTheDocument());
     return result;
 }
@@ -69,11 +74,15 @@ describe("ArtistMusicPage", () => {
     test("groups the listened releases by year and links them to the album page", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker);
 
-        expect(screen.getByRole("button", { name: "2026 releases (1)" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "2026 releases (1)" })).toBeInTheDocument();
         expect(screen.queryByText("Still listening")).not.toBeInTheDocument();
         expect(screen.queryByText("Other artist")).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
+        await user.click(screen.getByRole("link", { name: "2024 releases (1)" }));
+        expect(screen.getByTestId("current-url").textContent).toBe("/artists/triples/music/2024");
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "Music" })).toHaveAttribute("href", "/artists/triples/music");
+        expect(within(breadcrumb).getByText("2024")).toHaveAttribute("aria-current", "page");
         const releases = screen.getByRole("list", { name: "tripleS releases from 2024" });
         expect(within(releases).getByRole("link", { name: /ASSEMBLE24/ }))
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
@@ -102,8 +111,8 @@ describe("ArtistMusicPage", () => {
             }),
         ]);
 
-        await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
-        const release = screen.getByRole("list", { name: "tripleS releases from 2024" });
+        await user.click(screen.getByRole("link", { name: "2024 releases (1)" }));
+        const release = await screen.findByRole("list", { name: "tripleS releases from 2024" });
         expect(release).toHaveTextContent("Type: Album·11.10.2024·Rating: 6.6·2 songs skipped");
         // The average as a badge in the color of its level.
         expect(within(release).getByLabelText("Rating 6.6")).toHaveClass("text-rating-6");
@@ -157,7 +166,9 @@ describe("ArtistMusicPage", () => {
         await chooseFilter(user, "9+");
         // 8.7 is level 8, so it is not "9+".
         expect(screen.getByRole("button", { name: "All releases (1)" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "2024 releases (1)" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "2024 releases (1)" })).not.toBeInTheDocument();
+        // A year opens with the same filter.
+        expect(screen.getByRole("link", { name: "2026 releases (1)" })).toHaveAttribute("href", "/artists/triples/music/2026?releaseRating=9");
 
         // The songs keep their own rating, which starts at 10.
         await chooseFilter(user, "Songs");
@@ -174,14 +185,38 @@ describe("ArtistMusicPage", () => {
         expect(screen.getByText("No releases match the filters")).toBeInTheDocument();
     });
 
-    test("keeps opened years open when switching to songs and back", async ({ worker }) => {
+    test("keeps \"All releases\" open when switching to songs and back", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker);
 
-        await user.click(screen.getByRole("button", { name: "2024 releases (1)" }));
+        await user.click(screen.getByRole("button", { name: "All releases (2)" }));
         await chooseFilter(user, "Songs");
         await chooseFilter(user, "Releases");
 
-        expect(screen.getByRole("list", { name: "tripleS releases from 2024" })).toBeVisible();
+        expect(screen.getByRole("list", { name: "All tripleS releases" })).toBeVisible();
+    });
+
+    test("filters the releases of a year by type, without the choice between releases and songs", async ({ worker }) => {
+        const { user } = await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, status: "listened", type: "album", title: "Album" }),
+            makeAlbum({ id: 2, artistId: 4, status: "listened", type: "single", title: "Single" }),
+        ], "/artists/triples/music/2026?view=songs");
+
+        // A year only lists releases, also when the music page showed the songs.
+        const releases = screen.getByRole("list", { name: "tripleS releases from 2026" });
+        expect(within(releases).getByRole("link", { name: /Album/ })).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Filters" }));
+        expect(screen.queryByRole("menuitemradio", { name: "Songs" })).not.toBeInTheDocument();
+        await user.click(await screen.findByRole("menuitemcheckbox", { name: "Album" }));
+        await user.keyboard("{Escape}");
+
+        expect(within(releases).queryByRole("link", { name: /Album/ })).not.toBeInTheDocument();
+        expect(within(releases).getByRole("link", { name: /Single/ })).toBeInTheDocument();
+    });
+
+    test("shows an empty state for a year without listened releases", async ({ worker }) => {
+        await renderWithAlbums(worker, albums, "/artists/triples/music/2019");
+
+        expect(screen.getByText("No listened releases from 2019")).toBeInTheDocument();
     });
 
     test("shows empty states without listened releases", async ({ worker }) => {

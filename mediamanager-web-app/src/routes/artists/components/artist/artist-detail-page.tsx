@@ -1,143 +1,124 @@
-import type { ReactNode } from "react";
-import { useOutletContext, useSearchParams } from "react-router";
+import { Navigate, useOutletContext, useSearchParams } from "react-router";
 import { Music, Network, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { Toolbar } from "@/components/layout/toolbar";
-import { Tabs, TabsList, TabsContent } from "@/components/ui/tabs";
-import { ArtistMusicPage } from "../music/artist-music-page";
-import { ImportReleasesDialog } from "../music/import-releases-dialog";
-import { MusicFilters } from "../music/music-filters";
-import { MemberFilters } from "../members/member-filters";
-import { useOnlyFormerParam } from "../members/member-filter-params";
-import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
-import { VideoFilters } from "../videos/video-filters";
-import { ArtistVideosPage } from "../videos/artist-videos-page";
-import { ArtistTabTrigger } from "./artist-tab-trigger";
-import { ChannelsTab } from "./channels-tab";
-import { MemberList } from "../members/member-list";
-import { RelatedArtists } from "../related/related-artists";
-import { getRelatedArtists } from "../related/related-artists-data";
+import { ProfilePicture } from "@/components/common/profile-picture";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { listenedAlbumsOf } from "@/lib/album";
-import { artistTabs, type ArtistTab } from "@/lib/slug";
+import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
+import { officialChannelImageFile } from "@/lib/youtube-channel-type";
+import { getRelatedArtists } from "../related/related-artists-data";
+import { artistSectionLabels } from "./artist-breadcrumb";
+import { ArtistSectionHeader } from "./artist-section-header";
+import { ArtistSectionCard } from "./artist-section-card";
 
-/**
- * Reads ?tab= from the URL. Unknown or missing values open the videos tab.
- * The related tab is hidden without related artists, so an old link to it opens videos too.
- */
-function readTab(value: string | null, hasRelated: boolean): ArtistTab {
-  // The channels tab used to be called "youtube"; old bookmarks still open it.
-  if (value === "youtube") {
-    return "channels";
-  }
-  const tab = artistTabs.find((item) => item === value);
-  if (!tab) {
-    return "videos";
-  }
-  if (tab === "related" && !hasRelated) {
-    return "videos";
-  }
-  return tab;
+// Facts on the details page (debut, type, gender, status).
+const ARTIST_DETAIL_COUNT = 4;
+
+function countLabel(count: number, singular: string, plural: string): string {
+    if (count === 1) {
+        return `1 ${singular}`;
+    }
+    return `${count} ${plural}`;
 }
 
+/**
+ * The section an old link with ?tab= asked for, or undefined. The channels tab used to be
+ * called "youtube"; old bookmarks still open it.
+ */
+function sectionFromOldTab(tab: string | null): ArtistSection | undefined {
+    if (tab === "youtube") {
+        return "channels";
+    }
+    return artistSections.find((section) => section === tab);
+}
+
+/** Counts on the cards. Empty while videos or albums load, so a card never flashes a wrong 0. */
+function useSectionMeta(artist: ArtistWithMembersDto) {
+    const { data: videos } = useVideos();
+    const { data: albums } = useAlbums();
+
+    let videoMeta = "";
+    if (videos) {
+        // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
+        const watched = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
+        const highlightCount = watched.reduce((sum, video) => sum + (video.highlights?.length ?? 0), 0);
+        videoMeta = `${countLabel(watched.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
+    }
+
+    let musicMeta = "";
+    if (albums) {
+        const listened = listenedAlbumsOf(albums, artist.id);
+        const songCount = listened.reduce((sum, album) => sum + album.trackCount, 0);
+        musicMeta = `${countLabel(listened.length, "release", "releases")} · ${countLabel(songCount, "song", "songs")}`;
+    }
+
+    const formerCount = artist.members.filter((member) => member.status === "former").length;
+    let memberMeta = countLabel(artist.members.length, "member", "members");
+    if (formerCount > 0) {
+        memberMeta += ` · ${formerCount} former`;
+    }
+
+    return {
+        videos: videoMeta,
+        music: musicMeta,
+        channels: countLabel(artist.youtubeChannels.length, "channel", "channels"),
+        members: memberMeta,
+    };
+}
+
+/**
+ * "/artists/:artist": one card per section, like the artist cards on the artists page. The first
+ * one, with the artist's name and picture, opens the details. Each section has its own page, so the breadcrumb of a
+ * video or album leads back to its list.
+ */
 // ArtistDetailLayout already handles a missing artist, so `artist` is always set here.
 export function ArtistDetailPage() {
-  const artist = useOutletContext<ArtistWithMembersDto>();
-  // The tab lives in the URL, so coming back from an album or member page opens the same tab.
-  const [searchParams, setSearchParams] = useSearchParams();
-  // Like "Only disbanded" on the artists page: former members stay hidden until asked for.
-  const { onlyFormer: onlyFormerChosen } = useOnlyFormerParam();
-  // Already cached by ArtistDetailLayout, so this does not load the artists again.
-  const { data: allArtists = [] } = useArtists();
-  const relatedArtists = getRelatedArtists(artist, allArtists);
-  const hasRelated = relatedArtists.length > 0;
-  // Shared with the videos and music tabs, so the counts need no extra request.
-  const { data: videos } = useVideos();
-  const { data: albums } = useAlbums();
-  // Same lists as in the tabs: watched videos and listened releases (the rest stays on the main pages).
-  const videoCount = videos?.filter((video) => video.artistId === artist.id && video.status === "watched").length;
-  const releaseCount = albums ? listenedAlbumsOf(albums, artist.id).length : undefined;
-  const selectedTab = readTab(searchParams.get("tab"), hasRelated);
-  const hasFormer = artist.members.some((member) => member.status === "former");
-  // An old link may ask for former members of an artist that has none.
-  const onlyFormer = onlyFormerChosen && hasFormer;
+    const artist = useOutletContext<ArtistWithMembersDto>();
+    const [searchParams] = useSearchParams();
+    // Already cached by ArtistDetailLayout, so this does not load the artists again.
+    const { data: allArtists = [] } = useArtists();
+    const meta = useSectionMeta(artist);
 
-  function selectTab(tab: ArtistTab) {
-    const nextParams = new URLSearchParams(searchParams);
-    if (tab === "videos") {
-      nextParams.delete("tab");
-    } else {
-      nextParams.set("tab", tab);
+    // Old links opened a tab with ?tab=music; the section now has its own page. Filters stay.
+    const oldTabSection = sectionFromOldTab(searchParams.get("tab"));
+    if (searchParams.has("tab")) {
+        const rest = new URLSearchParams(searchParams);
+        rest.delete("tab");
+        const search = rest.size > 0 ? `?${rest}` : "";
+        return <Navigate to={artistPath(artist.name, oldTabSection ?? "videos") + search} replace />;
     }
-    // replace: switching tabs should not fill the browser history.
-    setSearchParams(nextParams, { replace: true });
-  }
 
-  // Filters and the main action of the open tab, on the right of the tabs like on every page.
-  let filters: ReactNode = null;
-  let action: ReactNode = null;
-  if (selectedTab === "videos") {
-    filters = <VideoFilters />;
-  }
-  if (selectedTab === "music") {
-    filters = <MusicFilters />;
-    action = (
-      <ImportReleasesDialog
-        artistId={artist.id}
-        artistName={artist.name}
-        hasYouTubeChannel={artist.youtubeChannels.length > 0}
-      />
+    // Most artists share no members with others, so the card only appears once it has content.
+    const relatedCount = getRelatedArtists(artist, allArtists).length;
+
+    return (
+        <div className="space-y-6">
+            <ArtistSectionHeader parents={[{ label: "Artists", to: "/artists" }]} current={artist.name} title={artist.name} />
+            {/* The same grid as the artists page, so both look alike. */}
+            <ul aria-label={`${artist.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ArtistSectionCard
+                    // The link already says the name, so the picture is only decoration.
+                    picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-12" />}
+                    label={artist.name}
+                    // Debut, type, gender and status: the rows of the details page.
+                    meta={countLabel(ARTIST_DETAIL_COUNT, "detail", "details")}
+                    to={artistPath(artist.name, "details")}
+                />
+                <ArtistSectionCard icon={Video} label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
+                <ArtistSectionCard icon={Music} label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
+                <ArtistSectionCard icon={Tv} label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
+                <ArtistSectionCard icon={Users} label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
+                {relatedCount > 0 && (
+                    <ArtistSectionCard
+                        icon={Network}
+                        label={artistSectionLabels.related}
+                        meta={countLabel(relatedCount, "artist", "artists")}
+                        to={artistPath(artist.name, "related")}
+                    />
+                )}
+            </ul>
+        </div>
     );
-  }
-  if (selectedTab === "channels") {
-    action = <AddYouTubeChannelDialog artistId={artist.id} />;
-  }
-  // Without former members the filter would only lead to an empty list.
-  if (selectedTab === "members" && hasFormer) {
-    filters = <MemberFilters />;
-  }
-
-  return (
-    <div>
-      <Tabs value={selectedTab} onValueChange={(value) => selectTab(readTab(value as string, hasRelated))} orientation="horizontal">
-        <Toolbar filters={filters} action={action}>
-          {/* Wraps into a second row on phones when the related tab is shown too. */}
-          <TabsList className="flex-wrap group-data-horizontal/tabs:h-auto">
-            <ArtistTabTrigger value="videos" icon={Video} label="Videos" count={videoCount} />
-            <ArtistTabTrigger value="music" icon={Music} label="Music" count={releaseCount} />
-            <ArtistTabTrigger value="channels" icon={Tv} label="Channels" count={artist.youtubeChannels.length} />
-            <ArtistTabTrigger value="members" icon={Users} label="Members" count={artist.members.length} />
-            {/* Most artists share no members with others, so the tab only appears once it has content. */}
-            {hasRelated && (
-              <ArtistTabTrigger value="related" icon={Network} label="Related" count={relatedArtists.length} />
-            )}
-          </TabsList>
-        </Toolbar>
-
-        {/* Videos Tab */}
-        <TabsContent value="videos" className="mt-6">
-          <ArtistVideosPage />
-        </TabsContent>
-
-        <TabsContent value="music" className="mt-6">
-          <ArtistMusicPage />
-        </TabsContent>
-
-        <TabsContent value="channels" className="mt-6">
-          <ChannelsTab artist={artist} />
-        </TabsContent>
-
-        {/* Members Tab */}
-        <TabsContent value="members" className="mt-6">
-          <MemberList artist={artist} showFormer={onlyFormer} />
-        </TabsContent>
-
-        <TabsContent value="related" className="mt-6">
-          <RelatedArtists artist={artist} allArtists={allArtists} />
-        </TabsContent>
-      </Tabs>
-    </div>
-  );
 }

@@ -30,6 +30,7 @@ function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channel
             <Routes>
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                     <Route index element={<p>Artist page</p>} />
+                    <Route path="channels" element={<p>Channels page</p>} />
                     <Route path="channels/:channelId" element={<ChannelDetailPage />} />
                 </Route>
             </Routes>
@@ -44,12 +45,12 @@ function detailValue(label: string) {
 }
 
 describe("ChannelDetailPage", () => {
-    test("shows the channel with a breadcrumb back to the Channels tab", async ({ worker }) => {
+    test("shows the channel with a breadcrumb back to the channels page", async ({ worker }) => {
         renderChannelPage(worker);
 
         expect(await screen.findByRole("heading", { level: 1, name: "tripleS official" })).toBeInTheDocument();
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
-        expect(within(breadcrumb).getByRole("link", { name: "Channels" })).toHaveAttribute("href", "/artists/triples?tab=channels");
+        expect(within(breadcrumb).getByRole("link", { name: "Channels" })).toHaveAttribute("href", "/artists/triples/channels");
         expect(await screen.findByRole("img", { name: "Picture of tripleS official" })).toHaveAttribute("src", "/api/images/channels/0b5e7a8c-1111-4222-8333-944445555666.jpg");
         expect(detailValue("Type")).toHaveTextContent("Official");
         expect(detailValue("URL")).toHaveTextContent("https://www.youtube.com/@triplescosmos/videos");
@@ -87,7 +88,7 @@ describe("ChannelDetailPage", () => {
         expect(detailValue("Type")).toHaveTextContent("Fan");
     });
 
-    test("deletes the channel with the trash icon and returns to the Channels tab", async ({ worker }) => {
+    test("deletes the channel with the trash icon and returns to the channels page", async ({ worker }) => {
         const { user, backend } = renderChannelPage(worker);
 
         // The first click only asks.
@@ -96,7 +97,7 @@ describe("ChannelDetailPage", () => {
         expect(backend.artists[0].youtubeChannels).toHaveLength(1);
         await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
 
-        await waitFor(() => expect(screen.getByTestId("current-location")).toHaveTextContent("/artists/triples?tab=channels"));
+        await waitFor(() => expect(screen.getByTestId("current-location")).toHaveTextContent("/artists/triples/channels"));
         expect(backend.artists[0].youtubeChannels).toHaveLength(0);
     });
 

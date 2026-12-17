@@ -23,7 +23,7 @@ function pluralize(count: number, singular: string, plural: string) {
     return `${count} ${plural}`;
 }
 
-/** Members tab of the artist page: one card per member with picture, name and counts. */
+/** The artist's members: one card per member with picture, name and counts. */
 export function MemberList({ artist, showFormer }: MemberListProps) {
     const { data: videos = [] } = useVideos();
 

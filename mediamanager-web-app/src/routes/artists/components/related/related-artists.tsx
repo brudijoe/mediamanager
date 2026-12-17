@@ -12,7 +12,7 @@ type RelatedArtistsProps = {
     allArtists: ArtistWithMembersDto[];
 };
 
-/** Related tab: groups and solo artists that share members, e.g. ARTMS for LOONA. */
+/** Related artists: groups and solo artists that share members, e.g. ARTMS for LOONA. */
 export function RelatedArtists({ artist, allArtists }: RelatedArtistsProps) {
     const relatedArtists = getRelatedArtists(artist, allArtists);
 

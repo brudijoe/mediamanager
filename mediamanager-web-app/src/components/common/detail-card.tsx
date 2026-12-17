@@ -45,6 +45,26 @@ export function DetailCard({ title, actions, status, children, media }: DetailCa
     );
 }
 
+type FactsCardProps = {
+    /** The rows, as DetailRow elements. */
+    children: ReactNode;
+    /** Edit icon at the bottom right, right of the last row. */
+    actions?: ReactNode;
+};
+
+/** Only the facts, without a title or picture: for a page whose name the breadcrumb already shows, e.g. the artist's details. */
+export function FactsCard({ children, actions }: FactsCardProps) {
+    return (
+        <Card>
+            <CardContent>
+                <DetailCardBody actions={actions}>
+                    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+                </DetailCardBody>
+            </CardContent>
+        </Card>
+    );
+}
+
 type DetailTitleCardProps = {
     /** The page title. */
     title: string;
@@ -66,10 +86,35 @@ export function DetailTitleCard({ title, actions, status, children }: DetailTitl
             <CardContent className="space-y-4">
                 {/* break-words lets long titles wrap on a phone. */}
                 <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
-                {children}
-                {(status || actions) && <CardActions actions={actions}>{status}</CardActions>}
+                <DetailCardBody status={status} actions={actions}>{children}</DetailCardBody>
             </CardContent>
         </Card>
+    );
+}
+
+/**
+ * Content and action row of a detail card. With a status, the row sits below the content: the
+ * status on the left, the actions on the right. Without one, a row of its own would only hold
+ * the icons, so they sit right of the content, at its bottom, instead: still at the bottom right.
+ */
+function DetailCardBody({ status, actions, children }: Pick<DetailTitleCardProps, "status" | "actions" | "children">) {
+    if (status) {
+        return (
+            <>
+                {children}
+                <CardActions actions={actions}>{status}</CardActions>
+            </>
+        );
+    }
+    if (!actions) {
+        return children;
+    }
+    return (
+        <div className="flex items-end gap-2">
+            <div className="min-w-0 flex-1">{children}</div>
+            {/* -mr-1 puts the last icon at the corner, like in CardActions. */}
+            <div className="-mr-1 flex shrink-0 items-center">{actions}</div>
+        </div>
     );
 }
 

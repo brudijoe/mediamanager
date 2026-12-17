@@ -43,8 +43,8 @@ function readMinRating(value: string | null): string {
 /**
  * The music filters of the artist page. They live in the URL (?view=songs&types=album&rating=9),
  * "rating" for the songs and "releaseRating" for the releases (their averages, all shown at first),
- * because the "Filters" menu sits in the artist page's toolbar and the list in the Music tab,
- * and because coming back from an album page with "Back" keeps them.
+ * because the "Filters" menu and the list are separate components, and because the filters stay
+ * when going from the music page to a year and back.
  * Default values are left out, so a plain artist link stays short.
  */
 export function useMusicFilterParams() {

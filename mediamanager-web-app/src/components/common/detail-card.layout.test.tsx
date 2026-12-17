@@ -92,4 +92,22 @@ describe("DetailCard", () => {
         expect(deleteButton.top).toBe(status.top);
         expect(card.right - deleteButton.right).toBeLessThan(20);
     });
+
+    // Without a status a row of its own would only hold the icon, e.g. on the member page.
+    it("puts the actions beside the last row instead of in a row of their own when there is no status", async () => {
+        await page.viewport(320, 640);
+        render(
+            <DetailCard title="ChaeWon" actions={<button type="button">Edit member</button>}>
+                <DetailRow label="Status">Active</DetailRow>
+                <DetailRow label="Videos">3</DetailRow>
+            </DetailCard>,
+        );
+
+        const card = screen.getByRole("heading", { level: 1 }).closest('[data-slot="card"]')!.getBoundingClientRect();
+        const lastRow = screen.getByText("Videos", { selector: "dt" }).getBoundingClientRect();
+        const edit = screen.getByRole("button", { name: "Edit member" }).getBoundingClientRect();
+        expect(edit.bottom).toBeLessThanOrEqual(lastRow.bottom + 4);
+        expect(edit.top).toBeLessThan(lastRow.bottom);
+        expect(card.right - edit.right).toBeLessThan(20);
+    });
 });

@@ -19,10 +19,18 @@ import { minRatingItems, useMusicFilterParams, type MusicView } from "./music-fi
 /**
  * "Filters" menu of the artist's music: releases or songs, which release types,
  * and the minimum rating (of the songs, or of the releases' averages). It stays open, so several filters can be set in a row.
- * The values live in the URL, so this menu and the Music tab's list share them.
+ * The values live in the URL, so this menu and the list on the music pages share them.
  */
-export function MusicFilters() {
-    const { view, setView, visibleTypes, setVisibleTypes, minRating, setMinRating, releaseRating, setReleaseRating } = useMusicFilterParams();
+export function MusicFilters({ releasesOnly = false }: {
+    /** The page of one year only lists releases, so "Releases or songs" is left out. */
+    releasesOnly?: boolean;
+}) {
+    const { view: chosenView, setView, visibleTypes, setVisibleTypes, minRating, setMinRating, releaseRating, setReleaseRating } = useMusicFilterParams();
+
+    let view = chosenView;
+    if (releasesOnly) {
+        view = "releases";
+    }
 
     // Songs and releases each keep their own rating, because "All" means something else for them.
     let ratingItems = ratingFilterItems;
@@ -53,14 +61,18 @@ export function MusicFilters() {
                 }
             />
             <DropdownMenuContent align="end" className="w-auto">
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel>Show</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup value={view} onValueChange={(value) => setView(value as MusicView)}>
-                        <DropdownMenuRadioItem value="releases">Releases</DropdownMenuRadioItem>
-                        <DropdownMenuRadioItem value="songs">Songs</DropdownMenuRadioItem>
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
-                <DropdownMenuSeparator />
+                {!releasesOnly && (
+                    <>
+                        <DropdownMenuGroup>
+                            <DropdownMenuLabel>Show</DropdownMenuLabel>
+                            <DropdownMenuRadioGroup value={view} onValueChange={(value) => setView(value as MusicView)}>
+                                <DropdownMenuRadioItem value="releases">Releases</DropdownMenuRadioItem>
+                                <DropdownMenuRadioItem value="songs">Songs</DropdownMenuRadioItem>
+                            </DropdownMenuRadioGroup>
+                        </DropdownMenuGroup>
+                        <DropdownMenuSeparator />
+                    </>
+                )}
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>Type</DropdownMenuLabel>
                     {releaseTypes.map((type) => (

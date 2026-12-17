@@ -7,8 +7,13 @@ import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { ArtistDetailLayout } from "@/routes/artists/components/artist/artist-detail-layout";
 import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-detail-page";
+import { ArtistDetailsPage } from "@/routes/artists/components/artist/artist-details-page";
+import { ArtistChannelsPage, ArtistMembersPage, ArtistRelatedPage } from "@/routes/artists/components/artist/artist-section-pages";
+import { ArtistMusicPage, ArtistMusicYearPage } from "@/routes/artists/components/music/artist-music-page";
+import { ArtistVideosPage, ArtistVideoYearPage } from "@/routes/artists/components/videos/artist-videos-page";
 import { AlbumDetailPage } from "@/routes/artists/components/music/album-detail-page";
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
+import { MemberDetailsPage } from "@/routes/artists/components/members/member-details-page";
 import { KeywordDetailPage } from "@/routes/artists/components/keywords/keyword-detail-page";
 import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
 import { ChannelDetailPage } from "@/routes/artists/components/youtube-channel/channel-detail-page";
@@ -27,14 +32,19 @@ function App() {
         <Route path="artists" element={<ArtistsPage />} />
         <Route path="artists/:artistSlug" element={<ArtistDetailLayout />}>
           <Route index element={<ArtistDetailPage />} />
-          {/* Old URLs, kept so bookmarks still work. The tabs replaced them, and only there
-              the music filters and "Import releases" are shown. */}
-          <Route path="videos" element={<Navigate to=".." replace />} />
-          <Route path="music" element={<Navigate to={{ pathname: "..", search: "?tab=music" }} replace />} />
-          <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
+          <Route path="details" element={<ArtistDetailsPage />} />
+          <Route path="videos" element={<ArtistVideosPage />} />
+          <Route path="videos/:year" element={<ArtistVideoYearPage />} />
           <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+          <Route path="music" element={<ArtistMusicPage />} />
+          <Route path="music/:year" element={<ArtistMusicYearPage />} />
+          <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
+          <Route path="channels" element={<ArtistChannelsPage />} />
           <Route path="channels/:channelId" element={<ChannelDetailPage />} />
+          <Route path="members" element={<ArtistMembersPage />} />
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
+          <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />
+          <Route path="related" element={<ArtistRelatedPage />} />
           <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
         </Route>
 

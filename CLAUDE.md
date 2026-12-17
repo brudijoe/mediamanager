@@ -140,19 +140,20 @@ old code.
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
   the name. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
-- **Main action and filters:** put tabs (or the search), filters and the
+- **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
-  Always the same order: tabs or search left (`children`), then on the right
+  Always the same order: search left (`children`), then on the right
   the "Filters" menu (`filters`) and at most **one** main action (`action`)
-  as the last item. The right side wraps below the tabs on small screens.
-  Main pages have no tabs: Videos and Music show both open statuses at once
+  as the last item. The right side wraps below the search on small screens.
+  The app has no tabs: a part of a page that needs its own list gets its own
+  page and a link to it (see "Artist pages"). Videos and Music show both open statuses at once
   with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
   (in progress left, the queue as a 320px column on the right from `lg:`)
   and need no toolbar: their add button sits at the end of the queue column
   (full width, below the last item or its empty state) and inside the page's
   empty state when nothing is open. Artists put gender and type into
   "Filters". Never put filters
-  or actions left next to the tabs, and no switches in the row: a filter
+  or actions left next to the search, and no switches in the row: a filter
   goes into the "Filters" menu. Action = `Button size="sm"` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
 - **Icon buttons:** only two sizes. `size="icon-sm"` for actions in the
@@ -170,7 +171,7 @@ old code.
   - Icons outside a shadcn component get one of two sizes: `size-4` (16px)
     next to text (search fields, list rows, labels) and `size-6` (24px) for
     large, decorative ones (logo, GitHub, play symbol on a thumbnail, status
-    icon in the status dialog).
+    icon in the status dialog, icon on an artist's section card).
   - Images are not icons: e.g. the album cover placeholder scales with
     `size-1/2`.
 - **Submit buttons in dialogs** name the action, never just "Save":
@@ -179,10 +180,10 @@ old code.
   dialog does both, pick the label from whether an existing item was passed.
 - **Detail pages** (one artist, member, album, video, channel, keyword) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
-  (e.g. `Artists › tripleS › Members › ChaeWon`). A parent that is a tab links to that tab
-  (`artistPath(name, "members")`). Pages with tabs (the artist) show the
-  name only in the breadcrumb and use `<h1 className="sr-only">`, so the
-  tabs stay high; pages without tabs show their `h1` as the `title` of
+  (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its
+  own, also the year of a video or album (`Artists › tripleS › Videos › 2026 › …`,
+  helpers in `artist-breadcrumb.ts`), so the breadcrumb leads to the
+  neighbours of a page. Detail pages show their `h1` as the `title` of
   one `DetailCard` from `@/components/common/detail-card`, so the name and
   its facts stay in one card. The facts (status, type, counts, aliases, …)
   are `DetailRow`s in that card (`media` for a cover), not badges next to
@@ -192,7 +193,9 @@ old code.
   (`CardActions`): the status select at the bottom left (`status`), not as a
   fact row, and edit (`EditIconButton`) and the trash icon at the bottom
   right (`actions` of `DetailCard` / `DetailTitleCard`). The title keeps the
-  full width. A video shows them like the Watching card instead: play on the
+  full width. Without a status (artist, member, channel) the icons sit right
+  of the last fact row instead, still at the bottom right, so they do not
+  take a row of their own. A video shows them like the Watching card instead: play on the
   thumbnail, status, copy link, edit and delete in the bar at its bottom
   (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its highlights
   are the right column of a `StatusBoard`, like To-Watch: "Highlights"
@@ -212,6 +215,31 @@ old code.
   video thumbnail the bar at its bottom is that row; on phones the Watching
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
+- **Artist and member pages** show the name and picture only on an
+  `ArtistSectionCard` (round 48px picture, name, "N details"; `sr-only` h1)
+  that opens their details page (`artistPath(name, "details")`,
+  `memberDetailsPath`). The details show only a `FactsCard` from
+  `@/components/common/detail-card` (facts, edit right of the last fact,
+  `sr-only` h1), as the 320px column of `ProfileLayout` from
+  `@/components/layout/profile-layout` with the content right of it from
+  `md:` (still an "Under construction" `EmptyState`); phones stack both. A
+  card as wide as the page would stay mostly empty, because a few facts are
+  narrow. The member page shows its card in the artist page's grid, the
+  highlights below.
+- **Artist pages:** the artist page (`/artists/triples`) shows only
+  `ArtistSectionCard`s (`sr-only` h1), laid out like the cards on the
+  artists page (round 48px picture or icon, name, info line; same grid):
+  first the artist's card (official channel picture, name, "4 details"),
+  which opens the details
+  (`artistPath(name, "details")`: debut, type, gender, status and edit,
+  `sr-only` h1), then one card per section with its counts: Videos, Music,
+  Channels, Members, and Related only when an artist shares members. Each
+  section is its own page (`artistPath(name, "music")`) with
+  `ArtistSectionHeader` (breadcrumb, `sr-only` h1) and its toolbar. Videos
+  and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
+  to its own page (`artistYearPath`, `/videos/2026`; videos without a date
+  use `unknown`). Filters live in the URL and the year links keep them.
+  Old `?tab=` links are sent to the section's page.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
 - **Spacing:** pages and sections use `space-y-6`; lists/grids use `gap-3`.

@@ -51,6 +51,7 @@ function renderVideoPage(path = "/artists/triples/videos/2026/1") {
             <Routes>
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                     <Route index element={<p>Artist page</p>} />
+                    <Route path="videos/:year" element={<p>Videos of the year</p>} />
                     <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
                 </Route>
             </Routes>
@@ -75,14 +76,15 @@ function detailValue(label: string) {
 }
 
 describe("VideoDetailPage", () => {
-    test("shows the video with a breadcrumb back to the Videos tab", async ({ worker }) => {
+    test("shows the video with a breadcrumb back to the videos of its year", async ({ worker }) => {
         startBackend(worker);
         renderVideoPage();
 
         expect(await screen.findByRole("heading", { level: 1, name: "Funny dance practice" })).toBeInTheDocument();
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
-        expect(within(breadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples");
+        expect(within(breadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples/videos");
+        expect(within(breadcrumb).getByRole("link", { name: "2026" })).toHaveAttribute("href", "/artists/triples/videos/2026");
         expect(within(breadcrumb).getByText("Funny dance practice")).toHaveAttribute("aria-current", "page");
         // The video page replaces the artist's header.
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
@@ -173,7 +175,7 @@ describe("VideoDetailPage", () => {
         await waitFor(() => expect(backend.videos[0].status).toBe("watched"));
     });
 
-    test("deletes the video with the trash icon and goes back to the artist", async ({ worker }) => {
+    test("deletes the video with the trash icon and goes to the other videos of its year", async ({ worker }) => {
         const backend = startBackend(worker);
         const { user } = renderVideoPage();
 
@@ -183,7 +185,7 @@ describe("VideoDetailPage", () => {
         expect(backend.videos).toHaveLength(1);
         await user.click(within(dialog).getByRole("button", { name: "Delete video" }));
 
-        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples"));
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026"));
         expect(backend.videos).toHaveLength(0);
     });
 

@@ -1,3 +1,4 @@
+import type { MemberWithGroupsDto } from "@/api/artists";
 import type { VideoDto } from "@/types/types";
 
 export type MemberCounts = {
@@ -28,4 +29,19 @@ export function countMemberVideosAndHighlights(videos: VideoDto[], memberId: num
     });
 
     return { videoCount, highlightCount };
+}
+
+/**
+ * How many facts the member's details page shows: status, videos and highlights, plus aliases
+ * and other groups when the member has some. The member's card names the count.
+ */
+export function countMemberDetails(member: MemberWithGroupsDto): number {
+    let count = 3;
+    if (member.aliases.length > 0) {
+        count += 1;
+    }
+    if (member.otherGroups.length > 0) {
+        count += 1;
+    }
+    return count;
 }

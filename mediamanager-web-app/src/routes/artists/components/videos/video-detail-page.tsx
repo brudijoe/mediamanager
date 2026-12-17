@@ -16,13 +16,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useArtists } from "@/hooks/useArtists";
 import { useUpdateVideoDetails, useVideos } from "@/hooks/useVideos";
 import { formatGermanDate } from "@/lib/format-date";
-import { artistPath, videoPath } from "@/lib/slug";
+import { artistPath, artistYearPath, videoPath } from "@/lib/slug";
+import { getPublishedYear } from "@/lib/published-year";
 import { detailsWith } from "@/lib/video-details";
 import { getVideoKeywords } from "@/lib/video-keywords";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { VideoStatusSelect } from "@/pages/video-card";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
-import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
+import { videoYearParents } from "../artist/artist-breadcrumb";
 import { DeleteArtistVideoButton } from "./delete-artist-video-button";
 import { KeywordBadges } from "./keyword-badges";
 import { MemberBadges } from "./member-badges";
@@ -131,7 +132,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
     function followSavedVideo(details: VideoDetailsInput) {
         const savedArtist = artists.find((item) => item.id === details.artistId);
         if (!savedArtist) {
-            navigate(artistPath(artist.name), { replace: true });
+            navigate(artistPath(artist.name, "videos"), { replace: true });
             return;
         }
         const publishedAt = details.publishedAt || video.publishedAt;
@@ -165,8 +166,8 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
     return (
         <div className="space-y-6">
             <DetailBreadcrumb
-                // "Videos" leads back to the tab the video was opened from.
-                parents={[...artistBreadcrumbParents(artist.name), { label: "Videos", to: artistPath(artist.name) }]}
+                // The year leads to the other videos of that year.
+                parents={videoYearParents(artist.name, video.publishedAt)}
                 current={name}
             />
 
@@ -191,7 +192,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                                         <DeleteArtistVideoButton
                                             video={video}
                                             onThumbnail
-                                            onDeleted={() => navigate(artistPath(artist.name), { replace: true })}
+                                            onDeleted={() => navigate(artistYearPath(artist.name, "videos", getPublishedYear(video.publishedAt)), { replace: true })}
                                         />
                                     </>
                                 )}

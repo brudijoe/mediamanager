@@ -44,6 +44,7 @@ function renderAlbumPage(path = "/artists/triples/music/2026/1") {
             <Routes>
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                     <Route index element={<p>Artist page</p>} />
+                    <Route path="music/:year" element={<p>Releases of the year</p>} />
                     <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
                 </Route>
             </Routes>
@@ -66,10 +67,11 @@ describe("AlbumDetailPage", () => {
         expect(await screen.findByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" })).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
-        // The breadcrumb leads back to the artist and to the Music tab the album was opened from.
+        // The breadcrumb leads back to the artist, its music and the other releases of the year.
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
-        expect(within(breadcrumb).getByRole("link", { name: "Music" })).toHaveAttribute("href", "/artists/triples?tab=music");
+        expect(within(breadcrumb).getByRole("link", { name: "Music" })).toHaveAttribute("href", "/artists/triples/music");
+        expect(within(breadcrumb).getByRole("link", { name: "2026" })).toHaveAttribute("href", "/artists/triples/music/2026");
         expect(within(breadcrumb).getByText("<LOVE&POP> pt.1")).toHaveAttribute("aria-current", "page");
         expect(screen.getByRole("button", { name: "Edit album" })).toBeInTheDocument();
     });
@@ -131,7 +133,7 @@ describe("AlbumDetailPage", () => {
         expect(backend.albums[0].status).toBe("listening");
     });
 
-    test("goes back to the artist after deleting the album", async ({ worker }) => {
+    test("goes to the other releases of the year after deleting the album", async ({ worker }) => {
         const backend = startBackend(worker);
         const { user } = renderAlbumPage();
 
@@ -141,8 +143,8 @@ describe("AlbumDetailPage", () => {
         expect(backend.albums).toHaveLength(2);
         await user.click(within(dialog).getByRole("button", { name: "Delete album" }));
 
-        expect(await screen.findByText("Artist page")).toBeInTheDocument();
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples");
+        expect(await screen.findByText("Releases of the year")).toBeInTheDocument();
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/music/2026");
         expect(backend.albums.map((album) => album.id)).toEqual([2]);
     });
 });

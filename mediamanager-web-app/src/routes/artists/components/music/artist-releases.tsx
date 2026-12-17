@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useLocation } from "react-router";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
+import { LinkBox } from "@/components/common/link-box";
 import { AlbumCover } from "@/components/music/album-cover";
 import { MetaLine } from "@/components/common/meta-line";
 import { LabeledRating } from "@/components/common/rating-badge";
@@ -13,7 +14,7 @@ import {
     releaseTypeLabels,
     skippedSongsLabel,
 } from "@/lib/album";
-import { albumPath } from "@/lib/slug";
+import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
 /** "Type: [Album] · 11.10.2024 · Rating: [6.6] · 1 song skipped"; rating and skipped only when there are any. */
@@ -56,24 +57,26 @@ type ArtistReleasesProps = {
     albums: AlbumDto[];
 };
 
-/** The artist's releases: first all of them, then grouped by year, like the videos tab. */
+/** Releases as short rows, newest first. */
+export function ReleaseList({ artistName, albums, label }: ArtistReleasesProps & { label: string }) {
+    return (
+        <ul aria-label={label} className="space-y-1">
+            {albums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
+        </ul>
+    );
+}
+
+/**
+ * The artist's releases: first all of them in one box, then one link per year, like the videos.
+ * A year opens its own page, which the breadcrumb of an album leads back to.
+ */
 export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
-    // "all" or a year, e.g. "2024".
-    const [expandedBoxes, setExpandedBoxes] = useState<Set<string>>(() => new Set());
+    const location = useLocation();
+    const [allOpen, setAllOpen] = useState(false);
 
     const groups = groupAlbumsByYear(albums);
     // The groups are already newest first, so flattening them keeps that order.
     const allAlbums = groups.flatMap((group) => group.albums);
-
-    function setBoxOpen(boxId: string, open: boolean) {
-        const next = new Set(expandedBoxes);
-        if (open) {
-            next.add(boxId);
-        } else {
-            next.delete(boxId);
-        }
-        setExpandedBoxes(next);
-    }
 
     return (
         <div className="space-y-3">
@@ -81,29 +84,23 @@ export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
                 title="All releases"
                 meta={releaseCountLabel(allAlbums.length)}
                 label={`All releases (${allAlbums.length})`}
-                open={expandedBoxes.has("all")}
-                onOpenChange={(open) => setBoxOpen("all", open)}
+                open={allOpen}
+                onOpenChange={setAllOpen}
             >
-                <ul aria-label={`All ${artistName} releases`} className="space-y-1">
-                    {allAlbums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
-                </ul>
+                <ReleaseList artistName={artistName} albums={allAlbums} label={`All ${artistName} releases`} />
             </CollapsibleBox>
 
             {groups.map((group) => {
-                const yearId = String(group.year);
+                const year = String(group.year);
                 return (
-                    <CollapsibleBox
-                        key={yearId}
-                        title={yearId}
+                    <LinkBox
+                        key={year}
+                        title={year}
                         meta={releaseCountLabel(group.albums.length)}
-                        label={`${group.year} releases (${group.albums.length})`}
-                        open={expandedBoxes.has(yearId)}
-                        onOpenChange={(open) => setBoxOpen(yearId, open)}
-                    >
-                        <ul aria-label={`${artistName} releases from ${group.year}`} className="space-y-1">
-                            {group.albums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
-                        </ul>
-                    </CollapsibleBox>
+                        label={`${year} releases (${group.albums.length})`}
+                        // The search keeps the filters, so the year opens filtered the same way.
+                        to={artistYearPath(artistName, "music", year) + location.search}
+                    />
                 );
             })}
         </div>

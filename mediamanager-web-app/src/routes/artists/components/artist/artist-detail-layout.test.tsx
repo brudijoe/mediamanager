@@ -1,11 +1,16 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
-import { MemoryRouter, Navigate, Route, Routes, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
 import { ArtistDetailLayout } from "./artist-detail-layout";
 import { ArtistDetailPage } from "./artist-detail-page";
+import { ArtistDetailsPage } from "./artist-details-page";
+import { ArtistChannelsPage, ArtistMembersPage, ArtistRelatedPage } from "./artist-section-pages";
+import { ArtistMusicPage, ArtistMusicYearPage } from "../music/artist-music-page";
+import { ArtistVideosPage, ArtistVideoYearPage } from "../videos/artist-videos-page";
 import { MemberDetailPage } from "../members/member-detail-page";
+import { MemberDetailsPage } from "../members/member-details-page";
 import { KeywordDetailPage } from "../keywords/keyword-detail-page";
 import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
@@ -93,13 +98,20 @@ function renderRouteWithoutWaiting(path: string) {
             <CurrentPath />
             <Routes>
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
+                    {/* The same pages as in App.tsx. */}
                     <Route index element={<ArtistDetailPage />} />
-                    {/* The same redirects for old URLs as in App.tsx. */}
-                    <Route path="videos" element={<Navigate to=".." replace />} />
-                    <Route path="music" element={<Navigate to={{ pathname: "..", search: "?tab=music" }} replace />} />
-                    <Route path="members/:memberSlug" element={<MemberDetailPage />} />
-                    <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
+                    <Route path="details" element={<ArtistDetailsPage />} />
+                    <Route path="videos" element={<ArtistVideosPage />} />
+                    <Route path="videos/:year" element={<ArtistVideoYearPage />} />
                     <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+                    <Route path="music" element={<ArtistMusicPage />} />
+                    <Route path="music/:year" element={<ArtistMusicYearPage />} />
+                    <Route path="channels" element={<ArtistChannelsPage />} />
+                    <Route path="members" element={<ArtistMembersPage />} />
+                    <Route path="members/:memberSlug" element={<MemberDetailPage />} />
+                    <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />
+                    <Route path="related" element={<ArtistRelatedPage />} />
+                    <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -134,24 +146,53 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker);
         await renderRoute(path);
 
-        expect(screen.getByRole("heading", { name: "tripleS" })).toBeInTheDocument();
-        expect(screen.getByRole("tablist")).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "tripleS" })).toBeInTheDocument();
+        expect(screen.getByRole("list", { name: "tripleS sections" })).toBeInTheDocument();
     });
 
-    test("shows the artist in the breadcrumb instead of a large title", async ({ worker }) => {
+    test("shows only section cards on the artist page, the name for screen readers", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples");
 
-        // The breadcrumb shows the name, so the heading is for screen readers only.
-        expect(screen.getByRole("heading", { level: 1, name: "tripleS" })).toHaveClass("sr-only");
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "Artists" })).toHaveAttribute("href", "/artists");
         expect(within(breadcrumb).getByText("tripleS")).toHaveAttribute("aria-current", "page");
+        // The card with the name already shows it, so the heading is only for screen readers.
+        expect(screen.getByRole("heading", { level: 1, name: "tripleS" })).toHaveClass("sr-only");
+        expect(screen.queryByText("Debut")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
+    });
+
+    test("opens the details from the card with the artist's name", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = await renderRoute("/artists/triples");
+
+        const list = screen.getByRole("list", { name: "tripleS sections" });
+        await user.click(within(list).getByRole("link", { name: /^tripleS\s*4 details$/ }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/details");
+        expect(await screen.findByText("Debut", { selector: "dt" })).toBeInTheDocument();
+    });
+
+    test("shows the facts of the artist in one card on the details page", async ({ worker }) => {
+        startBackend(worker, { artists: [{ ...tripleS, debutDate: "2022-05-13" }] });
+        await renderRoute("/artists/triples/details");
+
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(within(breadcrumb).getByText("Details")).toHaveAttribute("aria-current", "page");
+        expect(screen.getByText("Under construction")).toBeInTheDocument();
+        // The card on the artist page already showed the name and picture, so the card only has the facts.
+        expect(screen.getByRole("heading", { level: 1, name: "tripleS details" })).toHaveClass("sr-only");
+        expect(screen.queryByRole("img")).not.toBeInTheDocument();
+        expect(detailValue("Debut")).toHaveTextContent("13.05.2022");
+        expect(detailValue("Type")).toHaveTextContent("Group");
+        expect(detailValue("Gender")).toHaveTextContent("Female");
+        expect(detailValue("Status")).toHaveTextContent("Active");
     });
 
     test("shows an edit button instead of back or delete buttons", async ({ worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples");
+        await renderRoute("/artists/triples/details");
 
         expect(screen.getByRole("button", { name: "Edit artist" })).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /back/i })).not.toBeInTheDocument();
@@ -160,7 +201,7 @@ describe("ArtistDetailLayout", () => {
 
     test("edits the artist with a prefilled form and follows the new name in the URL", async ({ worker }) => {
         const backend = startBackend(worker);
-        const { user } = await renderRoute("/artists/triples?tab=music&view=songs");
+        const { user } = await renderRoute("/artists/triples/details");
 
         await user.click(screen.getByRole("button", { name: "Edit artist" }));
         const dialog = await screen.findByRole("dialog");
@@ -173,10 +214,8 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
         await waitFor(() => {
-            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed");
+            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/details");
         });
-        // The open tab and its filters stay.
-        expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music&view=songs");
         expect(backend.artists[0]).toMatchObject({
             id: 1,
             name: "tripleS Renamed",
@@ -185,24 +224,30 @@ describe("ArtistDetailLayout", () => {
             status: "active",
         });
         // The renamed artist is found under its new URL.
-        expect(await screen.findByRole("heading", { name: "tripleS Renamed" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { name: "tripleS Renamed details" })).toBeInTheDocument();
     });
 
-    test("redirects the old videos URL to the videos tab", async ({ worker }) => {
+    test("opens the videos from their card", async ({ worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples/videos");
+        const { user } = await renderRoute("/artists/triples");
 
-        // The redirect sits inside the layout, so it runs once the artist is loaded.
-        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples"));
-        expect(screen.getByRole("tab", { name: /^Videos/ })).toHaveAttribute("aria-selected", "true");
-        expect(screen.getByText("No watched videos found for tripleS")).toBeInTheDocument();
+        await user.click(screen.getByRole("link", { name: /^Videos/ }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos");
+        expect(await screen.findByText("No watched videos found for tripleS")).toBeInTheDocument();
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(within(breadcrumb).getByText("Videos")).toHaveAttribute("aria-current", "page");
     });
 
     test("lists the videos of a year as rows that open the video page", async ({ worker }) => {
         startBackend(worker, { videos: [video({ rating: 9 })] });
-        const { user } = await renderRoute("/artists/triples");
+        const { user } = await renderRoute("/artists/triples/videos");
 
-        await user.click(screen.getByRole("button", { name: "2026 videos (1)" }));
+        await user.click(screen.getByRole("link", { name: "2026 videos (1)" }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos/2026");
+        const yearBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(yearBreadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples/videos");
+        expect(within(yearBreadcrumb).getByText("2026")).toHaveAttribute("aria-current", "page");
         const list = screen.getByRole("list", { name: "tripleS videos from 2026" });
         const row = within(list).getByRole("link", { name: /Video description/ });
         expect(row).toHaveAttribute("href", "/artists/triples/videos/2026/21");
@@ -214,6 +259,22 @@ describe("ArtistDetailLayout", () => {
         await user.click(row);
         expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos/2026/21");
         expect(await screen.findByRole("heading", { level: 1, name: "Video description" })).toBeInTheDocument();
+
+        // The year in the breadcrumb leads back to the other videos of that year.
+        const videoBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        await user.click(within(videoBreadcrumb).getByRole("link", { name: "2026" }));
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026");
+        expect(screen.getByRole("list", { name: "tripleS videos from 2026" })).toBeInTheDocument();
+    });
+
+    test("lists videos without a publication date under \"Unknown year\"", async ({ worker }) => {
+        startBackend(worker, { videos: [video({ publishedAt: null })] });
+        const { user } = await renderRoute("/artists/triples/videos");
+
+        await user.click(screen.getByRole("link", { name: "Unknown year videos (1)" }));
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/unknown");
+        expect(within(screen.getByRole("list", { name: "tripleS videos from Unknown year" }))
+            .getByRole("link", { name: /Video description/ })).toHaveAttribute("href", "/artists/triples/videos/unknown/21");
     });
 
     test("shows all videos of every year in one box, best rating first", async ({ worker }) => {
@@ -224,12 +285,13 @@ describe("ArtistDetailLayout", () => {
                 video({ id: 33, title: "Planned", description: "Not watched", status: "to-watch", publishedAt: "2025-03-01T00:00:00.000Z" }),
             ],
         });
-        const { user } = await renderRoute("/artists/triples");
+        const { user } = await renderRoute("/artists/triples/videos");
 
-        // "All videos" comes first, then the years from newest to oldest.
-        const boxNames = screen.getAllByRole("button", { name: /videos \(\d+\)$/ })
-            .map((button) => button.getAttribute("aria-label"));
-        expect(boxNames).toEqual(["All videos (2)", "2026 videos (1)", "2024 videos (1)"]);
+        // "All videos" comes first as a box, then a link per year from newest to oldest.
+        expect(screen.getByRole("button", { name: "All videos (2)" })).toBeInTheDocument();
+        const yearNames = screen.getAllByRole("link", { name: /videos \(\d+\)$/ })
+            .map((link) => link.getAttribute("aria-label"));
+        expect(yearNames).toEqual(["2026 videos (1)", "2024 videos (1)"]);
 
         await user.click(screen.getByRole("button", { name: "All videos (2)" }));
         const list = screen.getByRole("list", { name: "All tripleS videos" });
@@ -245,11 +307,9 @@ describe("ArtistDetailLayout", () => {
                 video({ id: 32, description: "Good", rating: 8 }),
             ],
         });
-        const { user, unmount } = await renderRoute("/artists/triples");
+        const { user, unmount } = await renderRoute("/artists/triples/videos");
 
-        // "Filters" sits in the row of the tabs, like on the other tabs.
         const filters = screen.getByRole("button", { name: "Filters" });
-        expect(screen.getByRole("tablist").parentElement).toContainElement(filters);
         // All videos at first.
         expect(screen.getByRole("button", { name: "All videos (2)" })).toBeInTheDocument();
 
@@ -261,10 +321,12 @@ describe("ArtistDetailLayout", () => {
         const list = screen.getByRole("list", { name: "All tripleS videos" });
         expect(within(list).getByText("Perfect")).toBeInTheDocument();
         expect(within(list).queryByText("Good")).not.toBeInTheDocument();
+        // A year opens with the same filter.
+        expect(screen.getByRole("link", { name: "2026 videos (1)" })).toHaveAttribute("href", "/artists/triples/videos/2026?videoRating=9");
         unmount();
 
         // Opening that URL again, e.g. with "Back" from a video, keeps the filter.
-        const { user: secondUser } = await renderRoute("/artists/triples?videoRating=9");
+        const { user: secondUser } = await renderRoute("/artists/triples/videos?videoRating=9");
         expect(screen.getByRole("button", { name: "All videos (1)" })).toBeInTheDocument();
         await secondUser.click(screen.getByRole("button", { name: "Filters" }));
         expect(await screen.findByRole("menuitemradio", { name: "9+" })).toHaveAttribute("aria-checked", "true");
@@ -279,18 +341,18 @@ describe("ArtistDetailLayout", () => {
                 video({ id: 32, description: "Funny one", keywords: ["funny"], publishedAt: "2024-03-01T00:00:00.000Z" }),
             ],
         });
-        const { user } = await renderRoute("/artists/triples");
+        const { user } = await renderRoute("/artists/triples/videos");
 
         await user.type(screen.getByRole("searchbox", { name: "Search members and keywords" }), "funny");
         expect(screen.getByRole("button", { name: "All videos (1)" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /^2026 videos/ })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /^2026 videos/ })).not.toBeInTheDocument();
 
         await user.clear(screen.getByRole("searchbox", { name: "Search members and keywords" }));
         await user.type(screen.getByRole("searchbox", { name: "Search members and keywords" }), "nobody");
         expect(screen.getByText("No videos match your search and filters")).toBeInTheDocument();
     });
 
-    test("counts the watched videos, listened releases, channels and members in the tabs", async ({ worker }) => {
+    test("counts the watched videos, listened releases, channels and members on the cards", async ({ worker }) => {
         const artist = makeArtist({
             ...tripleS,
             youtubeChannels: [makeChannel({ id: 1 }), makeChannel({ id: 2 })],
@@ -299,7 +361,7 @@ describe("ArtistDetailLayout", () => {
         startBackend(worker, {
             artists: [artist],
             videos: [
-                video({ id: 1, artistId: 1, status: "watched" }),
+                video({ id: 1, artistId: 1, status: "watched", highlights: [highlight({ id: 1, videoId: 1, description: "One" })] }),
                 video({ id: 2, artistId: 1, status: "watched" }),
                 // Still on the videos page, not on the artist page.
                 video({ id: 3, artistId: 1, status: "to-watch" }),
@@ -313,104 +375,86 @@ describe("ArtistDetailLayout", () => {
         });
         await renderRoute("/artists/triples");
 
-        expect(screen.getByRole("tab", { name: "Videos 2" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Music 1" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Channels 2" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Members 3" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("2 videos · 1 highlight");
+        // The album fixture has 7 songs.
+        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release · 7 songs");
+        expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("2 channels");
+        expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("3 members · 1 former");
     });
 
     test("shows 0 for an artist without videos, releases, channels or members", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples");
 
-        expect(screen.getByRole("tab", { name: "Videos 0" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Music 0" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Channels 0" })).toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: "Members 0" })).toBeInTheDocument();
-    });
-
-    test("shows music in its tab without an extra navigation button", async ({ worker }) => {
-        startBackend(worker);
-        const { user } = await renderRoute("/artists/triples");
-
-        await user.click(screen.getByRole("tab", { name: /^Music/ }));
-        expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "View All Music" })).not.toBeInTheDocument();
-    });
-
-    test("keeps the selected tab in the URL", async ({ worker }) => {
-        startBackend(worker);
-        const { user } = await renderRoute("/artists/triples");
-
-        await user.click(screen.getByRole("tab", { name: /^Music/ }));
-        expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music");
-        // Wait for the albums, so the request does not outlive the test.
-        await screen.findByText("No listened releases of tripleS yet");
-
-        // Videos is the default, so it needs no parameter.
-        await user.click(screen.getByRole("tab", { name: /^Videos/ }));
-        expect(screen.getByTestId("current-search")).toBeEmptyDOMElement();
+        expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("0 videos · 0 highlights");
+        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("0 releases · 0 songs");
+        expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("0 channels");
+        expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("0 members");
     });
 
     test.for([
-        ["/artists/triples?tab=members", "Members"],
-        ["/artists/triples?tab=music", "Music"],
-        ["/artists/triples?tab=unknown", "Videos"],
-    ])("opens the tab from %s", async ([path, tabName], { worker }) => {
+        ["/artists/triples?tab=members", "/artists/triples/members", ""],
+        ["/artists/triples?tab=music&view=songs", "/artists/triples/music", "?view=songs"],
+        ["/artists/triples?tab=youtube", "/artists/triples/channels", ""],
+        ["/artists/triples?tab=unknown", "/artists/triples/videos", ""],
+    ])("sends the old link %s to its own page", async ([path, expectedPath, expectedSearch], { worker }) => {
         startBackend(worker);
         await renderRoute(path);
 
-        expect(screen.getByRole("tab", { name: new RegExp(`^${tabName}`) })).toHaveAttribute("aria-selected", "true");
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe(expectedPath));
+        // The filters of the old link stay.
+        expect(screen.getByTestId("current-search").textContent).toBe(expectedSearch);
     });
 
-    test("hides the related tab and opens videos instead when there are no related artists", async ({ worker }) => {
+    test("shows no related card when no artist shares a member", async ({ worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples?tab=related");
+        await renderRoute("/artists/triples");
+        expect(screen.queryByRole("link", { name: /^Related/ })).not.toBeInTheDocument();
+    });
 
-        expect(screen.queryByRole("tab", { name: /^Related/ })).not.toBeInTheDocument();
-        expect(screen.getByRole("tab", { name: /^Videos/ })).toHaveAttribute("aria-selected", "true");
+    test("leads the related page back to the artist when no artist shares a member", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/related");
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples"));
     });
 
     test("offers no member filters when there are no former members", async ({ worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples?tab=members");
+        await renderRoute("/artists/triples/members");
 
         expect(screen.queryByRole("button", { name: "Filters" })).not.toBeInTheDocument();
     });
 
-    test("shows the filters and the import of the music tab in the row of the tabs", async ({ worker }) => {
+    test("shows the filters and the import of the music page in one row", async ({ worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples?tab=music");
+        await renderRoute("/artists/triples/music");
 
-        const row = screen.getByRole("tablist").parentElement;
-        expect(row).toContainElement(screen.getByRole("button", { name: "Filters" }));
+        const row = screen.getByRole("button", { name: "Filters" }).parentElement;
         expect(row).toContainElement(screen.getByRole("button", { name: "Import releases" }));
     });
 
     test("keeps the music filters in the URL and reads them back", async ({ worker }) => {
         startBackend(worker);
-        const { user, unmount } = await renderRoute("/artists/triples?tab=music");
+        const { user, unmount } = await renderRoute("/artists/triples/music");
 
         await user.click(screen.getByRole("button", { name: "Filters" }));
         await user.click(await screen.findByRole("menuitemradio", { name: "Songs" }));
         await user.click(await screen.findByRole("menuitemradio", { name: "9+" }));
-        expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music&view=songs&rating=9");
+        expect(screen.getByTestId("current-search")).toHaveTextContent("?view=songs&rating=9");
         unmount();
 
         // Opening that URL again, e.g. with "Back" from an album, shows the same filters.
-        const { user: secondUser } = await renderRoute("/artists/triples?tab=music&view=songs&rating=9");
+        const { user: secondUser } = await renderRoute("/artists/triples/music?view=songs&rating=9");
         await secondUser.click(screen.getByRole("button", { name: "Filters" }));
         expect(await screen.findByRole("menuitemradio", { name: "Songs" })).toHaveAttribute("aria-checked", "true");
         expect(screen.getByRole("menuitemradio", { name: "9+" })).toHaveAttribute("aria-checked", "true");
     });
 
-    test("adds a YouTube channel from the row of the tabs", async ({ worker }) => {
+    test("adds a YouTube channel on the channels page", async ({ worker }) => {
         const backend = startBackend(worker);
-        const { user } = await renderRoute("/artists/triples?tab=channels");
+        const { user } = await renderRoute("/artists/triples/channels");
 
-        const addButton = screen.getByRole("button", { name: "Add YouTube channel" });
-        expect(screen.getByRole("tablist").parentElement).toContainElement(addButton);
-        await user.click(addButton);
+        await user.click(screen.getByRole("button", { name: "Add YouTube channel" }));
         const dialog = await screen.findByRole("dialog");
         await user.type(within(dialog).getByLabelText("YouTube channel URL"), "https://www.youtube.com/@triples");
         // A new channel starts as the artist's own.
@@ -423,14 +467,7 @@ describe("ArtistDetailLayout", () => {
         ]);
     });
 
-    test("opens the Channels tab from an old link to the YouTube tab", async ({ worker }) => {
-        startBackend(worker);
-        await renderRoute("/artists/triples?tab=youtube");
-
-        expect(screen.getByRole("tab", { name: /^Channels/ })).toHaveAttribute("aria-selected", "true");
-    });
-
-    test("opens the related tab when an artist shares a member", async ({ worker }) => {
+    test("opens the related artists from their card when an artist shares a member", async ({ worker }) => {
         const heeJin = member({
             id: 22,
             name: "HeeJin",
@@ -442,9 +479,10 @@ describe("ArtistDetailLayout", () => {
                 makeArtist({ id: 2, name: "ARTMS" }),
             ],
         });
-        await renderRoute("/artists/triples?tab=related");
+        const { user } = await renderRoute("/artists/triples");
 
-        expect(screen.getByRole("tab", { name: /^Related/ })).toHaveAttribute("aria-selected", "true");
+        await user.click(screen.getByRole("link", { name: /^Related/ }));
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/related");
         expect(screen.getByRole("link", { name: /ARTMS/ })).toBeInTheDocument();
     });
 
@@ -461,14 +499,7 @@ describe("ArtistDetailLayout", () => {
                 ],
             })],
         });
-        const { user } = await renderRoute("/artists/triples");
-
-        // "Only former" only belongs to the Members tab; the Videos tab filters by rating.
-        await user.click(screen.getByRole("button", { name: "Filters" }));
-        expect(await screen.findByRole("menuitemradio", { name: "9+" })).toBeInTheDocument();
-        expect(screen.queryByRole("menuitemcheckbox", { name: "Only former" })).not.toBeInTheDocument();
-        await user.keyboard("{Escape}");
-        await user.click(screen.getByRole("tab", { name: /^Members/ }));
+        const { user } = await renderRoute("/artists/triples/members");
 
         const chaeWonVideo = screen.getByRole("link", { name: "Open ChaeWon" });
         expect(chaeWonVideo).toHaveAttribute("href", "/artists/triples/members/chaewon");
@@ -479,7 +510,7 @@ describe("ArtistDetailLayout", () => {
         await user.click(screen.getByRole("button", { name: "Filters" }));
         await user.click(await screen.findByRole("menuitemcheckbox", { name: "Only former" }));
         await user.keyboard("{Escape}");
-        expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=members&status=former");
+        expect(screen.getByTestId("current-search")).toHaveTextContent("?status=former");
         const formerVideo = screen.getByRole("link", { name: "Open Former One" });
         expect(within(formerVideo).getByText("0 videos")).toBeInTheDocument();
         expect(within(formerVideo).getByText("0 highlights")).toBeInTheDocument();
@@ -507,11 +538,13 @@ describe("ArtistDetailLayout", () => {
                 ],
             })],
         });
-        const { user, unmount } = await renderRoute("/artists/triples/members/yeonji");
-
+        const details = await renderRoute("/artists/triples/members/yeonji/details");
         // Video 21 is the only video, with one of its two highlights featuring YeonJi.
         expect(detailValue("Videos")).toHaveTextContent("1");
         expect(detailValue("Highlights")).toHaveTextContent("1");
+        details.unmount();
+
+        const { user, unmount } = await renderRoute("/artists/triples/members/yeonji");
         const year = screen.getByRole("button", { name: "2026 highlights (1)" });
         await user.click(year);
         const highlightItem = within(screen.getByRole("list", { name: "Highlights from 2026" })).getByRole("listitem");
@@ -605,9 +638,8 @@ describe("ArtistDetailLayout", () => {
 
     test("links members by name and opens them from that URL", async ({ worker }) => {
         startBackend(worker, { artists: [{ ...tripleS, members: [member({ id: 22, name: "Chae Won" })] }] });
-        const { user } = await renderRoute("/artists/triples");
+        const { user } = await renderRoute("/artists/triples/members");
 
-        await user.click(screen.getByRole("tab", { name: /^Members/ }));
         const video = screen.getByRole("link", { name: /Chae Won/ });
         expect(video).toHaveAttribute("href", "/artists/triples/members/chae-won");
 
@@ -616,35 +648,47 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
     });
 
-    test("shows the member instead of the artist in the page header", async ({ worker }) => {
+    test("shows the member instead of the artist in the page header, with a card that opens the details", async ({ worker }) => {
         const yeonJi = member({ id: 22, name: "YeonJi", aliases: ["연지", "Kong Yeonji"] });
         startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
-        await renderRoute("/artists/triples/members/yeonji");
+        const { user } = await renderRoute("/artists/triples/members/yeonji");
 
-        expect(screen.getByRole("heading", { level: 1, name: "YeonJi" })).toBeInTheDocument();
+        // The card already shows the name, so the heading is only for screen readers.
+        expect(screen.getByRole("heading", { level: 1, name: "YeonJi" })).toHaveClass("sr-only");
         expect(screen.queryByRole("heading", { name: "tripleS" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
-        // The breadcrumb leads back to the artist and to the Members tab the member was opened from.
+        // The facts and "Edit member" are on the details page.
+        expect(screen.queryByRole("button", { name: "Edit member" })).not.toBeInTheDocument();
+        // The breadcrumb leads back to the artist and to the members page.
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "Artists" })).toHaveAttribute("href", "/artists");
         expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
-        expect(within(breadcrumb).getByRole("link", { name: "Members" })).toHaveAttribute("href", "/artists/triples?tab=members");
+        expect(within(breadcrumb).getByRole("link", { name: "Members" })).toHaveAttribute("href", "/artists/triples/members");
         expect(within(breadcrumb).getByText("YeonJi")).toHaveAttribute("aria-current", "page");
+
+        // Status, videos, highlights and aliases.
+        await user.click(screen.getByRole("link", { name: /^YeonJi\s*4 details$/ }));
+        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/yeonji/details");
+        expect(await screen.findByRole("heading", { level: 1, name: "YeonJi details" })).toHaveClass("sr-only");
+        expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
+        expect(screen.getByText("Under construction")).toBeInTheDocument();
+        const detailsBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(detailsBreadcrumb).getByRole("link", { name: "YeonJi" })).toHaveAttribute("href", "/artists/triples/members/yeonji");
+        expect(within(detailsBreadcrumb).getByText("Details")).toHaveAttribute("aria-current", "page");
         expect(detailValue("Status")).toHaveTextContent("Active");
         const aliases = screen.getByRole("list", { name: "Aliases" });
         expect(within(aliases).getByText("연지")).toBeInTheDocument();
         expect(within(aliases).getByText("Kong Yeonji")).toBeInTheDocument();
     });
 
-    test("shows the other groups of a member in the profile card and links to them", async ({ worker }) => {
+    test("shows the other groups of a member in the details and links to them", async ({ worker }) => {
         const heeJin = member({
             id: 22,
             name: "HeeJin",
             otherGroups: [{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }],
         });
         startBackend(worker, { artists: [{ ...tripleS, members: [heeJin] }, makeArtist({ id: 2, name: "ARTMS" })] });
-        await renderRoute("/artists/triples/members/heejin");
+        await renderRoute("/artists/triples/members/heejin/details");
 
         const otherGroups = detailValue("Other groups");
         expect(otherGroups).not.toBeNull();
@@ -657,7 +701,7 @@ describe("ArtistDetailLayout", () => {
     test("edits the member with a prefilled form and follows the new name in the URL", async ({ worker }) => {
         const yeonJi = member({ id: 22, name: "YeonJi", aliases: ["연지"] });
         const backend = startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
-        const { user } = await renderRoute("/artists/triples/members/yeonji");
+        const { user } = await renderRoute("/artists/triples/members/yeonji/details");
 
         await user.click(screen.getByRole("button", { name: "Edit member" }));
         const dialog = await screen.findByRole("dialog");
@@ -670,46 +714,35 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save member" }));
 
         await waitFor(() => {
-            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji");
+            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji/details");
         });
         expect(backend.artists[0].members[0]).toMatchObject({ id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] });
         // The renamed member is found under the new URL.
-        expect(await screen.findByRole("heading", { level: 1, name: "Kong YeonJi" })).toBeInTheDocument();
+        expect(await screen.findByRole("heading", { level: 1, name: "Kong YeonJi details" })).toBeInTheDocument();
     });
 
-    test("adds a picture to a member from the edit dialog and shows it on the page and the Members tab", async ({ worker }) => {
+    test("adds a picture to a member from the edit dialog and shows it on the members page", async ({ worker }) => {
         const yeonJi = member({ id: 22, name: "YeonJi" });
         const backend = startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
-        const { user } = await renderRoute("/artists/triples/members/yeonji");
-        expect(screen.getByRole("img", { name: "No picture for YeonJi" })).toBeInTheDocument();
+        const { user } = await renderRoute("/artists/triples/members/yeonji/details");
 
         await user.click(screen.getByRole("button", { name: "Edit member" }));
         const dialog = await screen.findByRole("dialog");
         await user.type(within(dialog).getByLabelText("Picture link"), "https://kprofiles.com/yeonji.jpg");
         await user.click(within(dialog).getByRole("button", { name: "Save member" }));
-
-        const picture = await screen.findByRole("img", { name: "Picture of YeonJi" });
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         const imageFile = backend.artists[0].members[0].imageFile;
-        expect(picture).toHaveAttribute("src", `/api/images/${imageFile}`);
+        expect(imageFile).toBeTruthy();
 
         await user.click(within(screen.getByRole("navigation", { name: "breadcrumb" })).getByRole("link", { name: "Members" }));
         expect(await screen.findByRole("img", { name: "Picture of YeonJi" })).toHaveAttribute("src", `/api/images/${imageFile}`);
     });
 
-    test("shows not found for an unknown member slug", async ({ worker }) => {
+    test.for(["/artists/triples/members/nobody", "/artists/triples/members/nobody/details"])("shows not found for an unknown member slug at %s", async (path, { worker }) => {
         startBackend(worker);
-        await renderRoute("/artists/triples/members/nobody");
+        await renderRoute(path);
 
         expect(screen.getByText("Member not found")).toBeInTheDocument();
-    });
-
-    test("redirects the old music URL to the music tab", async ({ worker }) => {
-        startBackend(worker);
-        await renderRoute("/artists/triples/music");
-
-        await waitFor(() => expect(screen.getByTestId("current-search")).toHaveTextContent("?tab=music"));
-        expect(screen.getByRole("tab", { name: /^Music/ })).toHaveAttribute("aria-selected", "true");
-        expect(await screen.findByText("No listened releases of tripleS yet")).toBeInTheDocument();
     });
 
     test("shows loading instead of claiming the artist is missing", async ({ worker }) => {

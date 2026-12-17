@@ -12,7 +12,7 @@ import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
-import { artistBreadcrumbParents } from "../artist/artist-breadcrumb";
+import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { YouTubeChannelFormDialog } from "./channel-form-dialog";
 import { DeleteChannelButton } from "./delete-channel-button";
 
@@ -36,12 +36,12 @@ export function ChannelDetailPage() {
 function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; channel: YouTubeChannelDto }) {
     const navigate = useNavigate();
     const update = useUpdateYouTubeChannel();
-    const channelsTab = artistPath(artist.name, "channels");
+    const channelsPage = artistPath(artist.name, "channels");
 
     return (
         <div className="space-y-6">
             <DetailBreadcrumb
-                parents={[...artistBreadcrumbParents(artist.name), { label: "Channels", to: channelsTab }]}
+                parents={artistSectionParents(artist.name, "channels")}
                 current={channel.name}
             />
 
@@ -58,7 +58,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                         />
                         <DeleteChannelButton
                             channel={channel}
-                            onDeleted={() => navigate(channelsTab, { replace: true })}
+                            onDeleted={() => navigate(channelsPage, { replace: true })}
                         />
                     </>
                 )}

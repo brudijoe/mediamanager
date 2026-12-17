@@ -1,3 +1,5 @@
+import { getPublishedYear, UNKNOWN_YEAR } from "@/lib/published-year";
+
 /**
  * Turn a name into a readable URL segment.
  * Example: "tripleS" -> "triples", "Chae Won" -> "chae-won", "Beyoncé" -> "beyonce"
@@ -15,21 +17,44 @@ export function slugify(text: string): string {
         .replace(/^-+|-+$/g, "");
 }
 
-/** Tabs of the artist page. The selected one is kept in the URL (?tab=music). */
-export const artistTabs = ["videos", "music", "channels", "members", "related"] as const;
-export type ArtistTab = (typeof artistTabs)[number];
+/** Sections of the artist page. Each has its own page, e.g. "/artists/triples/music". */
+export const artistSections = ["details", "videos", "music", "channels", "members", "related"] as const;
+export type ArtistSection = (typeof artistSections)[number];
 
 /**
- * URL of an artist's detail page, e.g. "/artists/triples".
- * With a tab, e.g. "/artists/triples?tab=music", so links back from an album open the right tab.
+ * URL of an artist's page, e.g. "/artists/triples".
+ * With a section, its page, e.g. "/artists/triples/music".
  */
-export function artistPath(artistName: string, tab?: ArtistTab): string {
+export function artistPath(artistName: string, section?: ArtistSection): string {
     const path = `/artists/${encodeURIComponent(slugify(artistName))}`;
-    // "videos" is the default tab, so it needs no parameter.
-    if (tab && tab !== "videos") {
-        return `${path}?tab=${tab}`;
+    if (section) {
+        return `${path}/${section}`;
     }
     return path;
+}
+
+// Videos without a publication date are listed under "Unknown year"; their URLs say "unknown".
+const UNKNOWN_YEAR_SEGMENT = "unknown";
+
+/** URL part of a year: "2026", or "unknown" for videos without a publication date. */
+export function yearSegment(year: string): string {
+    if (year === UNKNOWN_YEAR) {
+        return UNKNOWN_YEAR_SEGMENT;
+    }
+    return year;
+}
+
+/** The year label from a URL part: the reverse of `yearSegment`. */
+export function yearFromSegment(segment: string): string {
+    if (segment === UNKNOWN_YEAR_SEGMENT) {
+        return UNKNOWN_YEAR;
+    }
+    return segment;
+}
+
+/** URL of the videos or releases of one year, e.g. "/artists/triples/videos/2026". */
+export function artistYearPath(artistName: string, section: "videos" | "music", year: string): string {
+    return `${artistPath(artistName, section)}/${yearSegment(year)}`;
 }
 
 /** URL of a member's detail page, e.g. "/artists/triples/members/chae-won". */
@@ -37,9 +62,14 @@ export function memberPath(artistName: string, memberName: string): string {
     return `${artistPath(artistName)}/members/${encodeURIComponent(slugify(memberName))}`;
 }
 
+/** URL of a member's facts, e.g. "/artists/triples/members/chae-won/details". */
+export function memberDetailsPath(artistName: string, memberName: string): string {
+    return `${memberPath(artistName, memberName)}/details`;
+}
+
 /** URL of an album page, e.g. "/artists/triples/music/2026/12". */
 export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
-    return `${artistPath(artistName)}/music/${releaseYear}/${albumId}`;
+    return `${artistYearPath(artistName, "music", String(releaseYear))}/${albumId}`;
 }
 
 /**
@@ -47,11 +77,7 @@ export function albumPath(artistName: string, releaseYear: number, albumId: numb
  * The year is only for readability (like on album pages); the id identifies the video.
  */
 export function videoPath(artistName: string, publishedAt: string | null, videoId: number): string {
-    let year = "unknown";
-    if (publishedAt) {
-        year = publishedAt.slice(0, 4);
-    }
-    return `${artistPath(artistName)}/videos/${year}/${videoId}`;
+    return `${artistYearPath(artistName, "videos", getPublishedYear(publishedAt))}/${videoId}`;
 }
 
 /** URL of a YouTube channel page, e.g. "/artists/triples/channels/3". */

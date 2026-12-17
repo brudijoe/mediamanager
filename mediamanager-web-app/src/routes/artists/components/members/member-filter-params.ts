@@ -1,8 +1,8 @@
 import { useSearchParams } from "react-router";
 
 /**
- * "Only former" of the Members tab, kept in the URL (?status=former), because the
- * "Filters" menu sits in the artist page's toolbar and the list in the tab.
+ * "Only former" of the members page, kept in the URL (?status=former), because the
+ * "Filters" menu and the list are separate components.
  */
 export function useOnlyFormerParam() {
     const [searchParams, setSearchParams] = useSearchParams();

@@ -10,10 +10,10 @@ import { channelPath } from "@/lib/slug";
 import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 
 /**
- * Channels tab of the artist page: one card per channel, like the members.
+ * The artist's channels: one card per channel, like the members.
  * The whole card opens the channel page. "Add YouTube channel" sits in the toolbar.
  */
-export function ChannelsTab({ artist }: { artist: ArtistWithMembersDto }) {
+export function ChannelList({ artist }: { artist: ArtistWithMembersDto }) {
     if (artist.youtubeChannels.length === 0) {
         return <EmptyState icon={Tv} title="No YouTube channels yet" />;
     }

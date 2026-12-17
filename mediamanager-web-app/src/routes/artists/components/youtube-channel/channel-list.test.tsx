@@ -6,17 +6,17 @@ import { makeArtist, makeChannel } from "@/testing/msw/artists";
 import { storedImagesHandler } from "@/testing/msw/images";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { ChannelsTab } from "./channels-tab";
+import { ChannelList } from "./channel-list";
 
 function renderTab(artist: ArtistWithMembersDto) {
     return renderWithQueryClient(
         <MemoryRouter>
-            <ChannelsTab artist={artist} />
+            <ChannelList artist={artist} />
         </MemoryRouter>,
     );
 }
 
-describe("ChannelsTab", () => {
+describe("ChannelList", () => {
     test("links each channel to its page and leaves the URL to that page", () => {
         renderTab(makeArtist({
             name: "Kim Chaeyeon",
