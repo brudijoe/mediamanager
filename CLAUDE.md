@@ -443,6 +443,10 @@ needs no error code of its own.
     clicking or checking. This matters most for "is not shown" checks,
     which always pass while the data is still loading. If the page shows
     no loading state, wait until `queryClient.isFetching()` is `0`.
+  - Check a URL exactly (`expect(path.textContent).toBe("/artists/x/channels")`),
+    never with `toHaveTextContent`: it matches a part, so a `waitFor` for
+    `/channels` already passes on `/channels/8` before the page has moved
+    (this made the channel delete test flaky under coverage).
   - Loading states use `delay("infinite")`. The worker is never stopped,
     because `stop()` would wait for such a request forever.
   - Mocking a hook or component (`vi.mock`) is fine only when it has

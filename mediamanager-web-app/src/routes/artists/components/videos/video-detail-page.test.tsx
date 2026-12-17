@@ -144,7 +144,7 @@ describe("VideoDetailPage", () => {
         await pickDate(user, "Published on", "2025-12-24");
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
-        await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos/2025/1"));
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2025/1"));
         expect(backend.videos[0].publishedAt).toBe("2025-12-24");
         expect(await screen.findByText("24.12.2025")).toBeInTheDocument();
     });

@@ -117,7 +117,7 @@ describe("AlbumDetailPage", () => {
         await pickDate(user, "Release date", "2025-12-24");
         await user.click(screen.getByRole("button", { name: "Save album" }));
 
-        await waitFor(() => expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/music/2025/1"));
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/music/2025/1"));
         expect(backend.albums[0]).toMatchObject({ releaseDate: "2025-12-24", releaseYear: 2025 });
         expect(await screen.findByText("24.12.2025")).toBeInTheDocument();
     });

@@ -169,7 +169,7 @@ describe("ArtistDetailLayout", () => {
 
         const list = screen.getByRole("list", { name: "tripleS sections" });
         await user.click(within(list).getByRole("link", { name: /^tripleS\s*4 details$/ }));
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/details");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/details");
         expect(await screen.findByText("Debut", { selector: "dt" })).toBeInTheDocument();
     });
 
@@ -214,7 +214,7 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
         await waitFor(() => {
-            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples-renamed/details");
+            expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples-renamed/details");
         });
         expect(backend.artists[0]).toMatchObject({
             id: 1,
@@ -232,7 +232,7 @@ describe("ArtistDetailLayout", () => {
         const { user } = await renderRoute("/artists/triples");
 
         await user.click(screen.getByRole("link", { name: /^Videos/ }));
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos");
         expect(await screen.findByText("No watched videos found for tripleS")).toBeInTheDocument();
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
@@ -244,7 +244,7 @@ describe("ArtistDetailLayout", () => {
         const { user } = await renderRoute("/artists/triples/videos");
 
         await user.click(screen.getByRole("link", { name: "2026 videos (1)" }));
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos/2026");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026");
         const yearBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(yearBreadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples/videos");
         expect(within(yearBreadcrumb).getByText("2026")).toHaveAttribute("aria-current", "page");
@@ -257,7 +257,7 @@ describe("ArtistDetailLayout", () => {
         expect(within(list).queryByRole("button")).not.toBeInTheDocument();
 
         await user.click(row);
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/videos/2026/21");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026/21");
         expect(await screen.findByRole("heading", { level: 1, name: "Video description" })).toBeInTheDocument();
 
         // The year in the breadcrumb leads back to the other videos of that year.
@@ -604,13 +604,13 @@ describe("ArtistDetailLayout", () => {
         // "sad" is only on the highlight, but still shown as a keyword of the video.
         expect(screen.getAllByRole("link", { name: "sad" })[0]).toHaveAttribute("href", "/artists/triples/keywords/sad");
         await user.click(screen.getAllByRole("link", { name: "ChaeWon" })[0]);
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chaewon");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/chaewon");
         expect(screen.getByRole("heading", { name: "ChaeWon" })).toBeInTheDocument();
 
         unmount();
         const { user: secondUser } = await renderRoute("/artists/triples/videos/2026/21");
         await secondUser.click(screen.getAllByRole("link", { name: "funny" })[0]);
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/keywords/funny");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/keywords/funny");
 
         // The keyword page has its own header instead of the artist's.
         expect(screen.getByRole("heading", { level: 1, name: "funny" })).toBeInTheDocument();
@@ -645,7 +645,7 @@ describe("ArtistDetailLayout", () => {
         expect(video).toHaveAttribute("href", "/artists/triples/members/chae-won");
 
         await user.click(video);
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/chae-won");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/chae-won");
         expect(screen.queryByText("Member not found")).not.toBeInTheDocument();
     });
 
@@ -669,7 +669,7 @@ describe("ArtistDetailLayout", () => {
 
         // Status, videos, highlights and aliases.
         await user.click(screen.getByRole("link", { name: /^YeonJi\s*4 details$/ }));
-        expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/yeonji/details");
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/yeonji/details");
         expect(await screen.findByRole("heading", { level: 1, name: "YeonJi details" })).toHaveClass("sr-only");
         expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
         expect(screen.getByText("Under construction")).toBeInTheDocument();
@@ -715,7 +715,7 @@ describe("ArtistDetailLayout", () => {
         await user.click(within(dialog).getByRole("button", { name: "Save member" }));
 
         await waitFor(() => {
-            expect(screen.getByTestId("current-path")).toHaveTextContent("/artists/triples/members/kong-yeonji/details");
+            expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/kong-yeonji/details");
         });
         expect(backend.artists[0].members[0]).toMatchObject({ id: 22, name: "Kong YeonJi", status: "active", aliases: ["연지"] });
         // The renamed member is found under the new URL.

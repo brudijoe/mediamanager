@@ -97,7 +97,7 @@ describe("ChannelDetailPage", () => {
         expect(backend.artists[0].youtubeChannels).toHaveLength(1);
         await user.click(within(dialog).getByRole("button", { name: "Delete channel" }));
 
-        await waitFor(() => expect(screen.getByTestId("current-location")).toHaveTextContent("/artists/triples/channels"));
+        await waitFor(() => expect(screen.getByTestId("current-location").textContent).toBe("/artists/triples/channels"));
         expect(backend.artists[0].youtubeChannels).toHaveLength(0);
     });
 
