@@ -15,12 +15,14 @@ type DetailFactsProps = {
  */
 export function DetailFacts({ children, media }: DetailFactsProps) {
     // Wraps by the room in the card, not by a breakpoint: the rows move below the picture
-    // only when they would get less than 176px (basis-44). So a small cover stays beside
+    // only when they would get less than 176px (min-w-44). So a small cover stays beside
     // them on a phone, and a large one moves up only where it really does not fit.
+    // min-w-44 instead of basis-44: the browser counts a min-width when it measures how wide
+    // the facts need to be (e.g. for the album's facts column), but not a flex-basis.
     return (
         <div className="flex flex-wrap items-start gap-4">
             {media}
-            <dl className="grid min-w-0 flex-1 basis-44 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+            <dl className="grid min-w-44 flex-1 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
         </div>
     );
 }

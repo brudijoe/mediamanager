@@ -57,6 +57,25 @@ describe("AlbumDetailPage layout", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
+    // A wider screen only widens the song rows; the facts and the gap to the songs stay the same.
+    test("keeps the facts beside the cover, their width, and the gap to the songs on a wider screen", async ({ worker }) => {
+        startBackend(worker);
+        await page.viewport(1024, 800);
+        renderAlbumPage();
+        const narrow = await findParts();
+        const cover = within(narrow.card as HTMLElement).getByRole("img", { name: /^No cover for/ }).getBoundingClientRect();
+
+        await page.viewport(1536, 800);
+        const wide = await findParts();
+
+        // Beside the cover, not below it.
+        expect(narrow.facts.left).toBeGreaterThan(cover.right);
+        expect(wide.facts.width).toBe(narrow.facts.width);
+        expect(narrow.songs.left - narrow.facts.right).toBe(24);
+        expect(wide.songs.left - wide.facts.right).toBe(24);
+        expect(wide.songs.width).toBeGreaterThan(narrow.songs.width);
+    });
+
     test("puts the songs below the facts below 1024px", async ({ worker }) => {
         await page.viewport(768, 800);
         startBackend(worker);

@@ -6,11 +6,13 @@ import { TrackList } from "@/components/music/track-list";
 import type { AlbumDto } from "@/types/types";
 
 // Full class strings, so Tailwind finds them in the source.
+// The facts are only as wide as they need (at most 32rem), the songs get the rest: so a wider
+// screen only widens the space inside the song rows, and the gap to the facts stays the same.
 const besideClassNames = {
     // The album page has the full width.
-    lg: "lg:grid-cols-2 lg:items-start lg:gap-6",
+    lg: "lg:grid-cols-[fit-content(32rem)_minmax(0,1fr)] lg:items-start lg:gap-6",
     // The Listening card shares the width with the To-Listen column.
-    xl: "xl:grid-cols-2 xl:items-start xl:gap-6",
+    xl: "xl:grid-cols-[fit-content(32rem)_minmax(0,1fr)] xl:items-start xl:gap-6",
 };
 
 type AlbumFactsAndSongsProps = {
