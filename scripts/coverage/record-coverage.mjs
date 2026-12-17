@@ -22,8 +22,9 @@ const frontend = totalsFromVitestSummary(JSON.parse(readFileSync("mediamanager-w
 const backend = totalsFromLcov(readFileSync("mediamanager-backend/lcov.info", "utf8"));
 
 // Usually measured before committing, so the numbers belong to the changes on top of this commit.
+// The history file does not count: a second run would otherwise always see "changes".
 const commit = git("rev-parse --short HEAD");
-const changed = git("status --porcelain").length > 0;
+const changed = git(`status --porcelain -- . ":(exclude)${HISTORY_FILE}"`).length > 0;
 
 const measurement = { date: new Date().toISOString(), commit, uncommittedChanges: changed, frontend, backend };
 const history = JSON.parse(readFileSync(HISTORY_FILE, "utf8"));
@@ -32,3 +33,9 @@ writeFileSync(HISTORY_FILE, `${JSON.stringify(appendMeasurement(history, measure
 console.log("\nCoverage saved to the history (lines / branches / functions):");
 console.log(`  Frontend: ${frontend.lines} % / ${frontend.branches} % / ${frontend.functions} %`);
 console.log(`  Backend:  ${backend.lines} % / ${backend.branches} % / ${backend.functions} %`);
+// One commit per change: the numbers travel with the code they were measured on.
+if (changed) {
+    console.log(`\nCommit ${HISTORY_FILE} together with your changes.`);
+} else {
+    console.log(`\nNo changes besides the history: commit ${HISTORY_FILE} on its own.`);
+}

@@ -13,7 +13,11 @@ export type CoverageMeasurement = {
     date: string;
     /** The commit the measurement was taken on, e.g. "6b5f40f". */
     commit: string;
-    /** True when the working tree had changes on top of that commit. */
+    /**
+     * True when the working tree had changes on top of that commit (the history file itself does
+     * not count). Such a measurement is committed together with the changes, so it belongs to the
+     * next commit.
+     */
     uncommittedChanges: boolean;
     frontend: CoverageTotals;
     backend: CoverageTotals;

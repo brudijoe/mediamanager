@@ -30,6 +30,17 @@ function Change({ current, previous }: { current: number; previous: number | und
     return <span className={cn("text-sm", change > 0 ? "text-success" : "text-destructive")}>{text}</span>;
 }
 
+/**
+ * The commit the numbers belong to. A measurement with uncommitted changes is committed together
+ * with those changes, so it belongs to the commit after the one it was measured on.
+ */
+function MeasuredCommit({ measurement }: { measurement: CoverageMeasurement }) {
+    if (measurement.uncommittedChanges) {
+        return <>after {measurement.commit}</>;
+    }
+    return <>{measurement.commit}</>;
+}
+
 /** Lines, branches and functions of one package, each with its change since the measurement before. */
 function TotalsCell({ totals, previous }: { totals: CoverageTotals; previous: CoverageTotals | undefined }) {
     return (
@@ -73,8 +84,7 @@ export function CoverageTable({ measurements }: { measurements: CoverageMeasurem
                             <TableCell className="align-top whitespace-normal">
                                 <div>{dateFormat.format(new Date(measurement.date))}</div>
                                 <div className="text-sm text-muted-foreground">
-                                    {measurement.commit}
-                                    {measurement.uncommittedChanges && " + changes"}
+                                    <MeasuredCommit measurement={measurement} />
                                 </div>
                             </TableCell>
                             <TotalsCell totals={measurement.frontend} previous={previous?.frontend} />

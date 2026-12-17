@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appendMeasurement, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
+import { appendMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
 test("reads the totals from Vitest's summary", () => {
     const summary = {
@@ -33,4 +33,11 @@ test("adds a measurement at the end and keeps the old ones", () => {
     const next = { date: "2026-12-17T10:00:00.000Z" };
 
     assert.deepEqual(appendMeasurement([old], next), [old, next]);
+});
+
+test("writes the totals as a table for the summary of a CI run", () => {
+    const markdown = summaryMarkdown("frontend", { lines: 95.26, branches: 88.76, functions: 96.31 });
+
+    assert.match(markdown, /^### Coverage frontend$/m);
+    assert.match(markdown, /^\| 95.26 % \| 88.76 % \| 96.31 % \|$/m);
 });

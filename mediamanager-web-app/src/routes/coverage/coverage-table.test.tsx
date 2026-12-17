@@ -36,10 +36,10 @@ describe("CoverageTable", () => {
 
         const [measured] = cellsOfRow(0);
         expect(measured).toHaveTextContent("17.12.2026");
-        // Measured before committing: the numbers belong to changes on top of this commit.
-        expect(measured).toHaveTextContent("6b5f40f + changes");
+        // Measured before committing: the numbers belong to the commit that follows 6b5f40f.
+        expect(measured).toHaveTextContent("after 6b5f40f");
         expect(cellsOfRow(1)[0]).toHaveTextContent("622b3cb");
-        expect(cellsOfRow(1)[0]).not.toHaveTextContent("changes");
+        expect(cellsOfRow(1)[0]).not.toHaveTextContent("after");
     });
 
     it("shows lines, branches and functions of frontend and backend", () => {

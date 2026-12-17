@@ -56,7 +56,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Frontend coverage report (HTML in `mediamanager-web-app/coverage/`) | `npm --prefix mediamanager-web-app run test:coverage` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | Backend coverage report (table in the terminal) | `npm --prefix mediamanager-backend run test:coverage` |
-| Coverage of both, saved to the history on `/coverage` | `npm run coverage` (commit the changed `coverage-history.json`) |
+| Coverage of both, saved to the history on `/coverage` | `npm run coverage` before committing (commit `coverage-history.json` with the change) |
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
@@ -456,8 +456,11 @@ needs no error code of its own.
   coverage reports and appends the totals (lines, branches, functions, with
   date and commit) to `src/routes/coverage/coverage-history.json` in the web
   app. The `/coverage` page shows them as a table with the change since the
-  run before. Only measured on demand, not in CI. The helpers have their own
-  tests (`node --test scripts/`, part of `npm test` and CI).
+  run before. Measured on demand, **before** committing: the history file goes
+  into the same commit as the change (no extra commit), and the page shows
+  such an entry as "after <commit>". CI only writes the totals into the
+  summary of each run (`write-summary.mjs`) and never commits. The helpers
+  have their own tests (`node --test scripts/`, part of `npm test` and CI).
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   `test:unit` or `test:db` in `mediamanager-backend/package.json` (`npm test`
   runs both).

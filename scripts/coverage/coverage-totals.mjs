@@ -46,3 +46,15 @@ export function totalsFromLcov(lcov) {
 export function appendMeasurement(history, measurement) {
     return [...history, measurement];
 }
+
+/** A Markdown table of the totals for the summary of a GitHub Actions run. */
+export function summaryMarkdown(name, totals) {
+    return [
+        `### Coverage ${name}`,
+        "",
+        "| Lines | Branches | Functions |",
+        "| --- | --- | --- |",
+        `| ${totals.lines} % | ${totals.branches} % | ${totals.functions} % |`,
+        "",
+    ].join("\n");
+}
