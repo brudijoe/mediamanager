@@ -46,7 +46,7 @@ export function DialogMusic({ className }: DialogMusicProps) {
     >
       <DialogTrigger
         render={
-                    <Button type="button" variant="outline" size="sm" className={className}>
+                    <Button type="button" size="sm" className={className}>
                         <Plus aria-hidden="true" />
                         Add music
                     </Button>

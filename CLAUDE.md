@@ -161,7 +161,8 @@ old code.
   page and a link to it (see "Artist pages"). Videos and Music show both open statuses at once
   with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
   (in progress left, the queue as a 320px column on the right from `lg:`)
-  and need no toolbar: their add button sits at the end of the queue column
+  and need no toolbar: their add button (default variant, like every main
+  action) sits at the end of the queue column
   (full width, below the last item or its empty state) and inside the page's
   empty state when nothing is open. Artists put gender and type into
   "Filters". Never put filters
@@ -255,6 +256,9 @@ old code.
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Filters live in the URL and the year links keep them.
+  Music's "Import releases" sits full width below the years, like "Add
+  music" below To-Listen: next to "Filters" it pushed both below the
+  breadcrumb on a phone.
   Old `?tab=` links are sent to the section's page.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.

@@ -425,7 +425,6 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("button", { name: "Filters" })).not.toBeInTheDocument();
     });
 
-    // Where they sit (right of the breadcrumb) is checked in artist-section-header.layout.test.tsx.
     test("offers the filters and the import of releases on the music page", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples/music");

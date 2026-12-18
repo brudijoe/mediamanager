@@ -101,13 +101,15 @@ type ImportReleasesDialogProps = {
     artistName: string;
     /** The releases are loaded from the artist's YouTube channel, so without one there is nothing to load. */
     hasYouTubeChannel: boolean;
+    /** Sizes the trigger to its place, e.g. `w-full` below the releases. */
+    className?: string;
 };
 
 /**
  * Imports releases from the artist's YouTube Music discography.
  * Imported albums start as "To-Listen" on the Music page, already assigned to the artist.
  */
-export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }: ImportReleasesDialogProps) {
+export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel, className }: ImportReleasesDialogProps) {
     const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     // Progress text while importing, e.g. "Importing 2 of 3…".
@@ -221,7 +223,7 @@ export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }
         <Dialog open={open} onOpenChange={openDialog}>
             <DialogTrigger
                 render={
-                    <Button size="sm">
+                    <Button size="sm" className={className}>
                         <Download aria-hidden="true" />
                         Import releases
                     </Button>

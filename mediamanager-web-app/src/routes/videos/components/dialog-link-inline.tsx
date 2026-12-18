@@ -42,7 +42,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
         <Dialog open={open} onOpenChange={setOpen}>
             <DialogTrigger
                 render={
-                    <Button type="button" variant="outline" size="sm" className={className}>
+                    <Button type="button" size="sm" className={className}>
                         <Plus aria-hidden="true" />
                         Add link
                     </Button>

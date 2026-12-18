@@ -88,6 +88,15 @@ describe("ArtistMusicPage", () => {
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
     });
 
+    // Next to "Filters" it pushed both below the breadcrumb on a phone.
+    test("puts the import of releases below the years", async ({ worker }) => {
+        await renderWithAlbums(worker);
+
+        const lastYear = screen.getByRole("link", { name: "2024 releases (1)" });
+        const importButton = screen.getByRole("button", { name: "Import releases" });
+        expect(lastYear.compareDocumentPosition(importButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
     test("shows all releases together, newest first", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker);
 

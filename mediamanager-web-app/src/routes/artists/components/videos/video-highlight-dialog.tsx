@@ -89,7 +89,7 @@ export function VideoHighlightDialog({
             <Button
                 type="button"
                 // "Add" sits at the end of the Highlights column like "Add link" in To-Watch; "Edit" is a small icon next to delete.
-                variant={highlight ? "ghost" : "outline"}
+                variant={highlight ? "ghost" : "default"}
                 size={highlight ? "icon-sm" : "sm"}
                 className={highlight ? undefined : "w-full"}
                 aria-label={highlight
