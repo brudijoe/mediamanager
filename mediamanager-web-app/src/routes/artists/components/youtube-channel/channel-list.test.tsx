@@ -25,7 +25,8 @@ describe("ChannelList", () => {
 
         const link = screen.getByRole("link", { name: /KimChaeYeon/ });
         expect(link).toHaveAttribute("href", "/artists/kim-chaeyeon/channels/8");
-        expect(link).toHaveTextContent("Type: Member");
+        expect(link).toHaveTextContent("Member");
+        expect(link).not.toHaveTextContent("Type:");
         expect(link).not.toHaveTextContent("youtube.com");
     });
 
@@ -55,9 +56,9 @@ describe("ChannelList", () => {
 
         const links = within(screen.getByRole("list", { name: "tripleS channels" })).getAllByRole("link");
         expect(links.map((link) => link.textContent)).toEqual([
-            "tripleS officialType: Official",
-            "KimChaeYeonType: Member",
-            "MangoNimType: Fan",
+            "tripleS officialOfficial",
+            "KimChaeYeonMember",
+            "MangoNimFan",
         ]);
     });
 

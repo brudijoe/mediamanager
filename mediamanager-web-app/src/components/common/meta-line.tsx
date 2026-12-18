@@ -6,7 +6,7 @@ type MetaLineProps = {
 };
 
 /**
- * A small muted info line like "11.10.2024 · Rating: [7.5] · 1 song skipped".
+ * A small muted info line like "11.10.2024 · 1 song skipped · [7.5]".
  * Like joining texts with " · ", but the parts may be elements such as a rating badge.
  */
 export function MetaLine({ items }: MetaLineProps) {

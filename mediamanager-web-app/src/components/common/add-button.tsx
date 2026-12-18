@@ -14,7 +14,7 @@ type AddButtonProps = ComponentProps<typeof Button> & {
  */
 export function AddButton({ label, className, ...props }: AddButtonProps) {
     return (
-        <Button size="sm" className={cn("w-7 px-0 sm:w-auto sm:px-2.5", className)} {...props}>
+        <Button className={cn("w-8 px-0 sm:w-auto sm:px-2.5", className)} {...props}>
             <Plus aria-hidden="true" />
             <span className="sr-only sm:not-sr-only">{label}</span>
         </Button>

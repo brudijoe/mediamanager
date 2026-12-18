@@ -11,7 +11,7 @@ type ArtistSectionHeaderProps = {
     title: string;
     /** The "Filters" menu, right of the breadcrumb, for a page without a search. */
     filters?: ReactNode;
-    /** The page's main action, e.g. "Add YouTube channel": the last item on the right. */
+    /** The page's main action, e.g. "Add YouTube channel": left of "Filters". */
     action?: ReactNode;
 };
 

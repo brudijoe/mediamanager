@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { MetaLine } from "@/components/common/meta-line";
-import { LabeledRating } from "@/components/common/rating-badge";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { videoPath } from "@/lib/slug";
 import type { VideoDto } from "@/types/types";
 import { VideoThumbnail } from "./video-thumbnail";
@@ -12,15 +12,15 @@ function countLabel(count: number, singular: string, plural: string): string {
     return `${count} ${plural}`;
 }
 
-/** "Rating: [10] · 4 members · 2 highlights"; each part only when there is something to show. */
+/** "4 members · 2 highlights · [10]"; each part only when there is something to show, the rating always last. */
 function VideoMeta({ video }: { video: VideoDto }) {
     const highlightCount = video.highlights?.length ?? 0;
     return (
         <MetaLine
             items={[
-                video.rating !== null && <LabeledRating rating={video.rating} />,
                 video.members.length > 0 && countLabel(video.members.length, "member", "members"),
                 highlightCount > 0 && countLabel(highlightCount, "highlight", "highlights"),
+                video.rating !== null && <RatingBadge key="rating" rating={video.rating} />,
             ]}
         />
     );

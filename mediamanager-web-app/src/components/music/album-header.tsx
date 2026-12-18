@@ -1,5 +1,5 @@
 import { MetaLine } from "@/components/common/meta-line";
-import { LabeledRating } from "@/components/common/rating-badge";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { AlbumArtist } from "@/components/music/album-artist";
 import { AlbumCover } from "@/components/music/album-cover";
 import { Badge } from "@/components/ui/badge";
@@ -65,7 +65,7 @@ export function AlbumHeader({ album, headingLevel = "h3", compact = false }: Alb
                         ...metaItems,
                         formatTotalDuration(album.totalDurationSeconds),
                         // Only a real rating: "Not rated" says nothing while the songs are rated below.
-                        album.rating !== null && <LabeledRating key="rating" rating={album.rating} />,
+                        album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
                     ]}
                 />
             </div>

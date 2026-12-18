@@ -128,8 +128,10 @@ old code.
   `text-destructive` (red, e.g. "missing"/"offline" and delete actions).
   `bg-youtube` is only for YouTube-related UI such as the watch progress bar.
   Ratings (videos, songs, album averages) are always a `RatingBadge` from
-  `@/components/common/rating-badge` – in info lines `LabeledRating`
-  ("Rating: [9]") inside a `MetaLine` from `@/components/common/meta-line`.
+  `@/components/common/rating-badge`, also in info lines (`MetaLine` from
+  `@/components/common/meta-line`): only the badge, no "Rating:" label (it
+  carries `aria-label="Rating 9"` for screen readers), and always as the
+  last item of the line ("4 members · 2 highlights · [9]").
   Each level has its own token, `--rating-10` (green) over `--rating-6`
   (yellow) to `--rating-1` (red); the level is the whole number below the
   rating (`getRatingLevel`), so 7.0 up to 7.99… is level 7.
@@ -140,10 +142,9 @@ old code.
   `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
-- **Filter values in info lines** carry the filter's name, so they read on
-  their own: `LabeledType` from `@/components/common/labeled-type`
-  ("Type: [Album]", "Type: [Official]") like `LabeledRating` ("Rating: [9]").
-  Not needed in a `DetailRow`, whose label already says it.
+- **Types in info lines** (release type, channel type) are a plain
+  `Badge variant="secondary"` without a "Type:" label ("[Album] ·
+  11.10.2024", "[Official]"); the badge already reads as a category.
 - **Keep it minimal:** the app is self-explanatory. No page descriptions
   ("Save and organize …") and no headings that repeat what the header
   navigation or the active tab already says.
@@ -154,9 +155,12 @@ old code.
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
-  Always the same order: search left (`children`), then on the right
-  the "Filters" menu (`filters`) and at most **one** main action (`action`)
-  as the last item. The right side wraps below the search on small screens.
+  Always the same order: search left (`children`, a `ToolbarSearch` from
+  `@/components/layout/toolbar-search`: full width next to "Filters" on a
+  phone, as wide as an artist card from `sm:`, half, then a third from `lg:`),
+  then on the right
+  at most **one** main action (`action`) and the "Filters" menu (`filters`)
+  as the last item, so "Filters" is always in the same place. The right side wraps below the search on small screens.
   The app has no tabs: a part of a page that needs its own list gets its own
   page and a link to it (see "Artist pages"). Videos and Music show both open statuses at once
   with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
@@ -167,8 +171,10 @@ old code.
   empty state when nothing is open. Artists put gender and type into
   "Filters". Never put filters
   or actions left next to the search, and no switches in the row: a filter
-  goes into the "Filters" menu. Action = `Button size="sm"` with a lucide
-  icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …".
+  goes into the "Filters" menu. Action = `Button` with a lucide
+  icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …". "Filters" and the
+  action keep the default size (32px), as high as the search and the first
+  row; buttons inside cards, tables and dialogs use `size="sm"` (28px).
 - **Icon buttons:** only two sizes. `size="icon-sm"` for actions in the
   content (tables, cards, dialogs, controls on a video thumbnail);
   `size="icon"` for the header and navigation. No `icon-xs` / `icon-lg` and
@@ -275,9 +281,8 @@ old code.
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Filters live in the URL and the year links keep them.
-  Music's "Import releases" sits full width below the years, like "Add
-  music" below To-Listen: next to "Filters" it pushed both below the
-  breadcrumb on a phone.
+  Music's "Import releases" is the header's action left of "Filters";
+  below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
@@ -288,7 +293,7 @@ old code.
   System status.
 - **First row:** the first row of every page is 32px high, as high as a
   search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
-  a `sm` button or a search all start the content at the same height and
+  a button or a search all start the content at the same height and
   nothing jumps when the user moves between pages. On Videos and Music the
   first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
   like the toolbar's `space-y-3`); their loading state keeps its place with

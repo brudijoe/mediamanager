@@ -1,13 +1,13 @@
 import { useState } from "react";
 import { useLocation, useOutletContext, useParams } from "react-router";
-import { CircleAlert, Search, SearchX, Video } from "lucide-react";
+import { CircleAlert, SearchX, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
 import { Toolbar } from "@/components/layout/toolbar";
+import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { Card } from "@/components/ui/card";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVideos } from "@/hooks/useVideos";
 import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
@@ -41,21 +41,7 @@ function VideoListSkeleton() {
 function VideoToolbar({ search, onSearchChange }: { search: string; onSearchChange: (search: string) => void }) {
     return (
         <Toolbar filters={<VideoFilters />}>
-            {/* flex-1 lets the search take the room next to "Filters", also on a 320px phone. */}
-            <div className="min-w-0 flex-1">
-                <InputGroup>
-                    <InputGroupInput
-                        type="search"
-                        aria-label="Search members and keywords"
-                        placeholder="Search members and keywords"
-                        value={search}
-                        onChange={(event) => onSearchChange(event.target.value)}
-                    />
-                    <InputGroupAddon>
-                        <Search aria-hidden="true" />
-                    </InputGroupAddon>
-                </InputGroup>
-            </div>
+            <ToolbarSearch label="Search members and keywords" value={search} onChange={onSearchChange} />
         </Toolbar>
     );
 }

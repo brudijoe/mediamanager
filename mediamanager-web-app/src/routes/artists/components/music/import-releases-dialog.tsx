@@ -14,7 +14,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCreateAlbum, useDiscography } from "@/hooks/useAlbums";
 import { releaseTypeLabels } from "@/lib/album";
-import { LabeledType } from "@/components/common/labeled-type";
 import type { ReleaseDto } from "@/types/types";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
@@ -44,7 +43,7 @@ function ReleaseRow({ release, checked, disabled, onCheckedChange }: ReleaseRowP
                     <span className="min-w-0 flex-1">
                         <span className="block break-words">{release.title}</span>
                         <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
-                            <span><LabeledType label={releaseTypeLabels[release.type]} /></span>
+                            <Badge variant="secondary">{releaseTypeLabels[release.type]}</Badge>
                             {release.releaseYear !== null && <span>{release.releaseYear}</span>}
                             {release.imported && <Badge variant="outline">Imported</Badge>}
                         </span>
@@ -101,15 +100,13 @@ type ImportReleasesDialogProps = {
     artistName: string;
     /** The releases are loaded from the artist's YouTube channel, so without one there is nothing to load. */
     hasYouTubeChannel: boolean;
-    /** Sizes the trigger to its place, e.g. `w-full` below the releases. */
-    className?: string;
 };
 
 /**
  * Imports releases from the artist's YouTube Music discography.
  * Imported albums start as "To-Listen" on the Music page, already assigned to the artist.
  */
-export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel, className }: ImportReleasesDialogProps) {
+export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }: ImportReleasesDialogProps) {
     const [open, setOpen] = useState(false);
     const [selected, setSelected] = useState<Set<string>>(() => new Set());
     // Progress text while importing, e.g. "Importing 2 of 3…".
@@ -223,9 +220,11 @@ export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel, 
         <Dialog open={open} onOpenChange={openDialog}>
             <DialogTrigger
                 render={
-                    <Button size="sm" className={className}>
+                    // "Import" alone on phones, so it fits next to "Filters" and the breadcrumb.
+                    <Button aria-label="Import releases">
                         <Download aria-hidden="true" />
-                        Import releases
+                        <span className="sm:hidden">Import</span>
+                        <span className="hidden sm:inline">Import releases</span>
                     </Button>
                 }
             />

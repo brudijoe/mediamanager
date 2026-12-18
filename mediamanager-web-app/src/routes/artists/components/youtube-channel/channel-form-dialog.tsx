@@ -66,7 +66,7 @@ export function YouTubeChannelFormDialog({
 
     // Adding is the main action of the Channels tab; editing is the pencil in the card of the channel page.
     let trigger = (
-        <Button type="button" size="sm" onClick={openDialog}>
+        <Button type="button" onClick={openDialog}>
             <Plus aria-hidden="true" />
             Add YouTube channel
         </Button>

@@ -88,13 +88,15 @@ describe("ArtistMusicPage", () => {
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
     });
 
-    // Next to "Filters" it pushed both below the breadcrumb on a phone.
-    test("puts the import of releases below the years", async ({ worker }) => {
+    // The page has no search, so "Filters" and the import sit right of the breadcrumb.
+    test("puts the import of releases before the filters", async ({ worker }) => {
         await renderWithAlbums(worker);
 
-        const lastYear = screen.getByRole("link", { name: "2024 releases (1)" });
+        const filters = screen.getByRole("button", { name: "Filters" });
         const importButton = screen.getByRole("button", { name: "Import releases" });
-        expect(lastYear.compareDocumentPosition(importButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(filters.compareDocumentPosition(importButton) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+        expect(screen.getByRole("link", { name: "2024 releases (1)" })
+            .compareDocumentPosition(importButton) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
     });
 
     test("shows all releases together, newest first", async ({ worker }) => {
@@ -122,7 +124,10 @@ describe("ArtistMusicPage", () => {
 
         await user.click(screen.getByRole("link", { name: "2024 releases (1)" }));
         const release = await screen.findByRole("list", { name: "tripleS releases from 2024" });
-        expect(release).toHaveTextContent("Type: Album·11.10.2024·Rating: 6.6·2 songs skipped");
+        // Type and rating as plain badges, the rating always last.
+        expect(release).toHaveTextContent("Album·11.10.2024·2 songs skipped·6.6");
+        expect(release).not.toHaveTextContent("Type:");
+        expect(release).not.toHaveTextContent("Rating:");
         // The average as a badge in the color of its level.
         expect(within(release).getByLabelText("Rating 6.6")).toHaveClass("text-rating-6");
     });

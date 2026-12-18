@@ -67,16 +67,15 @@ export function ArtistMusicPage() {
                 current="Music"
                 title={`${artist.name} music`}
                 filters={<MusicFilters />}
+                action={
+                    <ImportReleasesDialog
+                        artistId={artist.id}
+                        artistName={artist.name}
+                        hasYouTubeChannel={artist.youtubeChannels.length > 0}
+                    />
+                }
             />
             {content}
-            {/* Below the releases like "Add music" below To-Listen: next to "Filters" it pushed both
-                below the breadcrumb on a phone. */}
-            <ImportReleasesDialog
-                artistId={artist.id}
-                artistName={artist.name}
-                hasYouTubeChannel={artist.youtubeChannels.length > 0}
-                className="w-full"
-            />
         </div>
     );
 }

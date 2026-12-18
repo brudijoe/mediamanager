@@ -29,7 +29,27 @@ describe("ArtistBrowser layout", () => {
         const filters = screen.getByRole("button", { name: "Filters" }).getBoundingClientRect();
 
         expect(filters.left).toBeGreaterThan(search.right);
+        // The input inside the field has no border, so compare with the field around it.
+        const searchField = screen.getByRole("searchbox", { name: "Search artists" }).parentElement!.getBoundingClientRect();
+        expect(filters.height).toBe(searchField.height);
         expect(filters.top).toBeLessThan(search.bottom);
         expect(filters.bottom).toBeGreaterThan(search.top);
+    });
+
+    // Half the page from sm:, a third from lg:, so it does not stretch across the desktop.
+    test.for([640, 1024, 1920])("makes the search as wide as an artist card at %i px", async (width, { worker }) => {
+        await page.viewport(width, 900);
+        worker.use(...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers);
+        renderWithQueryClient(
+            <MemoryRouter>
+                <ArtistBrowser />
+            </MemoryRouter>,
+        );
+
+        const card = (await screen.findByRole("link", { name: "Open tripleS" })).getBoundingClientRect();
+        const searchField = screen.getByRole("searchbox", { name: "Search artists" }).parentElement!.getBoundingClientRect();
+
+        expect(searchField.left).toBeCloseTo(card.left, 0);
+        expect(searchField.width).toBeCloseTo(card.width, 0);
     });
 });

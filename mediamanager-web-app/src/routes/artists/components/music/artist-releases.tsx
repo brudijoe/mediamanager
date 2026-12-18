@@ -4,8 +4,8 @@ import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { LinkBox } from "@/components/common/link-box";
 import { AlbumCover } from "@/components/music/album-cover";
 import { MetaLine } from "@/components/common/meta-line";
-import { LabeledRating } from "@/components/common/rating-badge";
-import { LabeledType } from "@/components/common/labeled-type";
+import { RatingBadge } from "@/components/common/rating-badge";
+import { Badge } from "@/components/ui/badge";
 import {
     countSkippedTracks,
     formatReleaseDate,
@@ -17,16 +17,16 @@ import {
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "Type: [Album] · 11.10.2024 · Rating: [6.6] · 1 song skipped"; rating and skipped only when there are any. */
+/** "[Album] · 11.10.2024 · 1 song skipped · [6.6]"; skipped and rating only when there are any, the rating always last. */
 function ReleaseMeta({ album }: { album: AlbumDto }) {
     const skippedCount = countSkippedTracks(album.tracks);
     return (
         <MetaLine
             items={[
-                <LabeledType key="type" label={releaseTypeLabels[album.type]} />,
+                <Badge key="type" variant="secondary">{releaseTypeLabels[album.type]}</Badge>,
                 formatReleaseDate(album),
-                album.rating !== null && <LabeledRating rating={album.rating} />,
                 skippedCount > 0 && skippedSongsLabel(skippedCount),
+                album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
             ]}
         />
     );

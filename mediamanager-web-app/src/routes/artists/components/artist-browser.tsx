@@ -1,9 +1,9 @@
 import { useState } from "react";
-import { Search, SearchX } from "lucide-react";
+import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { Toolbar } from "@/components/layout/toolbar";
+import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useArtists } from "@/hooks/useArtists";
 import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
 import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
@@ -72,21 +72,7 @@ export function ArtistBrowser() {
           />
         }
       >
-        {/* flex-1 lets the search take the room next to "Filters", also on a 320px phone. */}
-        <div className="min-w-0 flex-1">
-          <InputGroup>
-            <InputGroupInput
-              type="search"
-              aria-label="Search artists"
-              placeholder="Search artists"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <InputGroupAddon>
-              <Search aria-hidden="true" />
-            </InputGroupAddon>
-          </InputGroup>
-        </div>
+        <ToolbarSearch label="Search artists" value={search} onChange={setSearch} />
       </Toolbar>
 
       {content}

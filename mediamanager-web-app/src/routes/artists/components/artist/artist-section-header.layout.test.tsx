@@ -39,9 +39,9 @@ describe("ArtistSectionHeader layout", () => {
 
         const breadcrumbMiddle = breadcrumb.top + breadcrumb.height / 2;
         expect(Math.abs(filters.top + filters.height / 2 - breadcrumbMiddle)).toBeLessThan(1);
-        expect(filters.left).toBeGreaterThan(breadcrumb.right);
-        // The action is the last item on the right.
-        expect(action.left).toBeGreaterThan(filters.right);
+        expect(action.left).toBeGreaterThan(breadcrumb.right);
+        // "Filters" is the last item on the right.
+        expect(filters.left).toBeGreaterThan(action.right);
     });
 
     test("moves filters and action below the breadcrumb when a 320px phone has no room", async () => {

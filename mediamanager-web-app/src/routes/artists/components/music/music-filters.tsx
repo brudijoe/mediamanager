@@ -54,7 +54,7 @@ export function MusicFilters({ releasesOnly = false }: {
         <DropdownMenu>
             <DropdownMenuTrigger
                 render={
-                    <Button type="button" variant="outline" size="sm">
+                    <Button type="button" variant="outline">
                         <ListFilter aria-hidden="true" />
                         Filters
                     </Button>

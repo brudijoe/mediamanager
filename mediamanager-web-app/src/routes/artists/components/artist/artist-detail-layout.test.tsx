@@ -251,8 +251,10 @@ describe("ArtistDetailLayout", () => {
         const list = screen.getByRole("list", { name: "tripleS videos from 2026" });
         const row = within(list).getByRole("link", { name: /Video description/ });
         expect(row).toHaveAttribute("href", "/artists/triples/videos/2026/21");
-        // The rating as a badge after its label.
-        expect(row).toHaveTextContent("Rating: 9");
+        // The rating as a plain badge at the end of the row.
+        expect(within(row).getByLabelText("Rating 9")).toBeInTheDocument();
+        expect(row).not.toHaveTextContent("Rating:");
+        expect(row.textContent?.trim().endsWith("9")).toBe(true);
         // The row is only a link; everything else is on the video page.
         expect(within(list).queryByRole("button")).not.toBeInTheDocument();
 

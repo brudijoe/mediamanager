@@ -139,7 +139,7 @@ describe("skipped songs", () => {
 
 describe("joinWithDots", () => {
     it("joins the parts and leaves out empty ones", () => {
-        expect(joinWithDots(["11.10.2024", null, "Rating: 6.6"])).toBe("11.10.2024 · Rating: 6.6");
+        expect(joinWithDots(["11.10.2024", null, "1 song skipped"])).toBe("11.10.2024 · 1 song skipped");
     });
 });
 

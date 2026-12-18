@@ -13,7 +13,7 @@ export function AddKeywordDialog() {
             submitLabel="Add keyword"
             pendingLabel="Adding…"
             trigger={
-                <Button size="sm">
+                <Button>
                     <Plus aria-hidden="true" />
                     Add keyword
                 </Button>

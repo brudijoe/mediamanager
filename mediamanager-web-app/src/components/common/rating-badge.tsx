@@ -21,15 +21,6 @@ type RatingBadgeProps = {
     rating: number | null;
 };
 
-/** "Rating: [9]" for info lines (MetaLine), so the number is never shown without its meaning. */
-export function LabeledRating({ rating }: { rating: number }) {
-    return (
-        <>
-            Rating: <RatingBadge rating={rating} />
-        </>
-    );
-}
-
 /** A rating as a small badge, e.g. "9" for a video or "7.5" for an album average. */
 export function RatingBadge({ rating }: RatingBadgeProps) {
     if (rating === null) {

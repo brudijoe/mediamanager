@@ -84,7 +84,7 @@ describe("ImportReleasesDialog", () => {
         const singles = screen.getByRole("list", { name: "Singles & EPs" });
         expect(within(singles).getByText("Girls Never Die")).toBeInTheDocument();
         expect(within(singles).getByText("Hit the Floor")).toBeInTheDocument();
-        expect(screen.getByRole("checkbox", { name: /Girls Never Die/ }).closest("li")).toHaveTextContent("Type: EP");
+        expect(screen.getByRole("checkbox", { name: /Girls Never Die/ }).closest("li")).toHaveTextContent("EP");
 
         expect(screen.getByRole("checkbox", { name: /<LOVE&POP> pt.1/ })).toHaveAttribute("aria-disabled", "true");
         expect(screen.getByText("Imported")).toBeInTheDocument();

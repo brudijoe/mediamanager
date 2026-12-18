@@ -3,7 +3,7 @@ import { Tv } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { LabeledType } from "@/components/common/labeled-type";
+import { Badge } from "@/components/ui/badge";
 import { MetaLine } from "@/components/common/meta-line";
 import { Card } from "@/components/ui/card";
 import { channelPath } from "@/lib/slug";
@@ -31,7 +31,7 @@ export function ChannelList({ artist }: { artist: ArtistWithMembersDto }) {
                             <span className="min-w-0 flex-1">
                                 <span className="block break-words font-semibold leading-snug">{channel.name}</span>
                                 {/* The URL is on the channel page; the card stays short. */}
-                                <MetaLine items={[<LabeledType key="type" label={youtubeChannelTypeLabel(channel.type)} />]} />
+                                <MetaLine items={[<Badge key="type" variant="secondary">{youtubeChannelTypeLabel(channel.type)}</Badge>]} />
                             </span>
                         </Link>
                     </Card>
