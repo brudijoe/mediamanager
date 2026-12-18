@@ -1,5 +1,5 @@
 import { CirclePlay, Clock, Star, Video } from "lucide-react";
-import { AlbumArtistName } from "@/components/music/album-artist";
+import { TrackPerformers } from "@/components/music/track-performers";
 import { buttonVariants } from "@/components/ui/button";
 import {
     Select,
@@ -153,11 +153,11 @@ export function TrackList({ album }: TrackListProps) {
                                     {track.hasMusicVideo && <MusicVideoMark />}
                                 </span>
                                 <span className="block text-muted-foreground sm:hidden">
-                                    <AlbumArtistName album={album} />
+                                    <TrackPerformers title={track.title} album={album} />
                                 </span>
                             </TableCell>
                             <TableCell className={cn(cellClassName, "hidden whitespace-normal text-muted-foreground sm:table-cell")}>
-                                <AlbumArtistName album={album} />
+                                <TrackPerformers title={track.title} album={album} />
                             </TableCell>
                             <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>
                                 {formatTrackDuration(track.durationSeconds)}

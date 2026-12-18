@@ -50,17 +50,3 @@ export function AlbumArtist({ album }: { album: AlbumArtistSource }) {
         </Link>
     );
 }
-
-/** Only the name, e.g. in the Artist column of the songs; a link once the artist is saved. */
-export function AlbumArtistName({ album }: { album: AlbumArtistSource }) {
-    const artist = useAlbumArtist(album);
-
-    if (!artist) {
-        return <span className="break-words">{album.artistName}</span>;
-    }
-    return (
-        <Link to={artistPath(artist.name)} className={cn("break-words", artistLinkClassName)}>
-            {artist.name}
-        </Link>
-    );
-}

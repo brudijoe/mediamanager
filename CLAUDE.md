@@ -235,7 +235,10 @@ old code.
   headers `#`, Title, Artist (linked like in the header; below the title on
   phones), a `Clock` for the duration and a `Star` for the rating (like
   IMDb's 1–10 rating); number, duration and rating are centered. A song with an official
-  music video gets a small `Video` icon after its title.
+  music video gets a small `Video` icon after its title. The Artist column
+  is the album's artist plus the guests from "feat."/"ft."/"featuring" in
+  the title (`trackPerformers`); unit members are not shown, because
+  neither the title nor YouTube Music's credits name them.
   Song rows have no dividers, only a hover background.
 - **Cards in a list** (Watching, Listening, To-Watch, To-Listen, highlights)
   share one order: the names (channel or artist, title) on top, then picture
