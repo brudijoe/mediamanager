@@ -46,7 +46,9 @@ export function calculateAlbumRating(tracks: Array<{ rating: number | null }>): 
 export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
     const tracks = allTracks
         .filter((track) => track.albumId === album.id)
-        .sort((first, second) => first.position - second.position);
+        .sort((first, second) => first.position - second.position)
+        // Not loaded yet (null) shows like "no music video" until the startup backfill ran.
+        .map((track) => ({ ...track, hasMusicVideo: track.hasMusicVideo === true }));
 
     let totalDurationSeconds = 0;
     for (const track of tracks) {
@@ -217,6 +219,7 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
                     title: track.title,
                     videoId: track.videoId,
                     durationSeconds: track.durationSeconds,
+                    hasMusicVideo: track.hasMusicVideo,
                 })))
                 .returning();
         }

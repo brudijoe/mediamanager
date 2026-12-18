@@ -172,6 +172,10 @@ export const albumTracksTable = pgTable('album_tracks', {
     title: text().notNull(),
     videoId: text('video_id').notNull(),
     durationSeconds: integer('duration_seconds'),
+    // An official music video instead of the audio track; usually only the title songs.
+    // null = not loaded yet: albums saved before this column are filled once at startup
+    // (src/lib/music-video-backfill.ts). The API reports null as false.
+    hasMusicVideo: boolean('has_music_video'),
     rating: integer(),
     // Heard, but deliberately not rated (e.g. the beat is not my taste). Never has a rating.
     skipped: boolean().notNull().default(false),

@@ -1,4 +1,4 @@
-import { CirclePlay, Clock, Star } from "lucide-react";
+import { CirclePlay, Clock, Star, Video } from "lucide-react";
 import { AlbumArtistName } from "@/components/music/album-artist";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -92,6 +92,16 @@ function TrackRatingSelect({
     );
 }
 
+/** Small video icon after the title: the song has an official music video, usually a title song. */
+function MusicVideoMark() {
+    return (
+        <span title="Music video" className="ml-1.5 inline-flex align-text-bottom text-muted-foreground">
+            <Video aria-hidden="true" className="size-4" />
+            <span className="sr-only">(music video)</span>
+        </span>
+    );
+}
+
 type TrackListProps = {
     album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "artistId" | "artistName">;
 };
@@ -138,7 +148,10 @@ export function TrackList({ album }: TrackListProps) {
                                 {track.position}
                             </TableCell>
                             <TableCell className={cn(cellClassName, "whitespace-normal")}>
-                                <span className="block break-words">{track.title}</span>
+                                <span className="block break-words">
+                                    {track.title}
+                                    {track.hasMusicVideo && <MusicVideoMark />}
+                                </span>
                                 <span className="block text-muted-foreground sm:hidden">
                                     <AlbumArtistName album={album} />
                                 </span>

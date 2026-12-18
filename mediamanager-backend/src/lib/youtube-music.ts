@@ -24,6 +24,8 @@ export type YouTubeMusicTrack = {
     title: string;
     videoId: string;
     durationSeconds: number | null;
+    /** An official music video (OMV) instead of the audio track with the cover. */
+    hasMusicVideo: boolean;
 };
 
 export type YouTubeMusicAlbum = {
@@ -299,10 +301,21 @@ function parseAlbumTracks(response: unknown): YouTubeMusicTrack[] {
             title,
             videoId,
             durationSeconds: parseDuration(readText(findFirst(fixedColumns[0], 'text'))),
+            hasMusicVideo: readMusicVideoType(columns[0]) === 'MUSIC_VIDEO_TYPE_OMV',
         });
     });
 
     return tracks;
+}
+
+// The title links to the track's video: "OMV" is an official music video, "ATV" the
+// audio track with the cover. Usually only the title songs of an album have one.
+function readMusicVideoType(titleColumn: unknown): string | null {
+    const config = findFirst(titleColumn, 'watchEndpointMusicConfig');
+    if (typeof config?.musicVideoType === 'string') {
+        return config.musicVideoType;
+    }
+    return null;
 }
 
 function parseAlbumPlaylistId(response: unknown): string | null {
@@ -380,6 +393,22 @@ function findFirst(node: unknown, key: string): Record<string, unknown> | null {
 }
 
 // Texts are split into "runs", e.g. [{ text: 'Album' }, { text: ' • ' }, { text: '2026' }].
+// YouTube Music sometimes sends a character as an HTML entity instead of the character itself,
+// e.g. the song "⟡" of tripleS' EVOLution as "&#10209;". Only numeric entities have been seen.
+function decodeNumericEntities(text: string): string {
+    return text.replace(/&#(x[0-9a-f]+|[0-9]+);/gi, (entity, code: string) => {
+        let codePoint = Number.parseInt(code, 10);
+        if (code[0] === 'x' || code[0] === 'X') {
+            codePoint = Number.parseInt(code.slice(1), 16);
+        }
+        // Not a real character: keep the text as YouTube sent it.
+        if (codePoint > 0x10ffff) {
+            return entity;
+        }
+        return String.fromCodePoint(codePoint);
+    });
+}
+
 function readTextParts(node: unknown): string[] {
     if (!isRecord(node) || !Array.isArray(node.runs)) {
         return [];
@@ -387,7 +416,7 @@ function readTextParts(node: unknown): string[] {
     const parts: string[] = [];
     for (const run of node.runs) {
         if (isRecord(run) && typeof run.text === 'string') {
-            parts.push(run.text);
+            parts.push(decodeNumericEntities(run.text));
         }
     }
     return parts;

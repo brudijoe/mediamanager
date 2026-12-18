@@ -659,6 +659,8 @@ export interface components {
             /** @description YouTube video ID; works on youtube.com and music.youtube.com. */
             videoId: string;
             durationSeconds: number | null;
+            /** @description The track has an official music video on YouTube, not only the audio with the cover. Usually only the title songs. */
+            hasMusicVideo: boolean;
             rating: number | null;
             /** @description Heard, but deliberately not rated; rating is then null. */
             skipped: boolean;

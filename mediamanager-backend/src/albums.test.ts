@@ -55,6 +55,7 @@ function makeTrack(overrides: Partial<AlbumTrack> = {}): AlbumTrack {
         title: "Sad Girls Schemin'",
         videoId: 'gFyymeY7-7A',
         durationSeconds: 162,
+        hasMusicVideo: false,
         rating: null,
         skipped: false,
         createdAt: CREATED_AT,
@@ -145,6 +146,11 @@ function jsonRequest(method: string, body: unknown): RequestInit {
 }
 
 describe('album helpers', () => {
+    it('reports a music video marker that is not loaded yet as false', () => {
+        const dto = toAlbumDto(makeAlbum(), [makeTrack({ hasMusicVideo: null }), makeTrack({ id: 2, position: 2, hasMusicVideo: true })]);
+        assert.deepEqual(dto.tracks.map((track) => track.hasMusicVideo), [false, true]);
+    });
+
     it('has no album rating while no track is rated', () => {
         assert.equal(calculateAlbumRating([]), null);
         assert.equal(calculateAlbumRating([{ rating: null }, { rating: null }]), null);
@@ -243,9 +249,12 @@ describe('importing an album', () => {
         assert.equal(tracks[0].title, "Sad Girls Schemin'");
         assert.equal(tracks[0].videoId, 'gFyymeY7-7A');
         assert.equal(tracks[0].durationSeconds, 162);
+        // Only the title song "Baby Flower" has an official music video.
+        assert.deepEqual(tracks.filter((track) => track.hasMusicVideo).map((track) => track.title), ['Baby Flower']);
 
         const body = await response.json();
         assert.equal(body.trackCount, 7);
+        assert.equal(body.tracks[2].hasMusicVideo, true);
         assert.equal(body.totalDurationSeconds, 1026);
         assert.equal(body.rating, null);
     });

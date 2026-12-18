@@ -1,0 +1,1 @@
+ALTER TABLE "album_tracks" ADD COLUMN "has_music_video" boolean;

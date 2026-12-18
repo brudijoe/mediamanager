@@ -111,6 +111,27 @@ describe('YouTube Music parsers', () => {
         assert.equal(album.tracks[0].videoId, 'gFyymeY7-7A');
     });
 
+    it('decodes characters that YouTube Music sends as HTML entities', () => {
+        // tripleS – EVOLution: the first song "⟡" arrives as "&#10209;".
+        const response = loadFixture('album') as { contents: unknown };
+        const text = JSON.stringify(response)
+            .replace(`"text":"Sad Girls Schemin'"`, '"text":"&#10209;"')
+            .replace('"text":"Peer"', '"text":"Peer &#x27E1; &#99999999;"');
+        const album = parseAlbumResponse(ALBUM_BROWSE_ID, JSON.parse(text));
+
+        assert.equal(album.tracks[0].title, '⟡');
+        // Hex works too; a number that is no character stays as it was.
+        assert.equal(album.tracks[1].title, 'Peer ⟡ &#99999999;');
+    });
+
+    it('marks the tracks that have an official music video', () => {
+        const album = parseAlbumResponse(ALBUM_BROWSE_ID, loadFixture('album'));
+
+        const withMusicVideo = album.tracks.filter((track) => track.hasMusicVideo).map((track) => track.title);
+        // Only the title song has a music video; the other tracks are audio with the cover.
+        assert.deepEqual(withMusicVideo, ['Baby Flower']);
+    });
+
     it('rejects responses without album data', () => {
         assert.throws(() => parseAlbumResponse(ALBUM_BROWSE_ID, {}), /no album data/);
     });

@@ -9,6 +9,7 @@ export function makeTrack(overrides: Partial<AlbumTrackDto> = {}): AlbumTrackDto
         title: "Sad Girls Schemin'",
         videoId: "gFyymeY7-7A",
         durationSeconds: 162,
+        hasMusicVideo: false,
         rating: null,
         skipped: false,
         createdAt: "2026-01-01T00:00:00.000Z",

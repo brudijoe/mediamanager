@@ -29,7 +29,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members/keywords, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -228,7 +228,8 @@ old code.
   songs), then `CardActions`. The songs are a `Table` (`TrackList`) with the
   headers `#`, Title, Artist (linked like in the header; below the title on
   phones), a `Clock` for the duration and a `Star` for the rating (like
-  IMDb's 1–10 rating); number, duration and rating are centered.
+  IMDb's 1–10 rating); number, duration and rating are centered. A song with an official
+  music video gets a small `Video` icon after its title.
   Song rows have no dividers, only a hover background.
 - **Cards in a list** (Watching, Listening, To-Watch, To-Listen, highlights)
   share one order: the names (channel or artist, title) on top, then picture

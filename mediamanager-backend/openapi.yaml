@@ -1746,6 +1746,7 @@ components:
         - title
         - videoId
         - durationSeconds
+        - hasMusicVideo
         - rating
         - skipped
         - createdAt
@@ -1766,6 +1767,9 @@ components:
         durationSeconds:
           type: integer
           nullable: true
+        hasMusicVideo:
+          type: boolean
+          description: The track has an official music video on YouTube, not only the audio with the cover. Usually only the title songs.
         rating:
           type: integer
           minimum: 1

@@ -53,6 +53,17 @@ describe("TrackList", () => {
         expect(links[0]).toHaveAttribute("href", "/artists/triples");
     });
 
+    test("marks the songs that have an official music video", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum({
+            tracks: [makeTrack(), makeTrack({ id: 2, position: 2, title: "Baby Flower", hasMusicVideo: true })],
+        }));
+
+        const songs = within(screen.getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("row").slice(1);
+        expect(within(songs[0]).queryByText("(music video)")).not.toBeInTheDocument();
+        expect(within(songs[1]).getByText("(music video)")).toBeInTheDocument();
+        expect(within(songs[1]).getByTitle("Music video")).toBeInTheDocument();
+    });
+
     test("plays a song on YouTube Music inside its album", async ({ worker }) => {
         renderTrackList(worker, makeAlbum());
 
