@@ -118,7 +118,7 @@ export function VideoStatusSelect({
 export function PlayableThumbnail({ title, onPlay, twoControlRowsOnPhones = false, children }: {
     title: string;
     onPlay: () => void;
-    /** The Watching card puts delete in a second row of controls on phones, so the circle moves up. */
+    /** The Watching card's controls need a second row on small phones (320px), so the circle moves up on all phones. */
     twoControlRowsOnPhones?: boolean;
     children: ReactNode;
 }) {
@@ -420,17 +420,17 @@ export function VideoCard({
                                             <ThumbnailWatchPosition video={video} />
                                         </Button>
                                     )}
-                                    {/* Phones get one combined button, otherwise the controls would need even more room. */}
-                                    <div className="ml-auto hidden items-center gap-2 sm:flex">
-                                        {renderVideoActions(true)}
-                                    </div>
-                                    <div className="ml-auto sm:hidden">
-                                        {renderSubtitleMenu()}
-                                    </div>
-                                    {/* Delete last, as far from the status as possible, like on every card. A 320px
-                                        phone has no room for it in the first row, so phones always put it in its own
-                                        row at the right; that way the layout does not depend on the time shown. */}
-                                    <div className="flex w-full justify-end sm:w-auto">
+                                    {/* One group, so delete stays right of the other actions: if the row is too
+                                        narrow (320px), the whole group wraps instead of delete alone.
+                                        Delete is last, as far from the status as possible, like on every card. */}
+                                    <div className="ml-auto flex items-center gap-2">
+                                        {/* Phones get one combined button, otherwise the controls would need even more room. */}
+                                        <div className="hidden items-center gap-2 sm:flex">
+                                            {renderVideoActions(true)}
+                                        </div>
+                                        <div className="flex sm:hidden">
+                                            {renderSubtitleMenu()}
+                                        </div>
                                         <DeleteVideoButton
                                             isDeleting={isDeleting}
                                             onDelete={onDelete}

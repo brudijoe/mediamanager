@@ -273,14 +273,12 @@ describe("VideoBoard layout on different screens", () => {
         return element.getBoundingClientRect().top;
     }
 
-    test("combines copy link and subtitles into one button on a 320px phone, in one row", async ({ worker }) => {
+    test("combines copy link and subtitles into one button on a 320px phone", async ({ worker }) => {
         const actions = await renderOnScreen(worker, 320);
-        const status = within(actions).getByRole("combobox", { name: "Change status" });
         const subtitleMenu = within(actions).getByRole("button", { name: "No English subtitles found" });
 
         expect(subtitleMenu).toBeVisible();
         expect(within(actions).getByRole("button", { name: "Copy link to First video", hidden: true })).not.toBeVisible();
-        expect(topOf(subtitleMenu)).toBe(topOf(status));
         // The duration is left out on phones to make room.
         expect(within(actions).getByRole("button", { name: /Change saved watch position/ })).toHaveTextContent("1:02:34");
         expect(within(actions).getByText(/1:26:33/)).not.toBeVisible();
@@ -344,15 +342,27 @@ describe("VideoBoard layout on different screens", () => {
         expect(title.top).toBeGreaterThanOrEqual(channelLine.bottom);
     });
 
-    // A 320px phone has no room for delete next to status, time, and the combined button.
-    test("puts delete in a second row at the right of the thumbnail controls on a 320px phone", async ({ worker }) => {
+    // Delete always sits right of the combined button; on a 320px phone both move to a second row together.
+    test("keeps delete right of the combined button in a second row on a 320px phone", async ({ worker }) => {
         const actions = await renderOnScreen(worker, 320, 1);
 
         const status = within(actions).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
         const subtitleMenu = within(actions).getByRole("button", { name: "No English subtitles found" }).getBoundingClientRect();
         const deleteButton = within(actions).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
-        expect(deleteButton.top).toBeGreaterThan(status.bottom);
-        expect(deleteButton.right).toBeCloseTo(subtitleMenu.right, 0);
+        expect(subtitleMenu.top).toBeGreaterThan(status.bottom);
+        expect(deleteButton.top).toBe(subtitleMenu.top);
+        expect(deleteButton.left).toBeGreaterThan(subtitleMenu.right);
+    });
+
+    test("keeps all thumbnail controls in one row with delete right of the combined button on a 450px phone", async ({ worker }) => {
+        const actions = await renderOnScreen(worker, 432, 1);
+
+        const status = within(actions).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const subtitleMenu = within(actions).getByRole("button", { name: "No English subtitles found" }).getBoundingClientRect();
+        const deleteButton = within(actions).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(subtitleMenu.top).toBe(status.top);
+        expect(deleteButton.top).toBe(status.top);
+        expect(deleteButton.left).toBeGreaterThan(subtitleMenu.right);
     });
 
     test("puts delete as the last control in the row on the thumbnail from 640px", async ({ worker }) => {
