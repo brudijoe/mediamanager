@@ -503,7 +503,9 @@ needs no error code of its own.
   `thresholds` in `mediamanager-web-app/vite.config.ts` and the
   `--test-coverage-*` flags of `test:coverage` in
   `mediamanager-backend/package.json`, each the whole percent below the
-  measured coverage. They guard against losing tests, they are no target:
+  coverage **CI** measured (the weekly history). Local numbers differ a
+  little (time zone, operating system), so take the minimums from a CI run,
+  not from a local one. They guard against losing tests, they are no target:
   raise them when the coverage has grown for good, never write tests only
   for the number. The helpers have their own tests (`node --test scripts/`,
   part of `npm test` and CI).

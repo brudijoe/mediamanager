@@ -61,8 +61,8 @@ export default defineConfig({
       // json-summary: the totals that `npm run coverage` saves to the history.
       reporter: ["text-summary", "html", "json-summary"],
       // CI fails when the coverage falls below these numbers. They are the whole percent below the
-      // coverage of week 51/2026 (same as the backend's in its package.json): no target to write
-      // tests for, only a guard against losing tests. Raise them when the coverage has grown.
+      // coverage CI measured in week 51/2026 (same as the backend's in its package.json): no target
+      // to write tests for, only a guard against losing tests. Raise them when the coverage has grown.
       thresholds: { lines: 95, branches: 88, functions: 96 },
     },
   },
