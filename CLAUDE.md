@@ -42,6 +42,8 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   the ARM64 Docker images on every push to `main` and pushes them to
   `ghcr.io`; the Pi only pulls them. Wait for this run to finish (green)
   before `npm run deploy`.
+- `.github/workflows/coverage-history.yml` – every Sunday evening: runs
+  `ci.yml` and commits the week's coverage to `main` (see "Coverage history").
 - `scripts/backup/` – PowerShell scripts that download daily database dumps
   from the Pi. The restore to the Pi is a playbook in the homelab repo
   (`restore-mediamanager.yml`).
@@ -56,7 +58,6 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Frontend coverage report (HTML in `mediamanager-web-app/coverage/`) | `npm --prefix mediamanager-web-app run test:coverage` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | Backend coverage report (table in the terminal) | `npm --prefix mediamanager-backend run test:coverage` |
-| Coverage of both, saved as this week's entry on `/coverage` | `npm run coverage` about once a week, before committing (commit `coverage-history.json` with the change) |
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
@@ -483,19 +484,21 @@ needs no error code of its own.
   - Mocking a hook or component (`vi.mock`) is fine only when it has
     nothing to do with what the test checks, e.g. the link list in the
     videos page toolbar test.
-- **Coverage history:** `npm run coverage` (`scripts/coverage/`) runs both
-  coverage reports and saves the totals (lines, branches, functions, with
-  ISO week, date and commit) to `src/routes/coverage/coverage-history.json`
-  in the web app: **one entry per calendar week**, a second run in the same
-  week replaces it (single runs differ only by a few hundredths). The
+- **Coverage history:** measured by GitHub, not by hand:
+  `.github/workflows/coverage-history.yml` runs every Sunday evening (or by
+  hand from the Actions tab), calls `ci.yml`, and saves the totals of both
+  coverage reports (lines, branches, functions, with ISO week, date and
+  commit) to `src/routes/coverage/coverage-history.json` in the web app
+  (`scripts/coverage/record-coverage.mjs`), then commits it to `main`. A week
+  without new commits is skipped. **One entry per calendar week**, a second
+  run in the same week replaces it (single runs differ only by a few
+  hundredths). The new entry reaches the Pi with the next image build. The
   `/coverage` page shows "All coverage" as a `CollapsibleBox`, then one
   `LinkBox` per year (`/coverage/2026`), like an artist's music; each row is
   a week with the change since the week before, only from ±0.5 (smaller is
-  noise). Measured about once a week (or after a larger feature), **before**
-  committing: the history file goes into the same commit as the change (no
-  extra commit), and the page shows such an entry as "after <commit>". CI
-  writes the totals into the summary of each run (`write-summary.mjs`) and
-  never commits.
+  noise). Pull before pushing on Monday, the workflow may have added a
+  commit. Every other CI run only writes the totals into its summary
+  (`write-summary.mjs`).
 - **Coverage minimums:** CI fails when the coverage falls below a minimum:
   `thresholds` in `mediamanager-web-app/vite.config.ts` and the
   `--test-coverage-*` flags of `test:coverage` in

@@ -1,0 +1,95 @@
+# Measures the coverage once a week and saves it as that week's entry of
+# coverage-history.json, which the /coverage page shows. Nobody has to measure
+# by hand, and every week is measured the same way: on a commit of main, on
+# the same runner.
+name: Coverage history
+
+on:
+  schedule:
+    # Sunday 20:00 UTC, so the week that ends is measured.
+    - cron: "0 20 * * 0"
+  # Allows a manual run from the Actions tab; it replaces this week's entry.
+  workflow_dispatch:
+
+concurrency:
+  group: coverage-history
+
+permissions:
+  contents: read
+
+env:
+  HISTORY_FILE: mediamanager-web-app/src/routes/coverage/coverage-history.json
+
+jobs:
+  # A week without new code would only repeat the numbers of the week before.
+  changes:
+    runs-on: ubuntu-24.04
+    outputs:
+      measure: ${{ steps.check.outputs.measure }}
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # The whole history, to look for commits since the last measurement.
+          fetch-depth: 0
+
+      - name: Check for new commits since the last measurement
+        id: check
+        run: |
+          last=$(node -p "require('./$HISTORY_FILE').at(-1)?.commit ?? ''")
+          # The history file does not count: the commits of this workflow only change it.
+          if [ -n "$last" ] && git cat-file -e "$last^{commit}" 2>/dev/null \
+            && [ -z "$(git log --format=%h "$last..HEAD" -- . ":(exclude)$HISTORY_FILE")" ]; then
+            echo "No new commits since $last, nothing to measure."
+            echo "measure=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "measure=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  # The same checks as on every push; they also fail below the coverage minimums,
+  # so a week below them gets no entry (its run shows the numbers).
+  ci:
+    needs: changes
+    if: needs.changes.outputs.measure == 'true' || github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/ci.yml
+
+  record:
+    needs: ci
+    runs-on: ubuntu-24.04
+    permissions:
+      # Commits the history to main.
+      contents: write
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Download the backend coverage report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-backend
+          path: mediamanager-backend
+
+      - name: Download the frontend coverage report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-frontend
+          path: mediamanager-web-app/coverage
+
+      - name: Save this week's coverage
+        run: node scripts/coverage/record-coverage.mjs "$(git rev-parse --short=7 "$GITHUB_SHA")"
+
+      # Pushed with GITHUB_TOKEN, which starts no other workflow: the new week
+      # reaches the Pi with the next image build, no extra build for it.
+      - name: Commit the history to main
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$HISTORY_FILE"
+          if git diff --cached --quiet; then
+            echo "The history did not change."
+            exit 0
+          fi
+          git commit -m "chore: save the coverage of $(node -p "require('./$HISTORY_FILE').at(-1).week")"
+          # main may have moved on while the tests ran.
+          git pull --rebase origin main
+          git push origin HEAD:main

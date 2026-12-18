@@ -28,7 +28,7 @@ function measureThreeWeeks() {
 const totals = { lines: 90, branches: 80, functions: 85 };
 
 function measurement(week: string, date: string): CoverageMeasurement {
-    return { week, date, commit: "622b3cb", uncommittedChanges: false, frontend: totals, backend: totals };
+    return { week, date, commit: "622b3cb", frontend: totals, backend: totals };
 }
 
 function Location() {

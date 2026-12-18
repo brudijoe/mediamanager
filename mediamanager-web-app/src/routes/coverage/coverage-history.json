@@ -2,8 +2,7 @@
   {
     "week": "2026-W51",
     "date": "2026-12-18T13:37:35.046Z",
-    "commit": "240798f",
-    "uncommittedChanges": true,
+    "commit": "697cadf",
     "frontend": {
       "lines": 95.34,
       "branches": 88.97,

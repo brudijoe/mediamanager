@@ -10,8 +10,8 @@ import { CoverageTable } from "./coverage-table";
 const totals = { lines: 100, branches: 100, functions: 100 };
 // The widest values: 100 % everywhere and a change in every row.
 const measurements = [
-    { week: "2026-W49", date: "2026-12-01T10:00:00.000Z", commit: "622b3cb", uncommittedChanges: false, frontend: { lines: 90, branches: 90, functions: 90 }, backend: totals },
-    { week: "2026-W51", date: "2026-12-17T10:00:00.000Z", commit: "6b5f40f", uncommittedChanges: true, frontend: totals, backend: { lines: 90, branches: 90, functions: 90 } },
+    { week: "2026-W49", date: "2026-12-01T10:00:00.000Z", commit: "622b3cb", frontend: { lines: 90, branches: 90, functions: 90 }, backend: totals },
+    { week: "2026-W51", date: "2026-12-17T10:00:00.000Z", commit: "6b5f40f", frontend: totals, backend: { lines: 90, branches: 90, functions: 90 } },
 ];
 
 describe("CoverageTable layout", () => {

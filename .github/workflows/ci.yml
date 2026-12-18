@@ -1,7 +1,8 @@
 # Runs tests, lint, type check and knip for both packages.
 # docker-images.yml calls this workflow before it builds the images, so a red
 # check never ends up as :latest on the Pi. Pull requests (e.g. from
-# Dependabot) and pushes to other branches run it directly.
+# Dependabot) and pushes to other branches run it directly; coverage-history.yml
+# calls it once a week.
 name: CI
 
 on:
@@ -47,7 +48,7 @@ jobs:
       - name: Test
         run: npm test
 
-      # The helpers of `npm run coverage` (repository root) need no dependencies.
+      # The coverage helpers (scripts/coverage/) need no dependencies.
       - name: Test the coverage scripts
         run: node --test ../scripts/
 
@@ -61,6 +62,15 @@ jobs:
       - name: Show the coverage in the run's summary
         if: ${{ !cancelled() }}
         run: node ../scripts/coverage/write-summary.mjs backend
+
+      # coverage-history.yml reads it to save the week's coverage. A day is
+      # enough, it is read in the same run.
+      - name: Keep the coverage report for the weekly history
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-backend
+          path: mediamanager-backend/lcov.info
+          retention-days: 1
 
       # Fails when schema.ts changed but no migration was generated; the Pi would
       # otherwise run code against columns that do not exist. --explain is a dry
@@ -117,6 +127,14 @@ jobs:
       - name: Show the coverage in the run's summary
         if: ${{ !cancelled() }}
         run: node ../scripts/coverage/write-summary.mjs frontend
+
+      # coverage-history.yml reads it to save the week's coverage.
+      - name: Keep the coverage report for the weekly history
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: coverage-frontend
+          path: mediamanager-web-app/coverage/coverage-summary.json
+          retention-days: 1
 
       - name: Find unused files, exports and dependencies
         run: npm run knip

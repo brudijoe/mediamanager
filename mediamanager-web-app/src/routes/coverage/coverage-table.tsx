@@ -1,6 +1,6 @@
 import { cn } from "cn";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { weekNumber, type CoverageMeasurement, type CoverageTotals, type CoverageWeek } from "./coverage-history";
+import { weekNumber, type CoverageTotals, type CoverageWeek } from "./coverage-history";
 
 const metricLabels: Record<keyof CoverageTotals, string> = {
     lines: "Lines",
@@ -33,17 +33,6 @@ function Change({ current, previous }: { current: number; previous: number | und
         text = `+${change.toFixed(2)}`;
     }
     return <span className={cn("text-sm", change > 0 ? "text-success" : "text-destructive")}>{text}</span>;
-}
-
-/**
- * The commit the numbers belong to. A measurement with uncommitted changes is committed together
- * with those changes, so it belongs to the commit after the one it was measured on.
- */
-function MeasuredCommit({ measurement }: { measurement: CoverageMeasurement }) {
-    if (measurement.uncommittedChanges) {
-        return <>after {measurement.commit}</>;
-    }
-    return <>{measurement.commit}</>;
 }
 
 /** Lines, branches and functions of one package, each with its change since the week before. */
@@ -92,9 +81,7 @@ export function CoverageTable({ weeks, label }: CoverageTableProps) {
                             <div>Week {weekNumber(measurement.week)}</div>
                             {/* The day of the last run in that week, which also tells the year. */}
                             <div className="text-sm text-muted-foreground">{dateFormat.format(new Date(measurement.date))}</div>
-                            <div className="text-sm text-muted-foreground">
-                                <MeasuredCommit measurement={measurement} />
-                            </div>
+                            <div className="text-sm text-muted-foreground">{measurement.commit}</div>
                         </TableCell>
                         <TotalsCell totals={measurement.frontend} previous={previous?.frontend} />
                         <TotalsCell totals={measurement.backend} previous={previous?.backend} />

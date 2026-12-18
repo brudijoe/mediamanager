@@ -9,22 +9,16 @@ export type CoverageTotals = {
 };
 
 /**
- * The coverage of one calendar week: the last run of `npm run coverage` (repository root) in that
- * week, which replaces earlier runs of the same week in coverage-history.json.
+ * The coverage of one calendar week, saved by the weekly workflow coverage-history.yml. A second
+ * run in the same week replaces it.
  */
 export type CoverageMeasurement = {
     /** The ISO calendar week, e.g. "2026-W51". */
     week: string;
     /** When it was measured, as an ISO timestamp. */
     date: string;
-    /** The commit the measurement was taken on, e.g. "6b5f40f". */
+    /** The commit of main that was measured, e.g. "6b5f40f". */
     commit: string;
-    /**
-     * True when the working tree had changes on top of that commit (the history file itself does
-     * not count). Such a measurement is committed together with the changes, so it belongs to the
-     * next commit.
-     */
-    uncommittedChanges: boolean;
     frontend: CoverageTotals;
     backend: CoverageTotals;
 };

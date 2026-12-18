@@ -8,7 +8,6 @@ function measurement(overrides: Partial<CoverageMeasurement>): CoverageMeasureme
         week: "2026-W49",
         date: "2026-12-01T10:00:00.000Z",
         commit: "622b3cb",
-        uncommittedChanges: false,
         frontend: { lines: 80, branches: 70, functions: 75 },
         backend: { lines: 90, branches: 85, functions: 88 },
         ...overrides,
@@ -20,7 +19,6 @@ const newer = measurement({
     week: "2026-W51",
     date: "2026-12-17T10:00:00.000Z",
     commit: "6b5f40f",
-    uncommittedChanges: true,
     // Lines rose and branches fell by more than half a point; functions changed only a little.
     frontend: { lines: 81.5, branches: 69.25, functions: 75.3 },
     backend: { lines: 90, branches: 85, functions: 88 },
@@ -40,11 +38,9 @@ describe("CoverageTable", () => {
         const [measured] = cellsOfRow(0);
         expect(measured).toHaveTextContent("Week 51");
         expect(measured).toHaveTextContent("17.12.2026");
-        // Measured before committing: the numbers belong to the commit that follows 6b5f40f.
-        expect(measured).toHaveTextContent("after 6b5f40f");
+        expect(measured).toHaveTextContent("6b5f40f");
         expect(cellsOfRow(1)[0]).toHaveTextContent("Week 49");
         expect(cellsOfRow(1)[0]).toHaveTextContent("622b3cb");
-        expect(cellsOfRow(1)[0]).not.toHaveTextContent("after");
     });
 
     it("shows lines, branches and functions of frontend and backend", () => {
