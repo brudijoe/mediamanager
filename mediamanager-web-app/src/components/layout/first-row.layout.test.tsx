@@ -50,7 +50,7 @@ async function firstCardTop(worker: SetupWorker, width: number, pageElement: Rea
 describe("First row of the pages", () => {
     // Videos and Music start with their status heading, the artists page with its search, keywords
     // and coverage with their title. The first card must start at the same height, so nothing jumps.
-    test.for([450, 1920])("starts the first card at the same height on every page at %i px", async (width, { worker }) => {
+    test.for([432, 1920])("starts the first card at the same height on every page at %i px", async (width, { worker }) => {
         const artists = await firstCardTop(worker, width, <ArtistsPage />, /^tripleS$/);
         const videos = await firstCardTop(worker, width, <VideosPage />, /^Watching video$/);
         const music = await firstCardTop(worker, width, <MusicPage />, /tripleS/);

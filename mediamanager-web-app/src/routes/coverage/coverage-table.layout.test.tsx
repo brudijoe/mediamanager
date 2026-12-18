@@ -15,7 +15,7 @@ const measurements = [
 
 describe("CoverageTable layout", () => {
     // The smallest phone and the phone the app is used on: three columns without horizontal scrolling.
-    it.for([320, 450])("fits a %i px phone without horizontal scrolling", async (width) => {
+    it.for([320, 432])("fits a %i px phone without horizontal scrolling", async (width) => {
         await page.viewport(width, 800);
         render(
             <div className={pageContainerClassName}>

@@ -39,7 +39,7 @@ describe("DetailCard", () => {
 
     // Wrapping follows the room, not the sm breakpoint: a wide phone already has space beside the cover.
     it("puts the picture left of the rows on the 450px phone", async () => {
-        await page.viewport(450, 800);
+        await page.viewport(432, 800);
         render(<AlbumLikeCard />);
 
         const cover = screen.getByRole("img", { name: "Cover" }).getBoundingClientRect();

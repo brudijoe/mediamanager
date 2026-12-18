@@ -72,7 +72,7 @@ async function findDetailsCard() {
 
 describe("ArtistDetailPage layout", () => {
     // The artists page starts with a search, the artist page only with the breadcrumb.
-    test.for([450, 1920])("starts tripleS at the same height as on the artists page at %i px, so nothing jumps", async (width, { worker }) => {
+    test.for([432, 1920])("starts tripleS at the same height as on the artists page at %i px, so nothing jumps", async (width, { worker }) => {
         await renderArtistPage(worker, width, [tripleS], "/artists");
         const onArtistsPage = (await screen.findByRole("link", { name: "Open tripleS" })).getBoundingClientRect();
         cleanup();
@@ -85,7 +85,7 @@ describe("ArtistDetailPage layout", () => {
     // The phone and the desktop monitor the app is used on, and the smallest phone for overflow.
     test.for([
         { width: 320, columns: 1 },
-        { width: 450, columns: 1 },
+        { width: 432, columns: 1 },
         { width: 1920, columns: 3 },
     ])("shows the cards of one height, $columns side by side at $width px, without horizontal scrolling", async ({ width, columns }, { worker }) => {
         await renderArtistPage(worker, width, withRelated);
@@ -118,7 +118,7 @@ describe("ArtistDetailPage layout", () => {
 
     test.for([
         { width: 320, cardWidth: 288 },
-        { width: 450, cardWidth: 418 },
+        { width: 432, cardWidth: 400 },
     ])("shows the details card across the whole width of a $width px phone, the placeholder below it", async ({ width, cardWidth }, { worker }) => {
         await renderArtistPage(worker, width, [tripleS], "/artists/triples/details");
 

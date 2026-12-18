@@ -71,7 +71,7 @@ async function findFactsCard() {
 describe("MemberDetailPage layout", () => {
     test.for([
         { width: 320, cardWidth: 288 },
-        { width: 450, cardWidth: 418 },
+        { width: 432, cardWidth: 400 },
         // A third of the 1440px content, like the cards on the artist page.
         { width: 1920, cardWidth: 451 },
     ])("shows the member's card as wide as an artist page card, the highlights below, at $width px", async ({ width, cardWidth }, { worker }) => {
@@ -100,7 +100,7 @@ describe("MemberDetailPage layout", () => {
 
     test.for([
         { width: 320, cardWidth: 288 },
-        { width: 450, cardWidth: 418 },
+        { width: 432, cardWidth: 400 },
     ])("puts the placeholder below the details on a $width px phone, without horizontal scrolling", async ({ width, cardWidth }, { worker }) => {
         await renderMemberPage(worker, width, "/artists/triples/members/chaewon/details");
 

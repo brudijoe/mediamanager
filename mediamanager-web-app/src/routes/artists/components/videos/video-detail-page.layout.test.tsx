@@ -96,7 +96,7 @@ describe("VideoDetailPage layout", () => {
 
     // The thumbnail takes the whole width of the phone, so the facts follow below it.
     test("puts the facts below the full-width thumbnail on the 450px phone", async ({ worker }) => {
-        await page.viewport(450, 900);
+        await page.viewport(432, 900);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         renderVideoPage();
 

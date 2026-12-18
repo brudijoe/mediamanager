@@ -22,8 +22,8 @@ describe("Page scrollbar", () => {
     });
 
     // Phones lay their scrollbar over the page, so the room would only make the content narrower.
-    test("keeps no room for the scrollbar at 450 px", async () => {
-        await page.viewport(450, 900);
+    test("keeps no room for the scrollbar at 432 px", async () => {
+        await page.viewport(432, 900);
 
         expect(scrollbarGutter()).toBe("auto");
     });

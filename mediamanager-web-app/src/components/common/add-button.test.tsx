@@ -13,7 +13,7 @@ describe("AddButton", () => {
     });
 
     it("shows only the icon on the phone", async () => {
-        await page.viewport(450, 800);
+        await page.viewport(432, 800);
         render(<AddButton label="Add link" />);
 
         // Square icon button, no visible text.

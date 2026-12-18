@@ -22,7 +22,7 @@ function ToolbarWithSearch() {
 
 describe("Toolbar", () => {
     // The phone and the desktop monitor the app is used on.
-    it.for([450, 1920])("puts the search left and the filters right before the action in one row at %i px", async (width) => {
+    it.for([432, 1920])("puts the search left and the filters right before the action in one row at %i px", async (width) => {
         await page.viewport(width, 800);
         render(<ToolbarWithSearch />);
 

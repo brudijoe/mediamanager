@@ -31,7 +31,7 @@ describe("Header layout", () => {
     });
 
     // The smallest phone and the phone the app is used on: the main pages with their icons and the menu button.
-    it.for([320, 450])("fits the main pages and the menu button in one row at %i px", async (width) => {
+    it.for([320, 432])("fits the main pages and the menu button in one row at %i px", async (width) => {
         await page.viewport(width, 800);
         render(
             <MemoryRouter>

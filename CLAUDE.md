@@ -96,7 +96,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      instead: e.g. fewer grid columns (two "Watching" videos sit side by side
      only from `2xl:`), shorter text on phones, or one combined button.
    - **Two target screens:** the app is used mainly on a phone (Moto g75,
-     about 450px wide in the browser, so one column, e.g. one artist card per
+     432px wide in the browser (measured, DPR 2.5), so one column, e.g. one artist card per
      row on `/artists`) and on a 4K desktop monitor at 200% scaling, which
      is 1920px wide in the browser (all breakpoints up to `2xl:` apply;
      the page content is capped at 1440px by `pageContainerClassName`; the
