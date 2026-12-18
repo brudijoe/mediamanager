@@ -1,10 +1,14 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { describe, expect } from "vitest";
 import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
+import { MemoryRouter } from "react-router";
+import type { SetupWorker } from "msw/browser";
 import { createAlbumBackend } from "@/testing/msw/albums";
+import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import type { AlbumDto } from "@/types/types";
 import { TrackList } from "./track-list";
 
 // The ratings of an album as the fake backend has them now.
@@ -12,20 +16,45 @@ function savedRatings(backend: ReturnType<typeof createAlbumBackend>) {
     return backend.albums[0].tracks.map((track) => track.rating);
 }
 
-describe("TrackList", () => {
-    test("shows number, title and duration of each song", () => {
-        renderWithQueryClient(<TrackList album={makeAlbum()} />);
+/** The song table inside a router (artist links), with tripleS as a saved artist. */
+function renderTrackList(worker: SetupWorker, album: AlbumDto) {
+    worker.use(artistsHandler([makeArtist()]));
+    return renderWithQueryClient(<MemoryRouter><TrackList album={album} /></MemoryRouter>);
+}
 
-        const songs = within(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("listitem");
+describe("TrackList", () => {
+    test("shows the column headers like on Spotify", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum());
+
+        const headers = within(screen.getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("columnheader");
+        expect(headers.map((header) => header.textContent)).toEqual(["#", "Title", "Artist", "Duration", "Rating", "Play"]);
+    });
+
+    test("shows number, title, artist and duration of each song", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum());
+
+        // The first row holds the column headers.
+        const songs = within(screen.getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("row").slice(1);
         expect(songs).toHaveLength(2);
-        expect(songs[0]).toHaveTextContent("1");
-        expect(songs[0]).toHaveTextContent("Sad Girls Schemin'");
-        expect(songs[0]).toHaveTextContent("2:42");
+        const cells = within(songs[0]).getAllByRole("cell");
+        expect(cells[0]).toHaveTextContent("1");
+        expect(cells[1]).toHaveTextContent("Sad Girls Schemin'");
+        expect(cells[2]).toHaveTextContent("tripleS");
+        expect(cells[3]).toHaveTextContent("2:42");
         expect(songs[1]).toHaveTextContent("1:01");
     });
 
-    test("plays a song on YouTube Music inside its album", () => {
-        renderWithQueryClient(<TrackList album={makeAlbum()} />);
+    test("links the artist of each song to the artist page", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum());
+
+        const songs = within(screen.getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("row").slice(1);
+        // Hidden on phones, the artist sits below the title there; both lead to the same page.
+        const links = await within(songs[0]).findAllByRole("link", { name: "tripleS" });
+        expect(links[0]).toHaveAttribute("href", "/artists/triples");
+    });
+
+    test("plays a song on YouTube Music inside its album", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum());
 
         const playLink = screen.getByRole("link", { name: "Play Sad Girls Schemin' on YouTube Music" });
         expect(playLink).toHaveAttribute(
@@ -39,7 +68,7 @@ describe("TrackList", () => {
         const album = makeAlbum();
         const backend = createAlbumBackend([album]);
         worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<TrackList album={album} />);
+        const { user } = renderTrackList(worker, album);
 
         await user.click(screen.getByLabelText("Rating for Peer"));
         await user.click(await screen.findByRole("option", { name: "9" }));
@@ -51,7 +80,7 @@ describe("TrackList", () => {
         const album = makeAlbum({ tracks: [makeTrack({ rating: 8 })] });
         const backend = createAlbumBackend([album]);
         worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<TrackList album={album} />);
+        const { user } = renderTrackList(worker, album);
 
         expect(screen.getByLabelText("Rating for Sad Girls Schemin'")).toHaveTextContent("8");
         await user.click(screen.getByLabelText("Rating for Sad Girls Schemin'"));
@@ -64,7 +93,7 @@ describe("TrackList", () => {
         const album = makeAlbum({ tracks: [makeTrack({ rating: 4 })] });
         const backend = createAlbumBackend([album]);
         worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<TrackList album={album} />);
+        const { user } = renderTrackList(worker, album);
 
         await user.click(screen.getByLabelText("Rating for Sad Girls Schemin'"));
         await user.click(await screen.findByRole("option", { name: "Skip" }));
@@ -76,7 +105,7 @@ describe("TrackList", () => {
         const album = makeAlbum({ tracks: [makeTrack({ skipped: true })] });
         const backend = createAlbumBackend([album]);
         worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<TrackList album={album} />);
+        const { user } = renderTrackList(worker, album);
 
         expect(screen.getByLabelText("Rating for Sad Girls Schemin'")).toHaveTextContent("Skip");
         await user.click(screen.getByLabelText("Rating for Sad Girls Schemin'"));
@@ -88,7 +117,7 @@ describe("TrackList", () => {
     test("shows when a rating could not be saved", async ({ worker }) => {
         worker.use(http.patch("/albums/{id}/tracks/{trackId}", ({ response }) =>
             response(503).json({ error: "The database is unavailable." })));
-        const { user } = renderWithQueryClient(<TrackList album={makeAlbum()} />);
+        const { user } = renderTrackList(worker, makeAlbum());
 
         await user.click(screen.getByLabelText("Rating for Peer"));
         await user.click(await screen.findByRole("option", { name: "9" }));

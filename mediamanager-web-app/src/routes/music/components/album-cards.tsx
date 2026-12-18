@@ -1,27 +1,21 @@
 import { Card } from "@/components/ui/card";
 import { CardActions } from "@/components/common/card-actions";
-import { QueueCard } from "@/components/common/queue-card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DetailFacts } from "@/components/common/detail-card";
-import { AlbumCover } from "@/components/music/album-cover";
-import { AlbumFactRows } from "@/components/music/album-fact-rows";
-import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
+import { AlbumHeader } from "@/components/music/album-header";
+import { TrackList } from "@/components/music/track-list";
 import type { AlbumDto } from "@/types/types";
 import { AlbumStatusSelect } from "./album-status-select";
 import { DeleteAlbumButton } from "./delete-album-button";
 
 /**
- * Full card for the "Listening" column: names on top, the facts like on the album page, the
- * songs for rating (right of the facts from xl), and the status with delete at the bottom like on videos.
+ * Full card for the "Listening" column in three parts: the header (cover, artist, title and
+ * facts), the songs for rating, and the status with delete at the bottom like on videos.
  */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     return (
-        <Card data-testid={`album-card-${album.id}`} className="gap-3 p-3">
-            <div>
-                <p className="break-words text-sm text-muted-foreground">{album.artistName}</p>
-                <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{album.title}</h3>
-            </div>
-            <AlbumFactsAndSongs album={album} songsBesideFrom="xl" showStatus={false} />
+        <Card data-testid={`album-card-${album.id}`} className="gap-4 p-3">
+            <AlbumHeader album={album} />
+            <TrackList album={album} />
             <CardActions actions={<DeleteAlbumButton album={album} />}>
                 <AlbumStatusSelect album={album} />
             </CardActions>
@@ -30,23 +24,35 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
 }
 
 /**
- * Card for the "To-Listen" column, built like the To-Watch videos: a short version of the
- * Listening card with a small cover and only the facts that help to pick the next album.
+ * Card for the "To-Listen" column: the Listening card without its songs, with a small header
+ * (no length or rating yet), so the queue stays short and both columns read the same way.
  */
 export function ToListenAlbumCard({ album }: { album: AlbumDto }) {
     return (
-        <QueueCard
-            testId={`album-card-${album.id}`}
-            subtitle={album.artistName}
-            title={album.title}
-            media={
-                <DetailFacts media={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-20" />}>
-                    <AlbumFactRows album={album} short showStatus={false} />
-                </DetailFacts>
-            }
-            status={<AlbumStatusSelect album={album} />}
-            deleteButton={<DeleteAlbumButton album={album} />}
-        />
+        <Card data-testid={`album-card-${album.id}`} className="gap-3 p-3">
+            <AlbumHeader album={album} compact />
+            <CardActions actions={<DeleteAlbumButton album={album} />}>
+                {/* As wide as the cover above it (size-28 in AlbumHeader), so both line up. */}
+                <AlbumStatusSelect album={album} className="w-28" />
+            </CardActions>
+        </Card>
+    );
+}
+
+/** Loading placeholder of a To-Listen card: the cover with three lines, then the status. */
+export function ToListenAlbumCardSkeleton() {
+    return (
+        <Card className="gap-3 p-3" aria-hidden="true">
+            <div className="flex gap-3">
+                <Skeleton className="size-28 rounded-md" />
+                <div className="flex-1 space-y-2">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-5 w-2/3" />
+                    <Skeleton className="h-4 w-1/2" />
+                </div>
+            </div>
+            <Skeleton className="h-7 w-28" />
+        </Card>
     );
 }
 

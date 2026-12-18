@@ -1,4 +1,5 @@
-import { CirclePlay } from "lucide-react";
+import { CirclePlay, Clock, Star } from "lucide-react";
+import { AlbumArtistName } from "@/components/music/album-artist";
 import { buttonVariants } from "@/components/ui/button";
 import {
     Select,
@@ -16,6 +17,7 @@ import { formatTrackDuration } from "@/lib/format-duration";
 import { cn } from "cn";
 import type { AlbumDto, AlbumTrackDto } from "@/types/types";
 import { FieldError } from "@/components/ui/field";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 
 // "–" = not rated yet, "Skip" = heard but deliberately not rated.
 // Neither counts for the album rating.
@@ -91,45 +93,85 @@ function TrackRatingSelect({
 }
 
 type TrackListProps = {
-    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId">;
+    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "artistId" | "artistName">;
 };
 
-/** Simple song list: number, title, duration, rating and a play link. */
+// Rounded ends for the row highlight: a table row itself cannot have rounded corners.
+const cellClassName = "px-1.5 py-1 first:rounded-l-md last:rounded-r-md";
+// Columns that are only as wide as their content, so the title gets the rest.
+const narrowCellClassName = "w-px";
+
+/**
+ * The songs as a table like on Spotify: #, title, artist, duration, rating and a play link.
+ * On phones the artist moves below the title, so the row keeps its room for the rating.
+ */
 export function TrackList({ album }: TrackListProps) {
     const rateMutation = useRateTrack();
 
     return (
         <div className="space-y-2">
-            <ol aria-label={`Songs of ${album.title}`} className="divide-y">
-                {album.tracks.map((track) => (
-                    // No padding above the first and below the last song: the rows only need
-                    // room around the dividers, and the list lines up with the cover next to it.
-                    <li key={track.id} className="flex items-center gap-2 py-1.5 first:pt-0 last:pb-0 sm:gap-3">
-                        <span className="w-5 shrink-0 text-right text-sm tabular-nums text-muted-foreground">
-                            {track.position}
-                        </span>
-                        <span className="min-w-0 flex-1 break-words text-sm">{track.title}</span>
-                        <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
-                            {formatTrackDuration(track.durationSeconds)}
-                        </span>
-                        <TrackRatingSelect
-                            track={track}
-                            disabled={rateMutation.isPending && rateMutation.variables?.trackId === track.id}
-                            onChange={(rating) => rateMutation.mutate({ albumId: album.id, trackId: track.id, ...rating })}
-                        />
-                        <a
-                            href={youtubeMusicTrackUrl(track.videoId, album.youtubePlaylistId)}
-                            target="_blank"
-                            rel="noreferrer"
-                            aria-label={`Play ${track.title} on YouTube Music`}
-                            title="Play on YouTube Music"
-                            className={cn(buttonVariants({ variant: "ghost", size: "icon-sm" }), "shrink-0")}
-                        >
-                            <CirclePlay />
-                        </a>
-                    </li>
-                ))}
-            </ol>
+            <Table aria-label={`Songs of ${album.title}`}>
+                <TableHeader>
+                    <TableRow className="hover:bg-transparent">
+                        <TableHead className={cn(cellClassName, narrowCellClassName, "text-center text-muted-foreground")}>#</TableHead>
+                        <TableHead className={cn(cellClassName, "text-muted-foreground")}>Title</TableHead>
+                        <TableHead className={cn(cellClassName, "hidden text-muted-foreground sm:table-cell")}>Artist</TableHead>
+                        <TableHead className={cn(cellClassName, narrowCellClassName, "text-center text-muted-foreground")}>
+                            <Clock aria-hidden="true" className="mx-auto size-4" />
+                            <span className="sr-only">Duration</span>
+                        </TableHead>
+                        <TableHead className={cn(cellClassName, narrowCellClassName, "text-center text-muted-foreground")}>
+                            {/* A star like on IMDb, where it also stands for a 1–10 rating. */}
+                            <Star aria-hidden="true" className="mx-auto size-4" />
+                            <span className="sr-only">Rating</span>
+                        </TableHead>
+                        <TableHead className={cn(cellClassName, narrowCellClassName)}>
+                            <span className="sr-only">Play</span>
+                        </TableHead>
+                    </TableRow>
+                </TableHeader>
+                <TableBody>
+                    {album.tracks.map((track) => (
+                        // No dividers between the songs: the hover marks the row the rating belongs to.
+                        <TableRow key={track.id} className="border-0">
+                            <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>
+                                {track.position}
+                            </TableCell>
+                            <TableCell className={cn(cellClassName, "whitespace-normal")}>
+                                <span className="block break-words">{track.title}</span>
+                                <span className="block text-muted-foreground sm:hidden">
+                                    <AlbumArtistName album={album} />
+                                </span>
+                            </TableCell>
+                            <TableCell className={cn(cellClassName, "hidden whitespace-normal text-muted-foreground sm:table-cell")}>
+                                <AlbumArtistName album={album} />
+                            </TableCell>
+                            <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>
+                                {formatTrackDuration(track.durationSeconds)}
+                            </TableCell>
+                            <TableCell className={cn(cellClassName, "text-center")}>
+                                <TrackRatingSelect
+                                    track={track}
+                                    disabled={rateMutation.isPending && rateMutation.variables?.trackId === track.id}
+                                    onChange={(rating) => rateMutation.mutate({ albumId: album.id, trackId: track.id, ...rating })}
+                                />
+                            </TableCell>
+                            <TableCell className={cellClassName}>
+                                <a
+                                    href={youtubeMusicTrackUrl(track.videoId, album.youtubePlaylistId)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    aria-label={`Play ${track.title} on YouTube Music`}
+                                    title="Play on YouTube Music"
+                                    className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                                >
+                                    <CirclePlay />
+                                </a>
+                            </TableCell>
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
             {rateMutation.isError && (
                 <FieldError>{rateMutation.error.message}</FieldError>
             )}

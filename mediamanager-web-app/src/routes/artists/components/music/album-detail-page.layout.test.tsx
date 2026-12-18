@@ -25,14 +25,16 @@ function renderAlbumPage() {
     );
 }
 
-/** The title, the facts and the songs, all in one card like on the Listening card. */
+/** Cover, title and songs, all in one card like on the Listening card. */
 async function findParts() {
     const title = await screen.findByRole("heading", { level: 1 });
-    const card = title.closest('[data-slot="card"]')!;
+    const card = title.closest<HTMLElement>('[data-slot="card"]')!;
     return {
         card,
-        facts: within(card as HTMLElement).getByText("Released").closest("dl")!.getBoundingClientRect(),
-        songs: within(card as HTMLElement).getByRole("list", { name: /^Songs of/ }).getBoundingClientRect(),
+        title: title.getBoundingClientRect(),
+        cover: within(card).getByRole("img", { name: /^No cover for/ }).getBoundingClientRect(),
+        songs: within(card).getByRole("table", { name: /^Songs of/ }).getBoundingClientRect(),
+        status: within(card).getByRole("combobox", { name: /^Change status/ }).getBoundingClientRect(),
     };
 }
 
@@ -41,48 +43,32 @@ function startBackend(worker: SetupWorker) {
 }
 
 describe("AlbumDetailPage layout", () => {
-    test("puts the songs right of the facts in the same card from 1024px", async ({ worker }) => {
-        await page.viewport(1024, 800);
+    // Same three parts as the Listening card: header, songs, action row.
+    test("puts the title beside the cover, the songs below and the controls at the bottom on the 1920px desktop", async ({ worker }) => {
+        await page.viewport(1920, 1000);
         startBackend(worker);
         renderAlbumPage();
 
-        const { card, facts, songs } = await findParts();
-        const cover = within(card as HTMLElement).getByRole("img", { name: /^No cover for/ }).getBoundingClientRect();
+        const { card, title, cover, songs, status } = await findParts();
         expect(cover.width).toBe(160);
-        expect(songs.left).toBeGreaterThanOrEqual(facts.right);
-        expect(songs.top).toBeLessThan(facts.bottom);
-        // The first song row starts flush with the cover, like the facts do.
-        const firstPlayLink = within(card as HTMLElement).getAllByRole("link", { name: /^Play / })[0].getBoundingClientRect();
-        expect(firstPlayLink.top).toBe(cover.top);
+        expect(title.left).toBeGreaterThanOrEqual(cover.right);
+        expect(songs.top).toBeGreaterThanOrEqual(cover.bottom);
+        expect(status.top).toBeGreaterThan(songs.bottom);
+        const edit = within(card).getByRole("button", { name: "Edit album" }).getBoundingClientRect();
+        const deleteButton = within(card).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
+        expect(edit.top + edit.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
+        expect(deleteButton.left).toBeGreaterThanOrEqual(edit.right);
+        expect(card.getBoundingClientRect().right - deleteButton.right).toBeLessThan(20);
+    });
+
+    test("keeps the title beside the cover on the Moto g75", async ({ worker }) => {
+        await page.viewport(432, 900);
+        startBackend(worker);
+        renderAlbumPage();
+
+        const { title, cover } = await findParts();
+        expect(title.left).toBeGreaterThanOrEqual(cover.right);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
-    });
-
-    // A wider screen only widens the song rows; the facts and the gap to the songs stay the same.
-    test("keeps the facts beside the cover, their width, and the gap to the songs on a wider screen", async ({ worker }) => {
-        startBackend(worker);
-        await page.viewport(1024, 800);
-        renderAlbumPage();
-        const narrow = await findParts();
-        const cover = within(narrow.card as HTMLElement).getByRole("img", { name: /^No cover for/ }).getBoundingClientRect();
-
-        await page.viewport(1536, 800);
-        const wide = await findParts();
-
-        // Beside the cover, not below it.
-        expect(narrow.facts.left).toBeGreaterThan(cover.right);
-        expect(wide.facts.width).toBe(narrow.facts.width);
-        expect(narrow.songs.left - narrow.facts.right).toBe(24);
-        expect(wide.songs.left - wide.facts.right).toBe(24);
-        expect(wide.songs.width).toBeGreaterThan(narrow.songs.width);
-    });
-
-    test("puts the songs below the facts below 1024px", async ({ worker }) => {
-        await page.viewport(768, 800);
-        startBackend(worker);
-        renderAlbumPage();
-
-        const { facts, songs } = await findParts();
-        expect(songs.top).toBeGreaterThanOrEqual(facts.bottom);
     });
 
     test("fits the smallest phone without horizontal scrolling", async ({ worker }) => {
@@ -90,8 +76,9 @@ describe("AlbumDetailPage layout", () => {
         startBackend(worker);
         renderAlbumPage();
 
-        const { facts, songs } = await findParts();
-        expect(songs.top).toBeGreaterThanOrEqual(facts.bottom);
+        const { title, cover, songs } = await findParts();
+        expect(title.top).toBeGreaterThanOrEqual(cover.bottom);
+        expect(songs.top).toBeGreaterThan(title.bottom);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 });

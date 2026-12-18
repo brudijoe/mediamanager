@@ -214,19 +214,33 @@ old code.
   are the right column of a `StatusBoard`, like To-Watch: "Highlights"
   with the count (no limit shown), compact cards, an `EmptyState`, and
   "Add highlight" at the end.
-  An album shows cover, facts and songs with
-  `AlbumFactsAndSongs` on its page (inside `DetailTitleCard`) and on the
-  Listening card, so both look the same; the songs move right of the facts
-  from `lg:` on the page and from `xl:` next to To-Listen.
+  An album's page and the album cards on Music all use `AlbumHeader`
+  from `@/components/music/album-header`: the cover, and beside it the release type as a
+  plain `Badge`, the title, and one `MetaLine` with the artist's picture and
+  name (linked to the artist page), release date and song count. Listening
+  and the album page (an `h1` there, with edit next to delete in the
+  action row) show it large (160px cover, the title `text-2xl sm:text-3xl`, text at
+  the bottom of the cover, plus
+  length and the rating once there is one), then the songs, then
+  `CardActions`; To-Listen shows it `compact` (112px cover with the text at
+  its bottom, the cover as wide as its
+  status select below; `text-2xl` title, only the artist below it, because more facts wrapped in the 320px column; no
+  songs), then `CardActions`. The songs are a `Table` (`TrackList`) with the
+  headers `#`, Title, Artist (linked like in the header; below the title on
+  phones), a `Clock` for the duration and a `Star` for the rating (like
+  IMDb's 1–10 rating); number, duration and rating are centered.
+  Song rows have no dividers, only a hover background.
 - **Cards in a list** (Watching, Listening, To-Watch, To-Listen, highlights)
   share one order: the names (channel or artist, title) on top, then picture
   and facts, and at the bottom one action row (`CardActions` from
   `@/components/common/card-actions`): what the user sets on the left (status
   select, a highlight's time), what they do with the item on the right
   (edit, then delete as the last item). So the user finds everything they
-  can change in one place, and delete sits farthest from the status. Video
+  can change in one place, and delete sits farthest from the status. Album
+  cards (Listening, To-Listen) put the names beside the cover instead
+  (`AlbumHeader`), and video
   cards with a thumbnail (Watching, To-Watch) are the exception to "names
-  on top": the thumbnail comes first and channel and title sit below it, so
+  on top" too: the thumbnail comes first and channel and title sit below it, so
   two cards side by side keep their thumbnails at the same height. On a
   video thumbnail the bar at its bottom is that row (To-Watch: only status
   and delete, no play button or timeline); on phones the Watching

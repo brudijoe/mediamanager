@@ -4,8 +4,10 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { EditIconButton } from "@/components/common/edit-icon-button";
-import { DetailTitleCard } from "@/components/common/detail-card";
-import { AlbumFactsAndSongs } from "@/components/music/album-facts-and-songs";
+import { CardActions } from "@/components/common/card-actions";
+import { AlbumHeader } from "@/components/music/album-header";
+import { TrackList } from "@/components/music/track-list";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import { albumPath, artistYearPath } from "@/lib/slug";
@@ -17,12 +19,13 @@ import { EditAlbumDialog } from "./edit-album-dialog";
 function AlbumDetailSkeleton() {
     return (
         <div className="space-y-3" role="status" aria-label="Loading album">
-            <Skeleton className="h-9 w-2/3" />
+            <Skeleton className="h-8 w-2/3" />
             <div className="flex gap-4">
                 <Skeleton className="size-40 rounded-md" />
-                <div className="flex-1 space-y-2">
+                <div className="flex flex-1 flex-col justify-end gap-2">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-8 w-2/3" />
                     <Skeleton className="h-4 w-1/2" />
-                    <Skeleton className="h-4 w-1/3" />
                 </div>
             </div>
         </div>
@@ -57,27 +60,29 @@ export function AlbumDetailPage() {
                 current={album.title}
             />
 
-            {/* Like the Listening card, with the songs right of the facts as soon as they fit. */}
-            <DetailTitleCard
-                title={album.title}
-                actions={(
-                    <>
-                        <EditAlbumDialog
-                            album={album}
-                            trigger={<EditIconButton thing="album" />}
-                            // A new release date can change the year, which is part of the URL.
-                            onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
-                        />
-                        <DeleteAlbumButton
-                            album={album}
-                            onDeleted={() => navigate(artistYearPath(artist.name, "music", String(album.releaseYear)), { replace: true })}
-                        />
-                    </>
-                )}
-                status={<AlbumStatusSelect album={album} />}
-            >
-                <AlbumFactsAndSongs album={album} songsBesideFrom="lg" showStatus={false} />
-            </DetailTitleCard>
+            {/* Built like the Listening card, so an album looks the same everywhere. */}
+            <Card className="gap-4 p-3">
+                <AlbumHeader album={album} headingLevel="h1" />
+                <TrackList album={album} />
+                <CardActions
+                    actions={(
+                        <>
+                            <EditAlbumDialog
+                                album={album}
+                                trigger={<EditIconButton thing="album" />}
+                                // A new release date can change the year, which is part of the URL.
+                                onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
+                            />
+                            <DeleteAlbumButton
+                                album={album}
+                                onDeleted={() => navigate(artistYearPath(artist.name, "music", String(album.releaseYear)), { replace: true })}
+                            />
+                        </>
+                    )}
+                >
+                    <AlbumStatusSelect album={album} />
+                </CardActions>
+            </Card>
         </div>
     );
 }

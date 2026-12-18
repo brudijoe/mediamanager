@@ -1,11 +1,10 @@
 import { Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { QueueCardSkeleton } from "@/components/common/queue-card";
 import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { useAlbums } from "@/hooks/useAlbums";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
-import { AlbumCardSkeleton, ListeningAlbumCard, ToListenAlbumCard } from "./album-cards";
+import { AlbumCardSkeleton, ListeningAlbumCard, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
 
 /**
  * Listening and To-Listen side by side. Listened albums are not listed here:
@@ -22,8 +21,8 @@ export function MusicBoard() {
                     queue={(
                         <StatusSectionSkeleton>
                             <div className="grid gap-3">
-                                <QueueCardSkeleton mediaClassName="size-20" />
-                                <QueueCardSkeleton mediaClassName="size-20" />
+                                <ToListenAlbumCardSkeleton />
+                                <ToListenAlbumCardSkeleton />
                             </div>
                         </StatusSectionSkeleton>
                     )}

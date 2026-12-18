@@ -28,11 +28,6 @@ const albums = [
     makeAlbum({ id: 2, artistId: 9, title: "Album of another artist" }),
 ];
 
-/** The value next to a label in the album's facts card, e.g. "Released". */
-function detailValue(label: string) {
-    return screen.getByText(label, { selector: "dt" }).nextElementSibling;
-}
-
 function CurrentPath() {
     return <p data-testid="current-path">{useLocation().pathname}</p>;
 }
@@ -76,21 +71,21 @@ describe("AlbumDetailPage", () => {
         expect(screen.getByRole("button", { name: "Edit album" })).toBeInTheDocument();
     });
 
-    test("shows type, release date, length, rating and songs", async ({ worker }) => {
+    test("shows type, artist, release date, song count, length, rating and songs like the Listening card", async ({ worker }) => {
         startBackend(worker);
         renderAlbumPage();
 
-        await screen.findByText("01.06.2026");
-        expect(detailValue("Type")).toHaveTextContent("Album");
-        // The status is the select at the bottom of the card, not a fact row.
-        expect(screen.queryByText("Status", { selector: "dt" })).not.toBeInTheDocument();
-        expect(screen.getByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" })).toHaveTextContent("Listened");
-        expect(detailValue("Released")).toHaveTextContent("01.06.2026");
-        expect(detailValue("Songs")).toHaveTextContent("7");
-        expect(detailValue("Length")).toHaveTextContent("17 minutes");
-        expect(detailValue("Rating")).toHaveTextContent("7.5");
-        expect(detailValue("Rated")).toHaveTextContent("3/4 songs · 1 song skipped");
-        expect(screen.getByRole("list", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
+        const title = await screen.findByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" });
+        const card = title.closest<HTMLElement>('[data-slot="card"]')!;
+        expect(within(card).getByText("Album")).toBeInTheDocument();
+        expect((await within(card).findAllByRole("link", { name: "tripleS" }))[0]).toHaveAttribute("href", "/artists/triples");
+        expect(card).toHaveTextContent("01.06.2026");
+        expect(card).toHaveTextContent("7 songs");
+        expect(card).toHaveTextContent("17 minutes");
+        expect(card).toHaveTextContent("Rating: 7.5");
+        // The status is the select at the bottom of the card, not a fact.
+        expect(within(card).getByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" })).toHaveTextContent("Listened");
+        expect(within(card).getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });
 
     test("does not show an album of another artist", async ({ worker }) => {

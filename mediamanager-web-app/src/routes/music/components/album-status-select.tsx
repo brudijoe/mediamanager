@@ -22,10 +22,12 @@ const statusItems: Array<{ label: string; value: AlbumStatus }> = [
 
 type AlbumStatusSelectProps = {
     album: Pick<AlbumDto, "id" | "title" | "status" | "artistId" | "artistName">;
+    /** Width of the select, e.g. as wide as the cover above it on the To-Listen cards. */
+    className?: string;
 };
 
 /** Changes the status right away; asks for the artist first when needed. */
-export function AlbumStatusSelect({ album }: AlbumStatusSelectProps) {
+export function AlbumStatusSelect({ album, className }: AlbumStatusSelectProps) {
     const updateMutation = useUpdateAlbum();
     const [listenedDialogOpen, setListenedDialogOpen] = useState(false);
 
@@ -49,7 +51,7 @@ export function AlbumStatusSelect({ album }: AlbumStatusSelectProps) {
                 }}
             >
                 {/* No visible label: the selected value ("Listening") already explains the control. */}
-                <SelectTrigger size="sm" aria-label={`Change status of ${album.title}`}>
+                <SelectTrigger size="sm" className={className} aria-label={`Change status of ${album.title}`}>
                     <SelectValue />
                 </SelectTrigger>
                 <SelectContent alignItemWithTrigger={false}>
