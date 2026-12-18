@@ -1,8 +1,8 @@
-// `npm run coverage`: measures the coverage of frontend and backend and adds the totals to the
-// history that the /coverage page shows, so a change can be compared with the earlier numbers.
+// `npm run coverage`: measures the coverage of frontend and backend and saves the totals as this
+// week's entry of the history that the /coverage page shows, so the weeks can be compared.
 import { execSync } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
-import { appendMeasurement, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
+import { isoWeek, recordMeasurement, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
 const HISTORY_FILE = "mediamanager-web-app/src/routes/coverage/coverage-history.json";
 
@@ -26,11 +26,12 @@ const backend = totalsFromLcov(readFileSync("mediamanager-backend/lcov.info", "u
 const commit = git("rev-parse --short HEAD");
 const changed = git(`status --porcelain -- . ":(exclude)${HISTORY_FILE}"`).length > 0;
 
-const measurement = { date: new Date().toISOString(), commit, uncommittedChanges: changed, frontend, backend };
+const now = new Date();
+const measurement = { week: isoWeek(now), date: now.toISOString(), commit, uncommittedChanges: changed, frontend, backend };
 const history = JSON.parse(readFileSync(HISTORY_FILE, "utf8"));
-writeFileSync(HISTORY_FILE, `${JSON.stringify(appendMeasurement(history, measurement), null, 2)}\n`);
+writeFileSync(HISTORY_FILE, `${JSON.stringify(recordMeasurement(history, measurement), null, 2)}\n`);
 
-console.log("\nCoverage saved to the history (lines / branches / functions):");
+console.log(`\nCoverage saved as ${measurement.week} (lines / branches / functions):`);
 console.log(`  Frontend: ${frontend.lines} % / ${frontend.branches} % / ${frontend.functions} %`);
 console.log(`  Backend:  ${backend.lines} % / ${backend.branches} % / ${backend.functions} %`);
 // One commit per change: the numbers travel with the code they were measured on.

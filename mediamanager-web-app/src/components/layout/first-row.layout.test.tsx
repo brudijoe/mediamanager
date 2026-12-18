@@ -55,7 +55,7 @@ describe("First row of the pages", () => {
         const videos = await firstCardTop(worker, width, <VideosPage />, /^Watching video$/);
         const music = await firstCardTop(worker, width, <MusicPage />, /tripleS/);
         const keywords = await firstCardTop(worker, width, <KeywordsPage />, /^funny$/);
-        const coverage = await firstCardTop(worker, width, <CoveragePage />, /^Lines$/);
+        const coverage = await firstCardTop(worker, width, <CoveragePage />, /^All coverage$/);
 
         // The 32px first row, then the 12px gap of the page's space-y-3.
         expect(artists).toBe(44);

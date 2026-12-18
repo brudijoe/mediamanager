@@ -42,9 +42,31 @@ export function totalsFromLcov(lcov) {
     };
 }
 
-/** The history with one more measurement at the end (oldest first, like a log). */
-export function appendMeasurement(history, measurement) {
-    return [...history, measurement];
+/**
+ * The ISO calendar week of a date, e.g. "2026-W51". Weeks start on Monday, and week 1 is the week
+ * with the year's first Thursday, so a few days around New Year belong to the other year's week
+ * (28.12.2026 to 03.01.2027 is "2026-W53"). Counted in UTC, like the measurement's timestamp.
+ */
+export function isoWeek(date) {
+    const day = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate()));
+    // Monday = 1 … Sunday = 7.
+    const weekday = day.getUTCDay() || 7;
+    // The Thursday of the same week decides the year and the week number.
+    day.setUTCDate(day.getUTCDate() + 4 - weekday);
+    const year = day.getUTCFullYear();
+    const firstDayOfYear = Date.UTC(year, 0, 1);
+    const week = Math.floor((day.getTime() - firstDayOfYear) / 86_400_000 / 7) + 1;
+    return `${year}-W${String(week).padStart(2, "0")}`;
+}
+
+/**
+ * The history with the new measurement as its last entry (oldest first). The history keeps one
+ * measurement per week: a run in a week that was already measured replaces that week's numbers,
+ * because single runs differ only by a few hundredths.
+ */
+export function recordMeasurement(history, measurement) {
+    const otherWeeks = history.filter((entry) => entry.week !== measurement.week);
+    return [...otherWeeks, measurement];
 }
 
 /** A Markdown table of the totals for the summary of a GitHub Actions run. */

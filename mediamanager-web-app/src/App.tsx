@@ -3,6 +3,7 @@ import { RootLayout } from "@/components/layout/root-layout";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
+import { CoverageYearPage } from "@/routes/coverage/coverage-year-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
@@ -27,6 +28,7 @@ function App() {
         <Route path="videos" element={<VideosPage />} />
         <Route path="keywords" element={<KeywordsPage />} />
         <Route path="coverage" element={<CoveragePage />} />
+        <Route path="coverage/:year" element={<CoverageYearPage />} />
         {/* Old URL, kept so bookmarks still work. */}
         <Route path="videos/keywords" element={<Navigate to="/keywords" replace />} />
 

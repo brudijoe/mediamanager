@@ -1,15 +1,48 @@
+import { useState } from "react";
 import { Gauge } from "lucide-react";
+import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { EmptyState } from "@/components/common/empty-state";
+import { LinkBox } from "@/components/common/link-box";
 import { PageHeader } from "@/components/layout/page-header";
-import { coverageHistory } from "./coverage-history";
+import { coverageHistory, coverageWeeks, coverageYearPath, groupWeeksByYear, weekCountLabel } from "./coverage-history";
 import { CoverageTable } from "./coverage-table";
 
+/** All weeks in one box, then one link per year, like an artist's music. */
+function CoverageYears() {
+    const [allOpen, setAllOpen] = useState(false);
+    const weeks = coverageWeeks(coverageHistory);
+
+    return (
+        <div className="space-y-3">
+            <CollapsibleBox
+                title="All coverage"
+                meta={weekCountLabel(weeks.length)}
+                label={`All coverage (${weeks.length})`}
+                open={allOpen}
+                onOpenChange={setAllOpen}
+            >
+                <CoverageTable weeks={weeks} label="All coverage" />
+            </CollapsibleBox>
+
+            {groupWeeksByYear(weeks).map((group) => (
+                <LinkBox
+                    key={group.year}
+                    title={String(group.year)}
+                    meta={weekCountLabel(group.weeks.length)}
+                    label={`Coverage ${group.year} (${group.weeks.length})`}
+                    to={coverageYearPath(group.year)}
+                />
+            ))}
+        </div>
+    );
+}
+
 /**
- * "/coverage": how much of frontend and backend the tests cover, per run of `npm run coverage`,
- * so a change can be compared with the numbers before it.
+ * "/coverage": how much of frontend and backend the tests cover, one measurement per calendar
+ * week, so the weeks can be compared. Single runs differ too little to say anything.
  */
 export function CoveragePage() {
-    let content = <CoverageTable measurements={coverageHistory} />;
+    let content = <CoverageYears />;
     if (coverageHistory.length === 0) {
         content = <EmptyState icon={Gauge} title="No coverage measured yet" description="Run npm run coverage in the repository." />;
     }

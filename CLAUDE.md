@@ -34,7 +34,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
   up a new Pi needs the full playbook (see the homelab README).
-- `.github/workflows/ci.yml` – tests, lint, type check, knip, a check that
+- `.github/workflows/ci.yml` – tests (with coverage minimums), lint, type check, knip, a check that
   `openapi.d.ts` matches `openapi.yaml`, and the end-to-end smoke test
   (`e2e/`: whole stack in Docker, checked with curl, no YouTube calls). Runs on pull requests and other
   branches; on `main` it is called by `docker-images.yml`.
@@ -56,7 +56,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Frontend coverage report (HTML in `mediamanager-web-app/coverage/`) | `npm --prefix mediamanager-web-app run test:coverage` |
 | Backend tests only | `npm --prefix mediamanager-backend test` |
 | Backend coverage report (table in the terminal) | `npm --prefix mediamanager-backend run test:coverage` |
-| Coverage of both, saved to the history on `/coverage` | `npm run coverage` before committing (commit `coverage-history.json` with the change) |
+| Coverage of both, saved as this week's entry on `/coverage` | `npm run coverage` about once a week, before committing (commit `coverage-history.json` with the change) |
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
@@ -484,14 +484,26 @@ needs no error code of its own.
     nothing to do with what the test checks, e.g. the link list in the
     videos page toolbar test.
 - **Coverage history:** `npm run coverage` (`scripts/coverage/`) runs both
-  coverage reports and appends the totals (lines, branches, functions, with
-  date and commit) to `src/routes/coverage/coverage-history.json` in the web
-  app. The `/coverage` page shows them as a table with the change since the
-  run before. Measured on demand, **before** committing: the history file goes
-  into the same commit as the change (no extra commit), and the page shows
-  such an entry as "after <commit>". CI only writes the totals into the
-  summary of each run (`write-summary.mjs`) and never commits. The helpers
-  have their own tests (`node --test scripts/`, part of `npm test` and CI).
+  coverage reports and saves the totals (lines, branches, functions, with
+  ISO week, date and commit) to `src/routes/coverage/coverage-history.json`
+  in the web app: **one entry per calendar week**, a second run in the same
+  week replaces it (single runs differ only by a few hundredths). The
+  `/coverage` page shows "All coverage" as a `CollapsibleBox`, then one
+  `LinkBox` per year (`/coverage/2026`), like an artist's music; each row is
+  a week with the change since the week before, only from ±0.5 (smaller is
+  noise). Measured about once a week (or after a larger feature), **before**
+  committing: the history file goes into the same commit as the change (no
+  extra commit), and the page shows such an entry as "after <commit>". CI
+  writes the totals into the summary of each run (`write-summary.mjs`) and
+  never commits.
+- **Coverage minimums:** CI fails when the coverage falls below a minimum:
+  `thresholds` in `mediamanager-web-app/vite.config.ts` and the
+  `--test-coverage-*` flags of `test:coverage` in
+  `mediamanager-backend/package.json`, each the whole percent below the
+  measured coverage. They guard against losing tests, they are no target:
+  raise them when the coverage has grown for good, never write tests only
+  for the number. The helpers have their own tests (`node --test scripts/`,
+  part of `npm test` and CI).
 - Backend tests use `node --test` via `tsx`; new test files must be added to
   `test:unit` or `test:db` in `mediamanager-backend/package.json` (`npm test`
   runs both).

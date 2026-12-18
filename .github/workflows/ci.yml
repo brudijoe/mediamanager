@@ -51,13 +51,16 @@ jobs:
       - name: Test the coverage scripts
         run: node --test ../scripts/
 
-      # Runs the tests once more with coverage (a few seconds) and shows the
-      # totals in the run's summary, so every run has its numbers. `npm test`
-      # above keeps the unit and database tests apart; the coverage run does not.
+      # Runs the tests once more with coverage (a few seconds); it fails below the
+      # minimums in package.json. `npm test` above keeps the unit and database
+      # tests apart; the coverage run does not.
       - name: Coverage
-        run: |
-          npm run test:coverage
-          node ../scripts/coverage/write-summary.mjs backend
+        run: npm run test:coverage
+
+      # Also when the minimum failed, so the run shows how far below it is.
+      - name: Show the coverage in the run's summary
+        if: ${{ !cancelled() }}
+        run: node ../scripts/coverage/write-summary.mjs backend
 
       # Fails when schema.ts changed but no migration was generated; the Pi would
       # otherwise run code against columns that do not exist. --explain is a dry
@@ -106,10 +109,13 @@ jobs:
 
       # The same tests as `npm run test:run`, with coverage, so the totals can
       # go into the run's summary without running the slow browser tests twice.
+      # Fails below the minimums in vite.config.ts.
       - name: Test with coverage
         run: npm run test:coverage
 
+      # Also when the minimum failed, so the run shows how far below it is.
       - name: Show the coverage in the run's summary
+        if: ${{ !cancelled() }}
         run: node ../scripts/coverage/write-summary.mjs frontend
 
       - name: Find unused files, exports and dependencies

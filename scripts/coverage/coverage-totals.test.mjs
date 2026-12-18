@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appendMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
+import { isoWeek, recordMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
 test("reads the totals from Vitest's summary", () => {
     const summary = {
@@ -28,11 +28,34 @@ test("counts nothing to cover as fully covered", () => {
     assert.deepEqual(totalsFromLcov("SF:src/a.ts\nLF:0\nLH:0\nend_of_record"), { lines: 100, branches: 100, functions: 100 });
 });
 
-test("adds a measurement at the end and keeps the old ones", () => {
-    const old = { date: "2026-12-01T10:00:00.000Z" };
-    const next = { date: "2026-12-17T10:00:00.000Z" };
+test("names the ISO calendar week of a date", () => {
+    assert.equal(isoWeek(new Date("2026-12-18T13:37:35.046Z")), "2026-W51");
+    // Monday starts a new week.
+    assert.equal(isoWeek(new Date("2026-12-14T00:00:00.000Z")), "2026-W51");
+    assert.equal(isoWeek(new Date("2026-12-13T23:59:59.000Z")), "2026-W50");
+});
 
-    assert.deepEqual(appendMeasurement([old], next), [old, next]);
+test("counts the days around New Year to the week of the year that has its Thursday", () => {
+    // Thursday 31.12.2026: the whole week from 28.12. to 03.01. is the last week of 2026.
+    assert.equal(isoWeek(new Date("2027-01-03T12:00:00.000Z")), "2026-W53");
+    assert.equal(isoWeek(new Date("2027-01-04T12:00:00.000Z")), "2027-W01");
+    // Thursday 01.01.2026: 29.12.2025 already belongs to the first week of 2026.
+    assert.equal(isoWeek(new Date("2025-12-29T12:00:00.000Z")), "2026-W01");
+});
+
+test("adds the measurement of a new week at the end and keeps the old weeks", () => {
+    const old = { week: "2026-W50", date: "2026-12-10T10:00:00.000Z" };
+    const next = { week: "2026-W51", date: "2026-12-17T10:00:00.000Z" };
+
+    assert.deepEqual(recordMeasurement([old], next), [old, next]);
+});
+
+test("replaces the measurement of a week that was already measured", () => {
+    const older = { week: "2026-W50", date: "2026-12-10T10:00:00.000Z" };
+    const first = { week: "2026-W51", date: "2026-12-14T10:00:00.000Z" };
+    const second = { week: "2026-W51", date: "2026-12-18T10:00:00.000Z" };
+
+    assert.deepEqual(recordMeasurement([older, first], second), [older, second]);
 });
 
 test("writes the totals as a table for the summary of a CI run", () => {

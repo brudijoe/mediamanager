@@ -1,3 +1,4 @@
+import { COVERAGE_PATH } from "@/components/layout/header-links";
 import history from "./coverage-history.json";
 
 /** Covered share in percent, e.g. 82.33. */
@@ -7,8 +8,13 @@ export type CoverageTotals = {
     functions: number;
 };
 
-/** One run of `npm run coverage` (repository root), which appends it to coverage-history.json. */
+/**
+ * The coverage of one calendar week: the last run of `npm run coverage` (repository root) in that
+ * week, which replaces earlier runs of the same week in coverage-history.json.
+ */
 export type CoverageMeasurement = {
+    /** The ISO calendar week, e.g. "2026-W51". */
+    week: string;
     /** When it was measured, as an ISO timestamp. */
     date: string;
     /** The commit the measurement was taken on, e.g. "6b5f40f". */
@@ -23,5 +29,60 @@ export type CoverageMeasurement = {
     backend: CoverageTotals;
 };
 
-/** All measurements, oldest first. Built into the app, so the deployed page shows the history of its build. */
+/** One week of the history together with the week before it, which its changes are compared with. */
+export type CoverageWeek = {
+    measurement: CoverageMeasurement;
+    /** The week measured before, undefined for the first week. */
+    previous: CoverageMeasurement | undefined;
+};
+
+/** All weeks, oldest first. Built into the app, so the deployed page shows the history of its build. */
 export const coverageHistory: CoverageMeasurement[] = history;
+
+/** The year of an ISO week, e.g. 2026 for "2026-W53" (which ends on 03.01.2027). */
+export function weekYear(week: string): number {
+    return Number(week.slice(0, 4));
+}
+
+/** The number of an ISO week, e.g. 51 for "2026-W51". */
+export function weekNumber(week: string): number {
+    return Number(week.slice(6));
+}
+
+/**
+ * The weeks newest first, each with the week before it. Computed over the whole history, so the
+ * first week of a year is still compared with the last week of the year before.
+ */
+export function coverageWeeks(measurements: CoverageMeasurement[]): CoverageWeek[] {
+    return measurements
+        .map((measurement, index) => ({ measurement, previous: measurements[index - 1] }))
+        .reverse();
+}
+
+/** The years with measurements, newest first, each with its weeks (newest first). */
+export function groupWeeksByYear(weeks: CoverageWeek[]): Array<{ year: number; weeks: CoverageWeek[] }> {
+    const groups: Array<{ year: number; weeks: CoverageWeek[] }> = [];
+    for (const week of weeks) {
+        const year = weekYear(week.measurement.week);
+        const group = groups.find((existing) => existing.year === year);
+        if (group) {
+            group.weeks.push(week);
+        } else {
+            groups.push({ year, weeks: [week] });
+        }
+    }
+    return groups;
+}
+
+/** "1 week", "3 weeks". */
+export function weekCountLabel(count: number): string {
+    if (count === 1) {
+        return "1 week";
+    }
+    return `${count} weeks`;
+}
+
+/** "/coverage/2026": the page with the weeks of one year. */
+export function coverageYearPath(year: number): string {
+    return `${COVERAGE_PATH}/${year}`;
+}

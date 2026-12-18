@@ -46,8 +46,7 @@ export default defineConfig({
     },
     setupFiles: ["./src/testing/setup.ts"],
     clearMocks: true,
-    // Only collected with `npm run test:coverage`. No minimum on purpose:
-    // the report shows gaps, a threshold would only invite tests for the number.
+    // Only collected with `npm run test:coverage`.
     coverage: {
       provider: "v8",
       // Listing `include` also reports files that no test loads at all.
@@ -61,6 +60,10 @@ export default defineConfig({
       ],
       // json-summary: the totals that `npm run coverage` saves to the history.
       reporter: ["text-summary", "html", "json-summary"],
+      // CI fails when the coverage falls below these numbers. They are the whole percent below the
+      // coverage of week 51/2026 (same as the backend's in its package.json): no target to write
+      // tests for, only a guard against losing tests. Raise them when the coverage has grown.
+      thresholds: { lines: 95, branches: 88, functions: 96 },
     },
   },
 })
