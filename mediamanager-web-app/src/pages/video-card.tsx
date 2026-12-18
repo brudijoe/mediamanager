@@ -56,12 +56,12 @@ function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
 export function VideoCardSkeleton() {
     return (
         <Card className="gap-0 overflow-hidden py-0" aria-hidden="true">
+            <div className="mx-3 mt-3 overflow-hidden rounded-xl">
+                <Skeleton className="aspect-video w-full" />
+            </div>
             <div className="space-y-2 p-3">
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="h-5 w-2/3" />
-            </div>
-            <div className="mx-3 mb-3 overflow-hidden rounded-xl">
-                <Skeleton className="aspect-video w-full" />
             </div>
         </Card>
     );
@@ -314,61 +314,10 @@ export function VideoCard({
             >
                 {(openDialog) => (
                     <>
-                        <div className="space-y-2 p-3">
-                            <div className="space-y-2">
-                                {/* Same order as the other cards: channel, then the title. */}
-                                <div>
-                                    <p className="break-words text-sm text-muted-foreground">
-                                        {channelUrl && video.channelName ? (
-                                            <button
-                                                type="button"
-                                                className="cursor-pointer hover:underline"
-                                                onClick={() => openDialog({
-                                                    url: channelUrl,
-                                                })}
-                                            >
-                                                {video.channelName}
-                                            </button>
-                                        ) : (
-                                            video.channelName || "Channel unavailable"
-                                        )}
-                                    </p>
-                                    <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
-                                        {title || "Video title unavailable"}
-                                    </h3>
-                                </div>
-                                {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
-                                {!video.thumbnailUrl && (
-                                    <div data-testid="video-card-actions" className="flex flex-wrap items-center gap-2">
-                                        {renderStatusSelect()}
-                                        {video.status === "watching" && (
-                                            <TimestampButton
-                                                time={formatWatchPosition(video)}
-                                                label="Continue watching from saved time"
-                                                title="Continue watching from saved time"
-                                                onClick={() => openDialog({ withTimestamp: true })}
-                                            />
-                                        )}
-                                        <div className="ml-auto flex items-center gap-2">
-                                            {renderVideoActions(false)}
-                                            {/* Delete last, as far from the status as possible, like on every card. */}
-                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
-                                        </div>
-                                    </div>
-                                )}
-                            </div>
-                            {refreshError && (
-                                <FieldError>
-                                    {refreshError}
-                                </FieldError>
-                            )}
-                            {!title && (
-                                <p className="truncate text-xs text-muted-foreground">{video.url}</p>
-                            )}
-                        </div>
-
+                        {/* Thumbnail first, names below: two Watching cards side by side keep their
+                            thumbnails at the same height, however long the titles are. */}
                         {video.thumbnailUrl && (
-                            <div data-testid="video-card-thumbnail" className="relative mx-3 mb-3 overflow-hidden rounded-xl">
+                            <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-xl">
                                 {/* Only videos in progress have a position to continue from. */}
                                 {video.status === "watching" ? (
                                     <PlayableThumbnail
@@ -440,6 +389,59 @@ export function VideoCard({
                                 </ThumbnailControls>
                             </div>
                         )}
+                        <div className="space-y-2 p-3">
+                            <div className="space-y-2">
+                                {/* Channel, then the title, like on the other cards. */}
+                                <div>
+                                    <p className="break-words text-sm text-muted-foreground">
+                                        {channelUrl && video.channelName ? (
+                                            <button
+                                                type="button"
+                                                className="cursor-pointer hover:underline"
+                                                onClick={() => openDialog({
+                                                    url: channelUrl,
+                                                })}
+                                            >
+                                                {video.channelName}
+                                            </button>
+                                        ) : (
+                                            video.channelName || "Channel unavailable"
+                                        )}
+                                    </p>
+                                    <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
+                                        {title || "Video title unavailable"}
+                                    </h3>
+                                </div>
+                                {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
+                                {!video.thumbnailUrl && (
+                                    <div data-testid="video-card-actions" className="flex flex-wrap items-center gap-2">
+                                        {renderStatusSelect()}
+                                        {video.status === "watching" && (
+                                            <TimestampButton
+                                                time={formatWatchPosition(video)}
+                                                label="Continue watching from saved time"
+                                                title="Continue watching from saved time"
+                                                onClick={() => openDialog({ withTimestamp: true })}
+                                            />
+                                        )}
+                                        <div className="ml-auto flex items-center gap-2">
+                                            {renderVideoActions(false)}
+                                            {/* Delete last, as far from the status as possible, like on every card. */}
+                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
+                                        </div>
+                                    </div>
+                                )}
+                            </div>
+                            {refreshError && (
+                                <FieldError>
+                                    {refreshError}
+                                </FieldError>
+                            )}
+                            {!title && (
+                                <p className="truncate text-xs text-muted-foreground">{video.url}</p>
+                            )}
+                        </div>
+
                     </>
                 )}
             </DialogOpenYouTubeLink>

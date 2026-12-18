@@ -37,6 +37,33 @@ function youtubeRed() {
 }
 
 describe("VideoCard layout", () => {
+    it("keeps the thumbnails of two cards side by side at the same height, however long the titles are", () => {
+        const cardProps = {
+            fetchedAt: Date.now(),
+            isDeleting: false,
+            isRefreshing: false,
+            refreshError: null,
+            isSavingDetails: false,
+            detailsError: null,
+            onDelete: vi.fn(),
+            onRefresh: vi.fn(),
+            onSaveDetails: vi.fn(),
+        };
+        // Same columns as two Watching cards on a wide screen.
+        render(
+            <div className="grid w-[900px] grid-cols-2 gap-3">
+                <VideoCard {...cardProps} video={{ ...video, id: 1, title: "Short" }} />
+                <VideoCard
+                    {...cardProps}
+                    video={{ ...video, id: 2, title: "A very long title that needs several lines in a card of this width ".repeat(3) }}
+                />
+            </div>,
+        );
+
+        const [first, second] = screen.getAllByTestId("video-card-thumbnail");
+        expect(second.getBoundingClientRect().top).toBeCloseTo(first.getBoundingClientRect().top, 0);
+    });
+
     it("uses the YouTube red for the watch progress bar", () => {
         renderCard({ status: "watching", positionSeconds: 60 });
 

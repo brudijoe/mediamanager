@@ -224,8 +224,12 @@ old code.
   `@/components/common/card-actions`): what the user sets on the left (status
   select, a highlight's time), what they do with the item on the right
   (edit, then delete as the last item). So the user finds everything they
-  can change in one place, and delete sits farthest from the status. On a
-  video thumbnail the bar at its bottom is that row; on phones the Watching
+  can change in one place, and delete sits farthest from the status. Video
+  cards with a thumbnail (Watching, To-Watch) are the exception to "names
+  on top": the thumbnail comes first and channel and title sit below it, so
+  two cards side by side keep their thumbnails at the same height. On a
+  video thumbnail the bar at its bottom is that row (To-Watch: only status
+  and delete, no play button or timeline); on phones the Watching
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
 - **Artist and member pages** show the name and picture only on an

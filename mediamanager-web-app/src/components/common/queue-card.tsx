@@ -18,9 +18,9 @@ type QueueCardProps = {
 };
 
 /**
- * Card for the To-Watch and To-Listen columns. Both use this one layout, so they only
- * differ in their picture (16:9 thumbnail, or a small cover with facts): names on top, the
- * picture below, and the status with delete at the bottom.
+ * Card for the To-Listen column: names on top, the cover with its facts below, and the
+ * status with delete at the bottom. To-Watch has its own card, built like Watching, with
+ * the controls on the thumbnail.
  */
 export function QueueCard({ testId, subtitle, title, media, status, deleteButton, children }: QueueCardProps) {
     return (

@@ -116,6 +116,28 @@ describe("VideoBoard", () => {
         expect(within(toWatch).getByText("No videos to watch yet")).toBeInTheDocument();
     });
 
+    test("puts status and delete of a video to watch on its thumbnail, like on the Watching card", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "to-watch" }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const card = await screen.findByTestId("video-card-1");
+        const controls = within(within(card).getByTestId("video-card-thumbnail")).getByTestId("video-card-actions");
+        expect(within(controls).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
+        expect(within(controls).getByRole("button", { name: /Delete/ })).toBeInTheDocument();
+    });
+
+    test("keeps status and delete of a video to watch without a thumbnail below its title", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "to-watch", thumbnailUrl: null }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const card = await screen.findByTestId("video-card-1");
+        expect(within(card).queryByTestId("video-card-thumbnail")).not.toBeInTheDocument();
+        const title = within(card).getByRole("heading", { name: "First video" });
+        const status = within(card).getByRole("combobox", { name: "Change status" });
+        expect(title.compareDocumentPosition(status) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        expect(within(card).getByRole("button", { name: /Delete/ })).toBeInTheDocument();
+    });
+
     test("offers Add link below the last video to watch", async ({ worker }) => {
         startBackend(worker, [{ ...video, id: 2 }, { ...video, id: 3 }]);
         renderWithQueryClient(<VideoBoard />);
@@ -385,7 +407,7 @@ describe("VideoBoard layout on different screens", () => {
         expect(deleteButton.backgroundColor).toBe(copyLink.backgroundColor);
     });
 
-    test("stacks names, thumbnail, and status with delete of a video to watch on a 320px phone", async ({ worker }) => {
+    test("puts status and delete of a video to watch on its thumbnail and the names below it on a 320px phone", async ({ worker }) => {
         await renderOnScreen(worker, 320, 1);
 
         const card = screen.getByTestId("video-card-3");
@@ -393,12 +415,14 @@ describe("VideoBoard layout on different screens", () => {
         const thumbnail = (card.querySelector("img") as HTMLImageElement).getBoundingClientRect();
         const status = within(card).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
         const deleteButton = within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect();
-        expect(thumbnail.top).toBeGreaterThan(title.bottom);
-        expect(status.top).toBeGreaterThan(thumbnail.bottom);
+        expect(title.top).toBeGreaterThan(thumbnail.bottom);
+        // Status and delete sit in the bar at the bottom of the thumbnail.
+        expect(status.top).toBeGreaterThan(thumbnail.top);
+        expect(status.bottom).toBeLessThanOrEqual(thumbnail.bottom);
         // Delete sits in the status row, at the right edge.
         expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
         expect(deleteButton.left).toBeGreaterThan(status.right);
-        expect(deleteButton.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
+        expect(deleteButton.right).toBeLessThanOrEqual(thumbnail.right);
     });
 
     test("shows the whole title of a video to watch, however long", async ({ worker }) => {

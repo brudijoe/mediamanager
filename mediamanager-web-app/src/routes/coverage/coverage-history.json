@@ -73,5 +73,20 @@
       "branches": 84.53,
       "functions": 88.84
     }
+  },
+  {
+    "date": "2026-12-18T08:47:33.268Z",
+    "commit": "20df281",
+    "uncommittedChanges": true,
+    "frontend": {
+      "lines": 95.23,
+      "branches": 88.72,
+      "functions": 96.32
+    },
+    "backend": {
+      "lines": 97.76,
+      "branches": 84.53,
+      "functions": 88.84
+    }
   }
 ]
