@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
+import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
 import { cn } from "cn";
@@ -7,6 +7,8 @@ import { cn } from "cn";
 type SubtitlePillProps = {
     englishSubtitles: boolean | null;
     subtitleCheckFailed: boolean;
+    /** False for videos that are not Korean: their status is neutral, a check stays possible. */
+    subtitlesNeeded: boolean;
     isRefreshing: boolean;
     /** Point in time (ms) from which the backend allows the next refresh. */
     refreshAvailableAt: number;
@@ -20,9 +22,17 @@ type SubtitleStatus = {
     className: string;
 };
 
-function getSubtitleStatus(englishSubtitles: boolean | null, subtitleCheckFailed: boolean): SubtitleStatus {
+function getSubtitleStatus(
+    englishSubtitles: boolean | null,
+    subtitleCheckFailed: boolean,
+    subtitlesNeeded: boolean,
+): SubtitleStatus {
     if (englishSubtitles === true) {
         return { label: "English subtitles available", icon: CircleCheck, className: "text-success" };
+    }
+    // Missing subtitles are no problem here, so no red or amber.
+    if (!subtitlesNeeded) {
+        return { label: "No subtitles needed", icon: CircleMinus, className: "text-muted-foreground" };
     }
     if (englishSubtitles === false) {
         return { label: "No English subtitles found", icon: CircleX, className: "text-destructive" };
@@ -58,13 +68,14 @@ function useCooldownSeconds(refreshAvailableAt: number) {
 export function SubtitlePill({
     englishSubtitles,
     subtitleCheckFailed,
+    subtitlesNeeded,
     isRefreshing,
     refreshAvailableAt,
     onRefresh,
     className,
 }: SubtitlePillProps) {
     const remainingSeconds = useCooldownSeconds(refreshAvailableAt);
-    const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed);
+    const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed, subtitlesNeeded);
     const StatusIcon = status.icon;
 
     // Subtitles are there, so there is nothing to refresh: show a plain, non-clickable pill.
@@ -83,8 +94,13 @@ export function SubtitlePill({
         );
     }
 
+    // YouTube may send a translated title, so a Korean video can look foreign.
     let label = `${status.label}. Refresh subtitles`;
     let title = `${status.label}. Refresh subtitles and video metadata`;
+    if (!subtitlesNeeded) {
+        label = `${status.label}. Check subtitles anyway`;
+        title = `${status.label}. Check subtitles anyway and refresh video metadata`;
+    }
     // No `size-*` on the icons: the button size (or the thumbnail controls) decides it.
     let icon = <StatusIcon aria-hidden="true" className={status.className} />;
     let countdown: string | null = null;

@@ -187,6 +187,21 @@ describe("VideoCard", () => {
         expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
+    // YouTube may send a translated title, so the user can still check a video that looks foreign.
+    test("shows a neutral status for a video that needs no subtitles, with a check anyway", async () => {
+        const user = userEvent.setup();
+        const { props } = renderCard({ video: { ...video, englishSubtitles: false, subtitlesNeeded: false } });
+
+        const actions = screen.getByTestId("video-card-actions");
+        const pill = within(actions).getByRole("button", { name: "No subtitles needed. Check subtitles anyway" });
+        // The status icon is the second icon, after the captions icon.
+        expect(pill.querySelectorAll("svg")[1]).toHaveClass("text-muted-foreground");
+        expect(within(actions).queryByRole("button", { name: /No English subtitles found/ })).not.toBeInTheDocument();
+
+        await user.click(pill);
+        expect(props.onRefresh).toHaveBeenCalledOnce();
+    });
+
     test("lets the user refresh subtitles that were not checked yet", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ video: { ...video, englishSubtitles: null } });

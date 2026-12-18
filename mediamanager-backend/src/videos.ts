@@ -17,7 +17,7 @@ import {
 } from './lib/youtube.js';
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
-import { hasEnglishSubtitlesInTitle } from './lib/title-subtitles.js';
+import { hasEnglishSubtitlesInTitle, needsSubtitles } from './lib/title-subtitles.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
@@ -33,6 +33,7 @@ function unknownKeywordsError(names: string[]) {
 
 function addThumbnail<T extends {
     url: string;
+    title: string | null;
     refreshAvailableAt?: Date | null;
     subtitleNotifiedAt?: Date | null;
 }>(video: T) {
@@ -41,6 +42,7 @@ function addThumbnail<T extends {
         ...videoData,
         thumbnailUrl: getYouTubeThumbnailUrl(video.url),
         refreshRemainingMs: Math.max(0, (refreshAvailableAt?.getTime() ?? 0) - Date.now()),
+        subtitlesNeeded: needsSubtitles(video.title),
     };
 }
 

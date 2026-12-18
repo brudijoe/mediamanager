@@ -1492,6 +1492,7 @@ components:
         - englishSubtitles
         - subtitleCheckedAt
         - subtitleCheckFailed
+        - subtitlesNeeded
         - positionSeconds
         - durationSeconds
         - rating
@@ -1540,6 +1541,9 @@ components:
           nullable: true
         subtitleCheckFailed:
           type: boolean
+        subtitlesNeeded:
+          type: boolean
+          description: False when the title has no Korean (Hangul) text; such videos are not checked for subtitles.
         positionSeconds:
           type: integer
           minimum: 0

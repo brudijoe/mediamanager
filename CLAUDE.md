@@ -29,7 +29,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members/keywords, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -253,8 +253,8 @@ old code.
   cards with a thumbnail (Watching, To-Watch) are the exception to "names
   on top" too: the thumbnail comes first and channel and title sit below it, so
   two cards side by side keep their thumbnails at the same height. On a
-  video thumbnail the bar at its bottom is that row (To-Watch: only status
-  and delete, no play button or timeline); on phones the Watching
+  video thumbnail the bar at its bottom is that row (To-Watch: status,
+  subtitles and delete, no play button or timeline); on phones the Watching
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
 - **Artist and member pages** show the name and picture only on an

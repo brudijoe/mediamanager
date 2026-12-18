@@ -12,6 +12,7 @@ function renderMenu(changes: Partial<MenuProps> = {}) {
         url,
         englishSubtitles: false,
         subtitleCheckFailed: false,
+        subtitlesNeeded: true,
         isRefreshing: false,
         refreshAvailableAt: 0,
         onRefresh: vi.fn(),
@@ -37,8 +38,10 @@ describe("SubtitleMenu", () => {
         { englishSubtitles: null, subtitleCheckFailed: true, name: "Subtitle check unavailable", color: "bg-warning" },
         { englishSubtitles: false, subtitleCheckFailed: false, name: "No English subtitles found", color: "bg-destructive" },
         { englishSubtitles: null, subtitleCheckFailed: false, name: "Subtitle status not checked yet", color: "bg-muted-foreground" },
-    ])("colors the bar under the button like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, name, color }) => {
-        renderMenu({ englishSubtitles, subtitleCheckFailed });
+        { englishSubtitles: false, subtitleCheckFailed: false, subtitlesNeeded: false, name: "No subtitles needed", color: "bg-muted-foreground" },
+        { englishSubtitles: true, subtitleCheckFailed: false, subtitlesNeeded: false, name: "English subtitles available", color: "bg-success" },
+    ])("colors the bar under the button like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, subtitlesNeeded = true, name, color }) => {
+        renderMenu({ englishSubtitles, subtitleCheckFailed, subtitlesNeeded });
 
         const button = screen.getByRole("button", { name });
         expect(within(button).getByTestId("subtitle-status-bar")).toHaveClass(color);
@@ -74,6 +77,16 @@ describe("SubtitleMenu", () => {
         await user.click(within(menu).getByRole("menuitem", { name: "Copy link" }));
 
         expect(await within(menu).findByRole("menuitem", { name: "Could not copy link" })).toBeInTheDocument();
+    });
+
+    it("lets the user check a video that needs no subtitles anyway", async () => {
+        const user = userEvent.setup();
+        const props = renderMenu({ subtitlesNeeded: false });
+
+        const menu = await openMenu(user, "No subtitles needed");
+        await user.click(within(menu).getByRole("menuitem", { name: "Check subtitles anyway" }));
+
+        expect(props.onRefresh).toHaveBeenCalledOnce();
     });
 
     it("lets the user check missing subtitles again", async () => {

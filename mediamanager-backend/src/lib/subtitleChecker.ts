@@ -2,7 +2,7 @@ import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { videosTable } from '../db/schema.js';
 import { sendNotification } from './notify.js';
-import { hasEnglishSubtitlesInTitle } from './title-subtitles.js';
+import { hasEnglishSubtitlesInTitle, needsSubtitles } from './title-subtitles.js';
 import { fetchYouTubeVideoInfo, YouTubeRateLimitError } from './youtube-video-info.js';
 
 const notificationsInFlight = new Set<number>();
@@ -11,6 +11,11 @@ async function notifyAvailableSubtitles(video: typeof videosTable.$inferSelect):
     // Subtitles named in the title were there from the start, so there is
     // nothing new to tell the user.
     if (hasEnglishSubtitlesInTitle(video.title)) {
+        return;
+    }
+
+    // Nobody waits for subtitles on a video that is not Korean.
+    if (!needsSubtitles(video.title)) {
         return;
     }
 
@@ -98,14 +103,19 @@ export async function checkVideo(id: number) {
 // Only videos whose answer is still open can bring news. Asking YouTube again
 // about watched videos or ones with English subtitles already found only spends
 // requests: checking all 222 videos in a row got the Pi throttled (HTTP 429).
-export function needsSubtitleCheck(video: { status: string; englishSubtitles: boolean | null }): boolean {
+// Videos that are not Korean need no subtitles at all (ADR 0013).
+export function needsSubtitleCheck(video: {
+    status: string;
+    englishSubtitles: boolean | null;
+    title: string | null;
+}): boolean {
     if (video.status === 'watched') {
         return false;
     }
     if (video.englishSubtitles === true) {
         return false;
     }
-    return true;
+    return needsSubtitles(video.title);
 }
 
 let isChecking = false;
@@ -121,6 +131,7 @@ export async function checkAllVideos(): Promise<void> {
                 id: videosTable.id,
                 status: videosTable.status,
                 englishSubtitles: videosTable.englishSubtitles,
+                title: videosTable.title,
             })
             .from(videosTable);
 

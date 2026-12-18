@@ -24,6 +24,7 @@ const video: VideoDto = {
     englishSubtitles: true,
     subtitleCheckedAt: null,
     subtitleCheckFailed: false,
+    subtitlesNeeded: true,
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,

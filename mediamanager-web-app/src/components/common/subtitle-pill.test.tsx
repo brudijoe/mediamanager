@@ -9,6 +9,7 @@ function Pill({ englishSubtitles }: { englishSubtitles: boolean }) {
         <SubtitlePill
             englishSubtitles={englishSubtitles}
             subtitleCheckFailed={false}
+            subtitlesNeeded
             isRefreshing={false}
             refreshAvailableAt={0}
             onRefresh={vi.fn()}

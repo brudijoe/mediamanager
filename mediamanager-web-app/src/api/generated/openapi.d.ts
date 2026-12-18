@@ -574,6 +574,8 @@ export interface components {
             /** Format: date-time */
             subtitleCheckedAt: string | null;
             subtitleCheckFailed: boolean;
+            /** @description False when the title has no Korean (Hangul) text; such videos are not checked for subtitles. */
+            subtitlesNeeded: boolean;
             positionSeconds: number | null;
             durationSeconds: number | null;
             rating: number | null;

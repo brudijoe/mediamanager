@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { CardActions } from "@/components/common/card-actions";
 import { playerControlClassName } from "@/components/common/player-control";
+import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
-import { useDeleteVideo, useUpdateVideoDetails } from "@/hooks/useVideos";
+import { useDeleteVideo, useRefreshVideoMetadata, useUpdateVideoDetails } from "@/hooks/useVideos";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { detailsWith } from "@/lib/video-details";
 import { DeleteVideoButton, ThumbnailControls, VideoStatusSelect } from "@/pages/video-card";
@@ -11,15 +12,24 @@ import type { VideoDto } from "@/types/types";
 
 type VideoStatus = VideoDto["status"];
 
+type ToWatchVideoCardProps = {
+    video: VideoDto;
+    /** When the video list was loaded (ms), so the refresh countdown starts from there. */
+    fetchedAt: number;
+};
+
 /**
  * Card for the To-Watch column: a slimmed-down Watching card. It only offers what is
- * needed before watching: status and delete, on the thumbnail like on the Watching card.
+ * needed before watching: status, subtitles and delete, on the thumbnail like on the
+ * Watching card. The subtitles decide whether a video can be watched yet.
  */
-export function ToWatchVideoCard({ video }: { video: VideoDto }) {
+export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
     const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
     const updateMutation = useUpdateVideoDetails();
     const deleteMutation = useDeleteVideo();
+    const refreshMutation = useRefreshVideoMetadata();
     const title = video.title?.trim() || "Video title unavailable";
+    const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
 
     function changeStatus(status: VideoStatus) {
         // Watched videos need artist, rating, and description, so ask for them first.
@@ -42,13 +52,26 @@ export function ToWatchVideoCard({ video }: { video: VideoDto }) {
         );
     }
 
-    function renderDeleteButton(onThumbnail: boolean) {
+    // Subtitles left of delete, so delete stays the last item, like on every card.
+    function renderActions(onThumbnail: boolean) {
         return (
-            <DeleteVideoButton
-                isDeleting={deleteMutation.isPending}
-                onDelete={() => deleteMutation.mutate(video.id)}
-                onThumbnail={onThumbnail}
-            />
+            <div className="flex items-center gap-2">
+                <SubtitlePill
+                    key={`${video.id}-${refreshAvailableAt}`}
+                    englishSubtitles={video.englishSubtitles}
+                    subtitleCheckFailed={video.subtitleCheckFailed}
+                    subtitlesNeeded={video.subtitlesNeeded}
+                    isRefreshing={refreshMutation.isPending}
+                    refreshAvailableAt={refreshAvailableAt}
+                    onRefresh={() => refreshMutation.mutate(video.id)}
+                    className={onThumbnail ? playerControlClassName : undefined}
+                />
+                <DeleteVideoButton
+                    isDeleting={deleteMutation.isPending}
+                    onDelete={() => deleteMutation.mutate(video.id)}
+                    onThumbnail={onThumbnail}
+                />
+            </div>
         );
     }
 
@@ -67,7 +90,7 @@ export function ToWatchVideoCard({ video }: { video: VideoDto }) {
                     />
                     <ThumbnailControls timeline={null}>
                         {renderStatusSelect(playerControlClassName)}
-                        <div className="ml-auto">{renderDeleteButton(true)}</div>
+                        <div className="ml-auto">{renderActions(true)}</div>
                     </ThumbnailControls>
                 </div>
             )}
@@ -81,10 +104,12 @@ export function ToWatchVideoCard({ video }: { video: VideoDto }) {
                 </div>
                 {/* Without a thumbnail there is no bar to put the controls on. */}
                 {!video.thumbnailUrl && (
-                    <CardActions actions={renderDeleteButton(false)}>{renderStatusSelect()}</CardActions>
+                    <CardActions actions={renderActions(false)}>{renderStatusSelect()}</CardActions>
                 )}
                 <FieldError>
-                    {updateMutation.error?.message ?? deleteMutation.error?.message}
+                    {updateMutation.error?.message
+                        ?? deleteMutation.error?.message
+                        ?? refreshMutation.error?.message}
                 </FieldError>
             </div>
             {detailsDialogOpen && (

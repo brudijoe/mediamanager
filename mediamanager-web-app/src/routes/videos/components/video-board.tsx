@@ -59,7 +59,7 @@ export function VideoBoard() {
             }
             queue={
                 <StatusSection title="To-Watch" count={toWatchVideos.length}>
-                    <ToWatchList videos={toWatchVideos} />
+                    <ToWatchList videos={toWatchVideos} fetchedAt={dataUpdatedAt} />
                 </StatusSection>
             }
         />
@@ -109,12 +109,12 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
 
 // New links always start as To-Watch, so "Add link" sits at the end of this column
 // instead of taking a whole row above the page.
-function ToWatchList({ videos }: { videos: VideoDto[] }) {
+function ToWatchList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: number }) {
     let list = <EmptyState icon={Video} title="No videos to watch yet" />;
     if (videos.length > 0) {
         list = (
             <div className="grid gap-3">
-                {videos.map((video) => <ToWatchVideoCard key={video.id} video={video} />)}
+                {videos.map((video) => <ToWatchVideoCard key={video.id} video={video} fetchedAt={fetchedAt} />)}
             </div>
         );
     }

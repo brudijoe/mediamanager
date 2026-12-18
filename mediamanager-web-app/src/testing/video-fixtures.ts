@@ -14,6 +14,7 @@ export const testVideo: VideoDto = {
     englishSubtitles: false,
     subtitleCheckedAt: "2026-01-01T00:00:00.000Z",
     subtitleCheckFailed: false,
+    subtitlesNeeded: true,
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,

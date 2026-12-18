@@ -29,6 +29,7 @@ const video: VideoDto = {
     englishSubtitles: null,
     subtitleCheckedAt: null,
     subtitleCheckFailed: false,
+    subtitlesNeeded: true,
     positionSeconds: null,
     durationSeconds: null,
     rating: null,
@@ -109,21 +110,48 @@ describe("VideoBoard", () => {
     });
 
     test("shows an empty state when nothing is left to watch", async ({ worker }) => {
-        startBackend(worker, [{ ...video, status: "watching" }]);
+        // With a duration: otherwise the card refreshes on its own, and that request
+        // could reach the next test's backend after this test has ended.
+        startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
         renderWithQueryClient(<VideoBoard />);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
         expect(within(toWatch).getByText("No videos to watch yet")).toBeInTheDocument();
     });
 
-    test("puts status and delete of a video to watch on its thumbnail, like on the Watching card", async ({ worker }) => {
-        startBackend(worker, [{ ...video, status: "to-watch" }]);
+    test("puts status, subtitles and delete of a video to watch on its thumbnail, like on the Watching card", async ({ worker }) => {
+        // With a duration, so the board does not start a refresh on its own.
+        startBackend(worker, [{ ...video, status: "to-watch", durationSeconds: 600 }]);
         renderWithQueryClient(<VideoBoard />);
 
         const card = await screen.findByTestId("video-card-1");
         const controls = within(within(card).getByTestId("video-card-thumbnail")).getByTestId("video-card-actions");
         expect(within(controls).getByRole("combobox", { name: "Change status" })).toBeInTheDocument();
-        expect(within(controls).getByRole("button", { name: /Delete/ })).toBeInTheDocument();
+        const subtitles = within(controls).getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" });
+        const deleteButton = within(controls).getByRole("button", { name: /Delete/ });
+        // Subtitles left of delete, so delete stays the last item.
+        expect(subtitles.compareDocumentPosition(deleteButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    test("rechecks the subtitles of a video to watch", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "to-watch", durationSeconds: 600 }]);
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        const toWatch = await screen.findByRole("region", { name: "To-Watch 1" });
+        await user.click(within(toWatch).getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
+
+        // The fake backend finds English subtitles; the reloaded list shows them.
+        expect(await within(toWatch).findByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+    });
+
+    test("shows the subtitle status of a video to watch without a thumbnail left of delete", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "to-watch", thumbnailUrl: null, englishSubtitles: true }]);
+        renderWithQueryClient(<VideoBoard />);
+
+        const card = await screen.findByTestId("video-card-1");
+        const subtitles = within(card).getByRole("img", { name: "English subtitles available" });
+        const deleteButton = within(card).getByRole("button", { name: /Delete/ });
+        expect(subtitles.compareDocumentPosition(deleteButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     test("keeps status and delete of a video to watch without a thumbnail below its title", async ({ worker }) => {
@@ -422,6 +450,46 @@ describe("VideoBoard layout on different screens", () => {
         // Delete sits in the status row, at the right edge.
         expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
         expect(deleteButton.left).toBeGreaterThan(status.right);
+        expect(deleteButton.right).toBeLessThanOrEqual(thumbnail.right);
+    });
+
+    // The widest row: the refresh countdown runs next to the status and delete.
+    async function renderToWatchWithCountdown(worker: SetupWorker, width: number) {
+        await import("@/index.css");
+        await page.viewport(width, 900);
+        startBackend(worker, [{ ...video, thumbnailUrl, englishSubtitles: false, refreshRemainingMs: 120_000 }]);
+        renderWithQueryClient(<div className={pageContainerClassName}><VideoBoard /></div>);
+
+        const card = await screen.findByTestId("video-card-1");
+        return {
+            thumbnail: within(card).getByTestId("video-card-thumbnail").getBoundingClientRect(),
+            status: within(card).getByRole("combobox", { name: "Change status" }).getBoundingClientRect(),
+            subtitles: within(card).getByRole("button", { name: /available in 02:00/ }).getBoundingClientRect(),
+            deleteButton: within(card).getByRole("button", { name: "Delete video" }).getBoundingClientRect(),
+        };
+    }
+
+    function middleOf(box: DOMRect) {
+        return box.top + box.height / 2;
+    }
+
+    test("keeps status, subtitles with countdown and delete of a video to watch in one row on the phone", async ({ worker }) => {
+        const { thumbnail, status, subtitles, deleteButton } = await renderToWatchWithCountdown(worker, 432);
+
+        expect(middleOf(subtitles)).toBeCloseTo(middleOf(status), 0);
+        expect(middleOf(deleteButton)).toBeCloseTo(middleOf(status), 0);
+        expect(subtitles.left).toBeGreaterThan(status.right);
+        expect(deleteButton.left).toBeGreaterThan(subtitles.right);
+        expect(deleteButton.right).toBeLessThanOrEqual(thumbnail.right);
+    });
+
+    test("wraps subtitles and delete of a video to watch together on a 320px phone", async ({ worker }) => {
+        const { thumbnail, subtitles, deleteButton } = await renderToWatchWithCountdown(worker, 320);
+
+        // Too narrow for the countdown: both move below the status, delete still last.
+        expect(middleOf(deleteButton)).toBeCloseTo(middleOf(subtitles), 0);
+        expect(deleteButton.left).toBeGreaterThan(subtitles.right);
+        expect(subtitles.left).toBeGreaterThanOrEqual(thumbnail.left);
         expect(deleteButton.right).toBeLessThanOrEqual(thumbnail.right);
     });
 

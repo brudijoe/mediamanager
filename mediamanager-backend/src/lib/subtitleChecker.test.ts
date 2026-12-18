@@ -13,6 +13,8 @@ import {
 beforeEach(resetTestDatabase);
 
 const MINUTE = 60 * 1000;
+// Subtitles matter only for Korean videos, so most tests use a Korean title.
+const KOREAN_TITLE = '트리플에스 비하인드';
 const HOUR = 60 * MINUTE;
 
 // Sets or removes an environment variable for one test, so tests never depend
@@ -88,20 +90,20 @@ async function findVideo(id: number) {
 describe('checking one video', () => {
     it('saves the result and sends one notification when English subtitles are found', async (t) => {
         enableNotifications(t);
-        const { youtubeUrls, notifications } = mockFetch(t, () => watchPage('Video title'));
+        const { youtubeUrls, notifications } = mockFetch(t, () => watchPage(KOREAN_TITLE));
         const video = await addVideo({ subtitleCheckFailed: true });
 
         await checkVideo(video.id);
 
         const saved = await findVideo(video.id);
-        assert.equal(saved.title, 'Video title');
+        assert.equal(saved.title, KOREAN_TITLE);
         assert.equal(saved.channelName, 'Example Channel');
         assert.equal(saved.englishSubtitles, true);
         assert.equal(saved.subtitleCheckFailed, false);
         assert.ok(saved.subtitleCheckedAt instanceof Date);
         assert.ok(saved.subtitleNotifiedAt instanceof Date);
         assert.deepEqual(notifications, [
-            'Example Channel\nVideo title\nhttps://www.youtube.com/watch?v=wfaL-baiNUo',
+            `Example Channel\n${KOREAN_TITLE}\nhttps://www.youtube.com/watch?v=wfaL-baiNUo`,
         ]);
 
         // A second check asks YouTube again, but does not announce the subtitles twice.
@@ -110,9 +112,20 @@ describe('checking one video', () => {
         assert.equal(notifications.length, 1);
     });
 
+    it('does not notify about subtitles on a video that is not Korean', async (t) => {
+        enableNotifications(t);
+        const { notifications } = mockFetch(t, () => watchPage('A Town Called Panic (Full Movie)'));
+        const video = await addVideo();
+
+        await checkVideo(video.id);
+
+        assert.equal((await findVideo(video.id)).englishSubtitles, true);
+        assert.deepEqual(notifications, []);
+    });
+
     it('does not notify when no English subtitles are found', async (t) => {
         enableNotifications(t);
-        const { notifications } = mockFetch(t, () => watchPage('Video title', false));
+        const { notifications } = mockFetch(t, () => watchPage(KOREAN_TITLE, false));
         const video = await addVideo();
 
         await checkVideo(video.id);
@@ -136,7 +149,7 @@ describe('checking one video', () => {
                 notificationsSent += 1;
                 return new Response(null, { status: 200 });
             }
-            return watchPage('Video title');
+            return watchPage(KOREAN_TITLE);
         });
         const video = await addVideo();
 
@@ -187,7 +200,7 @@ describe('checking one video', () => {
     });
 
     it('returns null for an unknown video without asking YouTube', async (t) => {
-        const { youtubeUrls } = mockFetch(t, () => watchPage('Video title'));
+        const { youtubeUrls } = mockFetch(t, () => watchPage(KOREAN_TITLE));
 
         assert.equal(await checkVideo(99), null);
         assert.deepEqual(youtubeUrls, []);
@@ -196,11 +209,16 @@ describe('checking one video', () => {
 
 describe('daily check of all videos', () => {
     it('asks YouTube only about videos whose answer is still open', async (t) => {
-        const { youtubeUrls } = mockFetch(t, () => watchPage('Video title', false));
+        const { youtubeUrls } = mockFetch(t, () => watchPage(KOREAN_TITLE, false));
         await addVideo({ url: 'https://www.youtube.com/watch?v=openVideo01', status: 'to-watch' });
         await addVideo({ url: 'https://www.youtube.com/watch?v=openVideo02', status: 'watching', englishSubtitles: false });
         await addVideo({ url: 'https://www.youtube.com/watch?v=watchedVid1', status: 'watched' });
         await addVideo({ url: 'https://www.youtube.com/watch?v=foundSubs01', englishSubtitles: true });
+        await addVideo({
+            url: 'https://www.youtube.com/watch?v=movieVideo1',
+            title: 'Austin Archives, A Town Called Panic (Full Movie)',
+            englishSubtitles: false,
+        });
 
         await checkAllVideos();
 
@@ -214,7 +232,7 @@ describe('daily check of all videos', () => {
             if (url.includes('v=brokenVideo')) {
                 throw new Error('YouTube is unavailable.');
             }
-            return watchPage('Video title');
+            return watchPage(KOREAN_TITLE);
         });
         const broken = await addVideo({ url: 'https://www.youtube.com/watch?v=brokenVideo' });
         const working = await addVideo({ url: 'https://www.youtube.com/watch?v=workingVid1' });
@@ -228,11 +246,21 @@ describe('daily check of all videos', () => {
 
 describe('which videos are checked and when', () => {
     it('checks only videos that are not watched and have no English subtitles yet', () => {
-        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: null }), true);
-        assert.equal(needsSubtitleCheck({ status: 'watching', englishSubtitles: false }), true);
-        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: true }), false);
-        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: false }), false);
-        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: null }), false);
+        const title = KOREAN_TITLE;
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: null, title }), true);
+        assert.equal(needsSubtitleCheck({ status: 'watching', englishSubtitles: false, title }), true);
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: true, title }), false);
+        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: false, title }), false);
+        assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: null, title }), false);
+    });
+
+    it('checks no video whose title is not Korean', () => {
+        const title = 'Austin Archives, A Town Called Panic (Full Movie)';
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: false, title }), false);
+    });
+
+    it('checks a video whose title is still unknown', () => {
+        assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: null, title: null }), true);
     });
 
     // Dates are built in local time, like the scheduler works, so the tests pass in every time zone.

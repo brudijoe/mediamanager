@@ -29,6 +29,7 @@ function makeVideo(id: number, overrides: Partial<VideoDto>): VideoDto {
         englishSubtitles: null,
         subtitleCheckedAt: null,
         subtitleCheckFailed: false,
+        subtitlesNeeded: true,
         positionSeconds: null,
         durationSeconds: null,
         rating: null,

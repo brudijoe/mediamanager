@@ -268,6 +268,7 @@ export function VideoCard({
                     key={`${video.id}-${refreshAvailableAt}`}
                     englishSubtitles={video.englishSubtitles}
                     subtitleCheckFailed={video.subtitleCheckFailed}
+                    subtitlesNeeded={video.subtitlesNeeded}
                     isRefreshing={isRefreshing}
                     refreshAvailableAt={refreshAvailableAt}
                     onRefresh={onRefresh}
@@ -285,6 +286,7 @@ export function VideoCard({
                 url={video.url}
                 englishSubtitles={video.englishSubtitles}
                 subtitleCheckFailed={video.subtitleCheckFailed}
+                subtitlesNeeded={video.subtitlesNeeded}
                 isRefreshing={isRefreshing}
                 refreshAvailableAt={refreshAvailableAt}
                 onRefresh={onRefresh}

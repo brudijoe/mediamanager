@@ -160,6 +160,22 @@ describe('adding a video', () => {
         assert.ok(video.subtitleNotifiedAt instanceof Date);
     });
 
+    it('tells which videos need subtitles from the language of their title', async () => {
+        await addVideo({ url: 'https://www.youtube.com/watch?v=koreanVid01', title: '트리플에스 비하인드' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=movieVideo1', title: 'A Town Called Panic (Full Movie)' });
+
+        const response = await app.request('/videos');
+
+        const { videos } = await response.json();
+        const subtitlesNeeded = Object.fromEntries(
+            videos.map((video: { title: string; subtitlesNeeded: boolean }) => [video.title, video.subtitlesNeeded]),
+        );
+        assert.deepEqual(subtitlesNeeded, {
+            '트리플에스 비하인드': true,
+            'A Town Called Panic (Full Movie)': false,
+        });
+    });
+
     it('trims the URL and starts watching at its timestamp', async (t) => {
         const url = `${VIDEO_URL}&t=2283s`;
         // Only the video page is used without a key.

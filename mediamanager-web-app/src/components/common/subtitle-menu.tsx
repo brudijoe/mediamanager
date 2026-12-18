@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleX, LoaderCircle, RefreshCw, type LucideIcon } from "lucide-react";
+import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, RefreshCw, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -19,6 +19,8 @@ type SubtitleMenuProps = {
     url: string;
     englishSubtitles: boolean | null;
     subtitleCheckFailed: boolean;
+    /** False for videos that are not Korean: their status is neutral, a check stays possible. */
+    subtitlesNeeded: boolean;
     isRefreshing: boolean;
     /** Point in time (ms) from which the backend allows the next refresh. */
     refreshAvailableAt: number;
@@ -33,13 +35,26 @@ type SubtitleStatus = {
     barClassName: string;
 };
 
-function getSubtitleStatus(englishSubtitles: boolean | null, subtitleCheckFailed: boolean): SubtitleStatus {
+function getSubtitleStatus(
+    englishSubtitles: boolean | null,
+    subtitleCheckFailed: boolean,
+    subtitlesNeeded: boolean,
+): SubtitleStatus {
     if (englishSubtitles === true) {
         return {
             label: "English subtitles available",
             icon: CircleCheck,
             textClassName: "text-success",
             barClassName: "bg-success",
+        };
+    }
+    // Missing subtitles are no problem here, so no red or amber.
+    if (!subtitlesNeeded) {
+        return {
+            label: "No subtitles needed",
+            icon: CircleMinus,
+            textClassName: "text-muted-foreground",
+            barClassName: "bg-muted-foreground",
         };
     }
     if (englishSubtitles === false) {
@@ -87,9 +102,11 @@ function useCooldownSeconds(refreshAvailableAt: number) {
     return Math.max(0, Math.ceil((refreshAvailableAt - now) / 1000));
 }
 
-function getRefreshLabel(isRefreshing: boolean, remainingSeconds: number) {
+function getRefreshLabel(isRefreshing: boolean, remainingSeconds: number, subtitlesNeeded: boolean) {
     if (isRefreshing) return "Checking subtitles…";
     if (remainingSeconds > 0) return `Check again in ${formatTime(remainingSeconds)}`;
+    // YouTube may send a translated title, so a Korean video can look foreign.
+    if (!subtitlesNeeded) return "Check subtitles anyway";
     return "Check subtitles again";
 }
 
@@ -108,6 +125,7 @@ export function SubtitleMenu({
     url,
     englishSubtitles,
     subtitleCheckFailed,
+    subtitlesNeeded,
     isRefreshing,
     refreshAvailableAt,
     onRefresh,
@@ -115,7 +133,7 @@ export function SubtitleMenu({
 }: SubtitleMenuProps) {
     const remainingSeconds = useCooldownSeconds(refreshAvailableAt);
     const { state: copyState, copy } = useCopyToClipboard();
-    const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed);
+    const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed, subtitlesNeeded);
     const StatusIcon = status.icon;
     // Available subtitles cannot get any better, so there is nothing to check again.
     const canCheckAgain = englishSubtitles !== true;
@@ -156,7 +174,7 @@ export function SubtitleMenu({
                             onClick={onRefresh}
                         >
                             <RefreshCw aria-hidden="true" />
-                            {getRefreshLabel(isRefreshing, remainingSeconds)}
+                            {getRefreshLabel(isRefreshing, remainingSeconds, subtitlesNeeded)}
                         </DropdownMenuItem>
                     )}
                 </DropdownMenuGroup>

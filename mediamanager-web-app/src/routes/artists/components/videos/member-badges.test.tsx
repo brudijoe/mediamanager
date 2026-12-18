@@ -42,6 +42,7 @@ function video(members: VideoDto["members"]): VideoDto {
         englishSubtitles: null,
         subtitleCheckedAt: null,
         subtitleCheckFailed: false,
+        subtitlesNeeded: true,
         positionSeconds: null,
         durationSeconds: null,
         rating: null,
