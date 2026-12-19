@@ -432,6 +432,7 @@ describe("VideoCard", () => {
             videoId: 1,
             description: "Sad moment",
             positionSeconds: 30,
+            endSeconds: null,
             keywords: ["sad"],
             members: [],
             createdAt: "2026-01-01T00:00:00.000Z",

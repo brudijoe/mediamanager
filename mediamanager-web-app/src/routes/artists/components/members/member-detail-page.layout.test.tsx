@@ -30,6 +30,7 @@ const video = {
         videoId: 21,
         description: "Funny Face",
         positionSeconds: 30,
+        endSeconds: null,
         keywords: [],
         members: [onVideo],
         createdAt: "2026-01-01T00:00:00.000Z",

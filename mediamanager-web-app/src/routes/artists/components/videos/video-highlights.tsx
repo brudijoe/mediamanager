@@ -9,9 +9,9 @@ import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideos";
-import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
+import { formatHighlightTime, highlightTitle } from "./highlight-label";
 import { HighlightMembers } from "./highlight-members";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 
@@ -39,16 +39,23 @@ type HighlightCardProps = {
  * members and keywords, and the time at the bottom left with edit and delete at the right.
  */
 function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
-    const time = formatYouTubeTimestamp(highlight.positionSeconds);
+    const time = formatHighlightTime(highlight);
+    const title = highlightTitle(highlight);
 
-    // Saving a new time keeps everything else of the highlight.
+    // Saving a new start keeps everything else of the highlight. The end stays
+    // only while it is still after the new start.
     function saveTime(positionSeconds: number, onSuccess: () => void) {
+        let endSeconds = highlight.endSeconds;
+        if (endSeconds !== null && endSeconds <= positionSeconds) {
+            endSeconds = null;
+        }
         onSave(
             video.id,
             highlight.id,
             {
                 description: highlight.description,
                 positionSeconds,
+                endSeconds,
                 memberIds: highlight.members.map((member) => member.id),
                 keywords: highlight.keywords,
             },
@@ -60,7 +67,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
         <li>
             <Card className="gap-3 p-3">
                 <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
-                    {highlight.description}
+                    {title}
                 </h3>
                 {/* Only what was saved: empty rows would make the narrow column long. */}
                 {(highlight.members.length > 0 || highlight.keywords.length > 0) && (
@@ -93,8 +100,8 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                             />
                             <DeleteIconButton
                                 thing="highlight"
-                                label={`Delete highlight ${highlight.description}`}
-                                description={highlight.description}
+                                label={`Delete highlight ${title}`}
+                                description={title}
                                 isPending={isDeleting}
                                 error={deleteError}
                                 onOpen={onOpenDelete}
@@ -116,7 +123,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                         {(openDialog) => (
                             <TimestampButton
                                 time={time}
-                                label={`Open ${highlight.description} at ${time} on YouTube`}
+                                label={`Open ${title} at ${time} on YouTube`}
                                 title="Open or save time on YouTube"
                                 onClick={() => openDialog({ withTimestamp: true })}
                             />

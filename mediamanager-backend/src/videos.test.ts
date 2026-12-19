@@ -108,6 +108,30 @@ describe('listing videos', () => {
     });
 });
 
+describe('finding a video by its YouTube id', () => {
+    it('finds a video saved as a short link with a time', async () => {
+        await addVideo({ url: 'https://www.youtube.com/watch?v=otherVideo1' });
+        const video = await addVideo({ url: 'https://youtu.be/hOavoHSG7qc?t=565', status: 'watching' });
+
+        const response = await app.request('/videos/youtube/hOavoHSG7qc');
+
+        assert.equal(response.status, 200);
+        const body = await response.json();
+        assert.equal(body.id, video.id);
+        assert.equal(body.status, 'watching');
+        assert.deepEqual(body.highlights, []);
+    });
+
+    it('answers 404 when no saved video has the id', async () => {
+        await addVideo({ url: 'https://www.youtube.com/watch?v=otherVideo1' });
+
+        const response = await app.request('/videos/youtube/hOavoHSG7qc');
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'Video not found.' });
+    });
+});
+
 describe('adding a video', () => {
     it('uses YouTube Data API metadata and checks subtitles from the video page', async (t) => {
         setEnv(t, 'YOUTUBE_API_KEY', 'test-api-key');

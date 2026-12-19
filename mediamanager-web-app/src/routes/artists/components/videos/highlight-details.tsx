@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import type { VideoHighlightDto } from "@/types/types";
+import { highlightTitle } from "./highlight-label";
 import { HighlightMembers } from "./highlight-members";
 
 type HighlightDetailsProps = {
@@ -14,7 +15,7 @@ export function HighlightDetails({ highlight, videoArtistName }: HighlightDetail
         <dl className="grid min-w-0 flex-1 gap-3 sm:grid-cols-4">
             <div className="sm:col-span-2">
                 <dt className="text-xs font-medium text-muted-foreground">Description</dt>
-                <dd className="break-words">{highlight.description}</dd>
+                <dd className="break-words">{highlightTitle(highlight)}</dd>
             </div>
             <div>
                 <dt className="text-xs font-medium text-muted-foreground">Members</dt>

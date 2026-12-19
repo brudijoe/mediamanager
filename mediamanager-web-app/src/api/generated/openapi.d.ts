@@ -180,6 +180,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/videos/youtube/{youtubeId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Find a saved video by its YouTube video id */
+        get: operations["getVideoByYouTubeId"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/videos/{id}": {
         parameters: {
             query?: never;
@@ -601,16 +618,22 @@ export interface components {
             artistName: string | null;
         };
         HighlightInput: {
-            description: string;
+            /** @description Optional; blank is saved as null. */
+            description: string | null;
+            /** @description Start of the scene in seconds. */
             positionSeconds: number;
+            /** @description End of the scene in seconds, after positionSeconds. */
+            endSeconds: number | null;
             memberIds: number[];
             keywords: string[];
         };
         VideoHighlight: {
             id: number;
             videoId: number;
-            description: string;
+            description: string | null;
             positionSeconds: number;
+            /** @description Null for highlights saved before ranges existed. */
+            endSeconds: number | null;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
             /** Format: date-time */
@@ -1374,6 +1397,47 @@ export interface operations {
                 };
             };
             429: components["responses"]["TooManyYouTubeRequests"];
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getVideoByYouTubeId: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @example hOavoHSG7qc */
+                youtubeId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The saved video */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Video"];
+                };
+            };
+            /** @description No saved video has this YouTube id */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
             /** @description Database is unavailable */
             503: {
                 headers: {

@@ -109,8 +109,11 @@ export const videoHighlightsTable = pgTable('video_highlights', {
     videoId: integer()
         .notNull()
         .references(() => videosTable.id, { onDelete: 'cascade' }),
-    description: text().notNull(),
+    // Optional: without one, the app names the highlight after its members and keywords.
+    description: text(),
     positionSeconds: integer('position_seconds').notNull(),
+    // End of the scene; null for highlights saved before ranges existed.
+    endSeconds: integer('end_seconds'),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,

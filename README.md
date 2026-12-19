@@ -130,6 +130,7 @@ erDiagram
         int id PK
         int videoId FK
         int positionSeconds
+        int endSeconds
         text_array keywords
     }
     video_highlight_members {

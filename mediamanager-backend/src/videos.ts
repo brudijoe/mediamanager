@@ -84,11 +84,17 @@ const videoDetailsSchema = z.object({
 });
 
 const highlightSchema = z.object({
-    description: z.string().max(5000).refine((description) => description.trim().length > 0),
+    // Blank counts as "no description", so the app falls back to members and keywords.
+    description: z.string().max(5000).nullable()
+        .transform((description) => description?.trim() || null),
     positionSeconds,
+    endSeconds: positionSeconds.nullable(),
     memberIds: memberIdList,
     keywords: keywordList,
-});
+}).refine(
+    (highlight) => highlight.endSeconds === null || highlight.endSeconds > highlight.positionSeconds,
+    { message: 'The end must be after the start.', path: ['endSeconds'] },
+);
 
 async function fetchVideoMetadata(
     url: string,
@@ -152,13 +158,11 @@ async function fetchVideoMetadata(
     };
 }
 
-// Return all videos saved in PostgreSQL.
-app.get('/', async (context) => {
-    const [videos, artists, members, videoMembers, highlights, highlightMembers] = await Promise.all([
-        db
-            .select()
-            .from(videosTable)
-            .orderBy(asc(videosTable.id)),
+type VideoRow = typeof videosTable.$inferSelect;
+
+/** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
+async function toVideoDtos(videos: VideoRow[]) {
+    const [artists, members, videoMembers, highlights, highlightMembers] = await Promise.all([
         db.select().from(artistsTable),
         db.select().from(membersTable),
         db.select().from(videoMembersTable),
@@ -168,46 +172,63 @@ app.get('/', async (context) => {
     const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
     const membersById = new Map(members.map((member) => [member.id, member]));
 
-    return context.json({
-        videos: videos.map((video) => {
-            const artist = video.artistId ? artistsById.get(video.artistId) : undefined;
-            const linkedMembers = videoMembers
-                .filter((videoMember) => videoMember.videoId === video.id)
-                .map((videoMember) => membersById.get(videoMember.memberId))
-                .filter((member) => member !== undefined)
-                .map((member) => ({
-                    id: member.id,
-                    name: member.name,
-                    status: member.status,
-                    aliases: member.aliases,
-                    artistName: artistsById.get(member.artistId)?.name ?? null,
-                }));
-            const videoHighlights = highlights
-                .filter((highlight) => highlight.videoId === video.id)
-                .map((highlight) => ({
-                    ...highlight,
-                    members: highlightMembers
-                        .filter((highlightMember) => highlightMember.highlightId === highlight.id)
-                        .map((highlightMember) => membersById.get(highlightMember.memberId))
-                        .filter((member) => member !== undefined)
-                        .map((member) => ({
-                            id: member.id,
-                            name: member.name,
-                            status: member.status,
-                            aliases: member.aliases,
-                            artistName: artistsById.get(member.artistId)?.name ?? null,
-                        })),
-                }));
-            return addThumbnail({
-                ...video,
-                positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
-                durationSeconds: video.durationSeconds ?? null,
-                artistName: artist?.name ?? null,
-                members: linkedMembers,
-                highlights: videoHighlights,
-            });
-        }),
+    return videos.map((video) => {
+        const artist = video.artistId ? artistsById.get(video.artistId) : undefined;
+        const linkedMembers = videoMembers
+            .filter((videoMember) => videoMember.videoId === video.id)
+            .map((videoMember) => membersById.get(videoMember.memberId))
+            .filter((member) => member !== undefined)
+            .map((member) => ({
+                id: member.id,
+                name: member.name,
+                status: member.status,
+                aliases: member.aliases,
+                artistName: artistsById.get(member.artistId)?.name ?? null,
+            }));
+        const videoHighlights = highlights
+            .filter((highlight) => highlight.videoId === video.id)
+            .map((highlight) => ({
+                ...highlight,
+                members: highlightMembers
+                    .filter((highlightMember) => highlightMember.highlightId === highlight.id)
+                    .map((highlightMember) => membersById.get(highlightMember.memberId))
+                    .filter((member) => member !== undefined)
+                    .map((member) => ({
+                        id: member.id,
+                        name: member.name,
+                        status: member.status,
+                        aliases: member.aliases,
+                        artistName: artistsById.get(member.artistId)?.name ?? null,
+                    })),
+            }));
+        return addThumbnail({
+            ...video,
+            positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
+            durationSeconds: video.durationSeconds ?? null,
+            artistName: artist?.name ?? null,
+            members: linkedMembers,
+            highlights: videoHighlights,
+        });
     });
+}
+
+// Return all videos saved in PostgreSQL.
+app.get('/', async (context) => {
+    const videos = await db.select().from(videosTable).orderBy(asc(videosTable.id));
+    return context.json({ videos: await toVideoDtos(videos) });
+});
+
+// Find a saved video by its YouTube id, e.g. for the browser extension on a watch page.
+// The id is not stored on its own, and saved links come in several forms
+// (watch?v=, youtu.be/, with a time), so the links are compared by their id.
+app.get('/youtube/:youtubeId', async (context) => {
+    const youtubeId = context.req.param('youtubeId');
+    const videos = await db.select().from(videosTable).orderBy(asc(videosTable.id));
+    const video = videos.find((savedVideo) => getYouTubeVideoId(savedVideo.url) === youtubeId);
+    if (!video) return context.json({ error: 'Video not found.' }, 404);
+
+    const [videoDto] = await toVideoDtos([video]);
+    return context.json(videoDto);
 });
 
 // Add a YouTube video URL to PostgreSQL.
@@ -397,8 +418,9 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
         }
         const [savedHighlight] = await transaction.insert(videoHighlightsTable).values({
             videoId,
-            description: body.description.trim(),
+            description: body.description,
             positionSeconds: body.positionSeconds,
+            endSeconds: body.endSeconds,
             keywords: uniqueKeywords,
         }).returning();
         if (uniqueMemberIds.length > 0) {
@@ -463,8 +485,9 @@ app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please prov
     }
     const savedHighlight = await db.transaction(async (transaction) => {
         const [updatedHighlight] = await transaction.update(videoHighlightsTable).set({
-            description: body.description.trim(),
+            description: body.description,
             positionSeconds: body.positionSeconds,
+            endSeconds: body.endSeconds,
             keywords: uniqueKeywords,
         }).where(and(
             eq(videoHighlightsTable.id, highlightId),

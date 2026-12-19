@@ -33,6 +33,7 @@ const video: VideoDto = {
         videoId: 1,
         description: "Funny Face",
         positionSeconds: 65,
+        endSeconds: null,
         keywords: [],
         members: [],
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -133,6 +134,21 @@ describe("VideoDetailPage", () => {
         expect(within(highlights).getByRole("button", { name: "Open Funny Face at 01:05 on YouTube" })).toBeInTheDocument();
         expect(within(highlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
+    });
+
+    test("shows a scene without description by its members and keywords", async ({ worker }) => {
+        const soomin = { id: 1, name: "SooMin", status: "active" as const, aliases: [], artistName: "tripleS" };
+        const [savedHighlight] = video.highlights ?? [];
+        startBackend(worker, [{
+            ...video,
+            members: [soomin],
+            highlights: [{ ...savedHighlight, description: null, positionSeconds: 565, endSeconds: 590, members: [soomin], keywords: ["funny"] }],
+        }]);
+        renderVideoPage();
+
+        const highlights = await screen.findByRole("list", { name: "Highlights" });
+        expect(within(highlights).getByRole("heading", { level: 3, name: "SooMin · funny" })).toBeInTheDocument();
+        expect(within(highlights).getByRole("button", { name: "Open SooMin · funny at 09:25–09:50 on YouTube" })).toBeInTheDocument();
     });
 
     test("follows a new published year in the URL after saving", async ({ worker }) => {

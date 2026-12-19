@@ -2,10 +2,11 @@ import { useState } from "react";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
-import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
+import { youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import { groupByPublishedYear } from "@/lib/published-year";
 import type { VideoDto, VideoHighlightDto } from "@/types/types";
 import { HighlightDetails } from "./highlight-details";
+import { formatHighlightTime, highlightTitle } from "./highlight-label";
 
 export type HighlightWithVideo = {
     highlight: VideoHighlightDto;
@@ -50,8 +51,8 @@ export function HighlightsByYear({ items }: { items: HighlightWithVideo[] }) {
                                     >
                                         {(openDialog) => (
                                             <TimestampButton
-                                                time={formatYouTubeTimestamp(item.highlight.positionSeconds)}
-                                                label={`Open ${item.highlight.description} at ${formatYouTubeTimestamp(item.highlight.positionSeconds)} on YouTube`}
+                                                time={formatHighlightTime(item.highlight)}
+                                                label={`Open ${highlightTitle(item.highlight)} at ${formatHighlightTime(item.highlight)} on YouTube`}
                                                 title="Play on YouTube"
                                                 onClick={() => openDialog()}
                                             />

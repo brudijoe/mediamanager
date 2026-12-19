@@ -1,0 +1,36 @@
+import { describe, expect, it } from "vitest";
+import { formatHighlightTime, highlightTitle } from "./highlight-label";
+
+const hayeon = { name: "HaYeon" };
+const chaewon = { name: "ChaeWon" };
+
+describe("highlightTitle", () => {
+    it("uses the description when there is one", () => {
+        expect(highlightTitle({ description: " Bickering about snacks ", members: [hayeon], keywords: ["funny"] }))
+            .toBe("Bickering about snacks");
+    });
+
+    it("names a highlight without description after its members and keywords", () => {
+        expect(highlightTitle({ description: null, members: [hayeon, chaewon], keywords: ["funny", "bickering"] }))
+            .toBe("HaYeon, ChaeWon · funny, bickering");
+    });
+
+    it("uses what is there when members or keywords are missing", () => {
+        expect(highlightTitle({ description: "", members: [hayeon], keywords: [] })).toBe("HaYeon");
+        expect(highlightTitle({ description: null, members: [], keywords: ["funny"] })).toBe("funny");
+    });
+
+    it("falls back to a plain name when nothing is set", () => {
+        expect(highlightTitle({ description: null, members: [], keywords: [] })).toBe("Highlight");
+    });
+});
+
+describe("formatHighlightTime", () => {
+    it("shows start and end of a scene", () => {
+        expect(formatHighlightTime({ positionSeconds: 565, endSeconds: 590 })).toBe("09:25–09:50");
+    });
+
+    it("shows only the start of a highlight without an end", () => {
+        expect(formatHighlightTime({ positionSeconds: 565, endSeconds: null })).toBe("09:25");
+    });
+});

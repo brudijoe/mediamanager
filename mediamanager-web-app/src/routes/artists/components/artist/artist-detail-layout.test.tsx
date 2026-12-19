@@ -60,6 +60,7 @@ function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDt
     return {
         videoId: 21,
         positionSeconds: 0,
+        endSeconds: null,
         keywords: [],
         members: [],
         createdAt: "2026-01-01T00:00:00.000Z",

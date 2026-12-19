@@ -125,6 +125,7 @@ describe("videos API", () => {
         const highlight: HighlightInput = {
             description: "Funny thing happened",
             positionSeconds: 325,
+            endSeconds: null,
             memberIds: [21, 22],
             keywords: ["funny", "cute"],
         }
@@ -133,6 +134,7 @@ describe("videos API", () => {
             videoId: 11,
             description: highlight.description,
             positionSeconds: highlight.positionSeconds,
+            endSeconds: highlight.endSeconds,
             members: [],
             keywords: highlight.keywords,
             createdAt: "2026-03-10T00:00:00.000Z",

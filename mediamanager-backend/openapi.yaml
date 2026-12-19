@@ -433,6 +433,36 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /videos/youtube/{youtubeId}:
+    get:
+      operationId: getVideoByYouTubeId
+      summary: Find a saved video by its YouTube video id
+      parameters:
+        - name: youtubeId
+          in: path
+          required: true
+          schema:
+            type: string
+          example: hOavoHSG7qc
+      responses:
+        "200":
+          description: The saved video
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Video"
+        "404":
+          description: No saved video has this YouTube id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /videos/{id}:
     delete:
       operationId: deleteVideo
@@ -1623,17 +1653,26 @@ components:
       required:
         - description
         - positionSeconds
+        - endSeconds
         - memberIds
         - keywords
       properties:
         description:
           type: string
-          minLength: 1
+          nullable: true
           maxLength: 5000
+          description: Optional; blank is saved as null.
         positionSeconds:
           type: integer
           minimum: 0
           maximum: 2147483647
+          description: Start of the scene in seconds.
+        endSeconds:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: End of the scene in seconds, after positionSeconds.
         memberIds:
           type: array
           uniqueItems: true
@@ -1655,6 +1694,7 @@ components:
         - videoId
         - description
         - positionSeconds
+        - endSeconds
         - keywords
         - members
         - createdAt
@@ -1666,10 +1706,17 @@ components:
           type: integer
         description:
           type: string
+          nullable: true
         positionSeconds:
           type: integer
           minimum: 0
           maximum: 2147483647
+        endSeconds:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: Null for highlights saved before ranges existed.
         keywords:
           type: array
           items:

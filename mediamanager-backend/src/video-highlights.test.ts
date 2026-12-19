@@ -44,6 +44,7 @@ async function addHighlight(videoId: number, values: { memberIds?: number[]; key
         videoId,
         description: 'First laugh',
         positionSeconds: 30,
+        endSeconds: null,
         keywords: values.keywords ?? [],
     }).returning();
     for (const memberId of values.memberIds ?? []) {
@@ -71,6 +72,7 @@ describe('adding a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
             description: '  First laugh  ',
             positionSeconds: 95,
+            endSeconds: null,
             // Duplicates are saved only once.
             memberIds: [yujin.id, yujin.id],
             keywords: ['funny', 'funny', 'cute'],
@@ -92,6 +94,7 @@ describe('adding a highlight', () => {
         await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
             description: 'First laugh',
             positionSeconds: 95,
+            endSeconds: null,
             memberIds: [yujin.id],
             keywords: ['funny'],
         });
@@ -108,6 +111,7 @@ describe('adding a highlight', () => {
         const response = await jsonRequest('/videos/99/highlights', 'POST', {
             description: 'First laugh',
             positionSeconds: 95,
+            endSeconds: null,
             memberIds: [],
             keywords: [],
         });
@@ -122,6 +126,7 @@ describe('adding a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
             description: 'First laugh',
             positionSeconds: 95,
+            endSeconds: null,
             memberIds: [wonyoung.id],
             keywords: [],
         });
@@ -137,6 +142,7 @@ describe('adding a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
             description: 'First laugh',
             positionSeconds: 95,
+            endSeconds: null,
             memberIds: [],
             keywords: ['funny', 'sleepy'],
         });
@@ -153,12 +159,14 @@ describe('adding a highlight', () => {
                 videoId: video.id,
                 description: `Highlight ${index + 1}`,
                 positionSeconds: index,
+                endSeconds: null,
             })),
         );
 
         const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
             description: 'One too many',
             positionSeconds: 500,
+            endSeconds: null,
             memberIds: [],
             keywords: [],
         });
@@ -166,6 +174,62 @@ describe('adding a highlight', () => {
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), { error: 'A video can have at most 100 highlights.' });
         assert.equal((await savedHighlights()).length, 100);
+    });
+});
+
+describe('saving a scene', () => {
+    it('saves start and end, and no description when it is blank', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: '   ',
+            positionSeconds: 565,
+            endSeconds: 590,
+            memberIds: [yujin.id],
+            keywords: ['funny'],
+        });
+
+        assert.equal(response.status, 201);
+        const body = await response.json();
+        assert.equal(body.description, null);
+        assert.equal(body.positionSeconds, 565);
+        assert.equal(body.endSeconds, 590);
+        const [saved] = await savedHighlights();
+        assert.equal(saved.description, null);
+        assert.equal(saved.endSeconds, 590);
+    });
+
+    it('changes the end of a saved highlight', async () => {
+        const { video } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id);
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'First laugh',
+            positionSeconds: 30,
+            endSeconds: 45,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 200);
+        const [saved] = await savedHighlights();
+        assert.equal(saved.endSeconds, 45);
+    });
+
+    it('rejects an end that is not after the start', async () => {
+        const { video } = await addVideoWithMembers();
+
+        for (const endSeconds of [565, 500]) {
+            const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+                description: null,
+                positionSeconds: 565,
+                endSeconds,
+                memberIds: [],
+                keywords: [],
+            });
+            assert.equal(response.status, 400, `end ${endSeconds}`);
+        }
+        assert.deepEqual(await savedHighlights(), []);
     });
 });
 
@@ -178,6 +242,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
             description: ' Second laugh ',
             positionSeconds: 120,
+            endSeconds: null,
             memberIds: [wonyoung.id],
             keywords: ['cute'],
         });
@@ -201,6 +266,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
             description: 'First laugh',
             positionSeconds: 30,
+            endSeconds: null,
             memberIds: [],
             keywords: [],
         });
@@ -217,6 +283,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest(`/videos/${otherVideo.id}/highlights/${highlight.id}`, 'PATCH', {
             description: 'Changed',
             positionSeconds: 30,
+            endSeconds: null,
             memberIds: [],
             keywords: [],
         });
@@ -231,6 +298,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest('/videos/99/highlights/1', 'PATCH', {
             description: 'Changed',
             positionSeconds: 30,
+            endSeconds: null,
             memberIds: [],
             keywords: [],
         });
@@ -246,6 +314,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
             description: 'Changed',
             positionSeconds: 30,
+            endSeconds: null,
             memberIds: [wonyoung.id],
             keywords: [],
         });
@@ -263,6 +332,7 @@ describe('editing a highlight', () => {
         const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
             description: 'Changed',
             positionSeconds: 30,
+            endSeconds: null,
             memberIds: [],
             keywords: ['sleepy'],
         });

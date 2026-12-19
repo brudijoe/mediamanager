@@ -258,6 +258,7 @@ describe('Request limits', () => {
     const validHighlight = {
         description: 'A highlight',
         positionSeconds: 30,
+        endSeconds: null,
         memberIds: [],
         keywords: [],
     };

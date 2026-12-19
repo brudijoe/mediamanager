@@ -19,6 +19,7 @@ choice is not undone by accident.
 | [0011](./0011-stored-member-and-channel-pictures.md) | Member and channel pictures are stored on the Pi | 2026-12-15 |
 | [0012](./0012-music-video-marker-for-songs.md) | Music video marker for songs, filled in once at startup | 2026-12-18 |
 | [0013](./0013-subtitles-only-for-korean-videos.md) | Subtitles only for Korean videos | 2026-12-18 |
+| [0014](./0014-highlights-are-scenes-from-a-browser-extension.md) | Highlights are scenes, marked on YouTube with a browser extension | 2026-12-19 |
 
 ## Adding a record
 
