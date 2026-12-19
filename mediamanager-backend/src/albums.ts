@@ -227,7 +227,12 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
     });
 
     if (!savedAlbum) {
-        return context.json({ error: 'This album has already been added.' }, 409);
+        // The id lets the app offer "Go to album" instead of a dead end.
+        const [existing] = await db.select({ id: albumsTable.id })
+            .from(albumsTable)
+            .where(eq(albumsTable.youtubeBrowseId, album.browseId))
+            .limit(1);
+        return context.json({ error: 'This album has already been added.', albumId: existing.id }, 409);
     }
     return context.json(savedAlbum, 201);
 });

@@ -500,7 +500,11 @@ describe('YouTube channels of an artist', () => {
     it('answers 409 when a YouTube channel is added twice', async (t) => {
         setYouTubeApiKey(t, undefined);
         const artist = await addArtist();
-        await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
+        const saved = await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
+        // A duplicate is found before YouTube is asked.
+        const fetchMock = t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube must not be asked for a duplicate.');
+        });
 
         // Another spelling of the same channel URL.
         const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
@@ -511,8 +515,10 @@ describe('YouTube channels of an artist', () => {
         assert.equal(response.status, 409);
         assert.deepEqual(await response.json(), {
             error: 'This YouTube channel has already been added to this artist.',
+            channelId: saved.id,
         });
         assert.equal((await savedChannels()).length, 1);
+        assert.equal(fetchMock.mock.callCount(), 0);
     });
 
     it('changes the URL, name and type of a channel', async (t) => {
@@ -535,7 +541,7 @@ describe('YouTube channels of an artist', () => {
     it('answers 409 when a channel is changed to one the artist already has', async (t) => {
         setYouTubeApiKey(t, undefined);
         const artist = await addArtist();
-        await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
+        const other = await addChannel(artist.id, 'https://www.youtube.com/@triplescosmos/videos');
         const channel = await addChannel(artist.id, 'https://www.youtube.com/@triplesofficial/videos');
 
         const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
@@ -544,6 +550,7 @@ describe('YouTube channels of an artist', () => {
         });
 
         assert.equal(response.status, 409);
+        assert.equal((await response.json()).channelId, other.id);
         const [saved] = await testDb.select().from(youtubeChannelsTable).where(eq(youtubeChannelsTable.id, channel.id));
         assert.equal(saved.url, 'https://www.youtube.com/@triplesofficial/videos');
     });

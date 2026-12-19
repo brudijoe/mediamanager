@@ -397,6 +397,21 @@ export interface components {
         KeywordList: {
             keywords: components["schemas"]["Keyword"][];
         };
+        AlbumAlreadyAddedError: {
+            error: string;
+            /** @description Id of the saved album with the same YouTube Music release. */
+            albumId: number;
+        };
+        ChannelAlreadyAddedError: {
+            error: string;
+            /** @description Id of the artist's saved channel with this URL. */
+            channelId: number;
+        };
+        VideoAlreadyAddedError: {
+            error: string;
+            /** @description Id of the saved video with the same YouTube id. */
+            videoId: number;
+        };
         CreateVideoRequest: {
             url: string;
         };
@@ -1011,7 +1026,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ChannelAlreadyAddedError"];
+                };
             };
             429: components["responses"]["TooManyYouTubeRequests"];
             /** @description YouTube channel name could not be retrieved */
@@ -1178,7 +1195,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["ChannelAlreadyAddedError"];
+                };
             };
             429: components["responses"]["TooManyYouTubeRequests"];
             /** @description YouTube channel name could not be retrieved */
@@ -1388,13 +1407,13 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description The video has already been added */
+            /** @description The video has already been added (also under another kind of link) */
             409: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    "application/json": components["schemas"]["VideoAlreadyAddedError"];
                 };
             };
             429: components["responses"]["TooManyYouTubeRequests"];
@@ -1803,7 +1822,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ApiError"];
+                    "application/json": components["schemas"]["AlbumAlreadyAddedError"];
                 };
             };
             429: components["responses"]["TooManyYouTubeRequests"];

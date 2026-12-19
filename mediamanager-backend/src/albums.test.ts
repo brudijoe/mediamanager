@@ -327,6 +327,7 @@ describe('importing an album', () => {
             url: `https://music.youtube.com/browse/${ALBUM_BROWSE_ID}`,
         }));
         assert.equal(first.status, 201);
+        const saved = await first.json();
 
         // The playlist link leads to the same album.
         const response = await app.request('/albums', jsonRequest('POST', {
@@ -334,7 +335,8 @@ describe('importing an album', () => {
         }));
 
         assert.equal(response.status, 409);
-        assert.deepEqual(await response.json(), { error: 'This album has already been added.' });
+        // The id lets the app link to the saved album.
+        assert.deepEqual(await response.json(), { error: 'This album has already been added.', albumId: saved.id });
         assert.equal((await savedAlbums()).length, 1);
         assert.equal((await savedTracks()).length, 7);
     });

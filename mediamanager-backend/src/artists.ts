@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { DrizzleQueryError, asc, eq, inArray } from 'drizzle-orm';
+import { DrizzleQueryError, and, asc, eq, inArray } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     albumsTable,
@@ -214,9 +214,26 @@ function databaseError(context: Context, error: unknown) {
     throw error;
 }
 
-function youtubeChannelDatabaseError(context: Context, error: unknown) {
+async function findArtistChannel(artistId: number, url: string) {
+    const [channel] = await db
+        .select({ id: youtubeChannelsTable.id })
+        .from(youtubeChannelsTable)
+        .where(and(eq(youtubeChannelsTable.artistId, artistId), eq(youtubeChannelsTable.url, url)))
+        .limit(1);
+    return channel;
+}
+
+// The id lets the app offer "Go to channel" instead of a dead end.
+function channelAlreadyAdded(context: Context, channelId: number) {
+    return context.json({ error: 'This YouTube channel has already been added to this artist.', channelId }, 409);
+}
+
+async function youtubeChannelDatabaseError(context: Context, error: unknown, artistId: number, url: string) {
     if (isUniqueViolation(error)) {
-        return context.json({ error: 'This YouTube channel has already been added to this artist.' }, 409);
+        const existing = await findArtistChannel(artistId, url);
+        if (existing) {
+            return channelAlreadyAdded(context, existing.id);
+        }
     }
     // Everything else is handled by app.onError.
     throw error;
@@ -306,6 +323,11 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
         if (!artist) {
             return context.json({ error: 'Artist not found.' }, 404);
         }
+        // Before asking YouTube: a duplicate needs no details.
+        const existing = await findArtistChannel(artistId, input.url);
+        if (existing) {
+            return channelAlreadyAdded(context, existing.id);
+        }
 
         const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
         imageFile = await storeChannelImage(thumbnailUrl);
@@ -316,9 +338,9 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
             .returning();
         return context.json(channel, 201);
     } catch (error) {
-        // E.g. the channel was already added: the new picture is not needed.
+        // E.g. the channel was added in the meantime: the new picture is not needed.
         await removeImage(imageFile);
-        return youtubeChannelDatabaseError(context, error);
+        return youtubeChannelDatabaseError(context, error, artistId, input.url);
     }
 });
 
@@ -331,7 +353,7 @@ app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSche
     const input = context.req.valid('json');
 
     const [existing] = await db
-        .select({ imageFile: youtubeChannelsTable.imageFile })
+        .select({ imageFile: youtubeChannelsTable.imageFile, artistId: youtubeChannelsTable.artistId })
         .from(youtubeChannelsTable)
         .where(eq(youtubeChannelsTable.id, id))
         .limit(1);
@@ -360,7 +382,7 @@ app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSche
         return context.json(channel);
     } catch (error) {
         await removeImage(newImageFile);
-        return youtubeChannelDatabaseError(context, error);
+        return youtubeChannelDatabaseError(context, error, existing.artistId, input.url);
     }
 });
 

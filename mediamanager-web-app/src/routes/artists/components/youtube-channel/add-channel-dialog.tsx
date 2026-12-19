@@ -12,7 +12,7 @@ export function AddYouTubeChannelDialog({ artistId }: { artistId: number }) {
         <YouTubeChannelFormDialog
             artistId={artistId}
             isPending={create.isPending}
-            error={create.error?.message}
+            error={create.error}
             onSave={(id, input, onSuccess) => create.mutate({ artistId: id, ...input }, { onSuccess })}
         />
     );

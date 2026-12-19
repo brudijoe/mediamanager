@@ -1,4 +1,5 @@
-import { ApiError } from "@/api/api-error";
+import { AlreadyAddedError, ApiError } from "@/api/api-error";
+import type { components } from "@/api/generated/openapi";
 import type {
     HighlightInput,
     VideoDetailsInput,
@@ -6,6 +7,8 @@ import type {
     VideoListDto,
     VideoHighlightDto,
 } from "@/types/types";
+
+type VideoAlreadyAddedDto = components["schemas"]["VideoAlreadyAddedError"];
 
 export async function fetchVideos(): Promise<VideoDto[]> {
     const response = await fetch("/api/videos");
@@ -26,8 +29,12 @@ export async function createVideo(input: { url: string }): Promise<VideoDto> {
     });
 
     if (!response.ok) {
+        if (response.status === 409) {
+            const result = await response.json() as VideoAlreadyAddedDto;
+            throw new AlreadyAddedError(result.error, result.videoId);
+        }
         // 429: the backend's shared limit for requests to YouTube is used up.
-        if (response.status === 400 || response.status === 404 || response.status === 409 || response.status === 429 || response.status === 503) {
+        if (response.status === 400 || response.status === 404 || response.status === 429 || response.status === 503) {
             const result = await response.json() as { error: string };
             throw new ApiError(result.error, response.status);
         }

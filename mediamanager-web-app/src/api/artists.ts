@@ -1,4 +1,4 @@
-import { ApiError } from "@/api/api-error";
+import { AlreadyAddedError, ApiError } from "@/api/api-error";
 import type { components } from "@/api/generated/openapi";
 
 export type ArtistDto = components["schemas"]["Artist"];
@@ -18,18 +18,17 @@ export type ArtistInput = {
 
 export type YouTubeChannelInput = components["schemas"]["YouTubeChannelInput"];
 
-async function getYouTubeChannelError(response: Response, fallback: string): Promise<string> {
+// The backend answers errors with { error: "…" }, a duplicate also with the saved channel's id.
+async function youtubeChannelError(response: Response, fallback: string): Promise<ApiError> {
     const body = await response.text();
     if (body) {
         try {
-            const result: unknown = JSON.parse(body);
-            if (
-                typeof result === "object" &&
-                result !== null &&
-                "error" in result &&
-                typeof result.error === "string"
-            ) {
-                return result.error;
+            const result = JSON.parse(body) as { error?: unknown; channelId?: unknown };
+            if (typeof result.error === "string") {
+                if (response.status === 409 && typeof result.channelId === "number") {
+                    return new AlreadyAddedError(result.error, result.channelId);
+                }
+                return new ApiError(result.error, response.status);
             }
         } catch (error) {
             if (!(error instanceof SyntaxError)) {
@@ -38,7 +37,7 @@ async function getYouTubeChannelError(response: Response, fallback: string): Pro
         }
     }
 
-    return fallback;
+    return new ApiError(fallback, response.status);
 }
 
 export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
@@ -107,10 +106,7 @@ export async function createYouTubeChannel(input: YouTubeChannelInput & { artist
     });
 
     if (!response.ok) {
-        throw new ApiError(await getYouTubeChannelError(
-            response,
-            `Failed to add YouTube channel (${response.status})`,
-        ), response.status);
+        throw await youtubeChannelError(response, `Failed to add YouTube channel (${response.status})`);
     }
 
     return response.json() as Promise<YouTubeChannelDto>;
@@ -125,10 +121,7 @@ export async function updateYouTubeChannel(input: YouTubeChannelInput & { id: nu
     });
 
     if (!response.ok) {
-        throw new ApiError(await getYouTubeChannelError(
-            response,
-            `Failed to update YouTube channel (${response.status})`,
-        ), response.status);
+        throw await youtubeChannelError(response, `Failed to update YouTube channel (${response.status})`);
     }
 
     return response.json() as Promise<YouTubeChannelDto>;
@@ -138,9 +131,6 @@ export async function deleteYouTubeChannel(id: number): Promise<void> {
     const response = await fetch(`/api/artists/youtube-channels/${id}`, { method: "DELETE" });
 
     if (!response.ok) {
-        throw new ApiError(await getYouTubeChannelError(
-            response,
-            `Failed to delete YouTube channel (${response.status})`,
-        ), response.status);
+        throw await youtubeChannelError(response, `Failed to delete YouTube channel (${response.status})`);
     }
 }

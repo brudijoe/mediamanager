@@ -488,6 +488,25 @@ describe("ArtistDetailLayout", () => {
         ]);
     });
 
+    test("leads to a YouTube channel the artist already has", async ({ worker }) => {
+        startBackend(worker);
+        // Answers like the real backend for a channel the artist already has.
+        worker.use(http.post("/artists/{artistId}/youtube-channels", ({ response }) =>
+            response(409).json({ error: "This YouTube channel has already been added to this artist.", channelId: 8 })));
+        const { user } = await renderRoute("/artists/triples/channels");
+
+        await user.click(screen.getByRole("button", { name: "Add YouTube channel" }));
+        const dialog = await screen.findByRole("dialog");
+        await user.type(within(dialog).getByLabelText("YouTube channel URL"), "https://www.youtube.com/@triplescosmos");
+        await user.click(within(dialog).getByRole("button", { name: "Add channel" }));
+
+        const note = await within(dialog).findByRole("note");
+        expect(note).toHaveTextContent("This channel is already saved.");
+        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+        await user.click(within(note).getByRole("link", { name: "Go to channel" }));
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/channels/8");
+    });
+
     test("opens the related artists from their card when an artist shares a member", async ({ worker }) => {
         const heeJin = member({
             id: 22,

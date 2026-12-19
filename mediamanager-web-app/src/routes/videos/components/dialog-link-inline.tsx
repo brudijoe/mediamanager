@@ -1,3 +1,4 @@
+import { AlreadySavedNote } from "@/components/common/already-saved-note"
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -13,17 +14,83 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field"
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group"
 import { Link2, Plus } from "lucide-react"
 import { useState } from "react"
-import { useCreateVideo } from "@/hooks/useVideos"
+import { AlreadyAddedError } from "@/api/api-error"
+import { useCreateVideo, useVideos } from "@/hooks/useVideos"
+import { videoPath } from "@/lib/slug"
+import { videoCardElementId } from "@/lib/card-element-id"
+import type { VideoDto } from "@/types/types"
 
 type DialogLinkInlineProps = {
     /** Sizes the trigger to its place, e.g. `w-full` below the To-Watch column. */
     className?: string
 }
 
+function whereItIs(video: VideoDto) {
+    if (video.status === "watching") {
+        return "You are watching it."
+    }
+    if (video.status === "to-watch") {
+        return "It is in To-Watch."
+    }
+    return "You have watched it."
+}
+
+type AlreadySavedVideoNoteProps = {
+    video: VideoDto | undefined
+    /** Closes the dialog and moves the focus to the video's card on this page. */
+    onShowCard: () => void
+}
+
+/**
+ * Its page needs an artist; without one the video is still open, so its card is on
+ * this page behind the dialog.
+ */
+function AlreadySavedVideoNote({ video, onShowCard }: AlreadySavedVideoNoteProps) {
+    if (!video) {
+        return <AlreadySavedNote thing="video" />
+    }
+    if (video.artistName) {
+        return (
+            <AlreadySavedNote thing="video" to={videoPath(video.artistName, video.publishedAt, video.id)}>
+                {whereItIs(video)}
+            </AlreadySavedNote>
+        )
+    }
+    return <AlreadySavedNote thing="video" onShow={onShowCard}>{whereItIs(video)}</AlreadySavedNote>
+}
+
 export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     const [open, setOpen] = useState(false)
     const [link, setLink] = useState("")
+    // Set by "Show video", so closing moves the focus to that card instead of back to "Add link".
+    const [cardToFocus, setCardToFocus] = useState<number | null>(null)
     const createMutation = useCreateVideo()
+    const { data: videos = [] } = useVideos()
+
+    let alreadySaved: AlreadyAddedError | null = null
+    if (createMutation.error instanceof AlreadyAddedError) {
+        alreadySaved = createMutation.error
+    }
+    const savedVideo = videos.find((video) => video.id === alreadySaved?.existingId)
+    let errorMessage: string | undefined
+    if (createMutation.isError && !alreadySaved) {
+        errorMessage = createMutation.error.message
+    }
+
+    function changeOpen(nextOpen: boolean) {
+        setOpen(nextOpen)
+        if (nextOpen) {
+            setCardToFocus(null)
+            createMutation.reset()
+        }
+    }
+
+    function finalFocus() {
+        if (cardToFocus === null) {
+            return true
+        }
+        return document.getElementById(videoCardElementId(cardToFocus))
+    }
 
     const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
         event.preventDefault()
@@ -39,7 +106,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     }
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={changeOpen}>
             <DialogTrigger
                 render={
                     <Button type="button" size="sm" className={className}>
@@ -48,7 +115,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                     </Button>
                 }
             />
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent className="sm:max-w-lg" finalFocus={finalFocus}>
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
                         <DialogTitle>Add a YouTube video</DialogTitle>
@@ -68,14 +135,27 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                                 placeholder="https://www.youtube.com/watch?v=..."
                                 required
                                 value={link}
-                                onChange={(event) => setLink(event.target.value)}
+                                onChange={(event) => {
+                                    setLink(event.target.value)
+                                    // The note was about the old link.
+                                    if (alreadySaved) createMutation.reset()
+                                }}
                             />
                             <InputGroupAddon>
                                 <Link2 aria-hidden="true" />
                             </InputGroupAddon>
                         </InputGroup>
                     </Field>
-                    <FieldError>{createMutation.isError ? createMutation.error.message : undefined}</FieldError>
+                    <FieldError>{errorMessage}</FieldError>
+                    {alreadySaved && (
+                        <AlreadySavedVideoNote
+                            video={savedVideo}
+                            onShowCard={() => {
+                                setCardToFocus(alreadySaved.existingId)
+                                setOpen(false)
+                            }}
+                        />
+                    )}
                     <DialogFooter>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button

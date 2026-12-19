@@ -1,6 +1,6 @@
 import { HttpResponse } from "msw"
 import { describe, expect } from "vitest"
-import { ApiError, isDatabaseUnavailable } from "@/api/api-error"
+import { AlreadyAddedError, ApiError, isDatabaseUnavailable } from "@/api/api-error"
 import { testVideo } from "@/testing/video-fixtures"
 import { http } from "@/testing/msw/http"
 import { test } from "@/testing/msw/test"
@@ -44,12 +44,14 @@ describe("videos API", () => {
         expect(sent).toEqual({ url: testVideo.url })
     })
 
-    test("shows the API error when the video already exists", async ({ worker }) => {
+    test("names the saved video when the video already exists", async ({ worker }) => {
         worker.use(http.post("/videos", ({ response }) =>
-            response(409).json({ error: "This video has already been added." })))
+            response(409).json({ error: "This video has already been added.", videoId: 71 })))
 
-        await expect(createVideo({ url: "https://youtube.com/watch?v=abc" }))
-            .rejects.toThrow("This video has already been added.")
+        const error = await createVideo({ url: "https://youtube.com/watch?v=abc" }).catch((caught: unknown) => caught)
+
+        expect(error).toBeInstanceOf(AlreadyAddedError)
+        expect(error).toMatchObject({ message: "This video has already been added.", status: 409, existingId: 71 })
     })
 
     test("shows the API validation error for an invalid YouTube URL", async ({ worker }) => {

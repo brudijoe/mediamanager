@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
+import { videoCardElementId } from "@/lib/card-element-id";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -296,7 +297,7 @@ export function VideoCard({
     }
 
     return (
-        <Card data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
+        <Card id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
             <DialogOpenYouTubeLink
                 url={video.url}
                 dialogTitle="Continue watching on YouTube?"

@@ -1,6 +1,8 @@
 import { useState, type SubmitEvent } from "react";
 import { Plus } from "lucide-react";
 import { EditIconButton } from "@/components/common/edit-icon-button";
+import { AlreadySavedNote } from "@/components/common/already-saved-note";
+import { AlreadyAddedError } from "@/api/api-error";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,6 +17,8 @@ import {
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useArtists } from "@/hooks/useArtists";
+import { channelPath } from "@/lib/slug";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
 
@@ -24,7 +28,8 @@ type YouTubeChannelFormDialogProps = {
     artistId: number;
     channel?: YouTubeChannelDto;
     isPending: boolean;
-    error?: string;
+    /** The last save error; a duplicate shows a note that leads to the saved channel. */
+    error?: Error | null;
     onSave: YouTubeChannelSave;
 }
 
@@ -45,6 +50,18 @@ export function YouTubeChannelFormDialog({
     const [type, setType] = useState<YouTubeChannelType>(channel?.type ?? "official");
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
     const typeId = `youtube-channel-type-${artistId}-${channel?.id ?? "new"}`;
+    // Only for the link to a channel that is saved already; without it the note has no link.
+    const { data: artists = [] } = useArtists({ throwOnError: false });
+    const artistName = artists.find((artist) => artist.id === artistId)?.name;
+
+    let alreadySavedPath: string | undefined;
+    let errorMessage = error?.message;
+    if (error instanceof AlreadyAddedError) {
+        errorMessage = undefined;
+        if (artistName) {
+            alreadySavedPath = channelPath(artistName, error.existingId);
+        }
+    }
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -120,7 +137,10 @@ export function YouTubeChannelFormDialog({
                                 </SelectContent>
                             </Select>
                         </Field>
-                        <FieldError>{error}</FieldError>
+                        <FieldError>{errorMessage}</FieldError>
+                        {error instanceof AlreadyAddedError && (
+                            <AlreadySavedNote thing="channel" to={alreadySavedPath} />
+                        )}
                         <DialogFooter>
                             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                             <Button type="submit" disabled={isPending || !url.trim()}>

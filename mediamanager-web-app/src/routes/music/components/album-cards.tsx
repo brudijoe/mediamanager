@@ -1,4 +1,5 @@
 import { Card } from "@/components/ui/card";
+import { albumCardElementId } from "@/lib/card-element-id";
 import { CardActions } from "@/components/common/card-actions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { AlbumHeader } from "@/components/music/album-header";
@@ -13,7 +14,7 @@ import { DeleteAlbumButton } from "./delete-album-button";
  */
 export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
     return (
-        <Card data-testid={`album-card-${album.id}`} className="gap-4 p-3">
+        <Card id={albumCardElementId(album.id)} tabIndex={-1} data-testid={`album-card-${album.id}`} className="gap-4 p-3">
             <AlbumHeader album={album} />
             <TrackList album={album} />
             <CardActions actions={<DeleteAlbumButton album={album} />}>
@@ -29,7 +30,7 @@ export function ListeningAlbumCard({ album }: { album: AlbumDto }) {
  */
 export function ToListenAlbumCard({ album }: { album: AlbumDto }) {
     return (
-        <Card data-testid={`album-card-${album.id}`} className="gap-3 p-3">
+        <Card id={albumCardElementId(album.id)} tabIndex={-1} data-testid={`album-card-${album.id}`} className="gap-3 p-3">
             <AlbumHeader album={album} compact />
             <CardActions actions={<DeleteAlbumButton album={album} />}>
                 {/* As wide as the cover above it (size-28 in AlbumHeader), so both line up. */}

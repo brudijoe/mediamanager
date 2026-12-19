@@ -338,6 +338,13 @@ old code.
     an `AlertTitle`, when nothing needs to be done but the user should know
     why something is the way it is, e.g. "This position is already saved."
     next to a disabled save button, or "YouTube only provided the year …".
+  - **No dead ends:** when something cannot be saved because it already
+    exists, say so with `AlreadySavedNote` from
+    `@/components/common/already-saved-note` and lead to it: "This video is
+    already saved." with "Go to video" to its page, or "Show video" (focus on
+    its card) when it has no page yet. The backend sends the saved item's id
+    with the 409 (`AlreadyAddedError` in the app). Used for videos, albums
+    and channels.
 - **Required fields:** the label shows `(required)` (visible only, the control
   carries `required`/`aria-required`). Forms with more than one required
   field, or with controls the browser cannot check (radio cards, combobox,

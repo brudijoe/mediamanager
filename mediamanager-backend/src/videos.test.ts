@@ -286,15 +286,30 @@ describe('adding a video', () => {
         t.mock.method(globalThis, 'fetch', async () => {
             throw new Error('YouTube unavailable.');
         });
-        await addVideo({ title: 'Saved title' });
+        const saved = await addVideo({ title: 'Saved title' });
 
         const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL });
 
         assert.equal(response.status, 409);
-        assert.deepEqual(await response.json(), { error: 'This video has already been added.' });
+        // The id lets the app link to the saved video.
+        assert.deepEqual(await response.json(), { error: 'This video has already been added.', videoId: saved.id });
         const videos = await testDb.select().from(videosTable);
         assert.equal(videos.length, 1);
         assert.equal(videos[0].title, 'Saved title');
+    });
+
+    it('recognizes the same video behind another kind of link, without asking YouTube', async (t) => {
+        const fetchMock = t.mock.method(globalThis, 'fetch', async () => {
+            throw new Error('YouTube must not be asked for a duplicate.');
+        });
+        const saved = await addVideo({ url: 'https://www.youtube.com/watch?v=hOavoHSG7qc' });
+
+        const response = await jsonRequest('/videos', 'POST', { url: 'https://youtu.be/hOavoHSG7qc?t=565' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'This video has already been added.', videoId: saved.id });
+        assert.equal(fetchMock.mock.callCount(), 0);
+        assert.equal((await testDb.select().from(videosTable)).length, 1);
     });
 });
 

@@ -53,7 +53,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                             artistId={artist.id}
                             channel={channel}
                             isPending={update.isPending}
-                            error={update.error?.message}
+                            error={update.error}
                             onSave={(_, input, onSuccess) => update.mutate({ id: channel.id, ...input }, { onSuccess })}
                         />
                         <DeleteChannelButton

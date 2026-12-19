@@ -218,13 +218,21 @@ app.get('/', async (context) => {
     return context.json({ videos: await toVideoDtos(videos) });
 });
 
-// Find a saved video by its YouTube id, e.g. for the browser extension on a watch page.
-// The id is not stored on its own, and saved links come in several forms
+// The YouTube id is not stored on its own, and saved links come in several forms
 // (watch?v=, youtu.be/, with a time), so the links are compared by their id.
-app.get('/youtube/:youtubeId', async (context) => {
-    const youtubeId = context.req.param('youtubeId');
+async function findVideoByYouTubeId(youtubeId: string) {
     const videos = await db.select().from(videosTable).orderBy(asc(videosTable.id));
-    const video = videos.find((savedVideo) => getYouTubeVideoId(savedVideo.url) === youtubeId);
+    return videos.find((savedVideo) => getYouTubeVideoId(savedVideo.url) === youtubeId);
+}
+
+// The id of the saved video lets the app offer "Go to video" instead of a dead end.
+function alreadyAddedError(videoId: number) {
+    return { error: 'This video has already been added.', videoId };
+}
+
+// Find a saved video by its YouTube id, e.g. for the browser extension on a watch page.
+app.get('/youtube/:youtubeId', async (context) => {
+    const video = await findVideoByYouTubeId(context.req.param('youtubeId'));
     if (!video) return context.json({ error: 'Video not found.' }, 404);
 
     const [videoDto] = await toVideoDtos([video]);
@@ -234,6 +242,12 @@ app.get('/youtube/:youtubeId', async (context) => {
 // Add a YouTube video URL to PostgreSQL.
 app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
     const { url } = context.req.valid('json');
+
+    // Before asking YouTube: a duplicate needs no metadata.
+    const existingVideo = await findVideoByYouTubeId(getYouTubeVideoId(url)!);
+    if (existingVideo) {
+        return context.json(alreadyAddedError(existingVideo.id), 409);
+    }
 
     const positionSeconds = getYouTubeTimestampSeconds(url);
     let metadata: VideoMetadata = {
@@ -273,8 +287,10 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
         .onConflictDoNothing({ target: videosTable.url })
         .returning())[0] ?? null;
 
+    // Someone saved the same link in the meantime.
     if (!video) {
-        return context.json({ error: 'This video has already been added.' }, 409);
+        const [sameUrl] = await db.select({ id: videosTable.id }).from(videosTable).where(eq(videosTable.url, url)).limit(1);
+        return context.json(alreadyAddedError(sameUrl.id), 409);
     }
 
     return context.json(addThumbnail({

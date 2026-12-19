@@ -7,6 +7,7 @@ import { FieldError } from "@/components/ui/field";
 import { useDeleteVideo, useRefreshVideoMetadata, useUpdateVideoDetails } from "@/hooks/useVideos";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { detailsWith } from "@/lib/video-details";
+import { videoCardElementId } from "@/lib/card-element-id";
 import { DeleteVideoButton, ThumbnailControls, VideoStatusSelect } from "@/pages/video-card";
 import type { VideoDto } from "@/types/types";
 
@@ -76,7 +77,7 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
     }
 
     return (
-        <Card data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
+        <Card id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
             {/* Like the Watching card: thumbnail first with the controls on it, names below. */}
             {video.thumbnailUrl && (
                 <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-xl">

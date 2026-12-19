@@ -1,4 +1,4 @@
-import { ApiError } from "@/api/api-error";
+import { AlreadyAddedError, ApiError } from "@/api/api-error";
 import type {
     AlbumDto,
     AlbumTrackDto,
@@ -10,7 +10,10 @@ import type {
 // The backend answers errors with { error: "…" }; show that message if there is one.
 async function readError(response: Response, fallback: string): Promise<ApiError> {
     try {
-        const result = await response.json() as { error?: string };
+        const result = await response.json() as { error?: string; albumId?: number };
+        if (response.status === 409 && result.error && result.albumId !== undefined) {
+            return new AlreadyAddedError(result.error, result.albumId);
+        }
         if (result.error) {
             return new ApiError(result.error, response.status);
         }
