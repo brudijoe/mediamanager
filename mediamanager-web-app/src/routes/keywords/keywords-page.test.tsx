@@ -17,6 +17,21 @@ function keywordNames(table: HTMLElement) {
         .map((row) => row.querySelector("td span")?.textContent);
 }
 
+/**
+ * Notes every error that shows up, even for a moment: the dialog reloads the keywords
+ * right after saving, while it is still open, so a message can flash before it closes.
+ */
+function recordAlerts() {
+    const alerts: string[] = [];
+    const observer = new MutationObserver(() => {
+        for (const alert of document.querySelectorAll("[role=alert]")) {
+            if (alert.textContent) alerts.push(alert.textContent);
+        }
+    });
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+    return { alerts, stop: () => observer.disconnect() };
+}
+
 describe("KeywordsPage", () => {
     test("lists the keywords with the most used first", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
@@ -75,12 +90,16 @@ describe("KeywordsPage", () => {
             .toEqual(["funny", "dramatic", "cool"]);
 
         await user.type(within(dialog).getByLabelText("Keyword"), "bickering");
+        const recorder = recordAlerts();
         await user.click(within(dialog).getByRole("button", { name: "Add keyword" }));
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         // The reloaded list comes from the backend, so the keyword was saved.
         const table = screen.getByRole("table", { name: "Keywords" });
         await waitFor(() => expect(keywordNames(table)).toContain("bickering"));
+        // The new keyword is in the reloaded list, but it is not "already there".
+        recorder.stop();
+        expect(recorder.alerts).toEqual([]);
     });
 
     test("does not save a keyword that already exists", async ({ worker }) => {
@@ -110,11 +129,14 @@ describe("KeywordsPage", () => {
 
         await user.clear(input);
         await user.type(input, "drama");
+        const recorder = recordAlerts();
         await user.click(within(dialog).getByRole("button", { name: "Rename keyword" }));
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         await waitFor(() => expect(keywordNames(table)).toContain("drama"));
         expect(keywordNames(table)).not.toContain("dramatic");
+        recorder.stop();
+        expect(recorder.alerts).toEqual([]);
     });
 
     test("does not rename a keyword to one that already exists", async ({ worker }) => {

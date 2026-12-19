@@ -43,11 +43,15 @@ export function KeywordFormDialog({ title, submitLabel, pendingLabel, trigger, i
     const { data: keywords = [] } = useKeywords({ throwOnError: false });
     const [open, setOpen] = useState(false);
     const [name, setName] = useState(initialName);
+    // The name that was just saved. The keyword list reloads before the dialog
+    // closes, so without this the new keyword would briefly count as a duplicate.
+    const [savedName, setSavedName] = useState("");
 
     const normalizedName = normalize(name);
     const isUnchanged = normalizedName === initialName;
     // The keyword being edited is allowed to keep its own name.
-    const alreadyExists = !isUnchanged && keywords.some((keyword) => keyword.name === normalizedName);
+    const isJustSaved = normalizedName === savedName;
+    const alreadyExists = !isUnchanged && !isJustSaved && keywords.some((keyword) => keyword.name === normalizedName);
 
     let message = error;
     if (alreadyExists) {
@@ -56,6 +60,7 @@ export function KeywordFormDialog({ title, submitLabel, pendingLabel, trigger, i
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
+        setSavedName(normalizedName);
         onSave(name, () => setOpen(false));
     }
 
@@ -66,6 +71,7 @@ export function KeywordFormDialog({ title, submitLabel, pendingLabel, trigger, i
                 setOpen(nextOpen);
                 if (nextOpen) {
                     setName(initialName);
+                    setSavedName("");
                     onOpen();
                 }
             }}
