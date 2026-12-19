@@ -88,6 +88,17 @@ describe("ArtistMusicPage", () => {
             .toHaveAttribute("href", "/artists/triples/music/2024/2");
     });
 
+    test("shows the release and song counts in the boxes, like the Music card", async ({ worker }) => {
+        await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, status: "listened", trackCount: 10 }),
+            makeAlbum({ id: 2, artistId: 4, title: "ASSEMBLE24", releaseDate: "2024-08-01", releaseYear: 2024, status: "listened", trackCount: 1 }),
+        ]);
+
+        expect(screen.getByRole("button", { name: "All releases (2)" })).toHaveTextContent("2 releases · 11 songs");
+        expect(screen.getByRole("link", { name: "2026 releases (1)" })).toHaveTextContent("1 release · 10 songs");
+        expect(screen.getByRole("link", { name: "2024 releases (1)" })).toHaveTextContent("1 release · 1 song");
+    });
+
     // The page has no search, so "Filters" and the import sit right of the breadcrumb.
     test("puts the import of releases before the filters", async ({ worker }) => {
         await renderWithAlbums(worker);

@@ -302,6 +302,24 @@ describe("ArtistDetailLayout", () => {
         expect(within(list).queryByText("Not watched")).not.toBeInTheDocument();
     });
 
+    test("shows the video and highlight counts in the boxes, like the Videos card", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({
+                    id: 31,
+                    publishedAt: "2026-03-01T00:00:00.000Z",
+                    highlights: [highlight({ id: 1, videoId: 31, description: "One" }), highlight({ id: 2, videoId: 31, description: "Two" })],
+                }),
+                video({ id: 32, publishedAt: "2024-03-01T00:00:00.000Z", highlights: [] }),
+            ],
+        });
+        await renderRoute("/artists/triples/videos");
+
+        expect(screen.getByRole("button", { name: "All videos (2)" })).toHaveTextContent("2 videos · 2 highlights");
+        expect(screen.getByRole("link", { name: "2026 videos (1)" })).toHaveTextContent("1 video · 2 highlights");
+        expect(screen.getByRole("link", { name: "2024 videos (1)" })).toHaveTextContent("1 video · 0 highlights");
+    });
+
     test("filters the videos by rating and keeps the filter in the URL", async ({ worker }) => {
         startBackend(worker, {
             videos: [

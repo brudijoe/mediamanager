@@ -21,11 +21,17 @@ import { VideoFilters } from "./video-filters";
 import { matchesVideoSearch } from "./video-search";
 import { VideoRowList } from "./video-row-list";
 
-function videoCountLabel(count: number) {
+function countLabel(count: number, singular: string, plural: string): string {
     if (count === 1) {
-        return "1 video";
+        return `1 ${singular}`;
     }
-    return `${count} videos`;
+    return `${count} ${plural}`;
+}
+
+/** "43 videos · 27 highlights", the same counts as the Videos card on the artist page. */
+function videoMeta(videos: VideoDto[]): string {
+    const highlightCount = videos.reduce((sum, video) => sum + (video.highlights?.length ?? 0), 0);
+    return `${countLabel(videos.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
 }
 
 function VideoListSkeleton() {
@@ -83,7 +89,7 @@ export function ArtistVideosPage() {
             <div className="space-y-3">
                 <CollapsibleBox
                     title="All videos"
-                    meta={videoCountLabel(matchingVideos.length)}
+                    meta={videoMeta(matchingVideos)}
                     label={`All videos (${matchingVideos.length})`}
                     open={allOpen}
                     onOpenChange={setAllOpen}
@@ -94,7 +100,7 @@ export function ArtistVideosPage() {
                     <LinkBox
                         key={year}
                         title={year}
-                        meta={videoCountLabel(items.length)}
+                        meta={videoMeta(items)}
                         label={`${year} videos (${items.length})`}
                         // The search keeps the rating filter, so the year opens filtered the same way.
                         to={artistYearPath(artist.name, "videos", year) + location.search}

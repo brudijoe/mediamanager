@@ -13,6 +13,7 @@ import {
     releaseCountLabel,
     releaseTypeLabels,
     skippedSongsLabel,
+    songCountLabel,
 } from "@/lib/album";
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
@@ -30,6 +31,12 @@ function ReleaseMeta({ album }: { album: AlbumDto }) {
             ]}
         />
     );
+}
+
+/** "5 releases · 42 songs", the same counts as the Music card on the artist page. */
+function releasesMeta(albums: AlbumDto[]): string {
+    const songCount = albums.reduce((sum, album) => sum + album.trackCount, 0);
+    return `${releaseCountLabel(albums.length)} · ${songCountLabel(songCount)}`;
 }
 
 /** One release in a box. The whole row opens the album page. */
@@ -82,7 +89,7 @@ export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
         <div className="space-y-3">
             <CollapsibleBox
                 title="All releases"
-                meta={releaseCountLabel(allAlbums.length)}
+                meta={releasesMeta(allAlbums)}
                 label={`All releases (${allAlbums.length})`}
                 open={allOpen}
                 onOpenChange={setAllOpen}
@@ -96,7 +103,7 @@ export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
                     <LinkBox
                         key={year}
                         title={year}
-                        meta={releaseCountLabel(group.albums.length)}
+                        meta={releasesMeta(group.albums)}
                         label={`${year} releases (${group.albums.length})`}
                         // The search keeps the filters, so the year opens filtered the same way.
                         to={artistYearPath(artistName, "music", year) + location.search}
