@@ -219,9 +219,10 @@ npm --prefix mediamanager-web-app run build:extension
 
 1. Open `chrome://extensions`, switch on "Developer mode".
 2. "Load unpacked" and choose `mediamanager-web-app/dist-extension`.
-3. The options page opens: enter the Mediamanager address
-   (`http://localhost:5173` for `npm run dev`, or the Pi's address) and
-   allow access.
+3. The options page opens: click "Dev" (`http://localhost:5173`, `npm run
+   dev`) or "Pi" (`http://192.168.0.9:5174`), or enter another address, and
+   allow access. The same buttons switch between dev and production later;
+   scenes not sent yet go to the address set when they are sent.
 
 After a change, build again (or keep `npm --prefix mediamanager-web-app run watch:extension`
 running) and press the reload icon on the extension's card. Open YouTube

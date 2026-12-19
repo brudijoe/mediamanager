@@ -1,8 +1,9 @@
-import { loadBaseUrl, normalizeBaseUrl, originPattern, saveBaseUrl } from "./lib/settings";
+import { ADDRESS_PRESETS, loadBaseUrl, normalizeBaseUrl, originPattern, saveBaseUrl } from "./lib/settings";
 
 const form = document.querySelector<HTMLFormElement>("#settings")!;
 const input = document.querySelector<HTMLInputElement>("#base-url")!;
 const message = document.querySelector<HTMLElement>("#message")!;
+const presets = document.querySelector<HTMLElement>("#presets")!;
 
 function showMessage(text: string, kind: "error" | "success") {
     message.textContent = text;
@@ -13,9 +14,8 @@ void loadBaseUrl().then((baseUrl) => {
     input.value = baseUrl;
 });
 
-form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    const baseUrl = normalizeBaseUrl(input.value);
+function saveAddress(address: string) {
+    const baseUrl = normalizeBaseUrl(address);
     if (!baseUrl) {
         showMessage("Enter an address starting with http:// or https://.", "error");
         return;
@@ -34,4 +34,18 @@ form.addEventListener("submit", (event) => {
         .catch((error: unknown) => {
             showMessage(error instanceof Error ? error.message : "Could not save the address.", "error");
         });
+}
+
+for (const preset of ADDRESS_PRESETS) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = preset.label;
+    button.title = preset.baseUrl;
+    button.addEventListener("click", () => saveAddress(preset.baseUrl));
+    presets.append(button);
+}
+
+form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    saveAddress(input.value);
 });

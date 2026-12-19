@@ -9,6 +9,8 @@
       input { box-sizing: border-box; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid #3f3f3f; background: #181818; color: inherit; font: inherit; }
       button { margin-top: 0.75rem; padding: 0.5rem 1rem; border: 0; border-radius: 0.5rem; background: #f1f1f1; color: #0f0f0f; font: inherit; font-weight: 600; cursor: pointer; }
       p { color: #aaa; }
+      #presets { display: flex; gap: 0.5rem; margin-bottom: 1rem; }
+      #presets button { margin-top: 0; background: #272727; color: inherit; }
       #message[data-kind="error"] { color: #ff8a80; }
       #message[data-kind="success"] { color: #81c995; }
     </style>
@@ -16,6 +18,8 @@
   <body>
     <h1>Mediamanager for YouTube</h1>
     <form id="settings">
+      <p>Switch with one click:</p>
+      <div id="presets"></div>
       <label for="base-url">Mediamanager address</label>
       <input id="base-url" type="url" required placeholder="http://localhost:5173" />
       <p>The address you open Mediamanager with, e.g. http://localhost:5173 or the Pi's address. Chrome asks once for access to it.</p>

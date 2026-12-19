@@ -4,6 +4,12 @@ export const BASE_URL_KEY = "baseUrl";
 /** The address of `npm run dev`; the options page changes it, e.g. to the Pi. */
 export const DEFAULT_BASE_URL = "http://localhost:5173";
 
+/** One-click choices on the options page: switching between dev and production is common. */
+export const ADDRESS_PRESETS = [
+    { label: "Dev", baseUrl: DEFAULT_BASE_URL },
+    { label: "Pi", baseUrl: "http://192.168.0.9:5174" },
+];
+
 /** "http://pi.local:8080/" → "http://pi.local:8080", or null for anything but an http(s) address. */
 export function normalizeBaseUrl(input: string): string | null {
     let url: URL;

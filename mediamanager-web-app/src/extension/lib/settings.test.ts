@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DEFAULT_BASE_URL, loadBaseUrl, loadOverlayPosition, normalizeBaseUrl, saveBaseUrl, saveOverlayPosition } from "./settings";
+import { ADDRESS_PRESETS, DEFAULT_BASE_URL, loadBaseUrl, loadOverlayPosition, normalizeBaseUrl, saveBaseUrl, saveOverlayPosition } from "./settings";
 
 describe("normalizeBaseUrl", () => {
     it("keeps only the origin of an http(s) address", () => {
@@ -10,6 +10,16 @@ describe("normalizeBaseUrl", () => {
     it("rejects anything else", () => {
         expect(normalizeBaseUrl("pi.local")).toBeNull();
         expect(normalizeBaseUrl("ftp://pi.local")).toBeNull();
+    });
+});
+
+describe("ADDRESS_PRESETS", () => {
+    it("offers dev first, then the Pi, as addresses the options page can save", () => {
+        expect(ADDRESS_PRESETS.map((preset) => preset.label)).toEqual(["Dev", "Pi"]);
+        expect(ADDRESS_PRESETS[0].baseUrl).toBe(DEFAULT_BASE_URL);
+        for (const preset of ADDRESS_PRESETS) {
+            expect(normalizeBaseUrl(preset.baseUrl)).toBe(preset.baseUrl);
+        }
     });
 });
 
