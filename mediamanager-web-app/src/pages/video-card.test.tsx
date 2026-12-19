@@ -272,9 +272,9 @@ describe("VideoCard", () => {
         const ratingOptions = screen.getAllByRole("radio");
         expect(ratingOptions).toHaveLength(4);
         expect(ratingOptions[0]).toHaveAccessibleName("7 Good");
-        // The options use the same rating badge as the artist video table.
+        // The options are badges like the members and keywords.
         const ratingGroup = screen.getByRole("radiogroup", { name: "Rating" });
-        expect(within(ratingGroup).getByLabelText("Rating 10")).toHaveAttribute("data-slot", "badge");
+        expect(ratingOptions[3]).toHaveAttribute("data-slot", "badge");
         expect(ratingGroup).toHaveAttribute("aria-required", "true");
         expect(screen.getByRole("combobox", { name: "Artist" })).toHaveAttribute("aria-required", "true");
         expect(screen.getByRole("textbox", { name: "Description" })).toBeRequired();
@@ -309,7 +309,7 @@ describe("VideoCard", () => {
         );
         expect(props.onSaveDetails).not.toHaveBeenCalled();
 
-        await user.click(screen.getByRole("checkbox", { name: /SooMin/ }));
+        await user.click(screen.getByRole("button", { name: /SooMin/ }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
@@ -329,11 +329,15 @@ describe("VideoCard", () => {
 
         await chooseWatched(user);
 
-        const selectAll = screen.getByRole("checkbox", { name: "Select all members (5)" });
+        const selectAll = screen.getByRole("checkbox", { name: "1 of 5 selected" });
         expect(selectAll).toHaveAttribute("aria-checked", "mixed");
         // A minus, not a check: a check would look like "all selected".
         expect(selectAll.querySelector("svg")).toHaveClass("lucide-minus");
+        // Locked while some are chosen, so a slip cannot replace them.
+        expect(selectAll).toHaveAttribute("aria-disabled", "true");
 
+        await user.click(screen.getByRole("button", { name: video.members[0].name }));
+        expect(selectAll).toHaveAccessibleName("Select all members (5)");
         await user.click(selectAll);
         expect(selectAll).toHaveAttribute("aria-checked", "true");
         expect(selectAll.querySelector("svg")).toHaveClass("lucide-check");
@@ -353,12 +357,12 @@ describe("VideoCard", () => {
         const { props } = renderCard({ video: { ...video, status: "to-watch" } });
 
         await chooseWatched(user);
-        expect(screen.queryByRole("checkbox", { name: "Gaeul" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Gaeul" })).not.toBeInTheDocument();
 
         await chooseOption(user, "Add artist to the collaboration", "IVE");
         expect(screen.getByRole("checkbox", { name: "Select all members (2)" })).toBeInTheDocument();
 
-        await user.click(screen.getByRole("checkbox", { name: "Gaeul" }));
+        await user.click(screen.getByRole("button", { name: "Gaeul" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
@@ -382,10 +386,10 @@ describe("VideoCard", () => {
 
         await chooseWatched(user);
         // The IVE group appears on its own because one of its members is already selected.
-        expect(screen.getByRole("checkbox", { name: "Gaeul" })).toBeChecked();
+        expect(screen.getByRole("button", { name: "Gaeul" })).toBePressed();
 
         await user.click(screen.getByRole("button", { name: "Remove IVE" }));
-        expect(screen.queryByRole("checkbox", { name: "Gaeul" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Gaeul" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
         expect(props.onSaveDetails).toHaveBeenCalledWith(
@@ -401,7 +405,7 @@ describe("VideoCard", () => {
         await chooseWatched(user);
 
         expect(screen.queryByLabelText("Add artist to the collaboration")).not.toBeInTheDocument();
-        expect(screen.getByRole("checkbox", { name: "Select all members (5)" })).toBeInTheDocument();
+        expect(screen.getByRole("checkbox", { name: /of 5 selected|Select all members \(5\)/ })).toBeInTheDocument();
     });
 
     test("saves editable details and closes after success", async () => {
@@ -445,13 +449,13 @@ describe("VideoCard", () => {
         });
 
         await chooseWatched(user);
-        const sad = screen.getByRole("checkbox", { name: "sad" });
-        expect(sad).toBeChecked();
-        expect(sad).toHaveAttribute("aria-disabled", "true");
+        const sad = screen.getByRole("button", { name: "sad" });
+        expect(sad).toBePressed();
+        expect(sad).toBeDisabled();
         expect(screen.getByText("Keywords of highlights are added automatically and can only be changed there."))
             .toBeInTheDocument();
 
-        await user.click(screen.getByRole("checkbox", { name: "cute" }));
+        await user.click(screen.getByRole("button", { name: "cute" }));
         await user.click(screen.getByRole("radio", { name: "9 Perfect" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
@@ -466,8 +470,8 @@ describe("VideoCard", () => {
         renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
-        const names = screen.getAllByRole("checkbox")
-            .map((checkbox) => checkbox.parentElement?.textContent ?? "")
+        const names = screen.getAllByRole("button")
+            .map((chip) => chip.textContent ?? "")
             .filter((text) => /^(SooMin|Member \d)/.test(text));
         expect(names.slice(0, 5)).toEqual(["Member 3", "Member 5", "SooMin", "Member 2", "Member 4"]);
     });

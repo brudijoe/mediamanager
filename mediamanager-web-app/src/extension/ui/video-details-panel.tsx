@@ -1,7 +1,7 @@
 import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { ExternalLink } from "lucide-react";
-import { CheckboxGrid } from "@/components/common/checkbox-grid";
+import { ChoiceChips } from "@/components/common/choice-chips";
 import { PendingLabel } from "@/components/common/pending-label";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { WarningAlert } from "@/components/common/warning-alert";
@@ -184,6 +184,13 @@ export function VideoDetailsPanel({
         }
     }
 
+    const collaborationCheckbox = (
+        <Field orientation="horizontal" className="w-auto items-center gap-2">
+            <Checkbox id={collaborationId} checked={isCollaboration} onCheckedChange={changeCollaboration} />
+            <FieldLabel htmlFor={collaborationId} className="font-normal">Crossover / collaboration</FieldLabel>
+        </Field>
+    );
+
     let saveLabel = "Save details";
     if (status === "watched") {
         saveLabel = "Save as watched";
@@ -280,6 +287,8 @@ export function VideoDetailsPanel({
                                     memberIds={memberIds}
                                     videoCountByMemberId={NO_VIDEO_COUNTS}
                                     onMemberIdsChange={onMemberIdsChange}
+                                    // Rarely used, so it shares the row of "select all" instead of taking its own.
+                                    action={collaborationCheckbox}
                                 />
                             )}
                             {collaborationArtists.map((artist) => (
@@ -295,10 +304,6 @@ export function VideoDetailsPanel({
                                 />
                             ))}
                             <FieldError>{visibleErrors.members}</FieldError>
-                            <Field orientation="horizontal" className="items-center gap-2">
-                                <Checkbox id={collaborationId} checked={isCollaboration} onCheckedChange={changeCollaboration} />
-                                <FieldLabel htmlFor={collaborationId} className="font-normal">Crossover / collaboration</FieldLabel>
-                            </Field>
                             {isCollaboration && (
                                 <ArtistPicker
                                     artists={addableArtists}
@@ -314,20 +319,13 @@ export function VideoDetailsPanel({
                 {openSection === "status" && (
                     <FieldSet>
                         <FieldLegend className="sr-only">Status</FieldLegend>
-                        <div className="flex flex-wrap gap-1.5">
-                            {STATUS_OPTIONS.map((option) => (
-                                <Button
-                                    key={option.value}
-                                    type="button"
-                                    size="sm"
-                                    variant={status === option.value ? "default" : "outline"}
-                                    aria-pressed={status === option.value}
-                                    onClick={() => setStatus(option.value)}
-                                >
-                                    {option.label}
-                                </Button>
-                            ))}
-                        </div>
+                        {/* Chips like the members and keywords; one status is always chosen. */}
+                        <ChoiceChips
+                            kind="status"
+                            options={STATUS_OPTIONS}
+                            selected={[status]}
+                            onToggle={setStatus}
+                        />
                     </FieldSet>
                 )}
                 {openSection === "rating" && (
@@ -349,7 +347,8 @@ export function VideoDetailsPanel({
                     <FieldSet className="gap-2">
                         <FieldLegend className="sr-only">Keywords</FieldLegend>
                         {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
-                        <CheckboxGrid
+                        <ChoiceChips
+                            kind="keyword"
                             options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
                             selected={videoKeywords}
                             locked={highlightKeywords}

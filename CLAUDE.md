@@ -164,6 +164,16 @@ old code.
   `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
+- **Members and keywords** always look the same: a `Badge`, members
+  `variant="outline"`, keywords `variant="secondary"` (`MemberBadges`,
+  `KeywordBadges` on the video page). Choosing them (video and highlight
+  dialogs, extension) uses the same badges as buttons with `ChoiceChips`
+  from `@/components/common/choice-chips`; a chosen one is filled
+  (`default`). The extension's status and the rating (`VideoRatingChoice`,
+  a radio group whose options are badges, filled with the rating's color
+  once chosen) look the same. No checkbox lists for them. "Select all members" stays a
+  checkbox and is locked while only some members are chosen, so one slip
+  cannot replace them.
 - **Types in info lines** (release type, channel type) are a plain
   `Badge variant="secondary"` without a "Type:" label ("[Album] ·
   11.10.2024", "[Official]"); the badge already reads as a category.

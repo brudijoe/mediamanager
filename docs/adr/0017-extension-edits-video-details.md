@@ -24,8 +24,8 @@ fullscreen.
   that is not in Mediamanager yet is added first.
 - Both ask for the same fields: the rules (`getDetailErrors`,
   `getInitialDescription`) live in `src/lib/video-details.ts`, and both use
-  the same member list (`VideoMemberGroup`), checkbox columns
-  (`CheckboxGrid`) and rating radios (`VideoRatingChoice`). A watched video
+  the same member list (`VideoMemberGroup`), chips for members and keywords
+  (`ChoiceChips`) and rating chips (`VideoRatingChoice`). A watched video
   needs an artist, a member, a rating and a description.
 - Choices without popups: the status as three buttons, collaboration artists
   through the overlay's artist search with buttons.
@@ -34,8 +34,9 @@ fullscreen.
 - The overlay stays low while the video plays: its header holds a button
   for "Video details" and one for "Highlight details" (saved highlights and
   the scenes to send), and only one of them is open at a time. Without
-  scenes there is no send row. The panels stay compact: checkbox columns as
-  wide as the longest label, and the video details are one row of buttons
+  scenes there is no send row. The panels stay compact: members and
+  keywords are chips that wrap like words, "Crossover / collaboration"
+  shares the row of "Select all members", and the video details are one row of buttons
   that show what is set (members and keywords as a count, status, rating),
   with the save button at its end. One detail at a time opens below the
   row, so the overlay stays narrow and low; the members start open, because

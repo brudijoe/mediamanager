@@ -8,7 +8,7 @@ import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
+import { KeywordChips } from "@/components/common/keyword-chips";
 import { getHighlightKeywords } from "@/lib/video-keywords";
 import {
     Field,
@@ -319,7 +319,7 @@ export function DialogVideoDetails({
                 </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
-                    <KeywordCheckboxes
+                    <KeywordChips
                         selected={keywords}
                         onChange={setKeywords}
                         lockedKeywords={highlightKeywords}

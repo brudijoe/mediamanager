@@ -24,7 +24,7 @@ describe("VideoRatingChoice layout", () => {
         expect(new Set(tops).size).toBe(1);
     });
 
-    it.each([320, 432])("keeps radio, badge and text of each rating together at %ipx", async (viewportWidth) => {
+    it.each([320, 432])("keeps number and word of each rating on one line at %ipx", async (viewportWidth) => {
         await page.viewport(viewportWidth, 800);
         render(
             <div style={{ width: dialogBodyWidth(viewportWidth) }}>
@@ -32,11 +32,19 @@ describe("VideoRatingChoice layout", () => {
             </div>,
         );
 
-        for (const radio of screen.getAllByRole("radio")) {
-            const label = radio.parentElement?.querySelector("label") as HTMLElement;
-            // The label does not wrap, and it sits on the radio's row.
-            expect(label.getClientRects()).toHaveLength(1);
-            expect(Math.abs(label.getBoundingClientRect().top - radio.getBoundingClientRect().top)).toBeLessThan(8);
-        }
+        const heights = screen.getAllByRole("radio").map((chip) => chip.getBoundingClientRect().height);
+        expect(new Set(heights).size).toBe(1);
+        // As high as a badge, not two lines.
+        expect(heights[0]).toBeLessThan(24);
+    });
+
+    it("fills the chosen rating with its color, so it stands out", async () => {
+        await page.viewport(1920, 800);
+        render(<VideoRatingChoice idPrefix="rating" value="9" onValueChange={() => {}} required={false} invalid={false} />);
+
+        const chosen = getComputedStyle(screen.getByRole("radio", { name: "9 Perfect" })).backgroundColor;
+        const other = getComputedStyle(screen.getByRole("radio", { name: "8 Very good" })).backgroundColor;
+        expect(chosen).not.toBe(other);
+        expect(screen.getByRole("radio", { name: "9 Perfect" })).toBeChecked();
     });
 });

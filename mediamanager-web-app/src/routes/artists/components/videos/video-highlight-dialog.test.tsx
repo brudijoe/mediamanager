@@ -60,7 +60,7 @@ function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof Vide
     async function openDialog(buttonName: string) {
         await user.click(screen.getByRole("button", { name: buttonName }));
         const dialog = screen.getByRole("dialog");
-        await within(dialog).findByRole("checkbox", { name: "cute" });
+        await within(dialog).findByRole("button", { name: "cute" });
         return dialog;
     }
 
@@ -74,8 +74,8 @@ describe("VideoHighlightDialog", () => {
         const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Description"), "  Dance break  ");
         await user.type(within(dialog).getByLabelText("Start (required)"), "05:25");
-        await user.click(within(dialog).getByRole("checkbox", { name: "NaKyoung" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "cute" }));
+        await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
+        await user.click(within(dialog).getByRole("button", { name: "cute" }));
         await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
         expect(onSave).toHaveBeenCalledWith(7, undefined, {
@@ -100,10 +100,10 @@ describe("VideoHighlightDialog", () => {
         expect(within(dialog).getByLabelText("Description")).toHaveValue("Funny face");
         expect(within(dialog).getByLabelText("Start (required)")).toHaveValue("05:25");
         expect(within(dialog).getByLabelText("End")).toHaveValue("");
-        expect(within(dialog).getByRole("checkbox", { name: "SooMin" })).toBeChecked();
-        expect(within(dialog).getByRole("checkbox", { name: "funny" })).toBeChecked();
+        expect(within(dialog).getByRole("button", { name: "SooMin" })).toBePressed();
+        expect(within(dialog).getByRole("button", { name: "funny" })).toBePressed();
 
-        await user.click(within(dialog).getByRole("checkbox", { name: "SooMin" }));
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
         await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
 
         expect(onSave).toHaveBeenCalledWith(7, 3, {
@@ -121,9 +121,9 @@ describe("VideoHighlightDialog", () => {
         const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Start (required)"), "09:25");
         await user.type(within(dialog).getByLabelText("End"), "09:50");
-        await user.click(within(dialog).getByRole("checkbox", { name: "SooMin" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "NaKyoung" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "funny" }));
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
+        await user.click(within(dialog).getByRole("button", { name: "funny" }));
 
         // The empty description shows the name the highlight gets instead.
         expect(within(dialog).getByLabelText("Description")).toHaveAttribute("placeholder", "SooMin, NaKyoung · funny");
@@ -144,8 +144,8 @@ describe("VideoHighlightDialog", () => {
         const dialog = await openDialog("Add highlight to First video");
         const description = within(dialog).getByLabelText("Description");
         await user.type(description, "Snack fight");
-        await user.click(within(dialog).getByRole("checkbox", { name: "SooMin" }));
-        await user.click(within(dialog).getByRole("checkbox", { name: "funny" }));
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        await user.click(within(dialog).getByRole("button", { name: "funny" }));
 
         const useCheckbox = within(dialog).getByRole("checkbox", { name: "Use members and keywords as description" });
         await user.click(useCheckbox);
@@ -163,10 +163,10 @@ describe("VideoHighlightDialog", () => {
         // Base UI renders the checkbox as a span, so it marks disabled with aria-disabled.
         expect(useCheckbox).toHaveAttribute("aria-disabled", "true");
 
-        await user.click(within(dialog).getByRole("checkbox", { name: "SooMin" }));
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
         expect(useCheckbox).toHaveAttribute("aria-disabled", "true");
 
-        await user.click(within(dialog).getByRole("checkbox", { name: "funny" }));
+        await user.click(within(dialog).getByRole("button", { name: "funny" }));
         expect(useCheckbox).not.toHaveAttribute("aria-disabled", "true");
     });
 

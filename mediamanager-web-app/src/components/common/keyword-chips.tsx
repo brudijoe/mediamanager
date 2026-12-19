@@ -1,17 +1,17 @@
-import { CheckboxGrid } from "@/components/common/checkbox-grid";
+import { ChoiceChips } from "@/components/common/choice-chips";
 import { FieldError } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeywords } from "@/hooks/useKeywords";
 
-type KeywordCheckboxesProps = {
+type KeywordChipsProps = {
     selected: string[];
     onChange: (keywords: string[]) => void;
-    /** Shown checked but not editable, e.g. keywords that come from a highlight. */
+    /** Shown as chosen but not editable, e.g. keywords that come from a highlight. */
     lockedKeywords?: string[];
 };
 
-/** Checkbox list of all keywords from the keyword list (GET /keywords). */
-export function KeywordCheckboxes({ selected, onChange, lockedKeywords = [] }: KeywordCheckboxesProps) {
+/** Chips of all keywords from the keyword list (GET /keywords). */
+export function KeywordChips({ selected, onChange, lockedKeywords = [] }: KeywordChipsProps) {
     const { data: keywords = [], isPending, isError } = useKeywords({ throwOnError: false });
 
     if (isPending) {
@@ -39,7 +39,8 @@ export function KeywordCheckboxes({ selected, onChange, lockedKeywords = [] }: K
     }
 
     return (
-        <CheckboxGrid
+        <ChoiceChips
+            kind="keyword"
             options={allNames.map((name) => ({ value: name, label: name }))}
             selected={selected}
             locked={lockedKeywords}

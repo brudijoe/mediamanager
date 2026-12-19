@@ -4,8 +4,8 @@ import { Plus, Pencil } from "lucide-react";
 import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { CheckboxGrid } from "@/components/common/checkbox-grid";
-import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
+import { ChoiceChips } from "@/components/common/choice-chips";
+import { KeywordChips } from "@/components/common/keyword-chips";
 import {
     Dialog,
     DialogClose,
@@ -199,7 +199,8 @@ export function VideoHighlightDialog({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Members</FieldLegend>
                     {video.members.length > 0 ? (
-                        <CheckboxGrid
+                        <ChoiceChips
+                            kind="member"
                             options={video.members.map((member) => ({ value: member.id, label: member.name }))}
                             selected={memberIds}
                             onToggle={(memberId) => setMemberIds((current) => current.includes(memberId)
@@ -214,7 +215,7 @@ export function VideoHighlightDialog({
                 </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
-                    <KeywordCheckboxes
+                    <KeywordChips
                         selected={keywords}
                         onChange={setKeywords}
                     />

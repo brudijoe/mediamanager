@@ -179,10 +179,10 @@ describe("ScenesOverlay", () => {
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
         await screen.findByRole("button", { name: "Highlight details (0)" });
 
-        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
-        await user.click(within(row).getByRole("checkbox", { name: "ChaeWon" }));
-        await user.click(within(row).getByRole("checkbox", { name: "funny" }));
-        await user.click(within(row).getByRole("checkbox", { name: "bickering" }));
+        await user.click(within(row).getByRole("button", { name: "HaYeon" }));
+        await user.click(within(row).getByRole("button", { name: "ChaeWon" }));
+        await user.click(within(row).getByRole("button", { name: "funny" }));
+        await user.click(within(row).getByRole("button", { name: "bickering" }));
         expect(within(row).getByRole("textbox", { name: "Description" })).toHaveAttribute("placeholder", "ChaeWon, HaYeon · funny, bickering");
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
 
@@ -203,22 +203,22 @@ describe("ScenesOverlay", () => {
         expect(screen.getByRole("button", { name: /^Highlight details/ })).toHaveAttribute("aria-expanded", "true");
 
         const details = await openPanel("Video details");
-        await user.click(within(details).getByRole("checkbox", { name: "HaYeon" }));
-        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(details).getByRole("button", { name: "HaYeon" }));
+        await user.click(within(details).getByRole("button", { name: "ChaeWon" }));
         await expect.poll(() => saved.draft.memberIds).toEqual([4, 1]);
 
         // Taken out by mistake: the same checkbox brings her back.
-        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
-        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(details).getByRole("button", { name: "ChaeWon" }));
+        await user.click(within(details).getByRole("button", { name: "ChaeWon" }));
 
         await openPanel("Highlight details");
         const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(within(row).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
-        expect(within(row).getByRole("checkbox", { name: "ChaeWon" })).toBeInTheDocument();
-        expect(within(row).queryByRole("checkbox", { name: "SeoYeon" })).not.toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "ChaeWon" })).toBeInTheDocument();
+        expect(within(row).queryByRole("button", { name: "SeoYeon" })).not.toBeInTheDocument();
 
         // The members in the video are added to it, also those no scene names.
-        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(within(row).getByRole("button", { name: "HaYeon" }));
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
         await expect.poll(() => backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon"]);
     });
@@ -360,7 +360,7 @@ describe("ScenesOverlay", () => {
         await user.click(screen.getByRole("button", { name: "tripleS" }));
         await openPanel("Highlight details");
         const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
-        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(within(row).getByRole("button", { name: "HaYeon" }));
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
 
         expect(await screen.findByRole("button", { name: "Highlight details (1)" })).toBeInTheDocument();
@@ -600,13 +600,15 @@ describe("ScenesOverlay video details", () => {
         const { backend } = setup();
         const panel = await detailsPanel();
 
-        await user.click(within(panel).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(within(panel).getByRole("button", { name: "HaYeon" }));
         await openSection(panel, "Status");
+        expect(within(panel).getByRole("button", { name: "Watching" })).toBePressed();
         await user.click(within(panel).getByRole("button", { name: "Watched" }));
+        expect(within(panel).getByRole("button", { name: "Watching" })).not.toBePressed();
         await openSection(panel, "Rating");
         await user.click(within(panel).getByRole("radio", { name: "9 Perfect" }));
         await openSection(panel, "Keywords");
-        await user.click(within(panel).getByRole("checkbox", { name: "funny" }));
+        await user.click(within(panel).getByRole("button", { name: "funny" }));
         await openSection(panel, "Description");
         await user.clear(within(panel).getByRole("textbox", { name: "Description" }));
         await user.type(within(panel).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
@@ -649,17 +651,17 @@ describe("ScenesOverlay video details", () => {
         expect(within(panel).getByRole("button", { name: "Status Watching" })).toBeInTheDocument();
         expect(within(panel).getByRole("button", { name: "Rating 9" })).toBeInTheDocument();
         expect(within(panel).getByRole("button", { name: "Keywords 1" })).toBeInTheDocument();
-        expect(within(panel).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
         expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
 
         await openSection(panel, "Rating");
         expect(within(panel).getByRole("radio", { name: "9 Perfect" })).toBeChecked();
-        expect(within(panel).queryByRole("checkbox", { name: "HaYeon" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
         await user.click(within(panel).getByRole("button", { name: "Members 0" }));
-        expect(within(panel).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
 
         await user.click(within(panel).getByRole("button", { name: "Members 0" }));
-        expect(within(panel).queryByRole("checkbox", { name: "HaYeon" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
         expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
     });
 
@@ -671,7 +673,7 @@ describe("ScenesOverlay video details", () => {
         await user.click(screen.getByRole("button", { name: "tripleS" }));
         const panel = screen.getByRole("group", { name: "Video details" });
 
-        await user.click(within(panel).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(panel).getByRole("button", { name: "ChaeWon" }));
         await user.click(within(panel).getByRole("button", { name: "Save details" }));
 
         expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
@@ -688,12 +690,12 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
         await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
         await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
-        await user.click(within(panel).getByRole("checkbox", { name: "HeeJin" }));
+        await user.click(within(panel).getByRole("button", { name: "HeeJin" }));
         await user.click(within(panel).getByRole("button", { name: "Save details" }));
 
         await openPanel("Highlight details");
         const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(within(row).getByRole("checkbox", { name: "HeeJin" })).toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "HeeJin" })).toBeInTheDocument();
         await expect.poll(() => backend.videos[0].isCollaboration).toBe(true);
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HeeJin"]);
     });
@@ -705,11 +707,11 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
         await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
         await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
-        await user.click(within(panel).getByRole("checkbox", { name: "HeeJin" }));
+        await user.click(within(panel).getByRole("button", { name: "HeeJin" }));
 
         await user.click(within(panel).getByRole("button", { name: "Remove ARTMS" }));
 
-        expect(within(panel).queryByRole("checkbox", { name: "HeeJin" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "HeeJin" })).not.toBeInTheDocument();
         expect(within(panel).queryByRole("heading", { name: "ARTMS" })).not.toBeInTheDocument();
     });
 
@@ -729,9 +731,9 @@ describe("ScenesOverlay video details", () => {
         const panel = await detailsPanel();
         await openSection(panel, "Keywords");
 
-        const funny = within(panel).getByRole("checkbox", { name: "funny" });
-        expect(funny).toBeChecked();
-        expect(funny).toHaveAttribute("aria-disabled", "true");
+        const funny = within(panel).getByRole("button", { name: "funny" });
+        expect(funny).toBePressed();
+        expect(funny).toBeDisabled();
         expect(within(panel).getByText("Keywords of highlights are added automatically and can only be changed there.")).toBeInTheDocument();
     });
 

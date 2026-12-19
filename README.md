@@ -185,7 +185,7 @@ fullscreen. Starting a scene plays the video and keeps the overlay closed;
 ending it pauses the video and opens the overlay to fill it in. While
 watching, the overlay is a single line: two buttons in its header,
 "Video details" and "Highlight details", open one panel at a time, and the
-panels are kept low: checkbox columns as wide as the longest name, and
+panels are kept low: members and keywords are chips that wrap like words, and
 the video details are one row of buttons that show what is set, with the
 save button at its end; one detail at a time opens below it (the members
 first). It is at most 768px wide and sits at the left, so the

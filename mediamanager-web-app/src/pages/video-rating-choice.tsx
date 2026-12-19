@@ -1,6 +1,9 @@
-import { Field, FieldLabel } from "@/components/ui/field";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
-import { RatingBadge } from "@/components/common/rating-badge";
+// Base UI's radio directly: shadcn's RadioGroupItem is a fixed 16px circle,
+// but here the whole chip (a Badge) is the radio.
+import { Radio } from "@base-ui/react/radio";
+import { cn } from "cn";
+import { Badge } from "@/components/ui/badge";
+import { RadioGroup } from "@/components/ui/radio-group";
 
 const ratingOptions = [
     { value: 7, label: "Good" },
@@ -8,6 +11,15 @@ const ratingOptions = [
     { value: 9, label: "Perfect" },
     { value: 10, label: "Legendary" },
 ] as const;
+
+// Per level: the number in its rating color (like RatingBadge), and the whole
+// chip filled with that color once chosen. Full class names, so Tailwind finds them.
+const ratingChipClassNames: Record<number, { chip: string; number: string }> = {
+    7: { chip: "data-checked:border-rating-7 data-checked:bg-rating-7", number: "text-rating-7" },
+    8: { chip: "data-checked:border-rating-8 data-checked:bg-rating-8", number: "text-rating-8" },
+    9: { chip: "data-checked:border-rating-9 data-checked:bg-rating-9", number: "text-rating-9" },
+    10: { chip: "data-checked:border-rating-10 data-checked:bg-rating-10", number: "text-rating-10" },
+};
 
 type VideoRatingChoiceProps = {
     idPrefix: string;
@@ -19,9 +31,10 @@ type VideoRatingChoiceProps = {
 };
 
 /**
- * The four ratings as plain radios in one wrapping row, like the checkboxes
- * of members and keywords, so the choice takes one line in the app's dialog
- * and in the extension's overlay.
+ * The four ratings as chips like the members and keywords (ChoiceChips), in
+ * one wrapping row of the app's dialog and the extension's overlay. A chosen
+ * rating is filled with its color. Still a radio group, so exactly one is
+ * chosen and the arrow keys move between them.
  */
 export function VideoRatingChoice({ idPrefix, value, onValueChange, required, invalid }: VideoRatingChoiceProps) {
     return (
@@ -30,24 +43,30 @@ export function VideoRatingChoice({ idPrefix, value, onValueChange, required, in
             aria-label="Rating"
             value={value}
             required={required}
-            onValueChange={onValueChange}
-            className="flex flex-wrap gap-x-4 gap-y-2"
+            onValueChange={(next) => onValueChange(String(next))}
+            className="flex flex-wrap gap-1"
         >
-            {ratingOptions.map((option) => (
-                <Field key={option.value} orientation="horizontal" className="w-auto items-center gap-2">
-                    <RadioGroupItem
-                        id={`${idPrefix}-${option.value}`}
+            {ratingOptions.map((option) => {
+                const classNames = ratingChipClassNames[option.value];
+                return (
+                    <Radio.Root
+                        key={option.value}
                         value={String(option.value)}
                         aria-label={`${option.value} ${option.label}`}
                         aria-invalid={invalid || undefined}
-                    />
-                    <FieldLabel htmlFor={`${idPrefix}-${option.value}`} className="font-normal">
-                        {/* Same badge as in the video table, so users learn the colors here. */}
-                        <RatingBadge rating={option.value} />
+                        render={<Badge variant="outline" />}
+                        className={cn(
+                            "group/rating cursor-pointer not-data-checked:hover:bg-muted data-checked:text-background",
+                            classNames.chip,
+                        )}
+                    >
+                        <span className={cn("tabular-nums group-data-checked/rating:text-background", classNames.number)}>
+                            {option.value}
+                        </span>
                         {option.label}
-                    </FieldLabel>
-                </Field>
-            ))}
+                    </Radio.Root>
+                );
+            })}
         </RadioGroup>
     );
 }

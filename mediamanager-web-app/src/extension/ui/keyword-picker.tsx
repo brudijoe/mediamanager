@@ -1,6 +1,6 @@
 import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
 import { toggleItem } from "../lib/scenes";
-import { CheckboxGrid } from "@/components/common/checkbox-grid";
+import { ChoiceChips } from "@/components/common/choice-chips";
 
 type KeywordPickerProps = {
     selected: string[];
@@ -19,7 +19,8 @@ export function KeywordPicker({ selected, keywords, onChange, locked }: KeywordP
         <FieldSet className="gap-2">
             <FieldLegend variant="label">Keywords</FieldLegend>
             {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
-            <CheckboxGrid
+            <ChoiceChips
+                kind="keyword"
                 options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
                 selected={selected}
                 onToggle={(keyword) => onChange(toggleItem(selected, keyword))}

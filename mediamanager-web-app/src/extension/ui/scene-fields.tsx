@@ -5,7 +5,7 @@ import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field"
 import { Input } from "@/components/ui/input";
 import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
-import { CheckboxGrid } from "@/components/common/checkbox-grid";
+import { ChoiceChips } from "@/components/common/choice-chips";
 import { KeywordPicker } from "./keyword-picker";
 import { TimeInput } from "./time-input";
 
@@ -66,7 +66,8 @@ export function SceneDetailFields({ scene, members, keywords, fallbackTitle, onC
             <FieldSet className="gap-2">
                 <FieldLegend variant="label">Members</FieldLegend>
                 {members.length === 0 && <p className="text-sm text-muted-foreground">Choose the artist to pick members.</p>}
-                <CheckboxGrid
+                <ChoiceChips
+                    kind="member"
                     options={members.map((member) => ({ value: member.id, label: member.name }))}
                     selected={scene.memberIds}
                     onToggle={(id) => onChange({ memberIds: toggleItem(scene.memberIds, id), error: undefined })}
