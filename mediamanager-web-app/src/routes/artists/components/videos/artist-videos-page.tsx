@@ -76,6 +76,13 @@ export function ArtistVideosPage() {
     const [search, setSearch] = useState("");
     const { watchedVideos, matchingVideos, isPending } = useMatchingVideos(artist.id, search);
 
+    // A search wants to see its results, not a closed box: it opens "All videos", and
+    // clearing it closes the box again, back to the overview by year.
+    function changeSearch(nextSearch: string) {
+        setSearch(nextSearch);
+        setAllOpen(nextSearch.trim() !== "");
+    }
+
     let content;
     if (isPending) {
         content = <VideoListSkeleton />;
@@ -117,7 +124,7 @@ export function ArtistVideosPage() {
                 current="Videos"
                 title={`${artist.name} videos`}
             />
-            <VideoToolbar search={search} onSearchChange={setSearch} />
+            <VideoToolbar search={search} onSearchChange={changeSearch} />
             {content}
         </div>
     );
