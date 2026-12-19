@@ -59,14 +59,14 @@ function distanceFromBottom(): number {
 describe("ScenesOverlay position", () => {
     it("sits at the bottom until it is moved", async () => {
         renderInRoom(0);
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         expect(distanceFromBottom()).toBe(0);
     });
 
     it("sits as far up as it was moved", async () => {
         renderInRoom(0.5);
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         expect(distanceFromBottom()).toBeCloseTo(ROOM_HEIGHT / 2, 0);
     });
@@ -74,7 +74,7 @@ describe("ScenesOverlay position", () => {
     it("moves up by itself when an opened panel needs the room, and never leaves the player", async () => {
         const user = userEvent.setup();
         renderInRoom(0.95);
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         await user.click(screen.getByRole("button", { name: "Video details" }));
 
@@ -85,7 +85,7 @@ describe("ScenesOverlay position", () => {
 
     it("stays narrower than a wide player, at its left, with the grip in the middle of its header", async () => {
         renderInRoom(0);
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         const room = screen.getByTestId("room").getBoundingClientRect();
         const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
@@ -98,7 +98,7 @@ describe("ScenesOverlay position", () => {
     it("moves up when the grip is dragged up and remembers the place", async () => {
         const changes: number[] = [];
         renderInRoom(0, (position) => changes.push(position));
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
         const grip = screen.getByRole("button", { name: "Move Mediamanager" });
         const { x, y } = grip.getBoundingClientRect();
 
@@ -117,7 +117,7 @@ describe("ScenesOverlay position", () => {
         const user = userEvent.setup();
         const changes: number[] = [];
         renderInRoom(0.2, (position) => changes.push(position));
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
         const grip = screen.getByRole("button", { name: "Move Mediamanager" });
 
         grip.focus();

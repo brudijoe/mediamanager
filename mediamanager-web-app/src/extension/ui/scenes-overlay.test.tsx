@@ -113,7 +113,7 @@ function videoWithHighlight(): Video {
 
 /** Opens a panel with its button in the header; returns the panel's content where it is a group. */
 async function openPanel(name: "Video details" | "Highlight details"): Promise<HTMLElement> {
-    await userEvent.click(await screen.findByRole("button", { name }));
+    await userEvent.click(await screen.findByRole("button", { name: new RegExp(`^${name}`) }));
     if (name === "Video details") {
         return screen.getByRole("group", { name });
     }
@@ -126,7 +126,8 @@ describe("ScenesOverlay", () => {
     it("shows where the video stands in Mediamanager", async () => {
         setup();
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByText("Watching · tripleS")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
     });
 
     it("starts a scene with the overlay closed, then pauses and opens it once the scene ends", async () => {
@@ -164,7 +165,7 @@ describe("ScenesOverlay", () => {
         const user = userEvent.setup();
         const { backend, saved } = setup({ scenes: [scene] });
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
-        await screen.findByText(/0 highlights/);
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
         await user.click(within(row).getByRole("checkbox", { name: "ChaeWon" }));
@@ -173,7 +174,7 @@ describe("ScenesOverlay", () => {
         expect(within(row).getByRole("textbox", { name: "Description" })).toHaveAttribute("placeholder", "ChaeWon, HaYeon · funny, bickering");
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
 
-        expect(await screen.findByText("Watching · tripleS · 1 highlight")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (1)" })).toBeInTheDocument();
         expect(backend.videos[0].highlights).toMatchObject([
             { description: null, positionSeconds: 565, endSeconds: 590, keywords: ["funny", "bickering"] },
         ]);
@@ -187,7 +188,7 @@ describe("ScenesOverlay", () => {
         const { backend, saved } = setup({ scenes: [scene] });
         // Scenes wait to be sent, so their panel is open.
         await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("button", { name: /^Highlight details/ })).toHaveAttribute("aria-expanded", "true");
 
         const details = await openPanel("Video details");
         await user.click(within(details).getByRole("checkbox", { name: "HaYeon" }));
@@ -222,14 +223,14 @@ describe("ScenesOverlay", () => {
         });
         const { player } = setup({ videos: [video] });
 
-        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        await user.click(await screen.findByRole("button", { name: /^Highlight details/ }));
         expect(screen.getByText("Mochiz bickering")).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: "Play 09:25–09:50" }));
 
         expect(player.playedRange).toEqual([565, 590]);
         await user.click(screen.getByRole("button", { name: "Pause video" }));
         expect(player.paused).toBe(true);
-        await user.click(screen.getByRole("button", { name: "Highlight details" }));
+        await user.click(screen.getByRole("button", { name: /^Highlight details/ }));
         expect(screen.queryByText("Mochiz bickering")).not.toBeInTheDocument();
     });
 
@@ -244,7 +245,7 @@ describe("ScenesOverlay", () => {
             }],
         });
         const { backend, player } = setup({ videos: [video] });
-        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        await user.click(await screen.findByRole("button", { name: /^Highlight details/ }));
 
         await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
         await user.click(screen.getByRole("button", { name: "Cancel" }));
@@ -253,7 +254,7 @@ describe("ScenesOverlay", () => {
         await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
         await user.click(screen.getByRole("button", { name: "Delete highlight" }));
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         expect(backend.videos[0].highlights).toEqual([]);
         await expect.poll(() => player.ranges).toEqual([]);
     });
@@ -261,20 +262,20 @@ describe("ScenesOverlay", () => {
     it("treats a highlight deleted in the app in the meantime as deleted", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [videoWithHighlight()] });
-        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        await user.click(await screen.findByRole("button", { name: /^Highlight details/ }));
         backend.videos[0].highlights = [];
 
         await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
         await user.click(screen.getByRole("button", { name: "Delete highlight" }));
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
     it("shows why a saved highlight could not be deleted", async () => {
         const user = userEvent.setup();
         setup({ videos: [videoWithHighlight()], failing: { method: "DELETE", error: "The database is unavailable." } });
-        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        await user.click(await screen.findByRole("button", { name: /^Highlight details/ }));
 
         await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
         await user.click(screen.getByRole("button", { name: "Delete highlight" }));
@@ -325,12 +326,12 @@ describe("ScenesOverlay", () => {
                 onClose={() => {}}
             />,
         );
-        await screen.findByText("Watching · tripleS · 1 highlight");
+        await screen.findByRole("button", { name: "Highlight details (1)" });
 
         backend.videos[0].highlights = [];
         act(() => appChanged());
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         await expect.poll(() => player.ranges).toEqual([]);
     });
 
@@ -347,7 +348,7 @@ describe("ScenesOverlay", () => {
         await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
 
-        expect(await screen.findByText("Watching · tripleS · 1 highlight")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (1)" })).toBeInTheDocument();
         expect(backend.videos[0]).toMatchObject({ status: "watching", artistId: 1 });
     });
 
@@ -386,7 +387,7 @@ describe("ScenesOverlay", () => {
     it("sends a typed description", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ scenes: [scene] });
-        await screen.findByText(/0 highlights/);
+        await screen.findByRole("button", { name: "Highlight details (0)" });
 
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
         await user.type(within(row).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
@@ -418,16 +419,16 @@ describe("ScenesOverlay", () => {
     it("shows only its header while no panel is open, without an empty send row", async () => {
         setup();
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Video details" })).toHaveAttribute("aria-expanded", "false");
-        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "false");
+        expect(screen.getByRole("button", { name: /^Highlight details/ })).toHaveAttribute("aria-expanded", "false");
         expect(screen.queryByRole("group", { name: "Video details" })).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
     });
 
     it("says how to add the first highlight, still without a send row", async () => {
         setup();
-        await screen.findByText("Watching · tripleS · 0 highlights");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
         await openPanel("Highlight details");
 
         expect(screen.getByText('No highlights yet. Mark one with "Start scene" next to play.')).toBeInTheDocument();
@@ -502,7 +503,7 @@ describe("ScenesOverlay", () => {
         setup({ scenes: [scene] });
         await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
 
-        await user.click(screen.getByRole("button", { name: "Highlight details" }));
+        await user.click(screen.getByRole("button", { name: /^Highlight details/ }));
 
         expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
         expect(screen.queryByRole("button", { name: "Send 1 scene" })).not.toBeInTheDocument();
@@ -517,7 +518,7 @@ describe("ScenesOverlay", () => {
         command("end");
 
         expect(await screen.findByRole("listitem", { name: "Scene 09:25–09:50" })).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByRole("button", { name: /^Highlight details/ })).toHaveAttribute("aria-expanded", "true");
     });
 
     it("closes with the close button", async () => {
@@ -585,7 +586,7 @@ describe("ScenesOverlay video details", () => {
         await user.type(within(panel).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
         await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
 
-        expect(await screen.findByText("Watched · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByText("Watched · tripleS")).toBeInTheDocument();
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: 9, description: "Mochiz bickering", keywords: ["funny"] });
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
@@ -635,7 +636,7 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("checkbox", { name: "ChaeWon" }));
         await user.click(within(panel).getByRole("button", { name: "Save details" }));
 
-        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         expect(backend.videos).toHaveLength(1);
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon"]);
     });

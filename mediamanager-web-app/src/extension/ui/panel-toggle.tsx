@@ -3,6 +3,8 @@ import { Button } from "@/components/ui/button";
 
 type PanelToggleProps = {
     title: string;
+    /** Shown after the title, e.g. "Highlight details (3)": the header has no room for it elsewhere. */
+    count?: number;
     open: boolean;
     onClick: () => void;
 };
@@ -12,14 +14,18 @@ type PanelToggleProps = {
  * default height instead of a CollapsibleBox card, so the panels take little
  * room above the scenes.
  */
-export function PanelToggle({ title, open, onClick }: PanelToggleProps) {
+export function PanelToggle({ title, count, open, onClick }: PanelToggleProps) {
     let chevron = <ChevronDown data-icon="inline-end" />;
     if (open) {
         chevron = <ChevronUp data-icon="inline-end" />;
     }
+    let label = title;
+    if (count !== undefined) {
+        label = `${title} (${count})`;
+    }
     return (
         <Button type="button" variant="outline" aria-expanded={open} onClick={onClick}>
-            {title}
+            {label}
             {chevron}
         </Button>
     );

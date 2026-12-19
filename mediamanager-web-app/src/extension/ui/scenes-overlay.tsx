@@ -372,6 +372,7 @@ export function ScenesOverlay({
                                 />
                                 <PanelToggle
                                     title="Highlight details"
+                                    count={loaded.video?.highlights.length ?? 0}
                                     open={shownPanel === "highlights"}
                                     onClick={() => togglePanel("highlights")}
                                 />
@@ -483,7 +484,5 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
     if (video.artistName) {
         parts.push(video.artistName);
     }
-    const count = video.highlights.length;
-    parts.push(count === 1 ? "1 highlight" : `${count} highlights`);
     return <p className="truncate text-sm text-muted-foreground">{parts.join(" · ")}</p>;
 }
