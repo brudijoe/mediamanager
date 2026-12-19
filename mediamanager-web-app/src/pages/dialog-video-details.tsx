@@ -363,6 +363,21 @@ export function DialogVideoDetails({
                         )}
                     </FieldSet>
                 )}
+                {/* Rating before keywords: keywords and description describe the video together,
+                    like in the highlight dialog, so they stay next to each other. */}
+                <FieldSet id={fieldIds.rating} className="gap-2">
+                    <FieldLegend variant="label">
+                        Rating {status === "watched" && <RequiredHint />}
+                    </FieldLegend>
+                    <VideoRatingCards
+                        idPrefix={`video-rating-${video.id}`}
+                        value={rating}
+                        onValueChange={setRating}
+                        required={status === "watched"}
+                        invalid={Boolean(visibleErrors.rating)}
+                    />
+                    <FieldError>{visibleErrors.rating}</FieldError>
+                </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordCheckboxes
@@ -376,19 +391,6 @@ export function DialogVideoDetails({
                             Keywords of highlights are added automatically and can only be changed there.
                         </FieldDescription>
                     )}
-                </FieldSet>
-                <FieldSet id={fieldIds.rating} className="gap-2">
-                    <FieldLegend variant="label">
-                        Rating {status === "watched" && <RequiredHint />}
-                    </FieldLegend>
-                    <VideoRatingCards
-                        idPrefix={`video-rating-${video.id}`}
-                        value={rating}
-                        onValueChange={setRating}
-                        required={status === "watched"}
-                        invalid={Boolean(visibleErrors.rating)}
-                    />
-                    <FieldError>{visibleErrors.rating}</FieldError>
                 </FieldSet>
                 <Field id={fieldIds.description}>
                     <FieldLabel htmlFor={`video-description-${video.id}`}>

@@ -471,6 +471,24 @@ describe("VideoCard", () => {
         expect(names.slice(0, 5)).toEqual(["Member 3", "Member 5", "SooMin", "Member 2", "Member 4"]);
     });
 
+    test("asks for the rating before keywords and description, which belong together", async () => {
+        const user = userEvent.setup();
+        renderCard({ video: { ...video, rating: null, status: "watching" } });
+
+        await chooseWatched(user);
+        const dialog = screen.getByRole("dialog");
+        const order = [
+            within(dialog).getByRole("radiogroup", { name: "Rating" }),
+            within(dialog).getByRole("group", { name: "Keywords" }),
+            within(dialog).getByRole("textbox", { name: "Description" }),
+            within(dialog).getByRole("checkbox", { name: "Use channel and title as description" }),
+        ];
+        for (let index = 1; index < order.length; index++) {
+            // DOCUMENT_POSITION_FOLLOWING: the next field comes after the one before it.
+            expect(order[index - 1].compareDocumentPosition(order[index]) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+        }
+    });
+
     test("uses the channel and title as description and restores the previous text", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({
