@@ -10,6 +10,8 @@ import type { Player } from "./player";
 import { ScenesOverlay } from "./scenes-overlay";
 
 const ROOM_HEIGHT = 600;
+// Wider than the overlay may get, like the player on a large screen.
+const ROOM_WIDTH = 1200;
 
 const player: Player = {
     currentTime: () => 0,
@@ -24,7 +26,7 @@ const store: DraftStore = {
     save: async () => {},
 };
 
-/** The overlay in a room like the player's: a column that puts it at the bottom. */
+/** The overlay in a room like the player's: a column that puts it at the bottom left (content.tsx). */
 function renderInRoom(position: number, onPositionChange: (position: number) => void = () => {}) {
     const backend = createFakeBackend({
         videos: [createVideo({ artistId: 1, artistName: "tripleS" })],
@@ -32,7 +34,7 @@ function renderInRoom(position: number, onPositionChange: (position: number) => 
         keywords: [],
     });
     render(
-        <div data-testid="room" className="flex flex-col justify-end" style={{ height: ROOM_HEIGHT, width: 900 }}>
+        <div data-testid="room" className="flex flex-col items-start justify-end" style={{ height: ROOM_HEIGHT, width: ROOM_WIDTH }}>
             <ScenesOverlay
                 youtubeId="hOavoHSG7qc"
                 api={createApi(backend.transport)}
@@ -79,6 +81,18 @@ describe("ScenesOverlay position", () => {
         const room = screen.getByTestId("room").getBoundingClientRect();
         const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
         expect(overlay.top).toBeGreaterThanOrEqual(room.top);
+    });
+
+    it("stays narrower than a wide player, at its left, with the grip in the middle of its header", async () => {
+        renderInRoom(0);
+        await screen.findByText("Watching · tripleS · 0 highlights");
+
+        const room = screen.getByTestId("room").getBoundingClientRect();
+        const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
+        const grip = screen.getByRole("button", { name: "Move Mediamanager" }).getBoundingClientRect();
+        expect(overlay.width).toBe(768);
+        expect(overlay.left).toBe(room.left);
+        expect(grip.left + grip.width / 2).toBeCloseTo(overlay.left + overlay.width / 2, 0);
     });
 
     it("moves up when the grip is dragged up and remembers the place", async () => {

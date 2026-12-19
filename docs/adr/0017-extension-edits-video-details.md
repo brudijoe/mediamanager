@@ -39,8 +39,9 @@ fullscreen.
   shows what is set; only the members start open, because the scenes need
   them. A detail that is missing on saving opens by itself. The description
   is one line.
-- The overlay sits right above YouTube's controls; a grip in its header
-  moves it up or down, never out of the player and never over the timeline.
+- The overlay sits right above YouTube's controls, at the left and at most
+  768px wide: full width left most of every row empty and hid the video
+  while watching. A grip in the middle of its header moves it up or down, never out of the player and never over the timeline.
   The place is stored as a share of the player's height (in
   `chrome.storage`, the same for every video), so it fits the normal
   player, theater mode and fullscreen. A panel that needs more room pushes

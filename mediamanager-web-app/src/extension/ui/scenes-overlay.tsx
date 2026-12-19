@@ -337,14 +337,22 @@ export function ScenesOverlay({
             <section
                 ref={sectionRef}
                 aria-label="Mediamanager"
-                className="pointer-events-auto flex max-h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg"
+                className="pointer-events-auto flex max-h-full w-full max-w-3xl shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg"
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
                         onClose();
                     }
                 }}
             >
-                <header className={cn("flex items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
+                {/* Three parts, the grip in the middle: the outer two share the rest equally. */}
+                <header className={cn("grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
+                    <div className="flex min-w-0 items-center gap-2">
+                        <AppLogo className="size-6 shrink-0" />
+                        <h2 className="shrink-0 text-lg font-semibold">Mediamanager</h2>
+                        <div className="min-w-0 flex-1">
+                            <VideoStatus loaded={loaded} />
+                        </div>
+                    </div>
                     <MoveHandle
                         currentPosition={currentPosition}
                         measureRoom={measureRoom}
@@ -354,28 +362,25 @@ export function ScenesOverlay({
                             onPositionChange?.(next);
                         }}
                     />
-                    <AppLogo className="size-6 shrink-0" />
-                    <h2 className="shrink-0 text-lg font-semibold">Mediamanager</h2>
-                    <div className="min-w-0 flex-1">
-                        <VideoStatus loaded={loaded} />
+                    <div className="flex items-center justify-end gap-2">
+                        {loaded && (
+                            <>
+                                <PanelToggle
+                                    title="Video details"
+                                    open={shownPanel === "details"}
+                                    onClick={() => togglePanel("details")}
+                                />
+                                <PanelToggle
+                                    title="Highlight details"
+                                    open={shownPanel === "highlights"}
+                                    onClick={() => togglePanel("highlights")}
+                                />
+                            </>
+                        )}
+                        <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Mediamanager" onClick={onClose}>
+                            <X />
+                        </Button>
                     </div>
-                    {loaded && (
-                        <>
-                            <PanelToggle
-                                title="Video details"
-                                open={shownPanel === "details"}
-                                onClick={() => togglePanel("details")}
-                            />
-                            <PanelToggle
-                                title="Highlight details"
-                                open={shownPanel === "highlights"}
-                                onClick={() => togglePanel("highlights")}
-                            />
-                        </>
-                    )}
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Mediamanager" onClick={onClose}>
-                        <X />
-                    </Button>
                 </header>
 
                 {loadError && (

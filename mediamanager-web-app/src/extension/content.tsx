@@ -94,7 +94,8 @@ function createHost(player: HTMLElement): { host: HTMLElement; container: HTMLEl
     const container = document.createElement("div");
     // The theme's colors only exist inside `.dark`, like in the app.
     // A column: the overlay at the bottom, the room below it (its position) under it.
-    container.className = "dark flex h-full w-full flex-col items-center justify-end font-sans text-sm antialiased";
+    // Left-aligned: the overlay is narrower than the player, the video stays visible beside it.
+    container.className = "dark flex h-full w-full flex-col items-start justify-end font-sans text-sm antialiased";
     shadow.append(style, container);
     player.append(host);
     return { host, container };

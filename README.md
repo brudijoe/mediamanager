@@ -187,7 +187,8 @@ watching, the overlay is a single line: two buttons in its header,
 "Video details" and "Highlight details", open one panel at a time, and the
 panels are kept low: checkbox columns as wide as the longest name, and
 every video detail folds into one row that shows what is set (only the
-members start open). The grip left in its header moves the overlay up or
+members start open). It is at most 768px wide and sits at the left, so the
+video stays visible beside it. The grip in the middle of its header moves the overlay up or
 down inside the player (arrow keys too, double-click puts it back at the
 bottom); the place is kept for every video. In
 "Video details" the user edits the video like in the app's details dialog:
