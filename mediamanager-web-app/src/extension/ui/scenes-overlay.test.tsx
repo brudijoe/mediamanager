@@ -564,7 +564,7 @@ describe("ScenesOverlay video details", () => {
         return openPanel("Video details");
     }
 
-    /** Opens a folded detail; its row starts with the title and shows what is set. */
+    /** Opens a detail with its button in the row of details; the button starts with the title. */
     async function openSection(panel: HTMLElement, title: string) {
         await userEvent.click(within(panel).getByRole("button", { name: new RegExp(`^${title}`) }));
     }
@@ -591,7 +591,7 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
 
-    it("opens every missing detail of a watched video and saves nothing", async () => {
+    it("opens the first missing detail of a watched video, marks the others and saves nothing", async () => {
         const user = userEvent.setup();
         // Without a title there is no description to start with.
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", title: null })] });
@@ -602,27 +602,39 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
 
         expect(within(panel).getByText("Select at least one member.")).toBeInTheDocument();
-        expect(within(panel).getByText("Choose a rating.")).toBeInTheDocument();
-        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
         expect(within(panel).getByRole("checkbox", { name: /Select all members/ })).toHaveFocus();
+        expect(within(panel).getByRole("button", { name: /^Rating/ })).toHaveClass("text-destructive");
+        expect(within(panel).getByRole("button", { name: /^Description/ })).toHaveClass("text-destructive");
+        expect(within(panel).getByRole("button", { name: /^Status/ })).not.toHaveClass("text-destructive");
         expect(backend.videos[0].status).toBe("watching");
+
+        await openSection(panel, "Rating");
+        expect(within(panel).getByText("Choose a rating.")).toBeInTheDocument();
+        await openSection(panel, "Description");
+        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
     });
 
-    it("folds every detail but the members, and shows what is set in its row", async () => {
+    it("shows the details as one row with what is set, and opens one of them at a time", async () => {
         const user = userEvent.setup();
-        setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9, description: "Mochiz bickering" })] });
+        setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9, keywords: ["funny"] })] });
         const panel = await detailsPanel();
 
+        expect(within(panel).getByRole("button", { name: "Members 0" })).toHaveAttribute("aria-expanded", "true");
+        expect(within(panel).getByRole("button", { name: "Status Watching" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "Rating 9" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "Keywords 1" })).toBeInTheDocument();
         expect(within(panel).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
         expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
-        expect(within(panel).getByRole("button", { name: /^Status/ })).toHaveTextContent("Watching");
-        expect(within(within(panel).getByRole("button", { name: /^Rating/ })).getByLabelText("Rating 9")).toBeInTheDocument();
-        expect(within(panel).getByRole("button", { name: /^Description/ })).toHaveTextContent("Mochiz bickering");
 
         await openSection(panel, "Rating");
         expect(within(panel).getByRole("radio", { name: "9 Perfect" })).toBeChecked();
-        await user.click(within(panel).getByRole("button", { name: /^Members in the video/ }));
         expect(within(panel).queryByRole("checkbox", { name: "HaYeon" })).not.toBeInTheDocument();
+        await user.click(within(panel).getByRole("button", { name: "Members 0" }));
+        expect(within(panel).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
+
+        await user.click(within(panel).getByRole("button", { name: "Members 0" }));
+        expect(within(panel).queryByRole("checkbox", { name: "HaYeon" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
     });
 
     it("adds a video that is not in Mediamanager yet with its details", async () => {

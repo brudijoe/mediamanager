@@ -35,10 +35,12 @@ fullscreen.
   for "Video details" and one for "Highlight details" (saved highlights and
   the scenes to send), and only one of them is open at a time. Without
   scenes there is no send row. The panels stay compact: checkbox columns as
-  wide as the longest label, and every video detail folds into one row that
-  shows what is set; only the members start open, because the scenes need
-  them. A detail that is missing on saving opens by itself. The description
-  is one line.
+  wide as the longest label, and the video details are one row of buttons
+  that show what is set (members and keywords as a count, status, rating),
+  with the save button at its end. One detail at a time opens below the
+  row, so the overlay stays narrow and low; the members start open, because
+  the scenes need them. On saving, the first missing detail opens and the
+  other missing ones turn red. The description is one line.
 - The overlay sits right above YouTube's controls, at the left and at most
   768px wide: full width left most of every row empty and hid the video
   while watching. A grip in the middle of its header moves it up or down, never out of the player and never over the timeline.

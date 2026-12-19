@@ -1,6 +1,6 @@
 // Loads the real styles, so the overlay's place in the player can be measured.
 import "@/index.css";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { createApi } from "../lib/api";
@@ -93,6 +93,21 @@ describe("ScenesOverlay position", () => {
         expect(overlay.width).toBe(768);
         expect(overlay.left).toBe(room.left);
         expect(grip.left + grip.width / 2).toBeCloseTo(overlay.left + overlay.width / 2, 0);
+    });
+
+    it("shows every video detail and the save button in one row", async () => {
+        const user = userEvent.setup();
+        renderInRoom(0);
+        await screen.findByText("Watching · tripleS");
+        await user.click(screen.getByRole("button", { name: "Video details" }));
+        const panel = screen.getByRole("group", { name: "Video details" });
+        // The longest label of the save button.
+        await user.click(within(panel).getByRole("button", { name: /^Status/ }));
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+
+        const members = within(panel).getByRole("button", { name: /^Members/ }).getBoundingClientRect();
+        const save = within(panel).getByRole("button", { name: "Save as watched" }).getBoundingClientRect();
+        expect(save.top).toBe(members.top);
     });
 
     it("moves up when the grip is dragged up and remembers the place", async () => {

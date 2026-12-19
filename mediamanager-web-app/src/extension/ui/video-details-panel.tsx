@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type RefObject } from "react";
+import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { ExternalLink } from "lucide-react";
 import { CheckboxGrid } from "@/components/common/checkbox-grid";
@@ -17,7 +17,7 @@ import type { EditedDetails } from "../lib/save-details";
 import { toggleItem } from "../lib/scenes";
 import type { Artist, Video } from "../lib/types";
 import { ArtistPicker } from "./artist-picker";
-import { DetailSection } from "./detail-section";
+import { DetailButton } from "./detail-button";
 
 type Status = EditedDetails["status"];
 
@@ -62,19 +62,12 @@ function focusField(field: RefObject<HTMLElement | null>) {
     control?.focus({ preventScroll: true });
 }
 
-/** A short text for a closed section; "None" says that nothing is set yet. */
-function listSummary(items: string[]): string {
-    if (items.length === 0) {
-        return "None";
-    }
-    return items.join(", ");
-}
-
 /**
  * The video's details, like the app's details dialog: members (also of a
- * collaboration), status, rating, keywords and description. Every detail
- * folds into one row; only the members start open, because they are what
- * the scenes need. The date comes from YouTube; when it is missing, the page
+ * collaboration), status, rating, keywords and description. The details are
+ * one row of buttons with the save button at its end, and only one of them is
+ * open below the row; the members start open, because they are what the
+ * scenes need. The date comes from YouTube; when it is missing, the page
  * in Mediamanager adds it (no date picker here: its popup would open outside
  * the overlay).
  */
@@ -83,7 +76,8 @@ export function VideoDetailsPanel({
 }: VideoDetailsPanelProps) {
     const descriptionId = useId();
     const collaborationId = useId();
-    const [openSections, setOpenSections] = useState<Section[]>(["members"]);
+    const contentId = useId();
+    const [openSection, setOpenSection] = useState<Section | null>("members");
     const [status, setStatus] = useState<Status>(video?.status ?? "watching");
     const [rating, setRating] = useState(video?.rating?.toString() ?? "");
     // "Channel - Title" until the user types their own.
@@ -124,25 +118,17 @@ export function VideoDetailsPanel({
     });
     const addableArtists = artists.filter((artist) => artist.id !== artistId
         && !collaborationArtists.some((added) => added.id === artist.id));
-    const chosenMemberNames = artists
-        .flatMap((artist) => artist.members)
-        .filter((member, index, all) => memberIds.includes(member.id) && all.findIndex((other) => other.id === member.id) === index)
-        .map((member) => member.name);
 
     const required = status === "watched";
     const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId, memberIds, rating, description });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
 
-    function sectionProps(section: Section) {
-        return {
-            open: openSections.includes(section),
-            onOpenChange: (open: boolean) => setOpenSections((current) => {
-                if (open) {
-                    return [...current, section];
-                }
-                return current.filter((name) => name !== section);
-            }),
-        };
+    function toggleSection(section: Section) {
+        if (openSection === section) {
+            setOpenSection(null);
+        } else {
+            setOpenSection(section);
+        }
     }
 
     function changeCollaboration(enabled: boolean) {
@@ -161,14 +147,13 @@ export function VideoDetailsPanel({
     async function save() {
         const firstMissing = DETAIL_FIELD_ORDER.find((field) => errors[field]);
         if (firstMissing) {
-            const missingSections = DETAIL_FIELD_ORDER
-                .filter((field) => errors[field])
-                .map((field) => sectionOfField[field])
-                .filter((section) => section !== null);
-            // Open the sections at once, so the focus can move into the first missing field.
+            // Open the first missing detail at once, so the focus can move into it; the others turn red in the row.
+            const section = sectionOfField[firstMissing];
             flushSync(() => {
                 setShowErrors(true);
-                setOpenSections((current) => [...new Set([...current, ...missingSections])]);
+                if (section) {
+                    setOpenSection(section);
+                }
             });
             const fields = {
                 publishedAt: publishedAtField,
@@ -203,9 +188,24 @@ export function VideoDetailsPanel({
     if (status === "watched") {
         saveLabel = "Save as watched";
     }
-    let ratingSummary = <>Not rated</>;
+    let ratingSummary: ReactNode = undefined;
     if (rating !== "") {
-        ratingSummary = <RatingBadge rating={Number(rating)} />;
+        // The badge reads "Rating 9"; after the button's title only the number is read.
+        ratingSummary = (
+            <>
+                <span aria-hidden="true"><RatingBadge rating={Number(rating)} /></span>
+                <span className="sr-only">{rating}</span>
+            </>
+        );
+    }
+    const keywordCount = highlightKeywords.length + videoKeywords.length;
+
+    function buttonProps(section: Section) {
+        return {
+            open: openSection === section,
+            controls: contentId,
+            onClick: () => toggleSection(section),
+        };
     }
 
     return (
@@ -232,124 +232,136 @@ export function VideoDetailsPanel({
                 </div>
             )}
 
-            <DetailSection
-                title="Members in the video"
-                summary={listSummary(chosenMemberNames)}
-                required={required}
-                contentRef={membersField}
-                {...sectionProps("members")}
-            >
-                <FieldSet className="gap-3">
-                    <FieldLegend className="sr-only">Members in the video</FieldLegend>
-                    <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
-                    {mainArtist && (
-                        <VideoMemberGroup
-                            videoId={video?.id ?? 0}
-                            artist={mainArtist}
-                            showHeader={isCollaboration}
-                            memberIds={memberIds}
-                            videoCountByMemberId={NO_VIDEO_COUNTS}
-                            onMemberIdsChange={onMemberIdsChange}
-                        />
-                    )}
-                    {collaborationArtists.map((artist) => (
-                        <VideoMemberGroup
-                            key={artist.id}
-                            videoId={video?.id ?? 0}
-                            artist={artist}
-                            showHeader
-                            memberIds={memberIds}
-                            videoCountByMemberId={NO_VIDEO_COUNTS}
-                            onMemberIdsChange={onMemberIdsChange}
-                            onRemove={() => removeCollaborationArtist(artist)}
-                        />
-                    ))}
-                    <FieldError>{visibleErrors.members}</FieldError>
-                    <Field orientation="horizontal" className="items-center gap-2">
-                        <Checkbox id={collaborationId} checked={isCollaboration} onCheckedChange={changeCollaboration} />
-                        <FieldLabel htmlFor={collaborationId} className="font-normal">Crossover / collaboration</FieldLabel>
-                    </Field>
-                    {isCollaboration && (
-                        <ArtistPicker
-                            artists={addableArtists}
-                            // Always empty: a chosen artist moves into the list above.
-                            artistId={null}
-                            label="Add artist to the collaboration"
-                            onChange={(id) => setAddedArtistIds((current) => [...current, id])}
-                        />
-                    )}
-                </FieldSet>
-            </DetailSection>
+            {/* Save at the end of the row: one line less, and it stays in the same place. */}
+            <div className="flex flex-wrap items-center gap-1">
+                <DetailButton
+                    title="Members"
+                    summary={memberIds.length}
+                    required={required}
+                    invalid={Boolean(visibleErrors.artist || visibleErrors.members)}
+                    {...buttonProps("members")}
+                />
+                <DetailButton
+                    title="Status"
+                    summary={STATUS_OPTIONS.find((option) => option.value === status)?.label}
+                    {...buttonProps("status")}
+                />
+                {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
+                <DetailButton
+                    title="Rating"
+                    summary={ratingSummary}
+                    required={required}
+                    invalid={Boolean(visibleErrors.rating)}
+                    {...buttonProps("rating")}
+                />
+                <DetailButton title="Keywords" summary={keywordCount} {...buttonProps("keywords")} />
+                <DetailButton
+                    title="Description"
+                    required={required}
+                    invalid={Boolean(visibleErrors.description)}
+                    {...buttonProps("description")}
+                />
+                <Button type="button" size="sm" className="ml-auto" disabled={saving} onClick={() => void save()}>
+                    <PendingLabel pending={saving} label={saveLabel} pendingLabel="Saving…" />
+                </Button>
+            </div>
 
-            <DetailSection
-                title="Status"
-                summary={STATUS_OPTIONS.find((option) => option.value === status)?.label}
-                {...sectionProps("status")}
-            >
-                <FieldSet>
-                    <FieldLegend className="sr-only">Status</FieldLegend>
-                    <div className="flex flex-wrap gap-1.5">
-                        {STATUS_OPTIONS.map((option) => (
-                            <Button
-                                key={option.value}
-                                type="button"
-                                size="sm"
-                                variant={status === option.value ? "default" : "outline"}
-                                aria-pressed={status === option.value}
-                                onClick={() => setStatus(option.value)}
-                            >
-                                {option.label}
-                            </Button>
-                        ))}
+            <div id={contentId} className="px-2 pt-2 pb-1 empty:hidden">
+                {openSection === "members" && (
+                    <div ref={membersField}>
+                        <FieldSet className="gap-3">
+                            <FieldLegend className="sr-only">Members in the video</FieldLegend>
+                            <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
+                            {mainArtist && (
+                                <VideoMemberGroup
+                                    videoId={video?.id ?? 0}
+                                    artist={mainArtist}
+                                    showHeader={isCollaboration}
+                                    memberIds={memberIds}
+                                    videoCountByMemberId={NO_VIDEO_COUNTS}
+                                    onMemberIdsChange={onMemberIdsChange}
+                                />
+                            )}
+                            {collaborationArtists.map((artist) => (
+                                <VideoMemberGroup
+                                    key={artist.id}
+                                    videoId={video?.id ?? 0}
+                                    artist={artist}
+                                    showHeader
+                                    memberIds={memberIds}
+                                    videoCountByMemberId={NO_VIDEO_COUNTS}
+                                    onMemberIdsChange={onMemberIdsChange}
+                                    onRemove={() => removeCollaborationArtist(artist)}
+                                />
+                            ))}
+                            <FieldError>{visibleErrors.members}</FieldError>
+                            <Field orientation="horizontal" className="items-center gap-2">
+                                <Checkbox id={collaborationId} checked={isCollaboration} onCheckedChange={changeCollaboration} />
+                                <FieldLabel htmlFor={collaborationId} className="font-normal">Crossover / collaboration</FieldLabel>
+                            </Field>
+                            {isCollaboration && (
+                                <ArtistPicker
+                                    artists={addableArtists}
+                                    // Always empty: a chosen artist moves into the list above.
+                                    artistId={null}
+                                    label="Add artist to the collaboration"
+                                    onChange={(id) => setAddedArtistIds((current) => [...current, id])}
+                                />
+                            )}
+                        </FieldSet>
                     </div>
-                </FieldSet>
-            </DetailSection>
-
-            {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
-            <DetailSection title="Rating" summary={ratingSummary} required={required} contentRef={ratingField} {...sectionProps("rating")}>
-                <FieldSet className="gap-2">
-                    <FieldLegend className="sr-only">Rating</FieldLegend>
-                    <VideoRatingChoice
-                        idPrefix={`overlay-rating-${video?.id ?? "new"}`}
-                        value={rating}
-                        onValueChange={setRating}
-                        required={required}
-                        invalid={Boolean(visibleErrors.rating)}
-                    />
-                    <FieldError>{visibleErrors.rating}</FieldError>
-                </FieldSet>
-            </DetailSection>
-
-            <DetailSection
-                title="Keywords"
-                summary={listSummary([...highlightKeywords, ...videoKeywords])}
-                {...sectionProps("keywords")}
-            >
-                <FieldSet className="gap-2">
-                    <FieldLegend className="sr-only">Keywords</FieldLegend>
-                    {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
-                    <CheckboxGrid
-                        options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
-                        selected={videoKeywords}
-                        locked={highlightKeywords}
-                        onToggle={(keyword) => setVideoKeywords((current) => toggleItem(current, keyword))}
-                    />
-                    {highlightKeywords.length > 0 && (
-                        <FieldDescription>Keywords of highlights are added automatically and can only be changed there.</FieldDescription>
-                    )}
-                </FieldSet>
-            </DetailSection>
-
-            {/* Save sits right of the description row: the row has room for it, and the panel saves a line. */}
-            <div className="flex items-start gap-2">
-                <div className="min-w-0 flex-1">
-                    <DetailSection
-                        title="Description"
-                        summary={description.trim() || "None"}
-                        required={required}
-                        contentRef={descriptionField}
-                        {...sectionProps("description")}
-                    >
+                )}
+                {openSection === "status" && (
+                    <FieldSet>
+                        <FieldLegend className="sr-only">Status</FieldLegend>
+                        <div className="flex flex-wrap gap-1.5">
+                            {STATUS_OPTIONS.map((option) => (
+                                <Button
+                                    key={option.value}
+                                    type="button"
+                                    size="sm"
+                                    variant={status === option.value ? "default" : "outline"}
+                                    aria-pressed={status === option.value}
+                                    onClick={() => setStatus(option.value)}
+                                >
+                                    {option.label}
+                                </Button>
+                            ))}
+                        </div>
+                    </FieldSet>
+                )}
+                {openSection === "rating" && (
+                    <div ref={ratingField}>
+                        <FieldSet className="gap-2">
+                            <FieldLegend className="sr-only">Rating</FieldLegend>
+                            <VideoRatingChoice
+                                idPrefix={`overlay-rating-${video?.id ?? "new"}`}
+                                value={rating}
+                                onValueChange={setRating}
+                                required={required}
+                                invalid={Boolean(visibleErrors.rating)}
+                            />
+                            <FieldError>{visibleErrors.rating}</FieldError>
+                        </FieldSet>
+                    </div>
+                )}
+                {openSection === "keywords" && (
+                    <FieldSet className="gap-2">
+                        <FieldLegend className="sr-only">Keywords</FieldLegend>
+                        {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
+                        <CheckboxGrid
+                            options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
+                            selected={videoKeywords}
+                            locked={highlightKeywords}
+                            onToggle={(keyword) => setVideoKeywords((current) => toggleItem(current, keyword))}
+                        />
+                        {highlightKeywords.length > 0 && (
+                            <FieldDescription>Keywords of highlights are added automatically and can only be changed there.</FieldDescription>
+                        )}
+                    </FieldSet>
+                )}
+                {openSection === "description" && (
+                    <div ref={descriptionField}>
                         <Field>
                             <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
                             {/* One line instead of the app's text area: a short note is enough while watching. */}
@@ -363,11 +375,8 @@ export function VideoDetailsPanel({
                             />
                             <FieldError>{visibleErrors.description}</FieldError>
                         </Field>
-                    </DetailSection>
-                </div>
-                <Button type="button" size="sm" className="shrink-0" disabled={saving} onClick={() => void save()}>
-                    <PendingLabel pending={saving} label={saveLabel} pendingLabel="Saving…" />
-                </Button>
+                    </div>
+                )}
             </div>
             <FieldError>{saveError}</FieldError>
         </div>
