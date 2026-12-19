@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Link2, Plus } from "lucide-react";
 import { AlreadyAddedError } from "@/api/api-error";
 import { AlreadySavedNote } from "@/components/common/already-saved-note";
@@ -170,7 +171,7 @@ export function DialogMusic({ className }: DialogMusicProps) {
               className="font-semibold"
               disabled={createMutation.isPending || !link.trim()}
             >
-              {createMutation.isPending ? "Loading album…" : "Add album"}
+              <PendingLabel pending={createMutation.isPending} label="Add album" pendingLabel="Loading album…" />
             </Button>
           </DialogFooter>
         </form>

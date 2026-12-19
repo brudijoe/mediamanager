@@ -15,6 +15,8 @@ lerna-debug.log*
 node_modules
 dist
 dist-ssr
+# The Chrome extension (npm run build:extension)
+dist-extension
 *.local
 
 # Editor directories and files

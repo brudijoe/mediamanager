@@ -1,11 +1,9 @@
-import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { CheckboxGrid } from "@/components/common/checkbox-grid";
+import { FieldError } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeywords } from "@/hooks/useKeywords";
 
 type KeywordCheckboxesProps = {
-    /** Makes the checkbox ids unique when several dialogs are on one page. */
-    idPrefix: string;
     selected: string[];
     onChange: (keywords: string[]) => void;
     /** Shown checked but not editable, e.g. keywords that come from a highlight. */
@@ -13,7 +11,7 @@ type KeywordCheckboxesProps = {
 };
 
 /** Checkbox list of all keywords from the keyword list (GET /keywords). */
-export function KeywordCheckboxes({ idPrefix, selected, onChange, lockedKeywords = [] }: KeywordCheckboxesProps) {
+export function KeywordCheckboxes({ selected, onChange, lockedKeywords = [] }: KeywordCheckboxesProps) {
     const { data: keywords = [], isPending, isError } = useKeywords({ throwOnError: false });
 
     if (isPending) {
@@ -41,24 +39,11 @@ export function KeywordCheckboxes({ idPrefix, selected, onChange, lockedKeywords
     }
 
     return (
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-            {allNames.map((name) => {
-                const id = `${idPrefix}-${name}`;
-                const locked = lockedKeywords.includes(name);
-                return (
-                    <Field key={name} orientation="horizontal" className="items-center gap-2">
-                        <Checkbox
-                            id={id}
-                            checked={locked || selected.includes(name)}
-                            disabled={locked}
-                            onCheckedChange={(checked) => toggle(name, checked)}
-                        />
-                        <FieldLabel htmlFor={id} className="min-w-0 font-normal break-words">
-                            {name}
-                        </FieldLabel>
-                    </Field>
-                );
-            })}
-        </div>
+        <CheckboxGrid
+            options={allNames.map((name) => ({ value: name, label: name }))}
+            selected={selected}
+            locked={lockedKeywords}
+            onToggle={(name) => toggle(name, !selected.includes(name))}
+        />
     );
 }

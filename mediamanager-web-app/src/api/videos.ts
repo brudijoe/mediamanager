@@ -128,6 +128,12 @@ export async function deleteVideoHighlight(input: {
         method: "DELETE",
     });
 
+    // Already deleted elsewhere (e.g. in the extension) before this page
+    // reloaded: what the user wanted is done, the reload removes the card.
+    if (response.status === 404) {
+        return;
+    }
+
     if (!response.ok) {
         throw new ApiError(`Failed to delete video highlight (${response.status})`, response.status);
     }

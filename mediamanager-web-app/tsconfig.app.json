@@ -7,8 +7,10 @@
       "DOM"
     ],
     "module": "esnext",
+    /* chrome: the extension in src/extension uses Chrome's extension APIs. */
     "types": [
-      "vite/client"
+      "vite/client",
+      "chrome"
     ],
     "allowArbitraryExtensions": true,
     "skipLibCheck": true,

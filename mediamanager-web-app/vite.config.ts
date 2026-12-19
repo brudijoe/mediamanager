@@ -28,6 +28,8 @@ export default defineConfig({
       "^/api/": {
         target: "http://localhost:3000",
         changeOrigin: true,
+        // Live updates (GET /api/events) are a WebSocket.
+        ws: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
       },
       // Health check endpoint
@@ -55,7 +57,11 @@ export default defineConfig({
         "src/components/ui/**", // shadcn, not our code
         "src/api/generated/**",
         "src/testing/**",
+        "src/extension/testing/**",
         "src/main.tsx",
+        // The extension's entries only wire Chrome and YouTube together, like main.tsx.
+        "src/extension/{background,content,options}.{ts,tsx}",
+        "src/extension/overlay-app.tsx",
         "src/**/*.d.ts",
       ],
       // json-summary: the totals that `npm run coverage` saves to the history.

@@ -1,4 +1,4 @@
-<!-- public/favicon.svg: same shape as AppLogo (src/components/layout/app-logo.tsx), colors from the logo tokens in index.css -->
+<!-- public/favicon.svg: same shape as AppLogo (src/components/layout/app-logo.tsx), colors from the logo tokens in src/theme.css -->
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
   <style>
     .videos { fill: oklch(0.62 0.17 25); }

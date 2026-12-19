@@ -8,6 +8,7 @@ import artists, { idols, members } from './artists.js';
 import health from './health.js';
 import images from './images.js';
 import keywords from './keywords.js';
+import { announceChanges, liveEvents } from './lib/live-updates.js';
 
 const app = new Hono();
 
@@ -39,6 +40,9 @@ app.onError((error, context) => {
     return context.json({ error: 'The database is unavailable.' }, 503);
 });
 
+// Open pages of the app and the extension reload after every change (ADR 0016).
+app.use('*', announceChanges);
+
 app.route('/health', health);
 app.route('/videos', videos);
 app.route('/albums', albums);
@@ -47,5 +51,6 @@ app.route('/members', members);
 app.route('/idols', idols);
 app.route('/images', images);
 app.route('/keywords', keywords);
+app.get('/events', liveEvents);
 
 export default app;

@@ -1,0 +1,717 @@
+import { describe, expect, it } from "vitest";
+import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { createApi, type Transport } from "../lib/api";
+import type { Scene } from "../lib/scenes";
+import type { DraftStore, VideoDraft } from "../lib/storage";
+import type { ApiRequest } from "../lib/forward";
+import type { Artist, Video } from "../lib/types";
+import { createArtist, createFakeBackend, createVideo } from "../testing/fake-backend";
+import type { SceneCommand } from "../view-state";
+import type { Player, TimelineRange } from "./player";
+import { ScenesOverlay } from "./scenes-overlay";
+
+const triples = createArtist(1, "tripleS", [
+    { id: 1, name: "ChaeWon" },
+    { id: 4, name: "HaYeon" },
+    { id: 5, name: "SeoYeon" },
+]);
+
+function createStore(initial: VideoDraft) {
+    const saved = { draft: initial };
+    const store: DraftStore = {
+        load: async () => saved.draft,
+        save: async (_id: string, draft: VideoDraft) => {
+            saved.draft = draft;
+        },
+    };
+    return { store, saved };
+}
+
+function createPlayer(time = 565) {
+    const player = {
+        time,
+        paused: false,
+        ranges: [] as TimelineRange[],
+        playedRange: null as [number, number | null] | null,
+        played: 0,
+        currentTime: () => player.time,
+        play: () => {
+            player.played++;
+        },
+        playRange: (start: number, end: number | null) => {
+            player.playedRange = [start, end];
+        },
+        pause: () => {
+            player.paused = true;
+        },
+        showRanges: (ranges: TimelineRange[]) => {
+            player.ranges = ranges;
+        },
+    };
+    return player satisfies Player;
+}
+
+type SetupOptions = {
+    videos?: Video[];
+    scenes?: Scene[];
+    open?: boolean;
+    artists?: Artist[];
+    /** Every request with this method fails with the message (e.g. the database is offline). */
+    failing?: { method: ApiRequest["method"]; error: string };
+};
+
+function setup({
+    videos = [createVideo({ artistId: 1, artistName: "tripleS" })], scenes = [], open = true, artists = [triples], failing,
+}: SetupOptions = {}) {
+    const backend = createFakeBackend({ videos, artists, keywords: ["bickering", "funny"] });
+    const transport: Transport = async (request) => {
+        if (failing && request.method === failing.method) {
+            return { status: 503, body: { error: failing.error } };
+        }
+        return backend.transport(request);
+    };
+    const { store, saved } = createStore({ scenes, memberIds: null });
+    const player = createPlayer();
+    const recording: boolean[] = [];
+    const events = { closed: false, ended: 0 };
+    let listener: (command: SceneCommand) => void = () => {};
+    render(
+        <ScenesOverlay
+            youtubeId="hOavoHSG7qc"
+            api={createApi(transport)}
+            store={store}
+            player={player}
+            subscribeToCommands={(next) => {
+                listener = next;
+                return () => {};
+            }}
+            open={open}
+            onClose={() => {
+                events.closed = true;
+            }}
+            onSceneEnded={() => {
+                events.ended++;
+            }}
+            onRecordingChange={(value) => recording.push(value)}
+            appUrl="http://localhost:5173"
+        />,
+    );
+    return { backend, saved, player, recording, events, command: (command: SceneCommand) => listener(command) };
+}
+
+function videoWithHighlight(): Video {
+    return createVideo({
+        artistId: 1,
+        artistName: "tripleS",
+        highlights: [{
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+            keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+        }],
+    });
+}
+
+/** Opens a panel with its button in the header; returns the panel's content where it is a group. */
+async function openPanel(name: "Video details" | "Highlight details"): Promise<HTMLElement> {
+    await userEvent.click(await screen.findByRole("button", { name }));
+    if (name === "Video details") {
+        return screen.getByRole("group", { name });
+    }
+    return document.body;
+}
+
+const scene: Scene = { id: "a", start: 565, end: 590, description: "", memberIds: [], keywords: [] };
+
+describe("ScenesOverlay", () => {
+    it("shows where the video stands in Mediamanager", async () => {
+        setup();
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+    });
+
+    it("starts a scene with the overlay closed, then pauses and opens it once the scene ends", async () => {
+        const { player, command, saved, recording, events } = setup({ open: false });
+        await expect.poll(() => recording.length).toBeGreaterThan(0);
+
+        command("start");
+        await expect.poll(() => recording.at(-1)).toBe(true);
+        expect(events.closed).toBe(true);
+        expect(player.played).toBe(1);
+        expect(events.ended).toBe(0);
+        expect(player.paused).toBe(false);
+        player.time = 590;
+        command("end");
+
+        await expect.poll(() => saved.draft.scenes).toMatchObject([{ start: 565, end: 590 }]);
+        expect(events.ended).toBe(1);
+        expect(player.paused).toBe(true);
+        await expect.poll(() => recording.at(-1)).toBe(false);
+        await expect.poll(() => player.ranges).toEqual([{ start: 565, end: 590, saved: false }]);
+    });
+
+    it("ignores an end without an open scene", async () => {
+        const { command, saved, events, player } = setup({ scenes: [scene] });
+        await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        command("end");
+
+        expect(events.ended).toBe(0);
+        expect(player.paused).toBe(false);
+        expect(saved.draft.scenes).toEqual([scene]);
+    });
+
+    it("sends the control scene as a highlight with members and keywords", async () => {
+        const user = userEvent.setup();
+        const { backend, saved } = setup({ scenes: [scene] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        await screen.findByText(/0 highlights/);
+
+        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(within(row).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(row).getByRole("checkbox", { name: "funny" }));
+        await user.click(within(row).getByRole("checkbox", { name: "bickering" }));
+        expect(within(row).getByRole("textbox", { name: "Description" })).toHaveAttribute("placeholder", "ChaeWon, HaYeon · funny, bickering");
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+
+        expect(await screen.findByText("Watching · tripleS · 1 highlight")).toBeInTheDocument();
+        expect(backend.videos[0].highlights).toMatchObject([
+            { description: null, positionSeconds: 565, endSeconds: 590, keywords: ["funny", "bickering"] },
+        ]);
+        expect(backend.videos[0].highlights[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon"]);
+        await expect.poll(() => saved.draft).toEqual({ scenes: [], memberIds: null });
+        expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+    });
+
+    it("offers only the members in the video in each scene", async () => {
+        const user = userEvent.setup();
+        const { backend, saved } = setup({ scenes: [scene] });
+        // Scenes wait to be sent, so their panel is open.
+        await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "true");
+
+        const details = await openPanel("Video details");
+        await user.click(within(details).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
+        await expect.poll(() => saved.draft.memberIds).toEqual([4, 1]);
+
+        // Taken out by mistake: the same checkbox brings her back.
+        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(details).getByRole("checkbox", { name: "ChaeWon" }));
+
+        await openPanel("Highlight details");
+        const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(within(row).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
+        expect(within(row).getByRole("checkbox", { name: "ChaeWon" })).toBeInTheDocument();
+        expect(within(row).queryByRole("checkbox", { name: "SeoYeon" })).not.toBeInTheDocument();
+
+        // The members in the video are added to it, also those no scene names.
+        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+        await expect.poll(() => backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon"]);
+    });
+
+    it("lists the saved highlights and jumps to one", async () => {
+        const user = userEvent.setup();
+        const video = createVideo({
+            artistId: 1,
+            artistName: "tripleS",
+            highlights: [{
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+            }],
+        });
+        const { player } = setup({ videos: [video] });
+
+        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        expect(screen.getByText("Mochiz bickering")).toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Play 09:25–09:50" }));
+
+        expect(player.playedRange).toEqual([565, 590]);
+        await user.click(screen.getByRole("button", { name: "Pause video" }));
+        expect(player.paused).toBe(true);
+        await user.click(screen.getByRole("button", { name: "Highlight details" }));
+        expect(screen.queryByText("Mochiz bickering")).not.toBeInTheDocument();
+    });
+
+    it("deletes a saved highlight after asking in its row", async () => {
+        const user = userEvent.setup();
+        const video = createVideo({
+            artistId: 1,
+            artistName: "tripleS",
+            highlights: [{
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+            }],
+        });
+        const { backend, player } = setup({ videos: [video] });
+        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+
+        await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
+        await user.click(screen.getByRole("button", { name: "Cancel" }));
+        expect(backend.videos[0].highlights).toHaveLength(1);
+
+        await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
+        await user.click(screen.getByRole("button", { name: "Delete highlight" }));
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(backend.videos[0].highlights).toEqual([]);
+        await expect.poll(() => player.ranges).toEqual([]);
+    });
+
+    it("treats a highlight deleted in the app in the meantime as deleted", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [videoWithHighlight()] });
+        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+        backend.videos[0].highlights = [];
+
+        await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
+        await user.click(screen.getByRole("button", { name: "Delete highlight" }));
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    });
+
+    it("shows why a saved highlight could not be deleted", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()], failing: { method: "DELETE", error: "The database is unavailable." } });
+        await user.click(await screen.findByRole("button", { name: "Highlight details" }));
+
+        await user.click(screen.getByRole("button", { name: "Delete highlight 09:25–09:50" }));
+        await user.click(screen.getByRole("button", { name: "Delete highlight" }));
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("The database is unavailable.");
+    });
+
+    it("collapses a scene to one line and expands it again", async () => {
+        const user = userEvent.setup();
+        setup({ scenes: [{ ...scene, description: "Mochiz bickering" }] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        await user.click(within(row).getByRole("button", { name: "Collapse scene" }));
+
+        expect(row).toHaveTextContent("09:25–09:50 · Mochiz bickering");
+        expect(within(row).queryByRole("textbox", { name: "Start" })).not.toBeInTheDocument();
+        expect(within(row).queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "Play scene" })).toBeInTheDocument();
+
+        await user.click(within(row).getByRole("button", { name: "Expand scene" }));
+        expect(within(row).getByRole("textbox", { name: "Description" })).toHaveValue("Mochiz bickering");
+    });
+
+    it("reloads when the app deleted a highlight", async () => {
+        const video = createVideo({
+            artistId: 1,
+            artistName: "tripleS",
+            highlights: [{
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+            }],
+        });
+        const backend = createFakeBackend({ videos: [video], artists: [triples], keywords: [] });
+        const player = createPlayer();
+        let appChanged = () => {};
+        render(
+            <ScenesOverlay
+                youtubeId="hOavoHSG7qc"
+                api={createApi(backend.transport)}
+                store={createStore({ scenes: [], memberIds: null }).store}
+                player={player}
+                subscribeToCommands={() => () => {}}
+                subscribeToDataChanges={(listener) => {
+                    appChanged = listener;
+                    return () => {};
+                }}
+                open
+                onClose={() => {}}
+            />,
+        );
+        await screen.findByText("Watching · tripleS · 1 highlight");
+
+        backend.videos[0].highlights = [];
+        act(() => appChanged());
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        await expect.poll(() => player.ranges).toEqual([]);
+    });
+
+    it("saves a new video with the chosen artist", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [], scenes: [scene] });
+        expect(await screen.findByText("Not in Mediamanager yet")).toBeInTheDocument();
+
+        await openPanel("Video details");
+        await user.type(screen.getByRole("textbox", { name: "Artist" }), "trip");
+        await user.click(screen.getByRole("button", { name: "tripleS" }));
+        await openPanel("Highlight details");
+        const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
+        await user.click(within(row).getByRole("checkbox", { name: "HaYeon" }));
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+
+        expect(await screen.findByText("Watching · tripleS · 1 highlight")).toBeInTheDocument();
+        expect(backend.videos[0]).toMatchObject({ status: "watching", artistId: 1 });
+    });
+
+    it("keeps a scene without an end and says why", async () => {
+        setup({ scenes: [{ ...scene, end: null }] });
+
+        expect(await screen.findByText("Mark the end of the scene.")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Send 0 scenes" })).toBeDisabled();
+    });
+
+    it("changes a time typed into the scene", async () => {
+        const user = userEvent.setup();
+        const { saved } = setup({ scenes: [scene] });
+        const start = await screen.findByRole("textbox", { name: "Start" });
+
+        await user.clear(start);
+        await user.type(start, "9:20{Enter}");
+
+        await expect.poll(() => saved.draft.scenes[0].start).toBe(560);
+        expect(await screen.findByRole("listitem", { name: "Scene 09:20–09:50" })).toBeInTheDocument();
+    });
+
+    it("sets a scene's start and end to the current time", async () => {
+        const user = userEvent.setup();
+        const { player } = setup({ scenes: [scene] });
+        await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        player.time = 560.7;
+        await user.click(screen.getByRole("button", { name: "Set start to current time" }));
+        player.time = 600;
+        await user.click(screen.getByRole("button", { name: "Set end to current time" }));
+
+        expect(await screen.findByRole("listitem", { name: "Scene 09:20–10:00" })).toBeInTheDocument();
+    });
+
+    it("sends a typed description", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ scenes: [scene] });
+        await screen.findByText(/0 highlights/);
+
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        await user.type(within(row).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+
+        await expect.poll(() => backend.videos[0].highlights[0]?.description).toBe("Mochiz bickering");
+    });
+
+    it("plays a scene from its start and pauses the video", async () => {
+        const user = userEvent.setup();
+        const { player } = setup({ scenes: [scene] });
+
+        await user.click(await screen.findByRole("button", { name: "Play scene" }));
+        expect(player.playedRange).toEqual([565, 590]);
+        await user.click(screen.getByRole("button", { name: "Pause video" }));
+        expect(player.paused).toBe(true);
+    });
+
+    it("deletes a scene", async () => {
+        const user = userEvent.setup();
+        const { saved } = setup({ scenes: [scene] });
+
+        await user.click(await screen.findByRole("button", { name: "Delete scene" }));
+
+        expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+        await expect.poll(() => saved.draft.scenes).toEqual([]);
+    });
+
+    it("shows only its header while no panel is open, without an empty send row", async () => {
+        setup();
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Video details" })).toHaveAttribute("aria-expanded", "false");
+        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "false");
+        expect(screen.queryByRole("group", { name: "Video details" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
+    });
+
+    it("says how to add the first highlight, still without a send row", async () => {
+        setup();
+        await screen.findByText("Watching · tripleS · 0 highlights");
+        await openPanel("Highlight details");
+
+        expect(screen.getByText('No highlights yet. Mark one with "Start scene" next to play.')).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
+    });
+
+    it("edits a saved highlight in its row", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlight details");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        const start = within(editor).getByRole("textbox", { name: "Start" });
+        await user.clear(start);
+        await user.type(start, "9:20{Enter}");
+        const description = within(editor).getByRole("textbox", { name: "Description" });
+        await user.clear(description);
+        await user.type(description, "Mochiz teasing");
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        expect(await screen.findByText("Mochiz teasing")).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Play 09:20–09:50" })).toBeInTheDocument();
+        expect(backend.videos[0].highlights[0]).toMatchObject({ positionSeconds: 560, description: "Mochiz teasing" });
+    });
+
+    it("keeps a saved highlight as it was when editing is cancelled", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlight details");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        await user.type(within(editor).getByRole("textbox", { name: "Description" }), " again");
+
+        await user.click(within(editor).getByRole("button", { name: "Cancel" }));
+
+        expect(screen.getByText("Mochiz bickering")).toBeInTheDocument();
+        expect(screen.queryByRole("listitem", { name: "Edit highlight" })).not.toBeInTheDocument();
+    });
+
+    it("cannot save a highlight whose end is before its start", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlight details");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        const end = within(editor).getByRole("textbox", { name: "End" });
+
+        await user.clear(end);
+        await user.type(end, "9:00{Enter}");
+
+        expect(within(editor).getByText("The end must be after the start.")).toBeInTheDocument();
+        expect(within(editor).getByRole("button", { name: "Save highlight" })).toBeDisabled();
+    });
+
+    it("shows why a highlight could not be saved and keeps the changes", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()], failing: { method: "PATCH", error: "The database is unavailable." } });
+        await openPanel("Highlight details");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        await user.type(within(editor).getByRole("textbox", { name: "Description" }), "!");
+
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        expect(await within(editor).findByText("The database is unavailable.")).toBeInTheDocument();
+        expect(within(editor).getByRole("textbox", { name: "Description" })).toHaveValue("Mochiz bickering!");
+    });
+
+    it("closes a panel with its button, so only the header is left", async () => {
+        const user = userEvent.setup();
+        setup({ scenes: [scene] });
+        await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        await user.click(screen.getByRole("button", { name: "Highlight details" }));
+
+        expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Send 1 scene" })).not.toBeInTheDocument();
+    });
+
+    it("opens the highlight details when a scene ends, so it can be filled in", async () => {
+        const { player, command } = setup({ scenes: [{ ...scene, end: null }] });
+        await openPanel("Video details");
+        expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
+
+        player.time = 590;
+        command("end");
+
+        expect(await screen.findByRole("listitem", { name: "Scene 09:25–09:50" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Highlight details" })).toHaveAttribute("aria-expanded", "true");
+    });
+
+    it("closes with the close button", async () => {
+        const user = userEvent.setup();
+        const { events } = setup();
+
+        await user.click(await screen.findByRole("button", { name: "Close Mediamanager" }));
+        expect(events.closed).toBe(true);
+    });
+
+    it("closes with Escape", async () => {
+        const user = userEvent.setup();
+        const { events } = setup({ scenes: [scene] });
+
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        await user.click(within(row).getByRole("textbox", { name: "Description" }));
+        await user.keyboard("{Escape}");
+        expect(events.closed).toBe(true);
+    });
+
+    it("shows when Mediamanager cannot be reached", async () => {
+        render(
+            <ScenesOverlay
+                youtubeId="hOavoHSG7qc"
+                api={createApi(async () => ({ status: 0, body: { error: "Mediamanager is not reachable." } }))}
+                store={createStore({ scenes: [], memberIds: null }).store}
+                player={createPlayer()}
+                subscribeToCommands={() => () => {}}
+                open
+                onClose={() => {}}
+            />,
+        );
+
+        expect(await screen.findByRole("alert")).toHaveTextContent("Mediamanager is not reachable.");
+        expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    });
+});
+
+describe("ScenesOverlay video details", () => {
+    const artms = createArtist(2, "ARTMS", [{ id: 20, name: "HeeJin" }]);
+
+    function detailsPanel(): Promise<HTMLElement> {
+        return openPanel("Video details");
+    }
+
+    /** Opens a folded detail; its row starts with the title and shows what is set. */
+    async function openSection(panel: HTMLElement, title: string) {
+        await userEvent.click(within(panel).getByRole("button", { name: new RegExp(`^${title}`) }));
+    }
+
+    it("saves a video as watched with members, rating, keywords and description", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup();
+        const panel = await detailsPanel();
+
+        await user.click(within(panel).getByRole("checkbox", { name: "HaYeon" }));
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+        await openSection(panel, "Rating");
+        await user.click(within(panel).getByRole("radio", { name: "9 Perfect" }));
+        await openSection(panel, "Keywords");
+        await user.click(within(panel).getByRole("checkbox", { name: "funny" }));
+        await openSection(panel, "Description");
+        await user.clear(within(panel).getByRole("textbox", { name: "Description" }));
+        await user.type(within(panel).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
+        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+
+        expect(await screen.findByText("Watched · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(backend.videos[0]).toMatchObject({ status: "watched", rating: 9, description: "Mochiz bickering", keywords: ["funny"] });
+        expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
+    });
+
+    it("opens every missing detail of a watched video and saves nothing", async () => {
+        const user = userEvent.setup();
+        // Without a title there is no description to start with.
+        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", title: null })] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+
+        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+
+        expect(within(panel).getByText("Select at least one member.")).toBeInTheDocument();
+        expect(within(panel).getByText("Choose a rating.")).toBeInTheDocument();
+        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
+        expect(within(panel).getByRole("checkbox", { name: /Select all members/ })).toHaveFocus();
+        expect(backend.videos[0].status).toBe("watching");
+    });
+
+    it("folds every detail but the members, and shows what is set in its row", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9, description: "Mochiz bickering" })] });
+        const panel = await detailsPanel();
+
+        expect(within(panel).getByRole("checkbox", { name: "HaYeon" })).toBeInTheDocument();
+        expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: /^Status/ })).toHaveTextContent("Watching");
+        expect(within(within(panel).getByRole("button", { name: /^Rating/ })).getByLabelText("Rating 9")).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: /^Description/ })).toHaveTextContent("Mochiz bickering");
+
+        await openSection(panel, "Rating");
+        expect(within(panel).getByRole("radio", { name: "9 Perfect" })).toBeChecked();
+        await user.click(within(panel).getByRole("button", { name: /^Members in the video/ }));
+        expect(within(panel).queryByRole("checkbox", { name: "HaYeon" })).not.toBeInTheDocument();
+    });
+
+    it("adds a video that is not in Mediamanager yet with its details", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [] });
+        await openPanel("Video details");
+        await user.type(screen.getByRole("textbox", { name: "Artist" }), "trip");
+        await user.click(screen.getByRole("button", { name: "tripleS" }));
+        const panel = screen.getByRole("group", { name: "Video details" });
+
+        await user.click(within(panel).getByRole("checkbox", { name: "ChaeWon" }));
+        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+
+        expect(await screen.findByText("Watching · tripleS · 0 highlights")).toBeInTheDocument();
+        expect(backend.videos).toHaveLength(1);
+        expect(backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon"]);
+    });
+
+    it("adds an artist to a collaboration, whose members the scenes then offer", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ artists: [triples, artms], scenes: [scene] });
+        await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        const panel = await detailsPanel();
+
+        await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
+        await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
+        await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
+        await user.click(within(panel).getByRole("checkbox", { name: "HeeJin" }));
+        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+
+        await openPanel("Highlight details");
+        const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(within(row).getByRole("checkbox", { name: "HeeJin" })).toBeInTheDocument();
+        await expect.poll(() => backend.videos[0].isCollaboration).toBe(true);
+        expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HeeJin"]);
+    });
+
+    it("removes an artist from the collaboration together with its members", async () => {
+        const user = userEvent.setup();
+        setup({ artists: [triples, artms] });
+        const panel = await detailsPanel();
+        await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
+        await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
+        await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
+        await user.click(within(panel).getByRole("checkbox", { name: "HeeJin" }));
+
+        await user.click(within(panel).getByRole("button", { name: "Remove ARTMS" }));
+
+        expect(within(panel).queryByRole("checkbox", { name: "HeeJin" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("heading", { name: "ARTMS" })).not.toBeInTheDocument();
+    });
+
+    it("starts with channel and title as the description", async () => {
+        setup();
+        const panel = await detailsPanel();
+
+        await openSection(panel, "Description");
+
+        expect(within(panel).getByRole("textbox", { name: "Description" })).toHaveValue("tripleS official - tripleS Mochiz");
+    });
+
+    it("shows the keywords of highlights as set, but only changeable on the highlight", async () => {
+        const video = videoWithHighlight();
+        video.highlights[0].keywords = ["funny"];
+        setup({ videos: [video] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Keywords");
+
+        const funny = within(panel).getByRole("checkbox", { name: "funny" });
+        expect(funny).toBeChecked();
+        expect(funny).toHaveAttribute("aria-disabled", "true");
+        expect(within(panel).getByText("Keywords of highlights are added automatically and can only be changed there.")).toBeInTheDocument();
+    });
+
+    it("leads to the video's page in Mediamanager when YouTube gave no date", async () => {
+        setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", publishedAt: null })] });
+        const panel = await detailsPanel();
+
+        expect(within(panel).getByText("YouTube did not provide a publication date.")).toBeInTheDocument();
+        expect(within(panel).getByRole("link", { name: "Open in Mediamanager" }))
+            .toHaveAttribute("href", "http://localhost:5173/artists/triples/videos/unknown/71");
+    });
+
+    it("shows why the details could not be saved", async () => {
+        const user = userEvent.setup();
+        setup({ failing: { method: "PATCH", error: "The database is unavailable." } });
+        const panel = await detailsPanel();
+
+        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+
+        expect(await within(panel).findByRole("alert")).toHaveTextContent("The database is unavailable.");
+    });
+});

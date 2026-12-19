@@ -1,0 +1,53 @@
+/** The storage key of the address; the background watches it. */
+export const BASE_URL_KEY = "baseUrl";
+
+/** The address of `npm run dev`; the options page changes it, e.g. to the Pi. */
+export const DEFAULT_BASE_URL = "http://localhost:5173";
+
+/** "http://pi.local:8080/" → "http://pi.local:8080", or null for anything but an http(s) address. */
+export function normalizeBaseUrl(input: string): string | null {
+    let url: URL;
+    try {
+        url = new URL(input.trim());
+    } catch {
+        return null;
+    }
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+        return null;
+    }
+    return url.origin;
+}
+
+/** The pattern Chrome needs for access to Mediamanager. */
+export function originPattern(baseUrl: string): string {
+    return `${baseUrl}/*`;
+}
+
+export async function loadBaseUrl(): Promise<string> {
+    const stored = await chrome.storage.local.get(BASE_URL_KEY);
+    const value = stored[BASE_URL_KEY];
+    if (typeof value === "string") {
+        return value;
+    }
+    return DEFAULT_BASE_URL;
+}
+
+export async function saveBaseUrl(baseUrl: string): Promise<void> {
+    await chrome.storage.local.set({ [BASE_URL_KEY]: baseUrl });
+}
+
+/** Where the user moved the overlay to (see overlay-position.ts); the same for every video. */
+const OVERLAY_POSITION_KEY = "overlayPosition";
+
+export async function loadOverlayPosition(): Promise<number> {
+    const stored = await chrome.storage.local.get(OVERLAY_POSITION_KEY);
+    const value = stored[OVERLAY_POSITION_KEY];
+    if (typeof value === "number" && value >= 0 && value <= 1) {
+        return value;
+    }
+    return 0;
+}
+
+export async function saveOverlayPosition(position: number): Promise<void> {
+    await chrome.storage.local.set({ [OVERLAY_POSITION_KEY]: position });
+}

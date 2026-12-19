@@ -103,6 +103,18 @@ else
     failures=$((failures + 1))
 fi
 
+# The connection stays open, so curl stops after 3 s; only the switch to the WebSocket counts.
+status_code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 --http1.1 \
+    --header 'Connection: Upgrade' --header 'Upgrade: websocket' \
+    --header 'Sec-WebSocket-Version: 13' --header 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==' \
+    "$BASE_URL/api/events" || true)
+if [ "$status_code" = "101" ]; then
+    echo "ok   nginx passes the live updates (/api/events) on as a WebSocket"
+else
+    echo "FAIL /api/events did not switch to a WebSocket: HTTP $status_code"
+    failures=$((failures + 1))
+fi
+
 expected_migrations=$(find ../mediamanager-backend/drizzle -name migration.sql | wc -l | tr -d ' ')
 applied_migrations=$("${COMPOSE[@]}" exec -T db \
     psql -U mediamanager -d mediamanager -Atc 'select count(*) from drizzle.__drizzle_migrations')

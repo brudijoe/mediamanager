@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mediamanager for YouTube – options</title>
+    <style>
+      body { font: 14px system-ui, sans-serif; background: #0f0f0f; color: #f1f1f1; max-width: 36rem; margin: 3rem auto; padding: 0 1rem; }
+      label { display: block; font-weight: 600; margin-bottom: 0.25rem; }
+      input { box-sizing: border-box; width: 100%; padding: 0.5rem; border-radius: 0.5rem; border: 1px solid #3f3f3f; background: #181818; color: inherit; font: inherit; }
+      button { margin-top: 0.75rem; padding: 0.5rem 1rem; border: 0; border-radius: 0.5rem; background: #f1f1f1; color: #0f0f0f; font: inherit; font-weight: 600; cursor: pointer; }
+      p { color: #aaa; }
+      #message[data-kind="error"] { color: #ff8a80; }
+      #message[data-kind="success"] { color: #81c995; }
+    </style>
+  </head>
+  <body>
+    <h1>Mediamanager for YouTube</h1>
+    <form id="settings">
+      <label for="base-url">Mediamanager address</label>
+      <input id="base-url" type="url" required placeholder="http://localhost:5173" />
+      <p>The address you open Mediamanager with, e.g. http://localhost:5173 or the Pi's address. Chrome asks once for access to it.</p>
+      <button type="submit">Save address</button>
+      <p id="message" role="status"></p>
+    </form>
+    <p>Shortcut to mark a scene: Alt+S. Change it at chrome://extensions/shortcuts.</p>
+    <script src="options.js"></script>
+  </body>
+</html>

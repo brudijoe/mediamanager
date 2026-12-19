@@ -12,7 +12,7 @@ means every new color token needs two values that nobody looks at.
 
 The app always runs in dark mode (`class="dark"` on `<html>` in `index.html`)
 and will not get a light mode. Color tokens live only in the `.dark` block of
-`src/index.css`; `:root` holds only `--radius`.
+`src/theme.css`; `:root` holds only `--radius`.
 
 ## Consequences
 

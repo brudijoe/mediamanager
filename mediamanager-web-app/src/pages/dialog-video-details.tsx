@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { ExternalLink } from "lucide-react";
 
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
@@ -27,51 +28,8 @@ import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
-import { VideoRatingCards } from "./video-rating-cards";
-
-type DetailErrors = {
-    publishedAt?: string;
-    artist?: string;
-    members?: string;
-    rating?: string;
-    description?: string;
-};
-
-// Same order as in the form, so the first missing field is the one furthest up.
-const fieldOrder = ["publishedAt", "artist", "members", "rating", "description"] as const;
-
-function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, memberIds, rating, description }: {
-    needsPublishedAt: boolean;
-    publishedAt: string;
-    status: VideoDto["status"];
-    artistId: number | null;
-    memberIds: number[];
-    rating: string;
-    description: string;
-}): DetailErrors {
-    const errors: DetailErrors = {};
-    // Without a date the video ends up under "Unknown year".
-    if (needsPublishedAt && !publishedAt) {
-        errors.publishedAt = "Pick the date the video was published.";
-    }
-    // A watched video appears in the artist collection, which needs all of these.
-    if (status !== "watched") {
-        return errors;
-    }
-    if (artistId === null) {
-        errors.artist = "Choose an artist.";
-    } else if (memberIds.length === 0) {
-        // The members only show up once an artist is chosen.
-        errors.members = "Select at least one member.";
-    }
-    if (rating === "") {
-        errors.rating = "Choose a rating.";
-    }
-    if (!description.trim()) {
-        errors.description = "Enter a description.";
-    }
-    return errors;
-}
+import { VideoRatingChoice } from "./video-rating-choice";
+import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, type DetailErrors } from "@/lib/video-details";
 
 // Scrolls a missing field into view and puts the cursor into it, so the user sees what is missing.
 function focusField(containerId: string) {
@@ -89,20 +47,6 @@ function focusField(containerId: string) {
 /** Visible only: screen readers already hear "required" from the control. */
 function RequiredHint() {
     return <span aria-hidden="true" className="font-normal text-muted-foreground">(required)</span>;
-}
-
-// Same "Channel - Title" text the user sees on the card, so many imported
-// videos can be completed without typing a description by hand.
-function getTitleDescription(video: VideoDto): string {
-    const title = video.title?.trim();
-    if (!title) {
-        return "";
-    }
-    const channelName = video.channelName?.trim();
-    if (!channelName) {
-        return title;
-    }
-    return `${channelName} - ${title}`;
 }
 
 export function DialogVideoDetails({
@@ -126,11 +70,7 @@ export function DialogVideoDetails({
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const { data: videos = [] } = useVideos();
     const videoCountByMemberId = countVideosPerMember(videos);
-    const [description, setDescription] = useState(video.description ?? "");
-    // Restored when the user unchecks "use title" again.
-    const [descriptionBeforeTitle, setDescriptionBeforeTitle] = useState("");
-    const titleDescription = getTitleDescription(video);
-    const usesTitleDescription = titleDescription !== "" && description === titleDescription;
+    const [description, setDescription] = useState(getInitialDescription(video));
     const [publishedAt, setPublishedAt] = useState(video.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
     const needsPublishedAt = !video.publishedAt;
@@ -198,7 +138,7 @@ export function DialogVideoDetails({
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        const firstMissing = fieldOrder.find((field) => errors[field]);
+        const firstMissing = DETAIL_FIELD_ORDER.find((field) => errors[field]);
         if (firstMissing) {
             setShowErrors(true);
             focusField(fieldIds[firstMissing]);
@@ -218,8 +158,7 @@ export function DialogVideoDetails({
     }
 
     let saveLabel = "Save details";
-    if (isPending) saveLabel = "Saving…";
-    else if (status === "watched") saveLabel = "Save as watched";
+    if (status === "watched") saveLabel = "Save as watched";
     const isCompletingWatchedVideo = status === "watched" && video.status !== "watched";
 
     return (
@@ -236,7 +175,7 @@ export function DialogVideoDetails({
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isPending || (status === "watched" && artists.length === 0)}>
-                            {saveLabel}
+                            <PendingLabel pending={isPending} label={saveLabel} pendingLabel="Saving…" />
                         </Button>
                     </>
                 }
@@ -369,7 +308,7 @@ export function DialogVideoDetails({
                     <FieldLegend variant="label">
                         Rating {status === "watched" && <RequiredHint />}
                     </FieldLegend>
-                    <VideoRatingCards
+                    <VideoRatingChoice
                         idPrefix={`video-rating-${video.id}`}
                         value={rating}
                         onValueChange={setRating}
@@ -381,7 +320,6 @@ export function DialogVideoDetails({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordCheckboxes
-                        idPrefix={`video-keyword-${video.id}`}
                         selected={keywords}
                         onChange={setKeywords}
                         lockedKeywords={highlightKeywords}
@@ -406,27 +344,6 @@ export function DialogVideoDetails({
                         className="resize-y"
                     />
                     <FieldError>{visibleErrors.description}</FieldError>
-                </Field>
-                <Field orientation="horizontal" className="items-start gap-2">
-                    <Checkbox
-                        id={`video-use-title-${video.id}`}
-                        checked={usesTitleDescription}
-                        disabled={titleDescription === ""}
-                        onCheckedChange={(checked) => {
-                            if (checked) {
-                                setDescriptionBeforeTitle(description);
-                                setDescription(titleDescription);
-                            } else {
-                                setDescription(descriptionBeforeTitle);
-                            }
-                        }}
-                    />
-                    <FieldLabel
-                        htmlFor={`video-use-title-${video.id}`}
-                        className="min-w-0 font-normal break-words"
-                    >
-                        Use channel and title as description
-                    </FieldLabel>
                 </Field>
                 <FieldError>{error}</FieldError>
             </ScrollableDialogContent>

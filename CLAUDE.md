@@ -27,9 +27,29 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
+  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017): buttons right of YouTube's play button start and
+    end a scene and open an overlay in the player to edit the video's details
+    (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
+    in the scenes and send them as highlights. While watching, the overlay is
+    one line: "Video details" and "Highlight details" are buttons in its
+    header that open one panel at a time; keep it low. It lives in the web app to share its
+    shadcn components, theme (`src/theme.css`) and API types. The overlay is
+    a shadow root inside YouTube's player: no popups there (Select, Combobox,
+    Dialog would open outside it and outside fullscreen), so choices are
+    buttons. `shadow-css.ts` adapts the Tailwind CSS (YouTube's root font is
+    10px). The content script reaches the API only through the background
+    (`lib/forward.ts`). App and extension stay in step through the server
+    (ADR 0016): after every successful write the backend sends a message over
+    the WebSocket `GET /events` (`announceChanges` in `lib/live-updates.ts`);
+    the app reloads its data (`useLiveUpdates`), the extension's background
+    (`lib/live-connection.ts`, ping every 20 s) tells the YouTube tabs and the
+    overlay reloads. Not through the browser: Chrome hid the address of the
+    Mediamanager tab from the extension. Tests use a fake backend (`testing/fake-backend.ts`)
+    instead of MSW, because the extension talks to the background, not to
+    `fetch`. Build with `npm run build:extension` into `dist-extension/`.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -61,6 +81,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | End-to-end smoke test (Docker, Git Bash) | `bash e2e/smoke-test.sh` |
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
+| Build the Chrome extension (into `mediamanager-web-app/dist-extension/`) | `npm --prefix mediamanager-web-app run build:extension` |
 | Unused files/exports/dependencies | `npm run knip` (both) or `npm --prefix <package> run knip` |
 | Regenerate API types | `npm run openapi:types` (after changing `openapi.yaml`) |
 | Deploy to the Pi | `npm run deploy` (runs the homelab Ansible playbook in WSL Debian; the homelab repo must sit next to this one) |
@@ -136,10 +157,10 @@ old code.
   Each level has its own token, `--rating-10` (green) over `--rating-6`
   (yellow) to `--rating-1` (red); the level is the whole number below the
   rating (`getRatingLevel`), so 7.0 up to 7.99… is level 7.
-  New colors go into `src/index.css` as a token.
+  New colors go into `src/theme.css` as a token.
 - **Dark mode only:** the app always runs in dark mode (`class="dark"` on
   `<html>` in `index.html`), and there will be no light mode. Color tokens
-  live only in the `.dark` block of `src/index.css`; `:root` holds only
+  live only in the `.dark` block of `src/theme.css`; `:root` holds only
   `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
@@ -198,6 +219,9 @@ old code.
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one
   dialog does both, pick the label from whether an existing item was passed.
+  Render both texts with `PendingLabel` from
+  `@/components/common/pending-label`, so the button keeps its width while
+  it runs (also the extension's "Send 2 scenes" → "Sending…").
 - **Detail pages** (one artist, member, album, video, channel, keyword) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
   (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its
@@ -397,7 +421,7 @@ old code.
   small component (structure + styles, e.g. `ScrollableDialogContent`), and
   only for pure styling on an existing component an exported class constant
   (e.g. `playerControlClassName`). No `@apply` classes in CSS; colors and
-  radii belong in `src/index.css` as tokens.
+  radii belong in `src/theme.css` as tokens.
 
 ## Data loading and errors (TanStack Query)
 

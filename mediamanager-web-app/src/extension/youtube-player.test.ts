@@ -1,0 +1,101 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { removeRanges, youtubePlayer } from "./youtube-player";
+
+function createPlayer(): HTMLVideoElement {
+    document.body.innerHTML = '<div class="ytp-progress-bar"></div><video class="html5-main-video"></video>';
+    const video = document.querySelector("video")!;
+    // A video of 20 minutes without loading one.
+    Object.defineProperty(video, "duration", { value: 1200 });
+    return video;
+}
+
+afterEach(() => {
+    document.body.innerHTML = "";
+});
+
+describe("youtubePlayer", () => {
+    it("draws scenes and saved highlights on the timeline", () => {
+        createPlayer();
+
+        youtubePlayer.showRanges([
+            { start: 300, end: 600, saved: false },
+            { start: 900, end: null, saved: true },
+        ]);
+
+        const markers = document.querySelectorAll<HTMLElement>("#mediamanager-scene-markers > div");
+        expect([...markers].map((marker) => [marker.style.left, marker.style.width])).toEqual([["25%", "25%"], ["75%", "2px"]]);
+
+        removeRanges();
+        expect(document.getElementById("mediamanager-scene-markers")).toBeNull();
+    });
+
+    /** A video whose time the test sets, with play and pause noted in `calls`. */
+    function createControlledPlayer() {
+        const video = createPlayer();
+        Object.defineProperty(video, "currentTime", { value: 0, writable: true });
+        const calls: string[] = [];
+        video.play = async () => {
+            calls.push("play");
+        };
+        video.pause = () => {
+            calls.push("pause");
+        };
+        function moveTo(seconds: number) {
+            video.currentTime = seconds;
+            video.dispatchEvent(new Event("timeupdate"));
+        }
+        return { video, calls, moveTo };
+    }
+
+    it("plays a highlight from its start and pauses at its end", () => {
+        const { calls, moveTo } = createControlledPlayer();
+
+        youtubePlayer.playRange(7, 11);
+
+        expect(youtubePlayer.currentTime()).toBe(7);
+        moveTo(10.8);
+        expect(calls).toEqual(["play"]);
+        moveTo(11.1);
+        expect(calls).toEqual(["play", "pause"]);
+    });
+
+    it("stops watching for the end when the user jumped past it", () => {
+        const { calls, moveTo } = createControlledPlayer();
+
+        youtubePlayer.playRange(7, 11);
+        moveTo(60);
+        moveTo(11);
+
+        expect(calls).toEqual(["play"]);
+    });
+
+    it("stops watching for the end when the video pauses or another range plays", () => {
+        const { video, calls, moveTo } = createControlledPlayer();
+
+        youtubePlayer.playRange(7, 11);
+        video.dispatchEvent(new Event("pause"));
+        moveTo(11);
+        expect(calls).toEqual(["play"]);
+
+        youtubePlayer.playRange(20, 25);
+        youtubePlayer.playRange(30, null);
+        moveTo(25);
+        expect(calls).toEqual(["play", "play", "play"]);
+    });
+
+    it("plays and pauses the video", () => {
+        const video = createPlayer();
+        const calls: string[] = [];
+        video.play = async () => {
+            calls.push("play");
+        };
+        video.pause = () => {
+            calls.push("pause");
+        };
+
+        youtubePlayer.play();
+        youtubePlayer.pause();
+
+        expect(calls).toEqual(["play", "pause"]);
+    });
+});

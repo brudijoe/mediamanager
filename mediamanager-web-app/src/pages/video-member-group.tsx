@@ -1,10 +1,18 @@
 import { X } from "lucide-react";
 
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { CheckboxGrid } from "@/components/common/checkbox-grid";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { sortMembersByVideoCount } from "@/lib/usage-order";
+
+function memberLabel(member: { name: string; status: string }): string {
+    if (member.status === "former") {
+        return `${member.name} (former)`;
+    }
+    return member.name;
+}
 
 // One artist's members with its own "select all", so a collaboration only
 // shows the groups that are actually in the video.
@@ -87,23 +95,12 @@ export function VideoMemberGroup({
                             Select all members ({artist.members.length})
                         </FieldLabel>
                     </Field>
-                    <div className="grid max-h-48 gap-2 overflow-y-auto rounded-lg border p-3 grid-cols-2 sm:grid-cols-3">
-                        {members.map((member) => (
-                            <Field key={member.id} orientation="horizontal" className="items-start gap-2">
-                                <Checkbox
-                                    id={`video-member-${videoId}-${member.id}`}
-                                    checked={memberIds.includes(member.id)}
-                                    onCheckedChange={(checked) => toggleMember(member.id, checked)}
-                                />
-                                <FieldLabel
-                                    htmlFor={`video-member-${videoId}-${member.id}`}
-                                    className="min-w-0 font-normal break-words"
-                                >
-                                    {member.name}
-                                    {member.status === "former" && " (former)"}
-                                </FieldLabel>
-                            </Field>
-                        ))}
+                    <div className="max-h-48 overflow-y-auto rounded-lg border p-3">
+                        <CheckboxGrid
+                            options={members.map((member) => ({ value: member.id, label: memberLabel(member) }))}
+                            selected={memberIds}
+                            onToggle={(memberId) => toggleMember(memberId, !memberIds.includes(memberId))}
+                        />
                     </div>
                 </>
             )}

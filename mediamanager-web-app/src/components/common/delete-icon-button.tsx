@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Trash2 } from "lucide-react";
 import { cn } from "cn";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
@@ -81,7 +82,7 @@ export function DeleteIconButton({ thing, label, description, isPending, error, 
                 <DialogFooter>
                     <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                     <Button type="button" variant="destructive" disabled={isPending} onClick={confirm}>
-                        {isPending ? "Deleting…" : `Delete ${thing}`}
+                        <PendingLabel pending={isPending} label={`Delete ${thing}`} pendingLabel="Deleting…" />
                     </Button>
                 </DialogFooter>
             </DialogContent>

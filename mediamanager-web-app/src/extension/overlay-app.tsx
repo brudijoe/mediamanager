@@ -1,0 +1,71 @@
+import { useEffect, useState, useSyncExternalStore } from "react";
+import { createApi, messageTransport } from "./lib/api";
+import { loadBaseUrl, loadOverlayPosition, saveOverlayPosition } from "./lib/settings";
+import { chromeDraftStore } from "./lib/storage";
+import { ControlButtons } from "./ui/control-buttons";
+import { ScenesOverlay } from "./ui/scenes-overlay";
+import { getView, sendCommand, subscribeToCommands, subscribeToDataChanges, subscribeToView, updateView } from "./view-state";
+import { youtubePlayer } from "./youtube-player";
+
+const api = createApi(messageTransport);
+
+function close() {
+    updateView({ open: false });
+}
+
+function openOverlay() {
+    updateView({ open: true });
+}
+
+function setRecording(recording: boolean) {
+    updateView({ recording });
+}
+
+/** The overlay with the real Chrome and YouTube parts plugged in. */
+export function OverlayApp({ youtubeId }: { youtubeId: string }) {
+    const { open } = useSyncExternalStore(subscribeToView, getView);
+    // For the link to the video's page in Mediamanager.
+    const [appUrl, setAppUrl] = useState<string | undefined>(undefined);
+    // Where the user moved the overlay to, the same for every video.
+    const [position, setPosition] = useState(0);
+    useEffect(() => {
+        void loadBaseUrl().then(setAppUrl);
+        void loadOverlayPosition().then(setPosition);
+    }, []);
+
+    function changePosition(next: number) {
+        setPosition(next);
+        void saveOverlayPosition(next);
+    }
+    return (
+        <ScenesOverlay
+            youtubeId={youtubeId}
+            api={api}
+            store={chromeDraftStore}
+            player={youtubePlayer}
+            subscribeToCommands={subscribeToCommands}
+            subscribeToDataChanges={subscribeToDataChanges}
+            open={open}
+            onClose={close}
+            onSceneEnded={openOverlay}
+            onRecordingChange={setRecording}
+            appUrl={appUrl}
+            position={position}
+            onPositionChange={changePosition}
+        />
+    );
+}
+
+/** The buttons in YouTube's controls; a React tree of their own, outside the overlay. */
+export function ControlsApp() {
+    const { open, recording } = useSyncExternalStore(subscribeToView, getView);
+    return (
+        <ControlButtons
+            open={open}
+            recording={recording}
+            onStart={() => sendCommand("start")}
+            onEnd={() => sendCommand("end")}
+            onToggle={() => updateView({ open: !open })}
+        />
+    );
+}

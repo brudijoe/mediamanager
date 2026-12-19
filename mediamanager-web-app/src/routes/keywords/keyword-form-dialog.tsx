@@ -1,4 +1,5 @@
 import { useState, type ReactElement, type SubmitEvent } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -115,7 +116,7 @@ export function KeywordFormDialog({ title, submitLabel, pendingLabel, trigger, i
                             type="submit"
                             disabled={isPending || normalizedName === "" || isUnchanged || alreadyExists}
                         >
-                            {isPending ? pendingLabel : submitLabel}
+                            <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
                         </Button>
                     </DialogFooter>
                 </form>

@@ -1,4 +1,5 @@
 import { useRef, useState, type ReactNode } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { CirclePlay, Info } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -303,7 +304,7 @@ export function DialogOpenYouTubeLink({
                             disabled={!positionChanged || activeTimestampInput.isSaving}
                             onClick={savePosition}
                         >
-                            {activeTimestampInput.isSaving ? "Saving…" : "Save position"}
+                            <PendingLabel pending={activeTimestampInput.isSaving} label="Save position" pendingLabel="Saving…" />
                         </Button>
                     )}
                     {!savePositionOnly && (

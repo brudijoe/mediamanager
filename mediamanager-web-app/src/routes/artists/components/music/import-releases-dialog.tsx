@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Download } from "lucide-react";
 import { AlbumCover } from "@/components/music/album-cover";
 import { Badge } from "@/components/ui/badge";
@@ -212,9 +213,6 @@ export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }
     if (selected.size > 0) {
         importLabel = `Import (${selected.size})`;
     }
-    if (progress) {
-        importLabel = progress;
-    }
 
     return (
         <Dialog open={open} onOpenChange={openDialog}>
@@ -239,7 +237,7 @@ export function ImportReleasesDialog({ artistId, artistName, hasYouTubeChannel }
                             render={<Button type="button" variant="outline">Cancel</Button>}
                         />
                         <Button type="button" disabled={selected.size === 0 || isImporting} onClick={importSelected}>
-                            {importLabel}
+                            <PendingLabel pending={isImporting} label={importLabel} pendingLabel={progress ?? ""} />
                         </Button>
                     </>
                 }

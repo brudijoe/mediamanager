@@ -1,0 +1,484 @@
+import { useEffect, useRef, useState } from "react";
+import { Send, X } from "lucide-react";
+import { PendingLabel } from "@/components/common/pending-label";
+import { AppLogo } from "@/components/layout/app-logo";
+import { cn } from "cn";
+import { Button } from "@/components/ui/button";
+import { FieldError } from "@/components/ui/field";
+import { videoPath } from "@/lib/slug";
+import type { Api } from "../lib/api";
+import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
+import { saveDetails, type EditedDetails } from "../lib/save-details";
+import { sendScenes } from "../lib/send";
+import type { DraftStore, VideoDraft } from "../lib/storage";
+import type { Artist, HighlightInput, Member, Video } from "../lib/types";
+import type { SceneCommand } from "../view-state";
+import { ArtistPicker } from "./artist-picker";
+import { MoveHandle } from "./move-handle";
+import { PanelToggle } from "./panel-toggle";
+import type { Player } from "./player";
+import { SavedHighlights } from "./saved-highlights";
+import { SceneEditor } from "./scene-editor";
+import { VideoDetailsPanel } from "./video-details-panel";
+
+type ScenesOverlayProps = {
+    youtubeId: string;
+    api: Api;
+    store: DraftStore;
+    player: Player;
+    /** Calls the listener for every click on "Start scene" or "End scene"; returns the unsubscribe function. */
+    subscribeToCommands: (listener: (command: SceneCommand) => void) => () => void;
+    /** Calls the listener when the server reported a change, e.g. a highlight deleted in the app. */
+    subscribeToDataChanges?: (listener: () => void) => () => void;
+    /** The bookmark button in the player opens and closes the overlay. */
+    open: boolean;
+    onClose: () => void;
+    /** A scene got its end: the overlay opens to fill it in. Starting one closes it (onClose). */
+    onSceneEnded?: () => void;
+    /** Tells the buttons in the controls that a scene waits for its end. */
+    onRecordingChange?: (recording: boolean) => void;
+    /** Mediamanager's address from the options page, for links to the video's page. */
+    appUrl?: string;
+    /** How far the user moved the overlay up, as a share of the room in the player (0 = bottom). */
+    position?: number;
+    /** The user moved the overlay with its grip; remembered for the next video. */
+    onPositionChange?: (position: number) => void;
+};
+
+/** The panels above the scenes; only one is open at a time. */
+type Panel = "details" | "highlights";
+
+type Loaded = {
+    /** Null when the video is not in Mediamanager yet. */
+    video: Video | null;
+    artists: Artist[];
+    keywords: string[];
+};
+
+const STATUS_LABELS: Record<Video["status"], string> = {
+    "to-watch": "To-Watch",
+    watching: "Watching",
+    watched: "Watched",
+};
+
+function errorText(error: unknown): string {
+    if (error instanceof Error) {
+        return error.message;
+    }
+    return "Something went wrong.";
+}
+
+function sendLabel(count: number): string {
+    if (count === 1) {
+        return "Send 1 scene";
+    }
+    return `Send ${count} scenes`;
+}
+
+/** Applies a change to the draft's scenes, for setDraft. */
+function withScenes(change: (scenes: Scene[]) => Scene[]) {
+    return (current: VideoDraft | null): VideoDraft => ({
+        scenes: change(current?.scenes ?? []),
+        memberIds: current?.memberIds ?? null,
+    });
+}
+
+/** The chosen members of all artists (a member can be in several), else all of the video's artist. */
+function membersForScenes(artists: Artist[], artistId: number | null, memberIds: number[]): Member[] {
+    if (memberIds.length === 0) {
+        return artists.find((artist) => artist.id === artistId)?.members ?? [];
+    }
+    const chosen = new Map<number, Member>();
+    for (const member of artists.flatMap((artist) => artist.members)) {
+        if (memberIds.includes(member.id)) {
+            chosen.set(member.id, member);
+        }
+    }
+    return [...chosen.values()];
+}
+
+/** The members in the video: chosen in the overlay, else the ones Mediamanager already has. */
+function videoMemberIds(draft: VideoDraft | null, video: Video | null): number[] | null {
+    if (draft?.memberIds) {
+        return draft.memberIds;
+    }
+    if (video && video.members.length > 0) {
+        return video.members.map((member) => member.id);
+    }
+    return null;
+}
+
+/**
+ * Marks scenes and sends them as highlights. It stays mounted while closed, so
+ * the buttons in the controls and the timeline keep working.
+ */
+export function ScenesOverlay({
+    youtubeId, api, store, player, subscribeToCommands, subscribeToDataChanges, open, onClose, onSceneEnded, onRecordingChange, appUrl,
+    position = 0, onPositionChange,
+}: ScenesOverlayProps) {
+    const sectionRef = useRef<HTMLElement>(null);
+    const spacerRef = useRef<HTMLDivElement>(null);
+    // Where the overlay is while the user drags it; null otherwise.
+    const [dragPosition, setDragPosition] = useState<number | null>(null);
+    const [loaded, setLoaded] = useState<Loaded | null>(null);
+    const [loadError, setLoadError] = useState<string | null>(null);
+    const [attempt, setAttempt] = useState(0);
+    // Null until the stored draft is read, so an empty one does not overwrite it.
+    const [draft, setDraft] = useState<VideoDraft | null>(null);
+    const [chosenArtistId, setChosenArtistId] = useState<number | null>(null);
+    const [sending, setSending] = useState(false);
+    const [sendError, setSendError] = useState<string | null>(null);
+    // Undefined until the user opens or closes a panel; see shownPanel.
+    // With no panel open only the header shows, so the video stays in view.
+    const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
+
+    useEffect(() => {
+        let active = true;
+        Promise.all([api.findVideo(youtubeId), api.getArtists(), api.getKeywords()])
+            .then(([video, artists, keywords]) => {
+                if (active) {
+                    setLoaded({ video, artists, keywords: keywords.map((keyword) => keyword.name) });
+                }
+            })
+            .catch((error: unknown) => {
+                if (active) {
+                    setLoadError(errorText(error));
+                }
+            });
+        return () => {
+            active = false;
+        };
+    }, [api, youtubeId, attempt]);
+
+    // A change in the app loads the video again, e.g. without a deleted highlight.
+    useEffect(() => {
+        return subscribeToDataChanges?.(() => setAttempt((count) => count + 1));
+    }, [subscribeToDataChanges]);
+
+    useEffect(() => {
+        let active = true;
+        void store.load(youtubeId).then((stored) => {
+            if (active) {
+                // A scene marked before the stored draft arrived must not be lost.
+                setDraft((current) => ({
+                    scenes: [...stored.scenes, ...(current?.scenes ?? [])],
+                    memberIds: current?.memberIds ?? stored.memberIds,
+                }));
+            }
+        });
+        return () => {
+            active = false;
+        };
+    }, [store, youtubeId]);
+
+    useEffect(() => {
+        if (draft !== null) {
+            void store.save(youtubeId, draft);
+        }
+    }, [store, youtubeId, draft]);
+
+    const scenes = draft?.scenes ?? [];
+    const openScene = scenes.find((scene) => scene.end === null);
+
+    useEffect(() => {
+        return subscribeToCommands((command) => {
+            // Read the time now: the update runs later, when the video has moved on.
+            const seconds = player.currentTime();
+            if (command === "start") {
+                setDraft(withScenes((current) => startScene(current, seconds)));
+                // The user watches the scene now (ending the last one paused
+                // the video); the overlay would hide it.
+                player.play();
+                onClose();
+                return;
+            }
+            if (!openScene || Math.floor(seconds) <= openScene.start) {
+                return;
+            }
+            // The video stops while the user fills in the scene.
+            player.pause();
+            setDraft(withScenes((current) => endScene(current, seconds)));
+            // The scene is ready to be filled in, so show it.
+            setPanel("highlights");
+            onSceneEnded?.();
+        });
+    }, [subscribeToCommands, player, openScene, onClose, onSceneEnded]);
+
+    const recording = openScene !== undefined;
+    useEffect(() => {
+        onRecordingChange?.(recording);
+    }, [onRecordingChange, recording]);
+
+    useEffect(() => {
+        const savedHighlights = loaded?.video?.highlights ?? [];
+        player.showRanges([
+            ...savedHighlights.map((highlight) => ({ start: highlight.positionSeconds, end: highlight.endSeconds, saved: true })),
+            ...(draft?.scenes ?? []).map((scene) => ({ start: scene.start, end: scene.end, saved: false })),
+        ]);
+    }, [player, loaded, draft]);
+
+    const video = loaded?.video ?? null;
+    const artistId = video?.artistId ?? chosenArtistId;
+    const chosenMemberIds = videoMemberIds(draft, video) ?? [];
+    const sceneMembers = membersForScenes(loaded?.artists ?? [], artistId, chosenMemberIds);
+    let videoPageUrl: string | null = null;
+    if (appUrl && video?.artistName) {
+        videoPageUrl = `${appUrl}${videoPath(video.artistName, video.publishedAt, video.id)}`;
+    }
+    const readyCount = scenes.filter((scene) => sceneProblem(scene) === null).length;
+    const savedHighlights = video?.highlights ?? [];
+    // A saved highlight may only name members of the saved video (the backend checks it).
+    const highlightMembers = membersForScenes(loaded?.artists ?? [], artistId, video?.members.map((member) => member.id) ?? []);
+
+    // Until the user decides, scenes that wait to be sent are shown; else only
+    // the header, so the overlay takes as little of the video as possible.
+    let shownPanel = panel;
+    if (shownPanel === undefined) {
+        shownPanel = scenes.length > 0 ? "highlights" : null;
+    }
+
+    const showsArtistPicker = loaded !== null && (video === null || video.artistId === null);
+
+    function togglePanel(name: Panel) {
+        setPanel(shownPanel === name ? null : name);
+    }
+
+    function changeVideoMembers(memberIds: number[]) {
+        // Keep the panel open while the user picks, also after the first member.
+        setPanel("details");
+        setDraft((current) => ({ scenes: current?.scenes ?? [], memberIds }));
+    }
+
+    async function saveVideoDetails(details: EditedDetails) {
+        const saved = await saveDetails({ api, youtubeId, video, details, currentSeconds: player.currentTime() });
+        setLoaded((current) => (current ? { ...current, video: saved } : current));
+        // The chosen members are on the video now, so Mediamanager's list takes over.
+        setDraft((current) => ({ scenes: current?.scenes ?? [], memberIds: null }));
+    }
+
+    function tryAgain() {
+        setLoadError(null);
+        setAttempt((count) => count + 1);
+    }
+
+    async function saveHighlight(highlightId: number, highlight: HighlightInput) {
+        if (!video) {
+            return;
+        }
+        await api.updateHighlight(video.id, highlightId, highlight);
+        // The new times and title show at once; the reload confirms them.
+        const saved = await api.findVideo(youtubeId);
+        setLoaded((current) => (current ? { ...current, video: saved } : current));
+    }
+
+    async function deleteHighlight(highlightId: number) {
+        if (!video) {
+            return;
+        }
+        await api.deleteHighlight(video.id, highlightId);
+        // The header's count and the timeline follow at once; the app hears it from the server.
+        setLoaded((current) => {
+            if (!current?.video) {
+                return current;
+            }
+            const highlights = current.video.highlights.filter((highlight) => highlight.id !== highlightId);
+            return { ...current, video: { ...current.video, highlights } };
+        });
+    }
+
+    async function send() {
+        if (!loaded) {
+            return;
+        }
+        setSending(true);
+        setSendError(null);
+        try {
+            const result = await sendScenes({
+                api,
+                youtubeId,
+                video: loaded.video,
+                artistId,
+                videoMemberIds: chosenMemberIds,
+                scenes,
+                currentSeconds: player.currentTime(),
+            });
+            setLoaded({ ...loaded, video: result.video });
+            // The chosen members are on the video now, so Mediamanager's list takes over.
+            setDraft({ scenes: result.scenes, memberIds: null });
+        } catch (error) {
+            setSendError(errorText(error));
+        } finally {
+            setSending(false);
+        }
+    }
+
+    function measureRoom() {
+        return {
+            areaHeight: sectionRef.current?.parentElement?.clientHeight ?? 0,
+            overlayHeight: sectionRef.current?.offsetHeight ?? 0,
+        };
+    }
+
+    /** The position as shown: the spacer below shrinks when an opened panel needs the room. */
+    function currentPosition(): number {
+        const { areaHeight } = measureRoom();
+        if (areaHeight <= 0 || !spacerRef.current) {
+            return position;
+        }
+        return spacerRef.current.offsetHeight / areaHeight;
+    }
+
+    if (!open) {
+        return null;
+    }
+
+    return (
+        <>
+            <section
+                ref={sectionRef}
+                aria-label="Mediamanager"
+                className="pointer-events-auto flex max-h-full w-full shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg"
+                onKeyDown={(event) => {
+                    if (event.key === "Escape") {
+                        onClose();
+                    }
+                }}
+            >
+                <header className={cn("flex items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
+                    <MoveHandle
+                        currentPosition={currentPosition}
+                        measureRoom={measureRoom}
+                        onMove={setDragPosition}
+                        onMoveEnd={(next) => {
+                            setDragPosition(null);
+                            onPositionChange?.(next);
+                        }}
+                    />
+                    <AppLogo className="size-6 shrink-0" />
+                    <h2 className="shrink-0 text-lg font-semibold">Mediamanager</h2>
+                    <div className="min-w-0 flex-1">
+                        <VideoStatus loaded={loaded} />
+                    </div>
+                    {loaded && (
+                        <>
+                            <PanelToggle
+                                title="Video details"
+                                open={shownPanel === "details"}
+                                onClick={() => togglePanel("details")}
+                            />
+                            <PanelToggle
+                                title="Highlight details"
+                                open={shownPanel === "highlights"}
+                                onClick={() => togglePanel("highlights")}
+                            />
+                        </>
+                    )}
+                    <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Mediamanager" onClick={onClose}>
+                        <X />
+                    </Button>
+                </header>
+
+                {loadError && (
+                    <div className="flex flex-wrap items-center gap-2 p-3">
+                        <FieldError>{loadError}</FieldError>
+                        <Button type="button" size="sm" variant="outline" onClick={tryAgain}>Try again</Button>
+                    </div>
+                )}
+
+                {loaded && (
+                    // Hidden instead of removed, so closing the panel keeps what the user typed.
+                    <div hidden={shownPanel !== "details"} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                        {showsArtistPicker && (
+                            <ArtistPicker artists={loaded.artists} artistId={chosenArtistId} onChange={setChosenArtistId} />
+                        )}
+                        <VideoDetailsPanel
+                            // A change saved elsewhere (or here) starts the form from the saved details.
+                            key={video?.updatedAt ?? "new"}
+                            video={video}
+                            artists={loaded.artists}
+                            artistId={artistId}
+                            keywords={loaded.keywords}
+                            memberIds={chosenMemberIds}
+                            onMemberIdsChange={changeVideoMembers}
+                            videoPageUrl={videoPageUrl}
+                            onSave={saveVideoDetails}
+                        />
+                    </div>
+                )}
+
+                {shownPanel === "highlights" && (
+                    <>
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                        {savedHighlights.length === 0 && scenes.length === 0 && (
+                            <p className="text-sm text-muted-foreground">No highlights yet. Mark one with &quot;Start scene&quot; next to play.</p>
+                        )}
+                        {savedHighlights.length > 0 && (
+                            <div className="rounded-lg border p-2">
+                                <SavedHighlights
+                                    highlights={savedHighlights}
+                                    onPlay={(highlight) => player.playRange(highlight.positionSeconds, highlight.endSeconds)}
+                                    onPause={() => player.pause()}
+                                    members={highlightMembers}
+                                    keywords={loaded?.keywords ?? []}
+                                    currentTime={() => player.currentTime()}
+                                    onSave={saveHighlight}
+                                    onDelete={deleteHighlight}
+                                />
+                            </div>
+                        )}
+                        {scenes.length > 0 && (
+                            <ol className="space-y-3">
+                                {scenes.map((scene) => (
+                                    <SceneEditor
+                                        key={scene.id}
+                                        scene={scene}
+                                        members={sceneMembers}
+                                        keywords={loaded?.keywords ?? []}
+                                        onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
+                                        onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
+                                        onPlay={() => player.playRange(scene.start, scene.end)}
+                                        onPause={() => player.pause()}
+                                        currentTime={() => player.currentTime()}
+                                    />
+                                ))}
+                            </ol>
+                        )}
+                        <FieldError>{sendError}</FieldError>
+                    </div>
+
+                    {/* Only with scenes to send: a new video needs no empty row at the bottom. */}
+                    {scenes.length > 0 && (
+                        <footer className="flex justify-end border-t p-3">
+                            <Button type="button" disabled={!loaded || readyCount === 0 || sending} onClick={() => void send()}>
+                                <Send data-icon="inline-start" />
+                                <PendingLabel pending={sending} label={sendLabel(readyCount)} pendingLabel="Sending…" />
+                            </Button>
+                        </footer>
+                    )}
+                    </>
+                )}
+            </section>
+            {/* Empty room below the overlay, as high as the user moved it up. It
+                shrinks first when an opened panel needs the room, so the overlay
+                then moves up by itself and never leaves the player. */}
+            <div ref={spacerRef} aria-hidden="true" className="min-h-0 shrink" style={{ flexBasis: `${(dragPosition ?? position) * 100}%` }} />
+        </>
+    );
+}
+
+function VideoStatus({ loaded }: { loaded: Loaded | null }) {
+    if (!loaded) {
+        return null;
+    }
+    const video = loaded.video;
+    if (!video) {
+        return <p className="truncate text-sm text-muted-foreground" title="Saving the details or sending scenes adds it.">Not in Mediamanager yet</p>;
+    }
+    const parts = [STATUS_LABELS[video.status]];
+    if (video.artistName) {
+        parts.push(video.artistName);
+    }
+    const count = video.highlights.length;
+    parts.push(count === 1 ? "1 highlight" : `${count} highlights`);
+    return <p className="truncate text-sm text-muted-foreground">{parts.join(" · ")}</p>;
+}

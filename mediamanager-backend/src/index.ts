@@ -1,5 +1,6 @@
 import 'dotenv/config';
 import { serve } from '@hono/node-server';
+import { WebSocketServer } from 'ws';
 import app from './app.js';
 import { startSubtitleChecker } from './lib/subtitleChecker.js';
 import { backfillMusicVideos } from './lib/music-video-backfill.js';
@@ -28,7 +29,9 @@ try {
 
 serve({
   fetch: app.fetch,
-  port: env.PORT
+  port: env.PORT,
+  // Live updates to the app and the extension (GET /events).
+  websocket: { server: new WebSocketServer({ noServer: true }) },
 }, (info) => {
   console.log(`Server is running on http://localhost:${info.port}/health`);
   startSubtitleChecker();

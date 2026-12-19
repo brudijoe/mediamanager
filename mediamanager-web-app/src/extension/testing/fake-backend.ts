@@ -1,0 +1,202 @@
+import type { Transport } from "../lib/api";
+import type { ApiResponse } from "../lib/forward";
+import type { Artist, HighlightInput, Keyword, Video, VideoDetailsInput } from "../lib/types";
+
+type FakeBackendData = {
+    videos?: Video[];
+    artists?: Artist[];
+    keywords?: string[];
+};
+
+function json(status: number, body: unknown): ApiResponse {
+    return { status, body };
+}
+
+function youtubeIdOf(url: string): string | null {
+    return new URL(url).searchParams.get("v");
+}
+
+/**
+ * A tiny Mediamanager in memory, so the tests run the real API client against
+ * the same rules as the backend (members must belong to the video, …).
+ */
+export function createFakeBackend(data: FakeBackendData = {}) {
+    const videos = data.videos ?? [];
+    const artists = data.artists ?? [];
+    const keywords = [...(data.keywords ?? [])];
+    let nextId = 1000;
+
+    function findVideo(id: number): Video | undefined {
+        return videos.find((video) => video.id === id);
+    }
+
+    function membersOf(ids: number[]) {
+        return artists.flatMap((artist) =>
+            artist.members
+                .filter((member) => ids.includes(member.id))
+                .map((member) => ({ id: member.id, name: member.name, status: member.status, aliases: member.aliases, artistName: artist.name })),
+        );
+    }
+
+    const transport: Transport = async ({ method, path, body }) => {
+        const route = `${method} ${path}`;
+
+        let match = route.match(/^GET \/videos\/youtube\/(.+)$/);
+        if (match) {
+            const video = videos.find((saved) => youtubeIdOf(saved.url) === match![1]);
+            return video ? json(200, video) : json(404, { error: "Video not found." });
+        }
+
+        if (route === "POST /videos") {
+            const { url } = body as { url: string };
+            const existing = videos.find((saved) => youtubeIdOf(saved.url) === youtubeIdOf(url));
+            if (existing) {
+                return json(409, { error: "This video has already been added.", videoId: existing.id });
+            }
+            const video = createVideo({ id: nextId++, url, status: "watching" });
+            videos.push(video);
+            return json(201, video);
+        }
+
+        match = route.match(/^PATCH \/videos\/(\d+)$/);
+        if (match) {
+            const video = findVideo(Number(match[1]));
+            if (!video) return json(404, { error: "Video not found." });
+            const details = body as VideoDetailsInput;
+            // Same rule as the backend: a watched video belongs to the artist collection.
+            if (details.status === "watched" && (!details.description?.trim() || details.memberIds.length === 0)) {
+                return json(400, { error: "A watched video needs a description and at least one member." });
+            }
+            video.artistId = details.artistId;
+            video.artistName = artists.find((artist) => artist.id === details.artistId)?.name ?? null;
+            video.members = membersOf(details.memberIds);
+            video.status = details.status;
+            video.rating = details.rating;
+            video.description = details.description;
+            video.keywords = details.keywords;
+            video.isCollaboration = details.isCollaboration;
+            video.publishedAt = details.publishedAt;
+            return json(200, details);
+        }
+
+        match = route.match(/^POST \/videos\/(\d+)\/highlights$/);
+        if (match) {
+            const video = findVideo(Number(match[1]));
+            if (!video) return json(404, { error: "Video not found." });
+            const highlight = body as HighlightInput;
+            if (highlight.memberIds.some((id) => !video.members.some((member) => member.id === id))) {
+                return json(400, { error: "Highlight members must be assigned to this video." });
+            }
+            const unknown = highlight.keywords.filter((keyword) => !keywords.includes(keyword));
+            if (unknown.length > 0) {
+                return json(400, { error: `Unknown keywords: ${unknown.join(", ")}.` });
+            }
+            const saved = {
+                ...highlight,
+                id: nextId++,
+                videoId: video.id,
+                members: membersOf(highlight.memberIds),
+                createdAt: "2026-12-19T10:00:00.000Z",
+                updatedAt: "2026-12-19T10:00:00.000Z",
+            };
+            video.highlights.push(saved);
+            return json(201, saved);
+        }
+
+        match = route.match(/^PATCH \/videos\/(\d+)\/highlights\/(\d+)$/);
+        if (match) {
+            const video = findVideo(Number(match[1]));
+            const index = video?.highlights.findIndex((highlight) => highlight.id === Number(match![2])) ?? -1;
+            if (!video || index === -1) return json(404, { error: "Highlight not found." });
+            const highlight = body as HighlightInput;
+            if (highlight.memberIds.some((id) => !video.members.some((member) => member.id === id))) {
+                return json(400, { error: "Highlight members must be assigned to this video." });
+            }
+            const saved = { ...video.highlights[index], ...highlight, members: membersOf(highlight.memberIds) };
+            video.highlights[index] = saved;
+            return json(200, saved);
+        }
+
+        match = route.match(/^DELETE \/videos\/(\d+)\/highlights\/(\d+)$/);
+        if (match) {
+            const video = findVideo(Number(match[1]));
+            const index = video?.highlights.findIndex((highlight) => highlight.id === Number(match![2])) ?? -1;
+            if (!video || index === -1) return json(404, { error: "Highlight not found." });
+            video.highlights.splice(index, 1);
+            return { status: 204, body: null };
+        }
+
+        if (route === "GET /artists") {
+            return json(200, { artists });
+        }
+
+        if (route === "GET /keywords") {
+            const list: Keyword[] = keywords.map((name, index) => ({ id: index + 1, name, videoCount: 0, highlightCount: 0 }));
+            return json(200, { keywords: list });
+        }
+
+        return json(404, { error: `No fake route for ${route}.` });
+    };
+
+    return { transport, videos, artists };
+}
+
+export function createVideo(overrides: Partial<Video> = {}): Video {
+    return {
+        id: 71,
+        url: "https://www.youtube.com/watch?v=hOavoHSG7qc",
+        thumbnailUrl: null,
+        refreshRemainingMs: 0,
+        title: "tripleS Mochiz",
+        description: null,
+        channelName: "tripleS official",
+        channelId: null,
+        publishedAt: "2026-12-01",
+        englishSubtitles: true,
+        subtitleCheckedAt: null,
+        subtitleCheckFailed: false,
+        subtitlesNeeded: true,
+        positionSeconds: null,
+        durationSeconds: 1200,
+        rating: null,
+        status: "watching",
+        artistId: null,
+        artistName: null,
+        isCollaboration: false,
+        keywords: [],
+        members: [],
+        highlights: [],
+        createdAt: "2026-12-19T10:00:00.000Z",
+        updatedAt: "2026-12-19T10:00:00.000Z",
+        ...overrides,
+    };
+}
+
+export function createArtist(id: number, name: string, members: { id: number; name: string; status?: "active" | "former" }[]): Artist {
+    return {
+        id,
+        name,
+        type: "group",
+        gender: "female",
+        status: "active",
+        debutDate: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        members: members.map((member) => ({
+            id: member.id,
+            artistId: id,
+            idolId: null,
+            name: member.name,
+            status: member.status ?? "active",
+            aliases: [],
+            imageSourceUrl: null,
+            imageFile: null,
+            imageFocusX: 50,
+            imageFocusY: 50,
+            createdAt: "2026-01-01T00:00:00.000Z",
+            updatedAt: "2026-01-01T00:00:00.000Z",
+            otherGroups: [],
+        })),
+        youtubeChannels: [],
+    };
+}

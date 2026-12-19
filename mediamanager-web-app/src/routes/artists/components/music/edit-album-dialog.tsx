@@ -1,4 +1,5 @@
 import { useState, type ReactElement } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Info, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
@@ -132,7 +133,7 @@ export function EditAlbumDialog({ album, trigger, onSaved }: EditAlbumDialogProp
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={updateMutation.isPending}>
-                            {updateMutation.isPending ? "Saving…" : "Save album"}
+                            <PendingLabel pending={updateMutation.isPending} label="Save album" pendingLabel="Saving…" />
                         </Button>
                     </>
                 }

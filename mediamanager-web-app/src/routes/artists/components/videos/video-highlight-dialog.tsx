@@ -1,8 +1,10 @@
 import { useState, type SubmitEvent } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Plus, Pencil } from "lucide-react";
 import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { CheckboxGrid } from "@/components/common/checkbox-grid";
 import { KeywordCheckboxes } from "@/components/common/keyword-checkboxes";
 import {
     Dialog,
@@ -110,8 +112,8 @@ export function VideoHighlightDialog({
     const title = highlight ? highlightTitle(highlight) : "";
 
     // The button names what happens, so it differs between adding and editing.
-    let submitLabel = highlight ? "Save highlight" : "Add highlight";
-    if (isPending) submitLabel = highlight ? "Saving…" : "Adding…";
+    const submitLabel = highlight ? "Save highlight" : "Add highlight";
+    const pendingLabel = highlight ? "Saving…" : "Adding…";
 
     return (
         <Dialog
@@ -152,7 +154,7 @@ export function VideoHighlightDialog({
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={isPending || !canSave}>
-                            {submitLabel}
+                            <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
                         </Button>
                     </>
                 }
@@ -197,25 +199,13 @@ export function VideoHighlightDialog({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Members</FieldLegend>
                     {video.members.length > 0 ? (
-                        <div className="grid gap-2 sm:grid-cols-2">
-                            {video.members.map((member) => (
-                                <Field key={member.id} orientation="horizontal" className="items-center gap-2">
-                                    <Checkbox
-                                        id={`highlight-member-${idSuffix}-${member.id}`}
-                                        checked={memberIds.includes(member.id)}
-                                        onCheckedChange={(checked) => setMemberIds((current) => checked
-                                            ? [...new Set([...current, member.id])]
-                                            : current.filter((id) => id !== member.id))}
-                                    />
-                                    <FieldLabel
-                                        htmlFor={`highlight-member-${idSuffix}-${member.id}`}
-                                        className="font-normal"
-                                    >
-                                        {member.name}
-                                    </FieldLabel>
-                                </Field>
-                            ))}
-                        </div>
+                        <CheckboxGrid
+                            options={video.members.map((member) => ({ value: member.id, label: member.name }))}
+                            selected={memberIds}
+                            onToggle={(memberId) => setMemberIds((current) => current.includes(memberId)
+                                ? current.filter((id) => id !== memberId)
+                                : [...current, memberId])}
+                        />
                     ) : (
                         <WarningAlert title="This video has no members yet.">
                             Add them in the video details first, then assign them to a highlight.
@@ -225,7 +215,6 @@ export function VideoHighlightDialog({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordCheckboxes
-                        idPrefix={`highlight-keyword-${idSuffix}`}
                         selected={keywords}
                         onChange={setKeywords}
                     />

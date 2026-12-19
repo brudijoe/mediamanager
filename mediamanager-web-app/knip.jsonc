@@ -1,5 +1,7 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
+  // The Chrome extension's bundles (see scripts/build-extension.mjs) start next to the app's own entry.
+  "entry": ["src/extension/{background,content,options}.{ts,tsx}"],
   // A helper that is only used in its own file does not need to be reported.
   "ignoreExportsUsedInFile": true,
   "ignoreIssues": {

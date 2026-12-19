@@ -21,6 +21,8 @@ choice is not undone by accident.
 | [0013](./0013-subtitles-only-for-korean-videos.md) | Subtitles only for Korean videos | 2026-12-18 |
 | [0014](./0014-highlights-are-scenes-from-a-browser-extension.md) | Highlights are scenes, marked on YouTube with a browser extension | 2026-12-19 |
 | [0015](./0015-unused-keywords-can-be-deleted.md) | Unused keywords can be deleted | 2026-12-19 |
+| [0016](./0016-live-updates-over-a-websocket.md) | Live updates over a WebSocket | 2026-12-19 |
+| [0017](./0017-extension-edits-video-details.md) | The extension edits a video's details | 2026-12-19 |
 
 ## Adding a record
 

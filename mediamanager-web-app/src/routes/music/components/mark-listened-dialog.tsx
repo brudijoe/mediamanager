@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Button } from "@/components/ui/button";
 import {
     Dialog,
@@ -70,7 +71,7 @@ export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDi
                     <DialogFooter>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={artistId === null || updateMutation.isPending}>
-                            {updateMutation.isPending ? "Saving…" : "Mark as listened"}
+                            <PendingLabel pending={updateMutation.isPending} label="Mark as listened" pendingLabel="Saving…" />
                         </Button>
                     </DialogFooter>
                 </form>

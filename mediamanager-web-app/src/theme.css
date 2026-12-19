@@ -1,0 +1,132 @@
+/* Colors, radius and fonts of Mediamanager. Shared with the Chrome extension
+   (src/extension/ui/overlay.css), so the overlay on YouTube looks like the app. */
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --radius: 0.625rem;
+}
+
+.dark {
+  /* The app only has dark mode (class="dark" on <html>), so all colors live here. */
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0);
+  --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0);
+  --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  /* Traffic-light status colors: success = green, warning = amber, destructive = red. */
+  --success: oklch(0.723 0.219 149.579);
+  --warning: oklch(0.828 0.189 84.429);
+  /* Ratings (RatingBadge): one step per level, from green (10) over yellow (6) to red (1).
+     A level is the whole number below a rating, so 7.0 up to 7.999… uses --rating-7. */
+  --rating-10: oklch(0.72 0.2 150);
+  --rating-9: oklch(0.76 0.19 140);
+  --rating-8: oklch(0.8 0.18 128);
+  --rating-7: oklch(0.84 0.17 112);
+  --rating-6: oklch(0.86 0.17 98);
+  --rating-5: oklch(0.82 0.17 80);
+  --rating-4: oklch(0.78 0.17 62);
+  --rating-3: oklch(0.74 0.18 48);
+  --rating-2: oklch(0.7 0.19 35);
+  --rating-1: oklch(0.66 0.2 22);
+  /* YouTube's own red, so the progress bar is recognizable as YouTube's. */
+  --youtube: oklch(0.628 0.258 29.234);
+  /* Controls on a video thumbnail, like YouTube's player: black at 30 %, lighter on hover. */
+  --player-control: oklch(0 0 0 / 0.3);
+  --player-control-hover: oklch(1 0 0 / 0.15);
+  /* Logo circles: a softer red than --youtube, plus violet and teal with similar strength. */
+  --logo-videos: oklch(0.7 0.15 25);
+  --logo-artists: oklch(0.68 0.14 293);
+  --logo-music: oklch(0.74 0.1 185);
+  /* Text selection uses the main button color (e.g. "+ Add link") instead of the browser's blue. */
+  --selection: var(--primary);
+  --selection-foreground: var(--primary-foreground);
+  --border: oklch(1 0 0 / 10%);
+  --input: oklch(1 0 0 / 15%);
+  --ring: oklch(0.556 0 0);
+  --chart-1: oklch(0.87 0 0);
+  --chart-2: oklch(0.556 0 0);
+  --chart-3: oklch(0.439 0 0);
+  --chart-4: oklch(0.371 0 0);
+  --chart-5: oklch(0.269 0 0);
+  --sidebar: oklch(0.205 0 0);
+  --sidebar-foreground: oklch(0.985 0 0);
+  --sidebar-primary: oklch(0.488 0.243 264.376);
+  --sidebar-primary-foreground: oklch(0.985 0 0);
+  --sidebar-accent: oklch(0.269 0 0);
+  --sidebar-accent-foreground: oklch(0.985 0 0);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.556 0 0);
+}
+
+@theme inline {
+  --font-heading: var(--font-sans);
+  --font-sans: 'Geist Variable', 'Noto Sans CJK KR', 'Apple Color Emoji', sans-serif;
+  --color-sidebar-ring: var(--sidebar-ring);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar: var(--sidebar);
+  --color-chart-5: var(--chart-5);
+  --color-chart-4: var(--chart-4);
+  --color-chart-3: var(--chart-3);
+  --color-chart-2: var(--chart-2);
+  --color-chart-1: var(--chart-1);
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-rating-10: var(--rating-10);
+  --color-rating-9: var(--rating-9);
+  --color-rating-8: var(--rating-8);
+  --color-rating-7: var(--rating-7);
+  --color-rating-6: var(--rating-6);
+  --color-rating-5: var(--rating-5);
+  --color-rating-4: var(--rating-4);
+  --color-rating-3: var(--rating-3);
+  --color-rating-2: var(--rating-2);
+  --color-rating-1: var(--rating-1);
+  --color-youtube: var(--youtube);
+  --color-player-control: var(--player-control);
+  --color-player-control-hover: var(--player-control-hover);
+  --color-logo-videos: var(--logo-videos);
+  --color-logo-artists: var(--logo-artists);
+  --color-logo-music: var(--logo-music);
+  --color-selection: var(--selection);
+  --color-selection-foreground: var(--selection-foreground);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+  --radius-4xl: calc(var(--radius) * 2.6);
+}

@@ -174,6 +174,20 @@ describe("videos API", () => {
         expect(deleted).toEqual(["11", "101"])
     })
 
+    test("treats a highlight that is already gone as deleted", async ({ worker }) => {
+        worker.use(http.delete("/videos/{id}/highlights/{highlightId}", ({ response }) =>
+            response(404).json({ error: "Highlight not found." })))
+
+        await expect(deleteVideoHighlight({ videoId: 11, highlightId: 101 })).resolves.toBeUndefined()
+    })
+
+    test("still reports other failures when deleting a highlight", async ({ worker }) => {
+        worker.use(http.delete("/videos/{id}/highlights/{highlightId}", ({ response }) =>
+            response(503).json({ error: "The database is unavailable." })))
+
+        await expect(deleteVideoHighlight({ videoId: 11, highlightId: 101 })).rejects.toThrow("Failed to delete video highlight (503)")
+    })
+
     test("shows a clear error when metadata refresh fails", async ({ worker }) => {
         worker.use(http.post("/videos/{id}/refresh", ({ response }) =>
             response(502).json({ error: "Video metadata could not be refreshed." })))

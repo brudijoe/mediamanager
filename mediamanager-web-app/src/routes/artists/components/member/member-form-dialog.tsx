@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent, type ReactElement } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import type { MemberDto } from "@/api/artists";
 import { Button } from "@/components/ui/button";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
@@ -98,8 +99,8 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
     }
 
     // The button names what happens, so it differs between adding and editing.
-    let submitLabel = member ? "Save member" : "Add member";
-    if (isPending) submitLabel = member ? "Saving…" : "Adding…";
+    const submitLabel = member ? "Save member" : "Add member";
+    const pendingLabel = member ? "Saving…" : "Adding…";
 
     const defaultTrigger = (
         <Button type="button" variant={member ? "ghost" : "outline"} size="sm">
@@ -119,7 +120,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={isPending || !name.trim()}>
-                            {submitLabel}
+                            <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
                         </Button>
                     </>
                 }

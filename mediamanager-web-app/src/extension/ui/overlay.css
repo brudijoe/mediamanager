@@ -1,0 +1,14 @@
+/* The overlay on YouTube: the app's Tailwind setup and theme, loaded into a
+   shadow root (see shadow-css.ts), so it looks like Mediamanager. */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource-variable/geist";
+
+@import "../../theme.css";
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+}

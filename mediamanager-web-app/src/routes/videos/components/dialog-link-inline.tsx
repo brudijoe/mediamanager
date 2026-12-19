@@ -1,4 +1,5 @@
 import { AlreadySavedNote } from "@/components/common/already-saved-note"
+import { PendingLabel } from "@/components/common/pending-label";
 import { Button } from "@/components/ui/button"
 import {
     Dialog,
@@ -163,7 +164,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                             className="gap-2 font-semibold"
                             disabled={createMutation.isPending || !link.trim()}
                         >
-                            {createMutation.isPending ? "Adding…" : "Add link"}
+                            <PendingLabel pending={createMutation.isPending} label="Add link" pendingLabel="Adding…" />
                         </Button>
                     </DialogFooter>
                 </form>

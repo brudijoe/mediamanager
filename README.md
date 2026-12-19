@@ -174,6 +174,62 @@ server with `npm run dev:backend` or `npm run dev:frontend`.
 database container (`scripts/start-database.mjs`). If the database is still
 not reachable, the backend waits for it and starts on its own once it answers.
 
+## Chrome extension: Mediamanager for YouTube
+
+The web app also builds a Chrome extension (`mediamanager-web-app/src/extension/`,
+[ADR 0014](./docs/adr/0014-highlights-are-scenes-from-a-browser-extension.md),
+[ADR 0017](./docs/adr/0017-extension-edits-video-details.md)).
+It adds three buttons right of YouTube's play button: "Start scene",
+"End scene" and "Mediamanager", which opens an overlay in the player, also in
+fullscreen. Starting a scene plays the video and keeps the overlay closed;
+ending it pauses the video and opens the overlay to fill it in. While
+watching, the overlay is a single line: two buttons in its header,
+"Video details" and "Highlight details", open one panel at a time, and the
+panels are kept low: checkbox columns as wide as the longest name, and
+every video detail folds into one row that shows what is set (only the
+members start open). The grip left in its header moves the overlay up or
+down inside the player (arrow keys too, double-click puts it back at the
+bottom); the place is kept for every video. In
+"Video details" the user edits the video like in the app's details dialog:
+the members in the video (also of a collaboration; each scene then offers
+only those), status, rating, keywords and description, and saves them, also
+as Watched with the same required fields. The publication date comes from
+YouTube; when it is missing, a link leads to the video's page in
+Mediamanager. In "Highlight details" the user picks per scene, with start
+and end in one row, members and keywords (a scene
+collapses to one line), plays (up to their end), pauses, edits (in the row,
+with the same fields as a scene) or deletes the highlights that are already
+saved, and
+sends the scenes to Mediamanager as highlights. New keywords are added in
+Mediamanager. Scenes are kept in the browser until they are sent, and they
+show up on YouTube's timeline. A video that is not in Mediamanager yet is
+added when the details are saved or the scenes are sent (as Watching);
+sending adds the chosen members to the video and removes none. The two stay in step both ways through the server (ADR 0016): after
+every change, in the app or on YouTube, it tells all open Mediamanager pages
+and the overlay over a WebSocket, and they reload (e.g. the video's page shows
+new highlights and members). Deleting something that was already deleted on
+the other side counts as done. After a reload of the extension the open
+YouTube tabs get the new overlay without a reload.
+
+Build it and load it into Chrome once:
+
+```powershell
+npm --prefix mediamanager-web-app run build:extension
+```
+
+1. Open `chrome://extensions`, switch on "Developer mode".
+2. "Load unpacked" and choose `mediamanager-web-app/dist-extension`.
+3. The options page opens: enter the Mediamanager address
+   (`http://localhost:5173` for `npm run dev`, or the Pi's address) and
+   allow access.
+
+After a change, build again (or keep `npm --prefix mediamanager-web-app run watch:extension`
+running) and press the reload icon on the extension's card. Open YouTube
+tabs get the new version without a reload. Do not remove and add
+the extension again: that deletes the scenes not sent yet and the access to
+Mediamanager. The icons are drawn from
+`public/favicon.svg` during the build.
+
 ## Database setup
 
 Create the backend environment file, set a local database password, and start

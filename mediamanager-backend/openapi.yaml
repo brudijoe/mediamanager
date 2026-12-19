@@ -1005,6 +1005,18 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /events:
+    get:
+      operationId: getLiveEvents
+      summary: Live updates as a WebSocket
+      description: >
+        Upgrade to a WebSocket. After every successful POST, PUT, PATCH or
+        DELETE the server sends `{"type":"changed"}` to every connection, so
+        open pages of the app and the Chrome extension reload (ADR 0016).
+        Messages from the client (the extension's keep-alive ping) are ignored.
+      responses:
+        "101":
+          description: Switched to the WebSocket protocol
 components:
   responses:
     TooManyYouTubeRequests:

@@ -299,6 +299,7 @@ describe("VideoCard", () => {
         });
 
         await chooseWatched(user);
+        await user.clear(screen.getByRole("textbox", { name: "Description" }));
         await user.type(screen.getByRole("textbox", { name: "Description" }), "Doing each others make up");
         await user.click(screen.getByRole("radio", { name: "10 Legendary" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
@@ -481,7 +482,6 @@ describe("VideoCard", () => {
             within(dialog).getByRole("radiogroup", { name: "Rating" }),
             within(dialog).getByRole("group", { name: "Keywords" }),
             within(dialog).getByRole("textbox", { name: "Description" }),
-            within(dialog).getByRole("checkbox", { name: "Use channel and title as description" }),
         ];
         for (let index = 1; index < order.length; index++) {
             // DOCUMENT_POSITION_FOLLOWING: the next field comes after the one before it.
@@ -489,55 +489,40 @@ describe("VideoCard", () => {
         }
     });
 
-    test("uses the channel and title as description and restores the previous text", async () => {
+    test("starts with channel and title as the description, which the user can change", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({
-            video: { ...video, description: "My note", rating: null, status: "watching" },
-        });
+        const { props } = renderCard({ video: { ...video, description: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
-        const useTitle = screen.getByRole("checkbox", { name: "Use channel and title as description" });
-        expect(useTitle).not.toBeChecked();
+        const description = screen.getByRole("textbox", { name: "Description" });
+        expect(description).toHaveValue("Example Channel - First video");
 
-        await user.click(useTitle);
-        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Example Channel - First video");
-        expect(useTitle).toBeChecked();
-
-        await user.click(useTitle);
-        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("My note");
-
-        await user.click(useTitle);
+        await user.type(description, " (part 1)");
         await user.click(screen.getByRole("radio", { name: "7 Good" }));
         await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
-            expect.objectContaining({ description: "Example Channel - First video" }),
+            expect.objectContaining({ description: "Example Channel - First video (part 1)" }),
             expect.any(Function),
         );
     });
 
-    test("unchecks the title option once the description is edited", async () => {
+    test("keeps a saved description instead of channel and title", async () => {
         const user = userEvent.setup();
-        renderCard({ video: { ...video, description: null, rating: null, status: "watching" } });
+        renderCard({ video: { ...video, description: "My note", rating: null, status: "watching" } });
 
         await chooseWatched(user);
-        const useTitle = screen.getByRole("checkbox", { name: "Use channel and title as description" });
-        await user.click(useTitle);
-        await user.type(screen.getByRole("textbox", { name: "Description" }), " (part 1)");
 
-        expect(useTitle).not.toBeChecked();
-        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Example Channel - First video (part 1)");
+        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("My note");
     });
 
-    test("disables the title option when the video has no title", async () => {
+    test("starts with an empty description when the video has no title", async () => {
         const user = userEvent.setup();
-        renderCard({ video: { ...video, title: null, rating: null, status: "watching" } });
+        renderCard({ video: { ...video, description: null, title: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
 
-        // Base UI renders the checkbox as a span, so it marks disabled with aria-disabled.
-        expect(screen.getByRole("checkbox", { name: "Use channel and title as description" }))
-            .toHaveAttribute("aria-disabled", "true");
+        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("");
     });
 
     test("asks for the publication date when YouTube did not provide one", async () => {
@@ -566,7 +551,8 @@ describe("VideoCard", () => {
 
     test("shows each missing field next to it and moves the focus to the first one", async () => {
         const user = userEvent.setup();
-        const { props } = renderCard({ video: { ...video, description: null, rating: null, status: "to-watch" } });
+        // Without a title there is no description to start with.
+        const { props } = renderCard({ video: { ...video, title: null, description: null, rating: null, status: "to-watch" } });
 
         await chooseWatched(user);
         await user.click(screen.getByRole("button", { name: "Save as watched" }));

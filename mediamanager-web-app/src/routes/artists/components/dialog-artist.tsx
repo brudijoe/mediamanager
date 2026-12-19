@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { PendingLabel } from "@/components/common/pending-label";
 import {
   Dialog,
   DialogClose,
@@ -149,7 +150,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               className="font-semibold"
               disabled={mutation.isPending || !name.trim()}
             >
-              {mutation.isPending ? "Saving…" : "Save artist"}
+              <PendingLabel pending={mutation.isPending} label="Save artist" pendingLabel="Saving…" />
             </Button>
           </DialogFooter>
         </form>

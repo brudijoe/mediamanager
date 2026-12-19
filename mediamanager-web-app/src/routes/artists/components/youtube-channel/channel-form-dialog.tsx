@@ -1,4 +1,5 @@
 import { useState, type SubmitEvent } from "react";
+import { PendingLabel } from "@/components/common/pending-label";
 import { Plus } from "lucide-react";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { AlreadySavedNote } from "@/components/common/already-saved-note";
@@ -78,8 +79,8 @@ export function YouTubeChannelFormDialog({
     }
 
     // The button names what happens, so it differs between adding and editing.
-    let submitLabel = channel ? "Save channel" : "Add channel";
-    if (isPending) submitLabel = channel ? "Saving…" : "Adding…";
+    const submitLabel = channel ? "Save channel" : "Add channel";
+    const pendingLabel = channel ? "Saving…" : "Adding…";
 
     // Adding is the main action of the Channels tab; editing is the pencil in the card of the channel page.
     let trigger = (
@@ -144,7 +145,7 @@ export function YouTubeChannelFormDialog({
                         <DialogFooter>
                             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                             <Button type="submit" disabled={isPending || !url.trim()}>
-                                {submitLabel}
+                                <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
                             </Button>
                         </DialogFooter>
                     </form>
