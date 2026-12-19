@@ -113,14 +113,13 @@ export function VideoMemberGroup({
                         </Field>
                         {action}
                     </div>
-                    <div className="max-h-48 overflow-y-auto rounded-lg border p-3">
-                        <ChoiceChips
-                            kind="member"
-                            options={members.map((member) => ({ value: member.id, label: memberLabel(member) }))}
-                            selected={memberIds}
-                            onToggle={(memberId) => toggleMember(memberId, !memberIds.includes(memberId))}
-                        />
-                    </div>
+                    {/* No box around the chips: they read as a list on their own, and even 24 need no scrolling. */}
+                    <ChoiceChips
+                        kind="member"
+                        options={members.map((member) => ({ value: member.id, label: memberLabel(member) }))}
+                        selected={memberIds}
+                        onToggle={(memberId) => toggleMember(memberId, !memberIds.includes(memberId))}
+                    />
                 </>
             )}
         </div>
