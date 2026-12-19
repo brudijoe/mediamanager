@@ -15,6 +15,9 @@ export type Player = {
     /** Plays from where the video is. */
     play(): void;
     pause(): void;
+    isPaused(): boolean;
+    /** Calls the listener when the video starts or stops playing; returns the unsubscribe. */
+    subscribe(listener: () => void): () => void;
     showRanges(ranges: TimelineRange[]): void;
 };
 

@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { ChevronDown, ChevronUp, Pause, Play, Trash2 } from "lucide-react";
+import { ChevronDown, ChevronUp, Trash2 } from "lucide-react";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { sceneProblem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
+import { PlaybackButtons, type Playback } from "./playback-buttons";
 import { SceneDetailFields, SceneTimes, type SceneChanges } from "./scene-fields";
 
 type SceneEditorProps = {
@@ -15,13 +16,14 @@ type SceneEditorProps = {
     keywords: string[];
     onChange: (changes: SceneChanges) => void;
     onRemove: () => void;
-    onPlay: () => void;
-    onPause: () => void;
+    /** Plays the scene from its start to its end. */
+    onReplay: () => void;
+    playback: Playback;
     /** Where the video is now, for the "set to current time" buttons. */
     currentTime: () => number;
 };
 
-export function SceneEditor({ scene, members, keywords, onChange, onRemove, onPlay, onPause, currentTime }: SceneEditorProps) {
+export function SceneEditor({ scene, members, keywords, onChange, onRemove, onReplay, playback, currentTime }: SceneEditorProps) {
     const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const timeLabel = formatHighlightTime({ positionSeconds: scene.start, endSeconds: scene.end });
@@ -42,12 +44,7 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, onPl
                     </p>
                 )}
                 <div className="ml-auto flex gap-1">
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label="Play scene" onClick={onPlay}>
-                        <Play />
-                    </Button>
-                    <Button type="button" size="icon-sm" variant="ghost" aria-label="Pause video" onClick={onPause}>
-                        <Pause />
-                    </Button>
+                    <PlaybackButtons name="scene" onReplay={onReplay} playback={playback} />
                     <Button
                         type="button"
                         size="icon-sm"

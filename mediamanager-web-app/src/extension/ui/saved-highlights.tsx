@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Pause, Play, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { PendingLabel } from "@/components/common/pending-label";
@@ -8,6 +8,7 @@ import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
+import { PlaybackButtons, type Playback } from "./playback-buttons";
 import { SceneDetailFields, SceneTimes } from "./scene-fields";
 
 type Highlight = Video["highlights"][number];
@@ -18,8 +19,8 @@ type SavedHighlightsProps = {
     members: Member[];
     keywords: string[];
     /** Plays the highlight from its start to its end. */
-    onPlay: (highlight: Highlight) => void;
-    onPause: () => void;
+    onReplay: (highlight: Highlight) => void;
+    playback: Playback;
     /** Where the video is now, for the "set to current time" buttons while editing. */
     currentTime: () => number;
     /** Saves the changed highlight in Mediamanager; throws with the reason when it fails. */
@@ -62,11 +63,11 @@ function toScene(highlight: Highlight): Scene {
 }
 
 /**
- * Time and title, with play, pause, edit and delete at the right like a scene.
+ * Time and title, with restart, play/pause, edit and delete at the right like a scene.
  * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
  * happen in the row.
  */
-function SavedHighlightRow({ highlight, members, keywords, onPlay, onPause, currentTime, onSave, onDelete }: SavedHighlightRowProps) {
+function SavedHighlightRow({ highlight, members, keywords, onReplay, playback, currentTime, onSave, onDelete }: SavedHighlightRowProps) {
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -104,12 +105,7 @@ function SavedHighlightRow({ highlight, members, keywords, onPlay, onPause, curr
 
     let actions = (
         <>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label={`Play ${time}`} onClick={() => onPlay(highlight)}>
-                <Play />
-            </Button>
-            <Button type="button" size="icon-sm" variant="ghost" aria-label="Pause video" onClick={onPause}>
-                <Pause />
-            </Button>
+            <PlaybackButtons name={time} onReplay={() => onReplay(highlight)} playback={playback} />
             <EditIconButton thing="highlight" label={`Edit highlight ${time}`} onClick={() => setEditing(toScene(highlight))} />
             <Button
                 type="button"

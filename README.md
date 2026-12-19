@@ -199,7 +199,8 @@ as Watched with the same required fields. The publication date comes from
 YouTube; when it is missing, a link leads to the video's page in
 Mediamanager. In "Highlight details" the user picks per scene, with start
 and end in one row, members and keywords (a scene
-collapses to one line), plays (up to their end), pauses, edits (in the row,
+collapses to one line), plays from the start (up to their end), pauses or
+plays on (one button that follows YouTube's play button), edits (in the row,
 with the same fields as a scene) or deletes the highlights that are already
 saved, and
 sends the scenes to Mediamanager as highlights. New keywords are added in

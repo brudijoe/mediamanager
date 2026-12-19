@@ -17,8 +17,10 @@ import { ArtistPicker } from "./artist-picker";
 import { MoveHandle } from "./move-handle";
 import { PanelToggle } from "./panel-toggle";
 import type { Player } from "./player";
+import type { Playback } from "./playback-buttons";
 import { SavedHighlights } from "./saved-highlights";
 import { SceneEditor } from "./scene-editor";
+import { usePlaying } from "./use-playing";
 import { VideoDetailsPanel } from "./video-details-panel";
 
 type ScenesOverlayProps = {
@@ -131,6 +133,11 @@ export function ScenesOverlay({
     // Undefined until the user opens or closes a panel; see shownPanel.
     // With no panel open only the header shows, so the video stays in view.
     const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
+    const playback: Playback = {
+        playing: usePlaying(player),
+        play: () => player.play(),
+        pause: () => player.pause(),
+    };
 
     useEffect(() => {
         let active = true;
@@ -422,8 +429,8 @@ export function ScenesOverlay({
                             <div className="rounded-lg border p-2">
                                 <SavedHighlights
                                     highlights={savedHighlights}
-                                    onPlay={(highlight) => player.playRange(highlight.positionSeconds, highlight.endSeconds)}
-                                    onPause={() => player.pause()}
+                                    onReplay={(highlight) => player.playRange(highlight.positionSeconds, highlight.endSeconds)}
+                                    playback={playback}
                                     members={highlightMembers}
                                     keywords={loaded?.keywords ?? []}
                                     currentTime={() => player.currentTime()}
@@ -442,8 +449,8 @@ export function ScenesOverlay({
                                         keywords={loaded?.keywords ?? []}
                                         onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
-                                        onPlay={() => player.playRange(scene.start, scene.end)}
-                                        onPause={() => player.pause()}
+                                        onReplay={() => player.playRange(scene.start, scene.end)}
+                                        playback={playback}
                                         currentTime={() => player.currentTime()}
                                     />
                                 ))}

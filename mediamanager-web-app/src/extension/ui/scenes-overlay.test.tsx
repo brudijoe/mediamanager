@@ -29,6 +29,11 @@ function createStore(initial: VideoDraft) {
 }
 
 function createPlayer(time = 565) {
+    const listeners = new Set<() => void>();
+    function setPaused(paused: boolean) {
+        player.paused = paused;
+        listeners.forEach((listener) => listener());
+    }
     const player = {
         time,
         paused: false,
@@ -38,12 +43,19 @@ function createPlayer(time = 565) {
         currentTime: () => player.time,
         play: () => {
             player.played++;
+            setPaused(false);
         },
         playRange: (start: number, end: number | null) => {
             player.playedRange = [start, end];
+            setPaused(false);
         },
         pause: () => {
-            player.paused = true;
+            setPaused(true);
+        },
+        isPaused: () => player.paused,
+        subscribe: (listener: () => void) => {
+            listeners.add(listener);
+            return () => listeners.delete(listener);
         },
         showRanges: (ranges: TimelineRange[]) => {
             player.ranges = ranges;
@@ -225,11 +237,14 @@ describe("ScenesOverlay", () => {
 
         await user.click(await screen.findByRole("button", { name: /^Highlight details/ }));
         expect(screen.getByText("Mochiz bickering")).toBeInTheDocument();
-        await user.click(screen.getByRole("button", { name: "Play 09:25–09:50" }));
+        await user.click(screen.getByRole("button", { name: "Play 09:25–09:50 from the start" }));
 
         expect(player.playedRange).toEqual([565, 590]);
         await user.click(screen.getByRole("button", { name: "Pause video" }));
         expect(player.paused).toBe(true);
+        await user.click(screen.getByRole("button", { name: "Play video" }));
+        expect(player.played).toBe(1);
+        expect(screen.getByRole("button", { name: "Pause video" })).toBeInTheDocument();
         await user.click(screen.getByRole("button", { name: /^Highlight details/ }));
         expect(screen.queryByText("Mochiz bickering")).not.toBeInTheDocument();
     });
@@ -293,7 +308,7 @@ describe("ScenesOverlay", () => {
         expect(row).toHaveTextContent("09:25–09:50 · Mochiz bickering");
         expect(within(row).queryByRole("textbox", { name: "Start" })).not.toBeInTheDocument();
         expect(within(row).queryByRole("textbox", { name: "Description" })).not.toBeInTheDocument();
-        expect(within(row).getByRole("button", { name: "Play scene" })).toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "Play scene from the start" })).toBeInTheDocument();
 
         await user.click(within(row).getByRole("button", { name: "Expand scene" }));
         expect(within(row).getByRole("textbox", { name: "Description" })).toHaveValue("Mochiz bickering");
@@ -396,14 +411,25 @@ describe("ScenesOverlay", () => {
         await expect.poll(() => backend.videos[0].highlights[0]?.description).toBe("Mochiz bickering");
     });
 
-    it("plays a scene from its start and pauses the video", async () => {
+    it("plays a scene from its start, pauses the video and plays on", async () => {
         const user = userEvent.setup();
         const { player } = setup({ scenes: [scene] });
 
-        await user.click(await screen.findByRole("button", { name: "Play scene" }));
+        await user.click(await screen.findByRole("button", { name: "Play scene from the start" }));
         expect(player.playedRange).toEqual([565, 590]);
         await user.click(screen.getByRole("button", { name: "Pause video" }));
         expect(player.paused).toBe(true);
+        await user.click(screen.getByRole("button", { name: "Play video" }));
+        expect(player.paused).toBe(false);
+    });
+
+    it("follows YouTube's own play button", async () => {
+        const { player } = setup({ scenes: [scene] });
+        await screen.findByRole("button", { name: "Pause video" });
+
+        act(() => player.pause());
+
+        expect(screen.getByRole("button", { name: "Play video" })).toBeInTheDocument();
     });
 
     it("deletes a scene", async () => {
@@ -451,7 +477,7 @@ describe("ScenesOverlay", () => {
         await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
 
         expect(await screen.findByText("Mochiz teasing")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Play 09:20–09:50" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Play 09:20–09:50 from the start" })).toBeInTheDocument();
         expect(backend.videos[0].highlights[0]).toMatchObject({ positionSeconds: 560, description: "Mochiz teasing" });
     });
 

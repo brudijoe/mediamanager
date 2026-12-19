@@ -100,6 +100,24 @@ export const youtubePlayer: Player = {
     pause() {
         videoElement()?.pause();
     },
+    isPaused() {
+        return videoElement()?.paused ?? true;
+    },
+    subscribe(listener) {
+        // Media events do not bubble, but the document sees them while capturing,
+        // also when YouTube swaps the video element.
+        function onChange(event: Event) {
+            if (event.target === videoElement()) {
+                listener();
+            }
+        }
+        document.addEventListener("play", onChange, true);
+        document.addEventListener("pause", onChange, true);
+        return () => {
+            document.removeEventListener("play", onChange, true);
+            document.removeEventListener("pause", onChange, true);
+        };
+    },
     showRanges(ranges) {
         drawRanges(ranges);
         // The length is unknown until the video's metadata has loaded.

@@ -18,6 +18,8 @@ const player: Player = {
     play: () => {},
     playRange: () => {},
     pause: () => {},
+    isPaused: () => true,
+    subscribe: () => () => {},
     showRanges: () => {},
 };
 

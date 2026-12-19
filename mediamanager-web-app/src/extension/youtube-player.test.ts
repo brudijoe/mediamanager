@@ -98,4 +98,24 @@ describe("youtubePlayer", () => {
 
         expect(calls).toEqual(["play", "pause"]);
     });
+
+    it("tells when the video starts or stops playing, also through YouTube's own button", () => {
+        const video = createPlayer();
+        let paused = true;
+        Object.defineProperty(video, "paused", { get: () => paused });
+        let changes = 0;
+        const unsubscribe = youtubePlayer.subscribe(() => changes++);
+
+        paused = false;
+        video.dispatchEvent(new Event("play"));
+        expect(youtubePlayer.isPaused()).toBe(false);
+        paused = true;
+        video.dispatchEvent(new Event("pause"));
+        expect(youtubePlayer.isPaused()).toBe(true);
+        expect(changes).toBe(2);
+
+        unsubscribe();
+        video.dispatchEvent(new Event("play"));
+        expect(changes).toBe(2);
+    });
 });
