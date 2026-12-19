@@ -2,7 +2,7 @@ import { HttpResponse } from "msw"
 import { describe, expect } from "vitest"
 import { http } from "@/testing/msw/http"
 import { test } from "@/testing/msw/test"
-import { createKeyword, fetchKeywords, renameKeyword } from "./keywords"
+import { createKeyword, deleteKeyword, fetchKeywords, renameKeyword } from "./keywords"
 
 describe("keywords API", () => {
     test("loads keywords from the API", async ({ worker }) => {
@@ -66,5 +66,23 @@ describe("keywords API", () => {
         worker.use(http.patch("/keywords/{id}", () => new HttpResponse(null, { status: 500 })))
 
         await expect(renameKeyword({ id: 4, name: "cute" })).rejects.toThrow("Failed to rename keyword (500)")
+    })
+
+    test("deletes the keyword at its URL", async ({ worker }) => {
+        let deletedId: string | undefined
+        worker.use(http.delete("/keywords/{id}", ({ params, response }) => {
+            deletedId = params.id
+            return response(204).empty()
+        }))
+
+        await expect(deleteKeyword(4)).resolves.toBeUndefined()
+        expect(deletedId).toBe("4")
+    })
+
+    test("shows the API error when the keyword is still used", async ({ worker }) => {
+        worker.use(http.delete("/keywords/{id}", ({ response }) =>
+            response(409).json({ error: "The keyword \"funny\" is still used and cannot be deleted." })))
+
+        await expect(deleteKeyword(1)).rejects.toThrow("The keyword \"funny\" is still used and cannot be deleted.")
     })
 })

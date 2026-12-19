@@ -1,13 +1,14 @@
 import type { KeywordDto } from "@/api/keywords";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { DeleteKeywordButton } from "./delete-keyword-button";
 import { EditKeywordDialog } from "./edit-keyword-dialog";
 
 function usageLabel(keyword: KeywordDto) {
     return `${keyword.videoCount} videos · ${keyword.highlightCount} highlights`;
 }
 
-// Deleting keywords is turned off on purpose while the existing videos are still
-// being tagged. It can come back once the keyword list has settled.
+// Only unused keywords can be deleted (ADR 0015): deleting a used one would
+// silently change videos and highlights.
 export function KeywordRow({ keyword }: { keyword: KeywordDto }) {
     return (
         <TableRow>
@@ -18,8 +19,13 @@ export function KeywordRow({ keyword }: { keyword: KeywordDto }) {
             </TableCell>
             <TableCell className="hidden tabular-nums sm:table-cell">{keyword.videoCount}</TableCell>
             <TableCell className="hidden tabular-nums sm:table-cell">{keyword.highlightCount}</TableCell>
-            <TableCell className="text-right">
-                <EditKeywordDialog keyword={keyword} />
+            <TableCell>
+                <div className="flex justify-end gap-1">
+                    <EditKeywordDialog keyword={keyword} />
+                    {keyword.videoCount === 0 && keyword.highlightCount === 0 && (
+                        <DeleteKeywordButton keyword={keyword} />
+                    )}
+                </div>
             </TableCell>
         </TableRow>
     );

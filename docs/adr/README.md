@@ -9,7 +9,7 @@ choice is not undone by accident.
 | [0001](./0001-home-network-only-no-auth.md) | Home network only, no authentication | 2026-12-13 |
 | [0002](./0002-dark-mode-only.md) | Dark mode only | 2026-12-11 |
 | [0003](./0003-artists-and-members-are-never-deleted.md) | Artists and members are never deleted | 2026-12-07 |
-| [0004](./0004-keywords-cannot-be-deleted-for-now.md) | Keywords cannot be deleted for now | 2026-12-09 |
+| [0004](./0004-keywords-cannot-be-deleted-for-now.md) | Keywords cannot be deleted for now (superseded by 0015) | 2026-12-09 |
 | [0005](./0005-versioned-migrations-instead-of-push.md) | Versioned migrations instead of `drizzle-kit push` | 2026-12-13 |
 | [0006](./0006-daily-subtitle-check-for-open-videos.md) | Subtitle check once a day, only for open videos | 2026-12-13 |
 | [0007](./0007-deploy-does-not-wait-for-ci.md) | `npm run deploy` does not wait for CI | 2026-12-13 |
@@ -20,6 +20,7 @@ choice is not undone by accident.
 | [0012](./0012-music-video-marker-for-songs.md) | Music video marker for songs, filled in once at startup | 2026-12-18 |
 | [0013](./0013-subtitles-only-for-korean-videos.md) | Subtitles only for Korean videos | 2026-12-18 |
 | [0014](./0014-highlights-are-scenes-from-a-browser-extension.md) | Highlights are scenes, marked on YouTube with a browser extension | 2026-12-19 |
+| [0015](./0015-unused-keywords-can-be-deleted.md) | Unused keywords can be deleted | 2026-12-19 |
 
 ## Adding a record
 

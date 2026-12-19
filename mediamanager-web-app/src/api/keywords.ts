@@ -34,6 +34,13 @@ export async function createKeyword(name: string): Promise<KeywordDto> {
     return response.json() as Promise<KeywordDto>;
 }
 
+export async function deleteKeyword(id: number): Promise<void> {
+    const response = await fetch(`/api/keywords/${id}`, { method: "DELETE" });
+    if (!response.ok) {
+        await throwApiError(response, "Failed to delete keyword");
+    }
+}
+
 export async function renameKeyword(input: { id: number; name: string }): Promise<void> {
     const response = await fetch(`/api/keywords/${input.id}`, {
         method: "PATCH",

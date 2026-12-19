@@ -83,7 +83,8 @@ export function KeywordTable() {
                         <TableHead aria-sort={ariaSort(sort, "highlights")} className="hidden w-32 sm:table-cell">
                             {sortButton("highlights")}
                         </TableHead>
-                        <TableHead className="w-12">
+                        {/* Room for edit and delete; delete only shows for unused keywords. */}
+                        <TableHead className="w-20">
                             <span className="sr-only">Actions</span>
                         </TableHead>
                     </TableRow>

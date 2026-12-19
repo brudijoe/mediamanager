@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createKeyword, fetchKeywords, renameKeyword } from "@/api/keywords";
+import { createKeyword, deleteKeyword, fetchKeywords, renameKeyword } from "@/api/keywords";
 import { sortKeywordsByUsage } from "@/lib/usage-order";
 import { queryKeys } from "@/hooks/query-keys";
 
@@ -23,6 +23,15 @@ export function useCreateKeyword() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createKeyword,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
+    });
+}
+
+// Only unused keywords can be deleted, so no video changes and only the keywords reload.
+export function useDeleteKeyword() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: deleteKeyword,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
     });
 }

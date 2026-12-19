@@ -954,6 +954,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteKeyword
+      summary: Delete a keyword that no video and no highlight uses
+      parameters:
+        - $ref: "#/components/parameters/KeywordId"
+      responses:
+        "204":
+          description: Keyword deleted
+        "404":
+          description: Keyword not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The keyword is still used by a video or highlight
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /health:
     get:
       operationId: getHealth

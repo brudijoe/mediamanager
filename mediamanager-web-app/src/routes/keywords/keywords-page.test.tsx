@@ -154,11 +154,32 @@ describe("KeywordsPage", () => {
         expect(within(dialog).getByRole("button", { name: "Rename keyword" })).toBeDisabled();
     });
 
-    test("offers no way to delete keywords", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
+    test("deletes an unused keyword after asking", async ({ worker }) => {
+        const backend = createKeywordBackend([...keywords, { id: 4, name: "bickring", videoCount: 0, highlightCount: 0 }]);
+        worker.use(...backend.handlers);
+        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const table = await screen.findByRole("table", { name: "Keywords" });
+
+        await user.click(within(table).getByRole("button", { name: "Delete bickring" }));
+        const dialog = await screen.findByRole("dialog", { name: "Delete this keyword?" });
+        await user.click(within(dialog).getByRole("button", { name: "Delete keyword" }));
+
+        await waitFor(() => expect(keywordNames(table)).not.toContain("bickring"));
+        expect(keywordNames(table)).toContain("cool");
+    });
+
+    test("offers delete only for keywords that no video or highlight uses", async ({ worker }) => {
+        worker.use(...createKeywordBackend([
+            ...keywords,
+            { id: 4, name: "bickering", videoCount: 0, highlightCount: 0 },
+            { id: 5, name: "teasing", videoCount: 0, highlightCount: 2 },
+        ]).handlers);
         renderWithQueryClient(<KeywordsPage />);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
-        expect(within(table).queryByRole("button", { name: /delete/i })).not.toBeInTheDocument();
+        expect(within(table).getByRole("button", { name: "Delete bickering" })).toBeInTheDocument();
+        // "cool" is on one video, "teasing" only on highlights.
+        expect(within(table).queryByRole("button", { name: "Delete cool" })).not.toBeInTheDocument();
+        expect(within(table).queryByRole("button", { name: "Delete teasing" })).not.toBeInTheDocument();
     });
 });

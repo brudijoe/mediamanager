@@ -1,6 +1,6 @@
 # 0004: Keywords cannot be deleted for now
 
-- **Status:** Accepted, to be revisited once keywords are back-filled
+- **Status:** Superseded by [0015](./0015-unused-keywords-can-be-deleted.md)
 - **Date:** 2026-12-09
 
 ## Context

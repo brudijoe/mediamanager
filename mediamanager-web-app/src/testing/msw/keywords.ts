@@ -2,7 +2,7 @@ import type { KeywordDto } from "@/api/keywords";
 import { http } from "./http";
 
 /**
- * A fake keywords backend that remembers changes: an added or renamed keyword
+ * A fake keywords backend that remembers changes: an added, renamed or deleted keyword
  * shows up in the next `GET /keywords`, like with the real one. Tests add
  * `backend.handlers` to the worker.
  */
@@ -24,6 +24,12 @@ export function createKeywordBackend(initialKeywords: KeywordDto[]) {
             const id = Number(params.id);
             keywords = keywords.map((keyword) => (keyword.id === id ? { ...keyword, name } : keyword));
             return response(200).json({ id, name });
+        }),
+
+        http.delete("/keywords/{id}", ({ params, response }) => {
+            const id = Number(params.id);
+            keywords = keywords.filter((keyword) => keyword.id !== id);
+            return response(204).empty();
         }),
     ];
 

@@ -124,12 +124,44 @@ describe('keywords API', () => {
         assert.equal(response.status, 404);
     });
 
-    it('does not allow deleting keywords', async () => {
+    it('deletes a keyword that nothing uses', async () => {
+        const [bickering] = await addKeywords('bickering', 'funny');
+
+        const response = await app.request(`/keywords/${bickering.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 204);
+        assert.deepEqual(await keywordNames(), ['funny']);
+    });
+
+    it('keeps a keyword that a video uses', async () => {
+        const [funny] = await addKeywords('funny');
+        await addVideo('https://youtu.be/one', ['funny']);
+
+        const response = await app.request(`/keywords/${funny.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await response.json(), { error: 'The keyword "funny" is still used and cannot be deleted.' });
+        assert.deepEqual(await keywordNames(), ['funny']);
+    });
+
+    it('keeps a keyword that only a highlight uses', async () => {
+        const [funny] = await addKeywords('funny');
+        const video = await addVideo('https://youtu.be/one', []);
+        await addHighlight(video.id, ['funny']);
+
+        const response = await app.request(`/keywords/${funny.id}`, { method: 'DELETE' });
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await keywordNames(), ['funny']);
+    });
+
+    it('answers 404 when deleting an unknown keyword', async () => {
         await addKeywords('funny');
 
-        const response = await app.request('/keywords/1', { method: 'DELETE' });
-
-        assert.equal(response.status, 404);
+        for (const id of ['99', 'abc']) {
+            const response = await app.request(`/keywords/${id}`, { method: 'DELETE' });
+            assert.equal(response.status, 404, id);
+        }
         assert.deepEqual(await keywordNames(), ['funny']);
     });
 });

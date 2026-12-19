@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import {
@@ -99,8 +99,32 @@ app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) =
     return context.json({ id, name: newName });
 });
 
-// There is no DELETE route on purpose: keywords cannot be deleted while the
-// existing videos are still being tagged. A rename keeps all tagged videos.
+// Only an unused keyword can be deleted (ADR 0015), so no video or highlight
+// changes. The check is part of the DELETE itself, so a video that gets the
+// keyword in the meantime cannot lose it.
+app.delete('/:id', async (context) => {
+    const id = parseId(context.req.param('id'));
+    if (id === null) {
+        return context.json({ error: 'Keyword not found.' }, 404);
+    }
+
+    const deleted = await db.delete(keywordsTable)
+        .where(and(
+            eq(keywordsTable.id, id),
+            sql`not exists (select 1 from ${videosTable} where ${keywordsTable.name} = any(${videosTable.keywords}))`,
+            sql`not exists (select 1 from ${videoHighlightsTable} where ${keywordsTable.name} = any(${videoHighlightsTable.keywords}))`,
+        ))
+        .returning({ id: keywordsTable.id });
+    if (deleted.length > 0) {
+        return context.body(null, 204);
+    }
+
+    const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);
+    if (!keyword) {
+        return context.json({ error: 'Keyword not found.' }, 404);
+    }
+    return context.json({ error: `The keyword "${keyword.name}" is still used and cannot be deleted.` }, 409);
+});
 
 /** Returns the keywords from the list that do not exist in the keywords table. */
 export async function findMissingKeywords(names: string[]): Promise<string[]> {
