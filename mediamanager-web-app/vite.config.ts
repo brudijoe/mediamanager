@@ -23,7 +23,9 @@ export default defineConfig({
     include: ["@base-ui/react"],
   },
   server: {
-    proxy: {
+    // Only for `npm run dev`. Tests answer with MSW and never reach a backend: an image still
+    // loading when a test file ends passes MSW and would log a proxy error (CI has no backend).
+    proxy: process.env.VITEST ? undefined : {
       // Proxy all /api/* requests to the backend, stripping /api prefix
       "^/api/": {
         target: "http://localhost:3000",
