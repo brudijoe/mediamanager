@@ -77,6 +77,8 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             video.keywords = details.keywords;
             video.isCollaboration = details.isCollaboration;
             video.publishedAt = details.publishedAt;
+            // Like the backend: the overlay builds its details panel anew from a newer save.
+            video.updatedAt = new Date(Date.parse(video.updatedAt) + 1000).toISOString();
             return json(200, details);
         }
 

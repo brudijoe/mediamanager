@@ -30,9 +30,14 @@ const store: DraftStore = {
 };
 
 /** The overlay in a room like the player's: a column that puts it at the bottom left (content.tsx). */
-function renderInRoom(position: number, onPositionChange: (position: number) => void = () => {}, solid = false) {
+function renderInRoom(
+    position: number,
+    onPositionChange: (position: number) => void = () => {},
+    solid = false,
+    videos = [createVideo({ artistId: 1, artistName: "tripleS" })],
+) {
     const backend = createFakeBackend({
-        videos: [createVideo({ artistId: 1, artistName: "tripleS" })],
+        videos,
         artists: [createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }])],
         keywords: [],
     });
@@ -87,16 +92,35 @@ describe("ScenesOverlay position", () => {
         expect(overlay.top).toBeGreaterThanOrEqual(room.top);
     });
 
-    it("stays narrower than a wide player, at its left, with the grip in the middle of its header", async () => {
+    it("stays narrower than a wide player, at its left, with grip, solid background and close at the right", async () => {
         renderInRoom(0);
         await screen.findByRole("button", { name: "Highlight details (0)" });
 
         const room = screen.getByTestId("room").getBoundingClientRect();
         const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
         const grip = screen.getByRole("button", { name: "Move Mediamanager" }).getBoundingClientRect();
-        expect(overlay.width).toBe(768);
+        const close = screen.getByRole("button", { name: "Close Mediamanager" }).getBoundingClientRect();
+        expect(overlay.width).toBe(624);
         expect(overlay.left).toBe(room.left);
-        expect(grip.left + grip.width / 2).toBeCloseTo(overlay.left + overlay.width / 2, 0);
+        const solid = screen.getByRole("button", { name: "Solid background" }).getBoundingClientRect();
+        // Grip, solid background, close: next to each other at the right.
+        expect(grip.right).toBeLessThan(solid.left);
+        expect(solid.right).toBeLessThan(close.left);
+        expect(close.left - grip.right).toBeLessThanOrEqual(8 + solid.width + 8);
+        expect(grip.top).toBe(close.top);
+        expect(solid.top).toBe(close.top);
+    });
+
+    it("keeps the header in one row, also with the badge of a new video", async () => {
+        renderInRoom(0, () => {}, false, []);
+        await screen.findByText("Not saved yet");
+
+        const logo = screen.getByRole("heading", { name: "Mediamanager" }).getBoundingClientRect();
+        const highlights = screen.getByRole("button", { name: /^Highlight details/ }).getBoundingClientRect();
+        const badge = screen.getByText("Not saved yet");
+        expect(highlights.top + highlights.height / 2).toBeCloseTo(logo.top + logo.height / 2, 0);
+        // The badge's text is not cut off.
+        expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth);
     });
 
     it("shows every video detail and the save button in one row", async () => {

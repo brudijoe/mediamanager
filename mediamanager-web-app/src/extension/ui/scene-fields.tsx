@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "@/routes/artists/components/videos/highlight-label";
 import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
@@ -99,8 +99,10 @@ export function SceneDetailFields({ scene, members, keywords, onChange }: SceneD
 
             <Field className="gap-2">
                 <FieldLabel htmlFor={descriptionId}>Description</FieldLabel>
-                <Input
+                {/* Two lines, so members and keywords fit; it grows a little with longer text, then scrolls, to keep the overlay low. */}
+                <Textarea
                     id={descriptionId}
+                    className="max-h-24 resize-none"
                     value={scene.description}
                     placeholder={fallbackTitle}
                     onChange={(event) => onChange({ description: event.target.value })}

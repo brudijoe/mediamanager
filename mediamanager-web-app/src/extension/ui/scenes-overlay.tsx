@@ -22,7 +22,7 @@ import type { Playback } from "./playback-buttons";
 import { SavedHighlights } from "./saved-highlights";
 import { SceneEditor } from "./scene-editor";
 import { usePlaying, usePlayingTime } from "./use-playing";
-import { VideoDetailsPanel } from "./video-details-panel";
+import { VideoDetailsPanel, type DetailSection } from "./video-details-panel";
 
 type ScenesOverlayProps = {
     youtubeId: string;
@@ -146,6 +146,8 @@ export function ScenesOverlay({
     // Undefined until the user opens or closes a panel; see shownPanel.
     // With no panel open only the header shows, so the video stays in view.
     const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
+    // The detail open in "Video details"; the members start open, because the scenes need them.
+    const [detailSection, setDetailSection] = useState<DetailSection | null>("members");
     // The row (highlight or scene) the user last played; only it shows "Pause" and where the video stands.
     const [currentKey, setCurrentKey] = useState<string | null>(null);
     const playing = usePlaying(player);
@@ -387,7 +389,7 @@ export function ScenesOverlay({
                 ref={sectionRef}
                 aria-label="Mediamanager"
                 className={cn(
-                    "pointer-events-auto flex max-h-full w-full max-w-3xl shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg transition-[background-color,border-color,box-shadow]",
+                    "pointer-events-auto flex max-h-full w-full max-w-156 shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg transition-[background-color,border-color,box-shadow]",
                     !solid && seeThroughClassName,
                 )}
                 onKeyDown={(event) => {
@@ -396,41 +398,21 @@ export function ScenesOverlay({
                     }
                 }}
             >
-                {/* Three parts, the grip in the middle: the outer two share the rest equally. */}
-                <header className={cn("grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
-                    <div className="flex min-w-0 items-center gap-2">
+                {/* The grip sits left of close, not in the middle: centered, it made both
+                    halves as wide as the wider one, and the overlay wider than its content. */}
+                <header className={cn("flex items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
+                    <div className="flex min-w-0 flex-1 items-center gap-2">
                         <AppLogo className="size-6 shrink-0" />
-                        {/* "MM" leaves room for the status; screen readers hear the full name. */}
+                        {/* "MM" leaves room for the badge; screen readers hear the full name. */}
                         <h2 className="shrink-0 text-lg font-semibold">
                             <span aria-hidden="true">MM</span>
                             <span className="sr-only">Mediamanager</span>
                         </h2>
-                        <Button
-                            type="button"
-                            size="icon-sm"
-                            // Ghost buttons show no pressed state, so a filled one marks "on".
-                            variant={solid ? "secondary" : "ghost"}
-                            aria-label="Solid background"
-                            title="Solid background"
-                            aria-pressed={solid}
-                            onClick={() => onSolidChange?.(!solid)}
-                        >
-                            <Blend />
-                        </Button>
                         <div className="min-w-0 flex-1">
                             <VideoStatus loaded={loaded} />
                         </div>
                     </div>
-                    <MoveHandle
-                        currentPosition={currentPosition}
-                        measureRoom={measureRoom}
-                        onMove={setDragPosition}
-                        onMoveEnd={(next) => {
-                            setDragPosition(null);
-                            onPositionChange?.(next);
-                        }}
-                    />
-                    <div className="flex items-center justify-end gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                         {loaded && (
                             <>
                                 <PanelToggle
@@ -446,6 +428,27 @@ export function ScenesOverlay({
                                 />
                             </>
                         )}
+                        <MoveHandle
+                            currentPosition={currentPosition}
+                            measureRoom={measureRoom}
+                            onMove={setDragPosition}
+                            onMoveEnd={(next) => {
+                                setDragPosition(null);
+                                onPositionChange?.(next);
+                            }}
+                        />
+                        <Button
+                            type="button"
+                            size="icon-sm"
+                            // Ghost buttons show no pressed state, so a filled one marks "on".
+                            variant={solid ? "secondary" : "ghost"}
+                            aria-label="Solid background"
+                            title="Solid background"
+                            aria-pressed={solid}
+                            onClick={() => onSolidChange?.(!solid)}
+                        >
+                            <Blend />
+                        </Button>
                         <Button type="button" size="icon-sm" variant="ghost" aria-label="Close Mediamanager" onClick={onClose}>
                             <X />
                         </Button>
@@ -476,6 +479,8 @@ export function ScenesOverlay({
                             onMemberIdsChange={changeVideoMembers}
                             videoPageUrl={videoPageUrl}
                             onSave={saveVideoDetails}
+                            openSection={detailSection}
+                            onOpenSectionChange={setDetailSection}
                         />
                     </div>
                 )}
@@ -548,7 +553,7 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
         // Amber like a warning: the user still has to add the video (CLAUDE.md, status colors).
         return (
             <Badge variant="secondary" className="max-w-full bg-warning/10 text-warning" title="Saving the details or sending scenes adds it.">
-                <span className="truncate">Not in Mediamanager yet</span>
+                <span className="truncate">Not saved yet</span>
             </Badge>
         );
     }

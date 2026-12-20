@@ -27,15 +27,15 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
-  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017): buttons right of YouTube's time display start and
+  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017, 0020): buttons right of YouTube's time display start and
     end a scene and open an overlay in the player to edit the video's details
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is
     one line: "Video details" and "Highlight details" are buttons in its
     header that open one panel at a time; keep it low. It is see-through
     unless under the mouse or while typing (`:focus-visible`, so a clicked
-    Play button does not keep it solid); the button next to "MM" keeps it
-    solid. It lives in the web app to share its
+    Play button does not keep it solid); the button between the grip and close
+    keeps it solid. It lives in the web app to share its
     shadcn components, theme (`src/theme.css`) and API types. The overlay is
     a shadow root inside YouTube's player: no popups there (Select, Combobox,
     Dialog would open outside it and outside fullscreen), so choices are
@@ -52,7 +52,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     `fetch`. Build with `npm run build:extension` into `dist-extension/`.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting

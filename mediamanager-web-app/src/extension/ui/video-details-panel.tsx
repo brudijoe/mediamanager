@@ -1,14 +1,13 @@
-import { useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useId, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { ExternalLink } from "lucide-react";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { PendingLabel } from "@/components/common/pending-label";
-import { RatingBadge } from "@/components/common/rating-badge";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { getHighlightKeywords } from "@/lib/video-keywords";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
@@ -27,7 +26,7 @@ const STATUS_OPTIONS: { value: Status; label: string }[] = [
     { value: "watched", label: "Watched" },
 ];
 
-type Section = "members" | "status" | "rating" | "keywords" | "description";
+export type DetailSection = "members" | "status" | "rating" | "keywords" | "description";
 
 // The overlay has no counts of videos per member, so members keep the artist's order.
 const NO_VIDEO_COUNTS = new Map<number, number>();
@@ -46,6 +45,12 @@ type VideoDetailsPanelProps = {
     /** The video's page in Mediamanager, where a missing date is added. */
     videoPageUrl: string | null;
     onSave: (details: EditedDetails) => Promise<void>;
+    /**
+     * The detail open below the row, null with all closed. Kept by the overlay:
+     * saving builds the panel anew, which must not open a closed detail again.
+     */
+    openSection: DetailSection | null;
+    onOpenSectionChange: (section: DetailSection | null) => void;
 };
 
 function errorText(error: unknown): string {
@@ -72,12 +77,11 @@ function focusField(field: RefObject<HTMLElement | null>) {
  * the overlay).
  */
 export function VideoDetailsPanel({
-    video, artists, artistId, keywords, memberIds, onMemberIdsChange, videoPageUrl, onSave,
+    video, artists, artistId, keywords, memberIds, onMemberIdsChange, videoPageUrl, onSave, openSection, onOpenSectionChange,
 }: VideoDetailsPanelProps) {
     const descriptionId = useId();
     const collaborationId = useId();
     const contentId = useId();
-    const [openSection, setOpenSection] = useState<Section | null>("members");
     const [status, setStatus] = useState<Status>(video?.status ?? "watching");
     const [rating, setRating] = useState({ rating: video?.rating ?? null, skipped: video?.skipped ?? false });
     // "Channel - Title" until the user types their own.
@@ -98,7 +102,7 @@ export function VideoDetailsPanel({
     const publishedAtField = useRef<HTMLDivElement>(null);
     const descriptionField = useRef<HTMLDivElement>(null);
     // The section that holds each required field, opened when the field is missing.
-    const sectionOfField: Record<keyof DetailErrors, Section | null> = {
+    const sectionOfField: Record<keyof DetailErrors, DetailSection | null> = {
         publishedAt: null,
         artist: "members",
         description: "description",
@@ -120,11 +124,11 @@ export function VideoDetailsPanel({
     const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId, description });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
 
-    function toggleSection(section: Section) {
+    function toggleSection(section: DetailSection) {
         if (openSection === section) {
-            setOpenSection(null);
+            onOpenSectionChange(null);
         } else {
-            setOpenSection(section);
+            onOpenSectionChange(section);
         }
     }
 
@@ -149,7 +153,7 @@ export function VideoDetailsPanel({
             flushSync(() => {
                 setShowErrors(true);
                 if (section) {
-                    setOpenSection(section);
+                    onOpenSectionChange(section);
                 }
             });
             const fields = {
@@ -191,21 +195,7 @@ export function VideoDetailsPanel({
     if (status === "watched") {
         saveLabel = "Save as watched";
     }
-    let ratingSummary: ReactNode = undefined;
-    if (rating.skipped) {
-        ratingSummary = "Skip";
-    } else if (rating.rating !== null) {
-        // The badge reads "Rating 9"; after the button's title only the number is read.
-        ratingSummary = (
-            <>
-                <span aria-hidden="true"><RatingBadge rating={rating.rating} /></span>
-                <span className="sr-only">{rating.rating}</span>
-            </>
-        );
-    }
-    const keywordCount = highlightKeywords.length + videoKeywords.length;
-
-    function buttonProps(section: Section) {
+    function buttonProps(section: DetailSection) {
         return {
             open: openSection === section,
             controls: contentId,
@@ -241,23 +231,14 @@ export function VideoDetailsPanel({
             <div className="flex flex-wrap items-center gap-1">
                 <DetailButton
                     title="Members"
-                    summary={memberIds.length}
                     // The artist is chosen above, so its error opens the members.
                     invalid={Boolean(visibleErrors.artist)}
                     {...buttonProps("members")}
                 />
-                <DetailButton
-                    title="Status"
-                    summary={STATUS_OPTIONS.find((option) => option.value === status)?.label}
-                    {...buttonProps("status")}
-                />
+                <DetailButton title="Status" {...buttonProps("status")} />
                 {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
-                <DetailButton
-                    title="Rating"
-                    summary={ratingSummary}
-                    {...buttonProps("rating")}
-                />
-                <DetailButton title="Keywords" summary={keywordCount} {...buttonProps("keywords")} />
+                <DetailButton title="Rating" {...buttonProps("rating")} />
+                <DetailButton title="Keywords" {...buttonProps("keywords")} />
                 <DetailButton
                     title="Description"
                     required={required}
@@ -353,9 +334,10 @@ export function VideoDetailsPanel({
                     <div ref={descriptionField}>
                         <Field>
                             <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
-                            {/* One line instead of the app's text area: a short note is enough while watching. */}
-                            <Input
+                            {/* Two lines, so "Channel - Title" fits; it grows a little, then scrolls, to keep the overlay low. */}
+                            <Textarea
                                 id={descriptionId}
+                                className="max-h-24 resize-none"
                                 required={required}
                                 maxLength={5000}
                                 placeholder={video ? getTitleDescription(video) : undefined}

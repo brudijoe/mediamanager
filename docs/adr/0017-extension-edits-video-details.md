@@ -1,6 +1,6 @@
 # 0017: The extension edits a video's details
 
-- **Status:** Accepted; what a watched video needs is superseded by [0018](./0018-watched-video-needs-only-artist-and-description.md)
+- **Status:** Accepted; what a watched video needs is superseded by [0018](./0018-watched-video-needs-only-artist-and-description.md), the overlay's layout and look by [0020](./0020-extension-overlay-stays-out-of-the-way.md)
 - **Date:** 2026-12-19
 
 ## Context

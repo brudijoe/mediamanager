@@ -145,7 +145,7 @@ describe("ScenesOverlay", () => {
 
         expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
         const header = screen.getByRole("heading", { name: "Mediamanager" }).closest("header") as HTMLElement;
-        expect(within(header).queryByText(/Watching|tripleS|Not in Mediamanager yet/)).not.toBeInTheDocument();
+        expect(within(header).queryByText(/Watching|tripleS|Not saved yet/)).not.toBeInTheDocument();
     });
 
     it("starts a scene with the overlay closed, then pauses and opens it once the scene ends", async () => {
@@ -359,7 +359,7 @@ describe("ScenesOverlay", () => {
     it("saves a new video with the chosen artist", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [], scenes: [scene] });
-        expect(await screen.findByText("Not in Mediamanager yet")).toBeInTheDocument();
+        expect(await screen.findByText("Not saved yet")).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: "Mediamanager" })).toHaveTextContent("MM");
 
         await openPanel("Video details");
@@ -719,38 +719,58 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [] });
     });
 
-    it("skips the rating and shows the skip in the row", async () => {
+    it("keeps all details closed after saving", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS" })] });
+        const panel = await detailsPanel();
+        await user.click(within(panel).getByRole("button", { name: "Members" }));
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "To-Watch" }));
+        await user.click(within(panel).getByRole("button", { name: /^Status/ }));
+
+        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+
+        await expect.poll(() => backend.videos[0].status).toBe("to-watch");
+        // The saved video builds the panel anew; it must not open the members again.
+        const saved = screen.getByRole("group", { name: "Video details" });
+        await waitFor(() => expect(within(saved).getByRole("button", { name: "Save details" })).toBeEnabled());
+        for (const name of ["Members", "Status", "Rating", "Keywords"]) {
+            expect(within(saved).getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
+        }
+    });
+
+    it("skips the rating", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9 })] });
         const panel = await detailsPanel();
 
         await openSection(panel, "Rating");
         await user.click(within(panel).getByRole("radio", { name: "Skip" }));
-        expect(within(panel).getByRole("button", { name: "Rating Skip" })).toBeInTheDocument();
         await user.click(within(panel).getByRole("button", { name: "Save details" }));
 
         await waitFor(() => expect(backend.videos[0]).toMatchObject({ rating: null, skipped: true }));
     });
 
-    it("shows the details as one row with what is set, and opens one of them at a time", async () => {
+    it("shows the details as one row of names only, and opens one of them at a time", async () => {
         const user = userEvent.setup();
         setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9, keywords: ["funny"] })] });
         const panel = await detailsPanel();
 
-        expect(within(panel).getByRole("button", { name: "Members 0" })).toHaveAttribute("aria-expanded", "true");
-        expect(within(panel).getByRole("button", { name: "Status Watching" })).toBeInTheDocument();
-        expect(within(panel).getByRole("button", { name: "Rating 9" })).toBeInTheDocument();
-        expect(within(panel).getByRole("button", { name: "Keywords 1" })).toBeInTheDocument();
+        // Every detail is optional, so the row shows no counts or values.
+        expect(within(panel).getByRole("button", { name: "Members" })).toHaveAttribute("aria-expanded", "true");
+        expect(within(panel).getByRole("button", { name: "Status" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "Rating" })).toBeInTheDocument();
+        expect(within(panel).getByRole("button", { name: "Keywords" })).toBeInTheDocument();
         expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
         expect(within(panel).queryByRole("radio", { name: "9" })).not.toBeInTheDocument();
 
         await openSection(panel, "Rating");
         expect(within(panel).getByRole("radio", { name: "9" })).toBeChecked();
         expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
-        await user.click(within(panel).getByRole("button", { name: "Members 0" }));
+        await user.click(within(panel).getByRole("button", { name: "Members" }));
         expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
 
-        await user.click(within(panel).getByRole("button", { name: "Members 0" }));
+        await user.click(within(panel).getByRole("button", { name: "Members" }));
         expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
         expect(within(panel).queryByRole("radio", { name: "9" })).not.toBeInTheDocument();
     });
