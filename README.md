@@ -185,7 +185,7 @@ play, volume and time stay together: "Start scene", "End scene" and "MM"
 (Mediamanager), which opens an overlay in the player, also in fullscreen. Starting a scene plays the video and keeps the overlay closed;
 ending it pauses the video and opens the overlay to fill it in. While
 watching, the overlay is a single line: two buttons in its header,
-"Video details" and "Highlight details", open one panel at a time, and the
+"Video" and "Highlights (n)", open one panel at a time, and the
 panels are kept low: members and keywords are chips that wrap like words, and
 the video details are one row of buttons with their names only, with the
 save button at its end; one detail at a time opens below it (the members
@@ -193,15 +193,16 @@ first). It is at most 624px wide (as wide as its row of video details) and sits 
 video stays visible beside it. It is see-through while the mouse is
 elsewhere, so subtitles stay readable, and solid under the mouse and while
 typing; the button between the grip and close keeps it solid all the time (kept for every
-video). The grip left of the close button moves the overlay up or
-down inside the player (arrow keys too, double-click puts it back at the
-bottom); the place is kept for every video. In
-"Video details" the user edits the video like in the app's details dialog:
+video). Dragging its header (anywhere but on a button, like a window's
+title bar) or the grip left of the close button moves the overlay up or
+down inside the player (the grip's arrow keys too; a double-click puts it
+back at the bottom); the place is kept for every video. In
+"Video" the user edits the video like in the app's details dialog:
 the members in the video (also of a collaboration; each scene then offers
 only those), status, rating, keywords and description, and saves them, also
 as Watched with the same required fields. The publication date comes from
 YouTube; when it is missing, a link leads to the video's page in
-Mediamanager. In "Highlight details" the user picks per scene, with start
+Mediamanager. In "Highlights" the user picks per scene, with start
 and end in one row, members and keywords (they also fill the description until the user types
 their own; a scene collapses to one line), plays from the start (up to their end), pauses or
 plays on (one button per row; only the row that plays shows "Pause" and,

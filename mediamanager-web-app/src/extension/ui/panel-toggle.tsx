@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 type PanelToggleProps = {
     title: string;
-    /** Shown after the title, e.g. "Highlight details (3)": the header has no room for it elsewhere. */
+    /** Shown after the title, e.g. "Highlights (3)": the header has no room for it elsewhere. */
     count?: number;
     open: boolean;
     onClick: () => void;

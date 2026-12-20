@@ -31,7 +31,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     end a scene and open an overlay in the player to edit the video's details
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is
-    one line: "Video details" and "Highlight details" are buttons in its
+    one line: "Video" and "Highlights" are buttons in its
     header that open one panel at a time; keep it low. It is see-through
     unless under the mouse or while typing (`:focus-visible`, so a clicked
     Play button does not keep it solid); the button between the grip and close

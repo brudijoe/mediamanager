@@ -68,14 +68,14 @@ function distanceFromBottom(): number {
 describe("ScenesOverlay position", () => {
     it("sits at the bottom until it is moved", async () => {
         renderInRoom(0);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
         expect(distanceFromBottom()).toBe(0);
     });
 
     it("sits as far up as it was moved", async () => {
         renderInRoom(0.5);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
         expect(distanceFromBottom()).toBeCloseTo(ROOM_HEIGHT / 2, 0);
     });
@@ -83,9 +83,9 @@ describe("ScenesOverlay position", () => {
     it("moves up by itself when an opened panel needs the room, and never leaves the player", async () => {
         const user = userEvent.setup();
         renderInRoom(0.95);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
-        await user.click(screen.getByRole("button", { name: "Video details" }));
+        await user.click(screen.getByRole("button", { name: "Video" }));
 
         const room = screen.getByTestId("room").getBoundingClientRect();
         const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
@@ -94,7 +94,7 @@ describe("ScenesOverlay position", () => {
 
     it("stays narrower than a wide player, at its left, with grip, solid background and close at the right", async () => {
         renderInRoom(0);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
         const room = screen.getByTestId("room").getBoundingClientRect();
         const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
@@ -116,7 +116,7 @@ describe("ScenesOverlay position", () => {
         await screen.findByText("Not saved yet");
 
         const logo = screen.getByRole("heading", { name: "Mediamanager" }).getBoundingClientRect();
-        const highlights = screen.getByRole("button", { name: /^Highlight details/ }).getBoundingClientRect();
+        const highlights = screen.getByRole("button", { name: /^Highlights/ }).getBoundingClientRect();
         const badge = screen.getByText("Not saved yet");
         expect(highlights.top + highlights.height / 2).toBeCloseTo(logo.top + logo.height / 2, 0);
         // The badge's text is not cut off.
@@ -126,8 +126,8 @@ describe("ScenesOverlay position", () => {
     it("shows every video detail and the save button in one row", async () => {
         const user = userEvent.setup();
         renderInRoom(0);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
-        await user.click(screen.getByRole("button", { name: "Video details" }));
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        await user.click(screen.getByRole("button", { name: "Video" }));
         const panel = screen.getByRole("group", { name: "Video details" });
         // The longest label of the save button.
         await user.click(within(panel).getByRole("button", { name: /^Status/ }));
@@ -141,7 +141,7 @@ describe("ScenesOverlay position", () => {
     it("moves up when the grip is dragged up and remembers the place", async () => {
         const changes: number[] = [];
         renderInRoom(0, (position) => changes.push(position));
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
         const grip = screen.getByRole("button", { name: "Move Mediamanager" });
         const { x, y } = grip.getBoundingClientRect();
 
@@ -156,11 +156,52 @@ describe("ScenesOverlay position", () => {
         expect(changes[0]).toBeCloseTo(150 / ROOM_HEIGHT, 2);
     });
 
+    it("moves when the header is dragged on a free spot, like a window's title bar", async () => {
+        const changes: number[] = [];
+        renderInRoom(0, (position) => changes.push(position));
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        const title = screen.getByRole("heading", { name: "Mediamanager" });
+        const { x, y } = title.getBoundingClientRect();
+
+        const user = userEvent.setup();
+        await user.pointer([
+            { keys: "[MouseLeft>]", target: title, coords: { clientX: x + 4, clientY: y + 4 } },
+            { target: title, coords: { clientX: x + 4, clientY: y + 4 - 120 } },
+            { keys: "[/MouseLeft]", target: title, coords: { clientX: x + 4, clientY: y + 4 - 120 } },
+        ]);
+
+        expect(changes).toHaveLength(1);
+        expect(changes[0]).toBeCloseTo(120 / ROOM_HEIGHT, 2);
+    });
+
+    it("keeps the header's buttons as buttons: a click opens the panel and moves nothing", async () => {
+        const user = userEvent.setup();
+        const changes: number[] = [];
+        renderInRoom(0.2, (position) => changes.push(position));
+        const video = await screen.findByRole("button", { name: "Video" });
+
+        await user.click(video);
+
+        expect(video).toHaveAttribute("aria-expanded", "true");
+        expect(changes).toEqual([]);
+    });
+
+    it("goes back to the bottom on a double click on the header", async () => {
+        const user = userEvent.setup();
+        const changes: number[] = [];
+        renderInRoom(0.4, (position) => changes.push(position));
+        await screen.findByRole("button", { name: "Highlights (0)" });
+
+        await user.dblClick(screen.getByRole("heading", { name: "Mediamanager" }));
+
+        expect(changes).toEqual([0]);
+    });
+
     it("moves with the arrow keys and goes back to the bottom on a double click", async () => {
         const user = userEvent.setup();
         const changes: number[] = [];
         renderInRoom(0.2, (position) => changes.push(position));
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
         const grip = screen.getByRole("button", { name: "Move Mediamanager" });
 
         grip.focus();
@@ -187,14 +228,14 @@ function backgroundAlpha(): number {
 describe("ScenesOverlay background", () => {
     it("is see-through while the mouse is elsewhere, so subtitles stay visible", async () => {
         renderInRoom(0);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
         expect(backgroundAlpha()).toBeLessThan(0.5);
     });
 
     it("turns solid under the mouse and see-through again when it leaves", async () => {
         renderInRoom(0);
-        const toggle = await screen.findByRole("button", { name: "Highlight details (0)" });
+        const toggle = await screen.findByRole("button", { name: "Highlights (0)" });
 
         // The real browser mouse, because only it triggers the CSS :hover state.
         await browserUserEvent.hover(toggle);
@@ -206,7 +247,7 @@ describe("ScenesOverlay background", () => {
     it("stays solid while the user types in it", async () => {
         const user = userEvent.setup();
         renderInRoom(0);
-        await user.click(await screen.findByRole("button", { name: "Video details" }));
+        await user.click(await screen.findByRole("button", { name: "Video" }));
         await user.click(screen.getByRole("button", { name: /^Description/ }));
         await user.type(screen.getByRole("textbox", { name: "Description" }), "x");
 
@@ -216,7 +257,7 @@ describe("ScenesOverlay background", () => {
 
     it("stays solid when the user chose so", async () => {
         renderInRoom(0, () => {}, true);
-        await screen.findByRole("button", { name: "Highlight details (0)" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
 
         expect(backgroundAlpha()).toBeGreaterThan(0.9);
     });

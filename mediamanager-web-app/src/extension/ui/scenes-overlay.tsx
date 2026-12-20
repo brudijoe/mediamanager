@@ -21,6 +21,7 @@ import type { Player } from "./player";
 import type { Playback } from "./playback-buttons";
 import { SavedHighlights } from "./saved-highlights";
 import { SceneEditor } from "./scene-editor";
+import { useOverlayDrag } from "./use-overlay-drag";
 import { usePlaying, usePlayingTime } from "./use-playing";
 import { VideoDetailsPanel, type DetailSection } from "./video-details-panel";
 
@@ -59,6 +60,11 @@ type ScenesOverlayProps = {
 // bright scenes, without a blur that would hide the subtitles. Solid again
 // under the mouse and while typing (focus-visible: a clicked button, e.g.
 // Play, keeps the focus but must not keep the overlay solid while watching).
+/** A press here belongs to a control, not to moving the overlay by its header. */
+function isOnControl(target: EventTarget): boolean {
+    return target instanceof Element && target.closest("button, a, input, textarea, [role='radio']") !== null;
+}
+
 const seeThroughClassName = cn(
     "border-transparent bg-background/30 shadow-none",
     "not-hover:not-has-focus-visible:text-shadow-md not-hover:not-has-focus-visible:text-shadow-background",
@@ -146,7 +152,7 @@ export function ScenesOverlay({
     // Undefined until the user opens or closes a panel; see shownPanel.
     // With no panel open only the header shows, so the video stays in view.
     const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
-    // The detail open in "Video details"; the members start open, because the scenes need them.
+    // The detail open in the "Video" panel; the members start open, because the scenes need them.
     const [detailSection, setDetailSection] = useState<DetailSection | null>("members");
     // The row (highlight or scene) the user last played; only it shows "Pause" and where the video stands.
     const [currentKey, setCurrentKey] = useState<string | null>(null);
@@ -379,6 +385,17 @@ export function ScenesOverlay({
         return spacerRef.current.offsetHeight / areaHeight;
     }
 
+    const moveOptions = {
+        currentPosition,
+        measureRoom,
+        onMove: setDragPosition,
+        onMoveEnd: (next: number) => {
+            setDragPosition(null);
+            onPositionChange?.(next);
+        },
+    };
+    const headerDrag = useOverlayDrag(moveOptions);
+
     if (!open) {
         return null;
     }
@@ -400,7 +417,23 @@ export function ScenesOverlay({
             >
                 {/* The grip sits left of close, not in the middle: centered, it made both
                     halves as wide as the wider one, and the overlay wider than its content. */}
-                <header className={cn("flex items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
+                {/* Grabbed anywhere but on its buttons, like a window's title bar: the overlay is moved often. */}
+                <header
+                    className={cn("flex cursor-grab touch-none items-center gap-2 p-3 select-none active:cursor-grabbing", (shownPanel || loadError) && "border-b")}
+                    onPointerDown={(event) => {
+                        if (!isOnControl(event.target)) {
+                            headerDrag.onPointerDown(event);
+                        }
+                    }}
+                    onPointerMove={headerDrag.onPointerMove}
+                    onPointerUp={headerDrag.onPointerUp}
+                    onPointerCancel={headerDrag.onPointerCancel}
+                    onDoubleClick={(event) => {
+                        if (!isOnControl(event.target)) {
+                            moveOptions.onMoveEnd(0);
+                        }
+                    }}
+                >
                     <div className="flex min-w-0 flex-1 items-center gap-2">
                         <AppLogo className="size-6 shrink-0" />
                         {/* "MM" leaves room for the badge; screen readers hear the full name. */}
@@ -416,27 +449,19 @@ export function ScenesOverlay({
                         {loaded && (
                             <>
                                 <PanelToggle
-                                    title="Video details"
+                                    title="Video"
                                     open={shownPanel === "details"}
                                     onClick={() => togglePanel("details")}
                                 />
                                 <PanelToggle
-                                    title="Highlight details"
+                                    title="Highlights"
                                     count={loaded.video?.highlights.length ?? 0}
                                     open={shownPanel === "highlights"}
                                     onClick={() => togglePanel("highlights")}
                                 />
                             </>
                         )}
-                        <MoveHandle
-                            currentPosition={currentPosition}
-                            measureRoom={measureRoom}
-                            onMove={setDragPosition}
-                            onMoveEnd={(next) => {
-                                setDragPosition(null);
-                                onPositionChange?.(next);
-                            }}
-                        />
+                        <MoveHandle {...moveOptions} />
                         <Button
                             type="button"
                             size="icon-sm"
@@ -557,7 +582,7 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
             </Badge>
         );
     }
-    // A saved video shows nothing here: its status is set in "Video details",
+    // A saved video shows nothing here: its status is set in the "Video" panel,
     // and a line that only changed after saving was confusing.
     return null;
 }
