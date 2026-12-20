@@ -6,6 +6,7 @@ import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { artistsHandler, makeArtist, makeChannel } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
+import { storedImagesHandler } from "@/testing/msw/images";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MusicBoard } from "./music-board";
@@ -82,7 +83,7 @@ describe("MusicBoard", () => {
     test("links the artist to the artist page, with the official channel's picture", async ({ worker }) => {
         const artist = makeArtist({ youtubeChannels: [makeChannel({ imageFile: "channels/triples.jpg" })] });
         // No artist saved yet: the name from YouTube Music finds the artist.
-        worker.use(artistsHandler([artist]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "TRIPLES" })]).handlers);
+        worker.use(artistsHandler([artist]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "TRIPLES" })]).handlers, storedImagesHandler);
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("album-card-1");
@@ -167,6 +168,7 @@ describe("MusicBoard", () => {
             http.delete("/albums/{id}", ({ response }) =>
                 response(503).json({ error: "Database is offline" })),
             ...createAlbumBackend(albums).handlers,
+            artistsHandler([makeArtist()]),
         );
         const { user } = renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 

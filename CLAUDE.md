@@ -503,7 +503,16 @@ needs no error code of its own.
   as a fake backend, so the real hooks and API functions run. Do not mock
   hooks (`vi.mock("@/hooks/…")`) or replace `fetch` for this.
   - Import `test` from `@/testing/msw/test` (starts the worker, resets
-    handlers after each test) and add responses with `worker.use(...)`.
+    handlers before and after each test) and add responses with
+    `worker.use(...)`. Give every list the rendered components load a
+    handler (e.g. `ArtistList` also loads videos and albums, a dialog the
+    list it checks for duplicates), and add the backend before any `await`
+    such as `page.viewport()`. A request that arrives after its test ended
+    waits forever instead of failing; during a test a missing handler is
+    still an `[MSW] Error`.
+  - Locally Vitest hides the console output that CI prints (`[MSW] Error`,
+    React Router warnings). Check for it with
+    `npx vitest run --reporter=verbose`; a clean run prints no `stderr`.
   - Write handlers with the typed `http` from `@/testing/msw/http`: paths as
     in `openapi.yaml` (`/albums/{id}`, no `/api`), answers with
     `response(200).json(…)`. A handler that does not match the API then

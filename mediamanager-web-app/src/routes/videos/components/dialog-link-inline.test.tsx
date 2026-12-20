@@ -38,6 +38,11 @@ function renderOnVideosPage(savedVideo: VideoDto) {
     )
 }
 
+/** A backend without videos: the dialog loads them to find a link that is already saved. */
+function startEmptyBackend(worker: SetupWorker) {
+    worker.use(...createVideoBackend([]).handlers)
+}
+
 /** The saved videos, and a backend that answers like the real one for a duplicate link. */
 function startBackendWithSavedVideo(worker: SetupWorker, savedVideo: VideoDto) {
     worker.use(...createVideoBackend([savedVideo]).handlers)
@@ -72,7 +77,8 @@ describe("DialogLinkInline", () => {
         expect(screen.getByLabelText("YouTube URL")).toHaveValue("")
     })
 
-    test("accepts no URL longer than the backend allows", async () => {
+    test("accepts no URL longer than the backend allows", async ({ worker }) => {
+        startEmptyBackend(worker)
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
@@ -80,7 +86,8 @@ describe("DialogLinkInline", () => {
         expect(screen.getByLabelText("YouTube URL")).toHaveAttribute("maxlength", "2048")
     })
 
-    test("keeps Add link disabled while the URL is empty", async () => {
+    test("keeps Add link disabled while the URL is empty", async ({ worker }) => {
+        startEmptyBackend(worker)
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
         await user.click(screen.getByRole("button", { name: "Add link" }))
@@ -90,6 +97,7 @@ describe("DialogLinkInline", () => {
     })
 
     test("disables submission while the link is being added", async ({ worker }) => {
+        startEmptyBackend(worker)
         worker.use(http.post("/videos", () => delay("infinite")))
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
@@ -101,6 +109,7 @@ describe("DialogLinkInline", () => {
     })
 
     test("shows the error from the backend and stays open", async ({ worker }) => {
+        startEmptyBackend(worker)
         worker.use(http.post("/videos", ({ response }) =>
             response(429).json({ error: "Too many requests to YouTube." })))
         const { user } = renderWithQueryClient(<DialogLinkInline />)

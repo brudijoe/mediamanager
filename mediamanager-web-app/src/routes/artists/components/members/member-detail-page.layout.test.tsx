@@ -39,8 +39,9 @@ const video = {
 };
 
 async function renderMemberPage(worker: SetupWorker, width: number, path = "/artists/triples/members/chaewon") {
-    await page.viewport(width, 900);
+    // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
     worker.use(...createArtistBackend([tripleS]).handlers, ...createVideoBackend([video]).handlers);
+    await page.viewport(width, 900);
     renderWithQueryClient(
         <div className={pageContainerClassName}>
             <MemoryRouter initialEntries={[path]}>

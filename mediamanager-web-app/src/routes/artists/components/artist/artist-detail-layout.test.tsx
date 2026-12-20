@@ -7,6 +7,7 @@ import { ArtistDetailLayout } from "./artist-detail-layout";
 import { ArtistDetailPage } from "./artist-detail-page";
 import { ArtistDetailsPage } from "./artist-details-page";
 import { ArtistChannelsPage, ArtistMembersPage, ArtistRelatedPage } from "./artist-section-pages";
+import { ChannelDetailPage } from "../youtube-channel/channel-detail-page";
 import { ArtistMusicPage, ArtistMusicYearPage } from "../music/artist-music-page";
 import { ArtistVideosPage, ArtistVideoYearPage } from "../videos/artist-videos-page";
 import { MemberDetailPage } from "../members/member-detail-page";
@@ -108,6 +109,7 @@ function renderRouteWithoutWaiting(path: string) {
                     <Route path="music" element={<ArtistMusicPage />} />
                     <Route path="music/:year" element={<ArtistMusicYearPage />} />
                     <Route path="channels" element={<ArtistChannelsPage />} />
+                    <Route path="channels/:channelId" element={<ChannelDetailPage />} />
                     <Route path="members" element={<ArtistMembersPage />} />
                     <Route path="members/:memberSlug" element={<MemberDetailPage />} />
                     <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />

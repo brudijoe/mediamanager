@@ -36,6 +36,11 @@ function renderOnMusicPage(savedAlbum: AlbumDto) {
 }
 
 /** The saved album, and a backend that answers like the real one for a duplicate link. */
+/** A backend without albums and artists: the dialog loads both to find an album already saved. */
+function startEmptyBackend(worker: SetupWorker) {
+    worker.use(...createAlbumBackend([]).handlers, artistsHandler([]));
+}
+
 function startBackendWithSavedAlbum(worker: SetupWorker, savedAlbum: AlbumDto) {
     worker.use(...createAlbumBackend([savedAlbum]).handlers, artistsHandler([makeArtist({ id: 4, name: "tripleS" })]));
     worker.use(http.post("/albums", ({ response }) =>
@@ -59,6 +64,7 @@ describe("DialogMusic", () => {
                 return undefined;
             }),
             ...backend.handlers,
+            artistsHandler([]),
         );
         const { user } = renderWithQueryClient(<DialogMusic />);
 
@@ -71,7 +77,8 @@ describe("DialogMusic", () => {
         expect(backend.albums).toHaveLength(1);
     });
 
-    test("accepts no link longer than the backend allows", async () => {
+    test("accepts no link longer than the backend allows", async ({ worker }) => {
+        startEmptyBackend(worker);
         const { user } = renderWithQueryClient(<DialogMusic />);
 
         await user.click(screen.getByRole("button", { name: "Add music" }));
@@ -80,6 +87,7 @@ describe("DialogMusic", () => {
     });
 
     test("shows the error from the backend", async ({ worker }) => {
+        startEmptyBackend(worker);
         worker.use(http.post("/albums", ({ response }) =>
             response(502).json({ error: "Could not load the album from YouTube Music." })));
         const { user } = renderWithQueryClient(<DialogMusic />);

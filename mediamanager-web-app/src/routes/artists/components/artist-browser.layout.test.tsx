@@ -4,10 +4,22 @@ import { screen } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect } from "vitest";
+import type { SetupWorker } from "msw/browser";
+import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
 import { test } from "@/testing/msw/test";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistBrowser } from "./artist-browser";
+
+// The artist cards count each artist's videos and releases, so they load both lists too.
+function startBackend(worker: SetupWorker) {
+    worker.use(
+        ...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers,
+        ...createVideoBackend([]).handlers,
+        ...createAlbumBackend([]).handlers,
+    );
+}
 
 describe("ArtistBrowser layout", () => {
     afterEach(async () => {
@@ -17,7 +29,7 @@ describe("ArtistBrowser layout", () => {
 
     test.for([320, 1024])("keeps the search and the filters in one row at %i px", async (width, { worker }) => {
         await page.viewport(width, 900);
-        worker.use(...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers);
+        startBackend(worker);
         renderWithQueryClient(
             <MemoryRouter>
                 <ArtistBrowser />
@@ -39,7 +51,7 @@ describe("ArtistBrowser layout", () => {
     // Half the page from sm:, a third from lg:, so it does not stretch across the desktop.
     test.for([640, 1024, 1920])("makes the search as wide as an artist card at %i px", async (width, { worker }) => {
         await page.viewport(width, 900);
-        worker.use(...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers);
+        startBackend(worker);
         renderWithQueryClient(
             <MemoryRouter>
                 <ArtistBrowser />
