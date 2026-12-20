@@ -1,12 +1,22 @@
 [
   {
     "week": "2026-W51",
-    "date": "2026-12-18T13:37:35.046Z",
-    "commit": "697cadf",
+    "date": "2026-12-20T23:04:44.571Z",
+    "commit": "6ea1f41",
+    "app": {
+      "lines": 95.41,
+      "branches": 88.95,
+      "functions": 96.75
+    },
+    "extension": {
+      "lines": 96.64,
+      "branches": 89.46,
+      "functions": 95.99
+    },
     "backend": {
-      "lines": 97.7,
-      "branches": 84.75,
-      "functions": 88.85
+      "lines": 97.46,
+      "branches": 84.56,
+      "functions": 88.89
     }
   }
 ]
