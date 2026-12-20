@@ -27,7 +27,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
-  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017, 0020, 0021): buttons right of YouTube's time display start and
+  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017, 0020, 0021, 0022): buttons right of YouTube's time display start and
     end a scene and open an overlay in the player to edit the video's details
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is
@@ -50,9 +50,14 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     Mediamanager tab from the extension. Tests use a fake backend (`testing/fake-backend.ts`)
     instead of MSW, because the extension talks to the background, not to
     `fetch`. Build with `npm run build:extension` into `dist-extension/`.
+    Its version is counted from the commits at build time
+    (`scripts/extension-version.mjs`, 1.0.0 at the commit that added it; a
+    commit touching a file of its bundles raises it by type: `feat` minor,
+    `!` major, else patch), so never set `version` in `manifest.json` by
+    hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -85,6 +90,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 | Frontend lint | `npm --prefix mediamanager-web-app run lint` |
 | Type check / build | `npm --prefix mediamanager-web-app run build` |
 | Build the Chrome extension (into `mediamanager-web-app/dist-extension/`) | `npm --prefix mediamanager-web-app run build:extension` |
+| Script tests (coverage helpers, extension version) | `node --test scripts/ mediamanager-web-app/scripts/` |
 | Unused files/exports/dependencies | `npm run knip` (both) or `npm --prefix <package> run knip` |
 | Regenerate API types | `npm run openapi:types` (after changing `openapi.yaml`) |
 | Deploy to the Pi | `npm run deploy` (runs the homelab Ansible playbook in WSL Debian; the homelab repo must sit next to this one) |
@@ -532,9 +538,11 @@ needs no error code of its own.
     videos page toolbar test.
 - **Coverage history:** measured by GitHub, not by hand:
   `.github/workflows/coverage-history.yml` runs every Sunday evening (or by
-  hand from the Actions tab), calls `ci.yml`, and saves the totals of both
-  coverage reports (lines, branches, functions, with ISO week, date and
-  commit) to `src/routes/coverage/coverage-history.json` in the web app
+  hand from the Actions tab), calls `ci.yml`, and saves the totals of three
+  parts (lines, branches, functions, with ISO week, date and commit): the
+  app and the extension (`src/extension/`), counted apart from the files of
+  the web app's report, and the backend. Weeks measured before that have no app
+  and extension ("Not measured"). It writes them to `src/routes/coverage/coverage-history.json` in the web app
   (`scripts/coverage/record-coverage.mjs`), then commits it to `main`. A week
   without new commits is skipped. **One entry per calendar week**, a second
   run in the same week replaces it (single runs differ only by a few
@@ -542,7 +550,9 @@ needs no error code of its own.
   `/coverage` page shows "All coverage" as a `CollapsibleBox`, then one
   `LinkBox` per year (`/coverage/2026`), like an artist's music; each row is
   a week with the change since the week before, only from ±0.5 (smaller is
-  noise). Pull before pushing on Monday, the workflow may have added a
+  noise). Below `sm:` the four columns do not fit, so a week shows its
+  parts below each other (week, App, Extension, Backend, each naming
+  itself), not side by side. The minimums below stay per package (app and extension together). Pull before pushing on Monday, the workflow may have added a
   commit. Every other CI run only writes the totals into its summary
   (`write-summary.mjs`).
 - **Coverage minimums:** CI fails when the coverage falls below a minimum:

@@ -1,19 +1,160 @@
 # Mediamanager
 
-Save YouTube videos in one place. Add a link first, then move it between
-To-Watch and Watching. When marking it watched, add a description and an artist;
-members, collaboration status, and a rating are optional. Watched videos are grouped under
-their artist by publication year. Filter artists by type (group, band, solo) and manage searchable member
-rosters with active/former status. On save, Mediamanager checks the video's
-YouTube page for English subtitles. When configured, the backend uses the
-YouTube Data API for title, channel, and publication date, with page metadata
-as a fallback. Every day at 6:00 the backend checks the videos that are not
-watched yet and have no English subtitles, and sends one ntfy notification
-per video when it finds them. Video cards can retry
-metadata and subtitle lookup later.
-Description and rating can be edited in Mediamanager.
-A watched video must have a description and an artist; members and a rating from 1 to 10 are optional.
-A video can also be skipped: watched, but deliberately not rated.
+Save YouTube videos and organize them by artist. Mediamanager has two parts
+that work on the same data:
+
+- **The web app** (phone and PC): the lists of videos and music, the artists
+  with their members, channels and releases, and every detail page.
+- **The Chrome extension "Mediamanager for YouTube"** (PC): the place where
+  videos are watched. It edits a video's details and marks scenes as
+  highlights right in YouTube's player, also in fullscreen, so watching
+  needs no second window. See [the extension's chapter](#chrome-extension-mediamanager-for-youtube).
+
+Both stay in step through the server: a change on one side shows up on the
+other at once.
+
+## Videos
+
+Add a link first, then move it between To-Watch and Watching. When marking it
+watched, add a description and an artist; members, collaboration status and
+a rating from 1 to 10 are optional. A video can also be skipped: watched,
+but deliberately not rated. Watched videos are grouped under their artist by
+publication year.
+
+When configured, the backend uses the YouTube Data API for title, channel,
+and publication date, with page metadata as a fallback. On save it checks
+the video's YouTube page for English subtitles, and every day at 6:00 it
+checks the open videos that still have none and sends one ntfy notification
+per video when it finds them. Video cards can retry metadata and subtitle
+lookup later.
+
+## Music and artists
+
+Albums are imported from YouTube Music and their songs rated. Artists can be
+filtered by type (group, band, solo) and have searchable member rosters with
+active/former status.
+
+## Chrome extension: Mediamanager for YouTube
+
+The extension (`mediamanager-web-app/src/extension/`) is built from the web
+app's code, so it shares its components, theme and API types. Why it exists
+and how it looks is recorded in
+[ADR 0014](./docs/adr/0014-highlights-are-scenes-from-a-browser-extension.md),
+[0016](./docs/adr/0016-live-updates-over-a-websocket.md),
+[0017](./docs/adr/0017-extension-edits-video-details.md),
+[0020](./docs/adr/0020-extension-overlay-stays-out-of-the-way.md),
+[0021](./docs/adr/0021-extension-overlay-moves-freely.md) and
+[0022](./docs/adr/0022-extension-version-counted-from-commits.md).
+
+### In the player
+
+- **Three buttons** right of YouTube's time display, so play, volume and
+  time stay together: "Start scene", "End scene" and "MM" (Mediamanager),
+  which opens the overlay. Starting a scene plays the video and keeps the
+  overlay closed; ending it pauses the video and opens the overlay to fill
+  it in.
+- **The overlay** lives inside the player, also in fullscreen. While
+  watching it is a single line: "Video" and "Highlights (n)" in its header
+  open one panel at a time. It is at most 624px wide and sits at the bottom
+  left, so the video stays visible beside it.
+- **Out of the way:** it is see-through while the mouse is elsewhere, so
+  subtitles stay readable, and solid under the mouse and while typing; the
+  button between the grip and close keeps it solid all the time. Dragging
+  its header (anywhere but on a button) or the grip moves it freely inside
+  the player (the grip's arrow keys too; a double-click puts it back at the
+  bottom left). Place and background are kept for every video.
+
+### Video details
+
+"Video" edits the video like the app's details dialog: members (also of a
+collaboration; each scene then offers only those), status, rating, keywords
+and description, also as Watched with the same required fields. The details
+are one row of buttons with their names only, with the save button at its
+end; one opens below it at a time (the members first). The publication date
+comes from YouTube; when it is missing, a link leads to the video's page in
+Mediamanager.
+
+### Highlights
+
+"Highlights" lists the new scenes and the highlights already saved:
+
+- A scene has start and end in one row, members and keywords as chips that
+  wrap like words; they fill the description until the user types their
+  own. A scene collapses to one line.
+- Every row plays from its start (up to its end), pauses or plays on; only
+  the row that plays shows "Pause" and where the video stands, e.g.
+  "20:19 / 20:30".
+- Saved highlights are edited in their row (same fields as a scene) or
+  deleted.
+- Scenes are kept in the browser until they are sent, and they show up on
+  YouTube's timeline. Sending saves them as highlights and adds the chosen
+  members to the video (it removes none). New keywords are added in
+  Mediamanager.
+
+A video that is not in Mediamanager yet is added when the details are saved
+or the scenes are sent (as Watching).
+
+### In step with the app
+
+After every change, in the app or on YouTube, the server tells all open
+Mediamanager pages and the overlay over a WebSocket, and they reload (e.g.
+the video's page shows new highlights and members). Deleting something that
+was already deleted on the other side counts as done.
+
+```mermaid
+flowchart LR
+    subgraph chrome["Chrome on the PC"]
+        subgraph tab["YouTube tab"]
+            content["Content script<br/>buttons, timeline marks,<br/>overlay in a shadow root"]
+        end
+        background["Background<br/>(service worker)"]
+        storage[("chrome.storage<br/>address, scenes not sent,<br/>overlay place")]
+        options["Options page<br/>Dev / Pi address"]
+    end
+    app["Mediamanager<br/>(dev server or Pi)"]
+
+    content <-->|"API requests and changes<br/>(chrome.runtime messages)"| background
+    content <--> storage
+    options --> storage
+    background -->|"/api/*"| app
+    app -->|"WebSocket /api/events:<br/>something changed"| background
+```
+
+The content script never calls the API itself: it runs in the YouTube page,
+whose requests CORS would block, while the background may reach the
+Mediamanager address the user allowed on the options page.
+
+### Install
+
+Build it and load it into Chrome once:
+
+```powershell
+npm --prefix mediamanager-web-app run build:extension
+```
+
+1. Open `chrome://extensions`, switch on "Developer mode".
+2. "Load unpacked" and choose `mediamanager-web-app/dist-extension`.
+3. The options page opens: click "Dev" (`http://localhost:5173`, `npm run
+   dev`) or "Pi" (`http://192.168.0.9:5174`), or enter another address, and
+   allow access. The same buttons switch between dev and production later;
+   scenes not sent yet go to the address set when they are sent.
+
+### Update and version
+
+After a change, build again (or keep `npm --prefix mediamanager-web-app run watch:extension`
+running) and press the reload icon on the extension's card. Open YouTube
+tabs get the new overlay without a reload. Do not remove and add the
+extension again: that deletes the scenes not sent yet and the access to
+Mediamanager. The icons are drawn from `public/favicon.svg` during the build.
+
+The build counts the version from the commits
+(`mediamanager-web-app/scripts/extension-version.mjs`), so
+`chrome://extensions` and the options page show which build is loaded, e.g.
+"1.3.0". It started at 1.0.0; every later commit that changes a
+file of the extension's bundles (also shared app code the overlay uses)
+raises it by its type: `feat` the minor number, a breaking change (`!`) the
+major number, anything else the patch number (1.0.0 → 1.0.1 for a `fix`,
+→ 1.1.0 for a `feat`). Nothing has to be bumped by hand.
 
 ## Architecture
 
@@ -23,11 +164,13 @@ Why things are built the way they are is recorded in the
 ### Runtime
 
 Everything runs on a Raspberry Pi in the home network; it is not reachable
-from the internet.
+from the internet. The web app and the extension talk to the same backend
+and both listen on the WebSocket, so a change on one side reloads the other.
 
 ```mermaid
 flowchart LR
-    browser["Browser<br/>(phone or PC)"]
+    browser["Web app in a browser<br/>(phone or PC)"]
+    extension["Chrome extension<br/>in YouTube's player (PC)"]
 
     subgraph pi["Raspberry Pi (Docker)"]
         frontend["mediamanager-frontend<br/>nginx + React app<br/>port 5174"]
@@ -42,8 +185,9 @@ flowchart LR
 
     phone["Phone<br/>(ntfy app)"]
 
-    browser -->|"page, /api/*, /health"| frontend
-    frontend -->|"/api/* without prefix, /health"| backend
+    browser -->|"page, /api/*, /health,<br/>WebSocket /api/events"| frontend
+    extension -->|"/api/*,<br/>WebSocket /api/events"| frontend
+    frontend -->|"/api/* without prefix, /health,<br/>/events"| backend
     backend -->|"SQL, migrations at startup"| db
     backend -->|"video and album metadata,<br/>subtitle check daily at 6:00"| youtube
     backend -->|"English subtitles found"| ntfy
@@ -61,13 +205,20 @@ flowchart LR
     pi["Raspberry Pi"]
     backup[("Daily database dumps<br/>on the PC")]
 
+    chrome["Chrome on the PC<br/>(extension, unpacked)"]
+
     pc -->|"git push"| github
     github --> actions
     actions -->|"only when CI is green"| ghcr
     pc -->|"npm run deploy<br/>(Ansible in WSL)"| pi
     ghcr -->|"docker pull"| pi
     pi -->|"pg_dump over SSH, daily"| backup
+    pc -->|"npm run build:extension,<br/>reload on chrome://extensions"| chrome
 ```
+
+The Pi gets only the app and the backend. The extension is built on the PC
+and reloaded in Chrome; when it needs a change of the API, deploy the
+backend first.
 
 ### Database
 
@@ -174,71 +325,6 @@ server with `npm run dev:backend` or `npm run dev:frontend`.
 `npm run dev` first starts Docker Desktop (if it is not running) and the
 database container (`scripts/start-database.mjs`). If the database is still
 not reachable, the backend waits for it and starts on its own once it answers.
-
-## Chrome extension: Mediamanager for YouTube
-
-The web app also builds a Chrome extension (`mediamanager-web-app/src/extension/`,
-[ADR 0014](./docs/adr/0014-highlights-are-scenes-from-a-browser-extension.md),
-[ADR 0017](./docs/adr/0017-extension-edits-video-details.md)).
-It adds three buttons to YouTube's controls, right of the time display, so
-play, volume and time stay together: "Start scene", "End scene" and "MM"
-(Mediamanager), which opens an overlay in the player, also in fullscreen. Starting a scene plays the video and keeps the overlay closed;
-ending it pauses the video and opens the overlay to fill it in. While
-watching, the overlay is a single line: two buttons in its header,
-"Video" and "Highlights (n)", open one panel at a time, and the
-panels are kept low: members and keywords are chips that wrap like words, and
-the video details are one row of buttons with their names only, with the
-save button at its end; one detail at a time opens below it (the members
-first). It is at most 624px wide (as wide as its row of video details) and sits at the left, so the
-video stays visible beside it. It is see-through while the mouse is
-elsewhere, so subtitles stay readable, and solid under the mouse and while
-typing; the button between the grip and close keeps it solid all the time (kept for every
-video). Dragging its header (anywhere but on a button, like a window's
-title bar) or the grip left of the close button moves the overlay freely
-inside the player (the grip's arrow keys too; a double-click puts it back at
-the bottom left); the place is kept for every video. In
-"Video" the user edits the video like in the app's details dialog:
-the members in the video (also of a collaboration; each scene then offers
-only those), status, rating, keywords and description, and saves them, also
-as Watched with the same required fields. The publication date comes from
-YouTube; when it is missing, a link leads to the video's page in
-Mediamanager. In "Highlights" the user picks per scene, with start
-and end in one row, members and keywords (they also fill the description until the user types
-their own; a scene collapses to one line), plays from the start (up to their end), pauses or
-plays on (one button per row; only the row that plays shows "Pause" and,
-next to it, where the video stands, e.g. "20:19 / 20:30"), edits (in the row,
-with the same fields as a scene) or deletes the highlights that are already
-saved, and
-sends the scenes to Mediamanager as highlights. New keywords are added in
-Mediamanager. Scenes are kept in the browser until they are sent, and they
-show up on YouTube's timeline. A video that is not in Mediamanager yet is
-added when the details are saved or the scenes are sent (as Watching);
-sending adds the chosen members to the video and removes none. The two stay in step both ways through the server (ADR 0016): after
-every change, in the app or on YouTube, it tells all open Mediamanager pages
-and the overlay over a WebSocket, and they reload (e.g. the video's page shows
-new highlights and members). Deleting something that was already deleted on
-the other side counts as done. After a reload of the extension the open
-YouTube tabs get the new overlay without a reload.
-
-Build it and load it into Chrome once:
-
-```powershell
-npm --prefix mediamanager-web-app run build:extension
-```
-
-1. Open `chrome://extensions`, switch on "Developer mode".
-2. "Load unpacked" and choose `mediamanager-web-app/dist-extension`.
-3. The options page opens: click "Dev" (`http://localhost:5173`, `npm run
-   dev`) or "Pi" (`http://192.168.0.9:5174`), or enter another address, and
-   allow access. The same buttons switch between dev and production later;
-   scenes not sent yet go to the address set when they are sent.
-
-After a change, build again (or keep `npm --prefix mediamanager-web-app run watch:extension`
-running) and press the reload icon on the extension's card. Open YouTube
-tabs get the new version without a reload. Do not remove and add
-the extension again: that deletes the scenes not sent yet and the access to
-Mediamanager. The icons are drawn from
-`public/favicon.svg` during the build.
 
 ## Database setup
 
