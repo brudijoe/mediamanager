@@ -419,7 +419,8 @@ export function ScenesOverlay({
                     halves as wide as the wider one, and the overlay wider than its content. */}
                 {/* Grabbed anywhere but on its buttons, like a window's title bar: the overlay is moved often. */}
                 <header
-                    className={cn("flex cursor-grab touch-none items-center gap-2 p-3 select-none active:cursor-grabbing", (shownPanel || loadError) && "border-b")}
+                    className={cn("flex touch-none items-center gap-2 p-3 select-none", (shownPanel || loadError) && "border-b")}
+                    style={headerDrag.style}
                     onPointerDown={(event) => {
                         if (!isOnControl(event.target)) {
                             headerDrag.onPointerDown(event);

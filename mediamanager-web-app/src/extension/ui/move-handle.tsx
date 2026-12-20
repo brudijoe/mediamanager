@@ -42,7 +42,7 @@ export function MoveHandle(props: MoveHandleProps) {
             aria-label="Move Mediamanager"
             title="Drag to move up or down; double-click puts it back at the bottom"
             // touch-none: a drag on a touch screen moves the overlay instead of scrolling the page.
-            className="cursor-ns-resize touch-none"
+            className="touch-none"
             {...dragHandlers}
             onKeyDown={moveWithKeys}
             onDoubleClick={() => onMoveEnd(0)}

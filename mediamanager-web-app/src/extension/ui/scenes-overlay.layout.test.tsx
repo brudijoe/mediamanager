@@ -174,6 +174,25 @@ describe("ScenesOverlay position", () => {
         expect(changes[0]).toBeCloseTo(120 / ROOM_HEIGHT, 2);
     });
 
+    it("shows lucide's hand as a sharp cursor on the header and the grip, closed while moving", async () => {
+        renderInRoom(0);
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        const header = screen.getByRole("heading", { name: "Mediamanager" }).closest("header") as HTMLElement;
+        const grip = screen.getByRole("button", { name: "Move Mediamanager" });
+
+        // An SVG image instead of the system bitmap, with the system cursor as fallback.
+        expect(getComputedStyle(header).cursor).toMatch(/data:image\/svg\+xml.*, grab$/);
+        expect(getComputedStyle(grip).cursor).toMatch(/, grab$/);
+
+        const title = screen.getByRole("heading", { name: "Mediamanager" });
+        const { x, y } = title.getBoundingClientRect();
+        const user = userEvent.setup();
+        await user.pointer({ keys: "[MouseLeft>]", target: title, coords: { clientX: x + 4, clientY: y + 4 } });
+        expect(getComputedStyle(header).cursor).toMatch(/, grabbing$/);
+        await user.pointer({ keys: "[/MouseLeft]", target: title, coords: { clientX: x + 4, clientY: y + 4 } });
+        expect(getComputedStyle(header).cursor).toMatch(/, grab$/);
+    });
+
     it("keeps the header's buttons as buttons: a click opens the panel and moves nothing", async () => {
         const user = userEvent.setup();
         const changes: number[] = [];

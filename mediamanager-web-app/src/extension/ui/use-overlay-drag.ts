@@ -1,4 +1,5 @@
-import { useRef, type PointerEvent } from "react";
+import { useRef, useState, type PointerEvent } from "react";
+import { grabbingCursor, grabCursor } from "./hand-cursor";
 import { positionAfterDrag, type OverlayRoom } from "../lib/overlay-position";
 
 export type OverlayDragOptions = {
@@ -18,12 +19,15 @@ export type OverlayDragOptions = {
  */
 export function useOverlayDrag({ currentPosition, measureRoom, onMove, onMoveEnd }: OverlayDragOptions) {
     const drag = useRef<{ startY: number; start: number; room: OverlayRoom; position: number } | null>(null);
+    // For the cursor: an open hand to grab, a closed one while moving.
+    const [dragging, setDragging] = useState(false);
 
     function onPointerDown(event: PointerEvent<HTMLElement>) {
         // Keeps getting the moves when the pointer leaves the element.
         event.currentTarget.setPointerCapture(event.pointerId);
         const start = currentPosition();
         drag.current = { startY: event.clientY, start, room: measureRoom(), position: start };
+        setDragging(true);
     }
 
     function onPointerMove(event: PointerEvent<HTMLElement>) {
@@ -40,10 +44,15 @@ export function useOverlayDrag({ currentPosition, measureRoom, onMove, onMoveEnd
         }
         const { start, position } = drag.current;
         drag.current = null;
+        setDragging(false);
         if (position !== start) {
             onMoveEnd(position);
         }
     }
 
-    return { onPointerDown, onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag };
+    let cursor = grabCursor;
+    if (dragging) {
+        cursor = grabbingCursor;
+    }
+    return { onPointerDown, onPointerMove, onPointerUp: endDrag, onPointerCancel: endDrag, style: { cursor } };
 }
