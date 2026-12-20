@@ -34,8 +34,8 @@ function startBackend(worker: SetupWorker) {
 
 /** Top of the page's first card, measured from the top of the page content. */
 async function firstCardTop(worker: SetupWorker, width: number, pageElement: ReactNode, cardText: RegExp) {
-    await page.viewport(width, 900);
     startBackend(worker);
+    await page.viewport(width, 900);
     renderWithQueryClient(
         <div data-testid="content" className={pageContainerClassName}>
             <MemoryRouter>{pageElement}</MemoryRouter>

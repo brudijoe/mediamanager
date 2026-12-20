@@ -28,8 +28,9 @@ describe("ArtistBrowser layout", () => {
     });
 
     test.for([320, 1024])("keeps the search and the filters in one row at %i px", async (width, { worker }) => {
-        await page.viewport(width, 900);
+        // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
         startBackend(worker);
+        await page.viewport(width, 900);
         renderWithQueryClient(
             <MemoryRouter>
                 <ArtistBrowser />
@@ -50,8 +51,9 @@ describe("ArtistBrowser layout", () => {
 
     // Half the page from sm:, a third from lg:, so it does not stretch across the desktop.
     test.for([640, 1024, 1920])("makes the search as wide as an artist card at %i px", async (width, { worker }) => {
-        await page.viewport(width, 900);
+        // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
         startBackend(worker);
+        await page.viewport(width, 900);
         renderWithQueryClient(
             <MemoryRouter>
                 <ArtistBrowser />

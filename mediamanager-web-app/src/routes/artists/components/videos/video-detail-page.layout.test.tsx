@@ -55,8 +55,8 @@ async function findFacts() {
 
 describe("VideoDetailPage layout", () => {
     test("the thumbnail is a bit higher than the facts beside it, never lower", async ({ worker }) => {
-        await page.viewport(1920, 1000);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
+        await page.viewport(1920, 1000);
         renderVideoPage();
 
         const { thumbnail, facts } = await measure();
@@ -97,8 +97,8 @@ describe("VideoDetailPage layout", () => {
 
     // The thumbnail takes the whole width of the phone, so the facts follow below it.
     test("puts the facts below the full-width thumbnail on the 450px phone", async ({ worker }) => {
-        await page.viewport(432, 900);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
+        await page.viewport(432, 900);
         renderVideoPage();
 
         const { thumbnail, facts } = await measure();
@@ -109,8 +109,8 @@ describe("VideoDetailPage layout", () => {
 
     // Status, copy link, edit, and delete share the bar on the thumbnail, also on the smallest phone.
     test("keeps the controls on the thumbnail in one row on a 320px phone", async ({ worker }) => {
-        await page.viewport(320, 900);
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
+        await page.viewport(320, 900);
         renderVideoPage();
 
         await findFacts();

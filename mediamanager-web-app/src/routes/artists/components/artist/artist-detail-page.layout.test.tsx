@@ -40,8 +40,8 @@ const heeJin = makeMember({
 const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin] }, makeArtist({ id: 2, name: "ARTMS" })];
 
 async function renderArtistPage(worker: SetupWorker, width: number, artists = [tripleS], path = "/artists/triples") {
-    await page.viewport(width, 900);
     worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+    await page.viewport(width, 900);
     renderWithQueryClient(
         <div className={pageContainerClassName}>
             <MemoryRouter initialEntries={[path]}>

@@ -5,6 +5,19 @@ import { playwright } from "@vitest/browser-playwright"
 import { msw } from "msw/vite"
 import { defineConfig } from "vitest/config"
 
+/**
+ * Tests answer with MSW and never reach a backend. A request that still passes MSW (an image that
+ * is loading when a test file ends) gets a 404 here (`false`): forwarded, it would reach the dev
+ * backend or log a proxy error (CI has none); without a proxy, Vite would serve index.html, scan
+ * main.tsx for new dependencies and reload the tests halfway.
+ */
+function answerTestsWith404() {
+  if (process.env.VITEST) {
+    return false
+  }
+  return undefined
+}
+
 // https://vite.dev/config/
 export default defineConfig({
   // msw() serves the Mock Service Worker script for the tests. It stays out of
@@ -23,9 +36,7 @@ export default defineConfig({
     include: ["@base-ui/react"],
   },
   server: {
-    // Only for `npm run dev`. Tests answer with MSW and never reach a backend: an image still
-    // loading when a test file ends passes MSW and would log a proxy error (CI has no backend).
-    proxy: process.env.VITEST ? undefined : {
+    proxy: {
       // Proxy all /api/* requests to the backend, stripping /api prefix
       "^/api/": {
         target: "http://localhost:3000",
@@ -33,11 +44,13 @@ export default defineConfig({
         // Live updates (GET /api/events) are a WebSocket.
         ws: true,
         rewrite: (path) => path.replace(/^\/api/, ""),
+        bypass: answerTestsWith404,
       },
       // Health check endpoint
       "/health": {
         target: "http://localhost:3000",
         changeOrigin: true,
+        bypass: answerTestsWith404,
       },
     },
   },

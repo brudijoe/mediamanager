@@ -45,8 +45,8 @@ function startBackend(worker: SetupWorker) {
 describe("AlbumDetailPage layout", () => {
     // Same three parts as the Listening card: header, songs, action row.
     test("puts the title beside the cover, the songs below and the controls at the bottom on the 1920px desktop", async ({ worker }) => {
-        await page.viewport(1920, 1000);
         startBackend(worker);
+        await page.viewport(1920, 1000);
         renderAlbumPage();
 
         const { card, title, cover, songs, status } = await findParts();
@@ -62,8 +62,8 @@ describe("AlbumDetailPage layout", () => {
     });
 
     test("keeps the title beside the cover on the Moto g75", async ({ worker }) => {
-        await page.viewport(432, 900);
         startBackend(worker);
+        await page.viewport(432, 900);
         renderAlbumPage();
 
         const { title, cover } = await findParts();
@@ -72,8 +72,8 @@ describe("AlbumDetailPage layout", () => {
     });
 
     test("fits the smallest phone without horizontal scrolling", async ({ worker }) => {
-        await page.viewport(320, 640);
         startBackend(worker);
+        await page.viewport(320, 640);
         renderAlbumPage();
 
         const { title, cover, songs } = await findParts();

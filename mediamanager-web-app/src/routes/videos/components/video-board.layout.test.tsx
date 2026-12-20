@@ -63,9 +63,9 @@ describe("VideoBoard layout on different screens", () => {
 
     /** Renders the board like on the page (with its padding) at the given screen width. */
     async function renderOnScreen(worker: SetupWorker, width: number, videoCount = 2) {
-        await page.viewport(width, 900);
         const videos = [watchingVideo, { ...watchingVideo, id: 2 }].slice(0, videoCount);
         startBackend(worker, [...videos, { ...video, id: 3, title: "Next video" }]);
+        await page.viewport(width, 900);
         renderWithQueryClient(
             <div className={pageContainerClassName}>
                 <VideoBoard />
@@ -213,8 +213,8 @@ describe("VideoBoard layout on different screens", () => {
 
     // The widest row: the refresh countdown runs next to the status and delete.
     async function renderToWatchWithCountdown(worker: SetupWorker, width: number) {
-        await page.viewport(width, 900);
         startBackend(worker, [{ ...video, thumbnailUrl, englishSubtitles: false, refreshRemainingMs: 120_000 }]);
+        await page.viewport(width, 900);
         renderWithQueryClient(<div className={pageContainerClassName}><VideoBoard /></div>);
 
         const card = await screen.findByTestId("video-card-1");
