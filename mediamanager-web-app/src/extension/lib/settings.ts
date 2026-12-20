@@ -1,3 +1,5 @@
+import { parseStoredPosition, type OverlayPosition } from "./overlay-position";
+
 /** The storage key of the address; the background watches it. */
 export const BASE_URL_KEY = "baseUrl";
 
@@ -45,16 +47,12 @@ export async function saveBaseUrl(baseUrl: string): Promise<void> {
 /** Where the user moved the overlay to (see overlay-position.ts); the same for every video. */
 const OVERLAY_POSITION_KEY = "overlayPosition";
 
-export async function loadOverlayPosition(): Promise<number> {
+export async function loadOverlayPosition(): Promise<OverlayPosition> {
     const stored = await chrome.storage.local.get(OVERLAY_POSITION_KEY);
-    const value = stored[OVERLAY_POSITION_KEY];
-    if (typeof value === "number" && value >= 0 && value <= 1) {
-        return value;
-    }
-    return 0;
+    return parseStoredPosition(stored[OVERLAY_POSITION_KEY]);
 }
 
-export async function saveOverlayPosition(position: number): Promise<void> {
+export async function saveOverlayPosition(position: OverlayPosition): Promise<void> {
     await chrome.storage.local.set({ [OVERLAY_POSITION_KEY]: position });
 }
 

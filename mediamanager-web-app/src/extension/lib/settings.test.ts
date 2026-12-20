@@ -50,7 +50,7 @@ describe("loadOverlayPosition and saveOverlayPosition", () => {
         vi.unstubAllGlobals();
     });
 
-    it("starts at the bottom and remembers where the overlay was moved", async () => {
+    it("starts at the bottom left and remembers where the overlay was moved", async () => {
         const items: Record<string, unknown> = {};
         vi.stubGlobal("chrome", {
             storage: {
@@ -61,9 +61,9 @@ describe("loadOverlayPosition and saveOverlayPosition", () => {
             },
         });
 
-        expect(await loadOverlayPosition()).toBe(0);
-        await saveOverlayPosition(0.4);
-        expect(await loadOverlayPosition()).toBe(0.4);
+        expect(await loadOverlayPosition()).toEqual({ x: 0, y: 0 });
+        await saveOverlayPosition({ x: 0.6, y: 0.4 });
+        expect(await loadOverlayPosition()).toEqual({ x: 0.6, y: 0.4 });
     });
 
     it("ignores a stored value that is no share of the room", async () => {
@@ -71,7 +71,15 @@ describe("loadOverlayPosition and saveOverlayPosition", () => {
             storage: { local: { get: async () => ({ overlayPosition: 7 }) } },
         });
 
-        expect(await loadOverlayPosition()).toBe(0);
+        expect(await loadOverlayPosition()).toEqual({ x: 0, y: 0 });
+    });
+
+    it("keeps the height an older version stored", async () => {
+        vi.stubGlobal("chrome", {
+            storage: { local: { get: async () => ({ overlayPosition: 0.3 }) } },
+        });
+
+        expect(await loadOverlayPosition()).toEqual({ x: 0, y: 0.3 });
     });
 });
 

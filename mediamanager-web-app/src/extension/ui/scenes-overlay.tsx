@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { videoPath } from "@/lib/slug";
 import type { Api } from "../lib/api";
+import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
 import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
 import { saveDetails, type EditedDetails } from "../lib/save-details";
 import { sendScenes } from "../lib/send";
@@ -43,10 +44,10 @@ type ScenesOverlayProps = {
     onRecordingChange?: (recording: boolean) => void;
     /** Mediamanager's address from the options page, for links to the video's page. */
     appUrl?: string;
-    /** How far the user moved the overlay up, as a share of the room in the player (0 = bottom). */
-    position?: number;
-    /** The user moved the overlay with its grip; remembered for the next video. */
-    onPositionChange?: (position: number) => void;
+    /** Where the user moved the overlay, as shares of the room in the player (see overlay-position.ts). */
+    position?: OverlayPosition;
+    /** The user moved the overlay by its header or grip; remembered for the next video. */
+    onPositionChange?: (position: OverlayPosition) => void;
     /**
      * Solid all the time. Otherwise the overlay is see-through while the mouse
      * is elsewhere and nothing in it has the focus, so subtitles and the video
@@ -135,12 +136,12 @@ function videoMemberIds(draft: VideoDraft | null, video: Video | null): number[]
  */
 export function ScenesOverlay({
     youtubeId, api, store, player, subscribeToCommands, subscribeToDataChanges, open, onClose, onSceneEnded, onRecordingChange, appUrl,
-    position = 0, onPositionChange, solid = false, onSolidChange,
+    position = BOTTOM_LEFT, onPositionChange, solid = false, onSolidChange,
 }: ScenesOverlayProps) {
     const sectionRef = useRef<HTMLElement>(null);
     const spacerRef = useRef<HTMLDivElement>(null);
     // Where the overlay is while the user drags it; null otherwise.
-    const [dragPosition, setDragPosition] = useState<number | null>(null);
+    const [dragPosition, setDragPosition] = useState<OverlayPosition | null>(null);
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [loadError, setLoadError] = useState<string | null>(null);
     const [attempt, setAttempt] = useState(0);
@@ -370,31 +371,36 @@ export function ScenesOverlay({
     }
 
     function measureRoom() {
+        const area = sectionRef.current?.parentElement;
         return {
-            areaHeight: sectionRef.current?.parentElement?.clientHeight ?? 0,
+            areaWidth: area?.clientWidth ?? 0,
+            areaHeight: area?.clientHeight ?? 0,
+            overlayWidth: sectionRef.current?.offsetWidth ?? 0,
             overlayHeight: sectionRef.current?.offsetHeight ?? 0,
         };
     }
 
     /** The position as shown: the spacer below shrinks when an opened panel needs the room. */
-    function currentPosition(): number {
+    function currentPosition(): OverlayPosition {
+        const shown = dragPosition ?? position;
         const { areaHeight } = measureRoom();
         if (areaHeight <= 0 || !spacerRef.current) {
-            return position;
+            return shown;
         }
-        return spacerRef.current.offsetHeight / areaHeight;
+        return { x: shown.x, y: spacerRef.current.offsetHeight / areaHeight };
     }
 
     const moveOptions = {
         currentPosition,
         measureRoom,
         onMove: setDragPosition,
-        onMoveEnd: (next: number) => {
+        onMoveEnd: (next: OverlayPosition) => {
             setDragPosition(null);
             onPositionChange?.(next);
         },
     };
     const headerDrag = useOverlayDrag(moveOptions);
+    const shown = dragPosition ?? position;
 
     if (!open) {
         return null;
@@ -409,6 +415,9 @@ export function ScenesOverlay({
                     "pointer-events-auto flex max-h-full w-full max-w-156 shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg transition-[background-color,border-color,box-shadow]",
                     !solid && seeThroughClassName,
                 )}
+                // Left by its share of the free width: left x·100% of the room, back x·100% of
+                // its own width, so it never leaves the player on the right.
+                style={{ position: "relative", left: `${shown.x * 100}%`, translate: `${shown.x * -100}% 0` }}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
                         onClose();
@@ -431,7 +440,7 @@ export function ScenesOverlay({
                     onPointerCancel={headerDrag.onPointerCancel}
                     onDoubleClick={(event) => {
                         if (!isOnControl(event.target)) {
-                            moveOptions.onMoveEnd(0);
+                            moveOptions.onMoveEnd(BOTTOM_LEFT);
                         }
                     }}
                 >
@@ -564,7 +573,7 @@ export function ScenesOverlay({
             {/* Empty room below the overlay, as high as the user moved it up. It
                 shrinks first when an opened panel needs the room, so the overlay
                 then moves up by itself and never leaves the player. */}
-            <div ref={spacerRef} aria-hidden="true" className="min-h-0 shrink" style={{ flexBasis: `${(dragPosition ?? position) * 100}%` }} />
+            <div ref={spacerRef} aria-hidden="true" className="min-h-0 shrink" style={{ flexBasis: `${shown.y * 100}%` }} />
         </>
     );
 }

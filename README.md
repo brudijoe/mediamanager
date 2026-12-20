@@ -194,9 +194,9 @@ video stays visible beside it. It is see-through while the mouse is
 elsewhere, so subtitles stay readable, and solid under the mouse and while
 typing; the button between the grip and close keeps it solid all the time (kept for every
 video). Dragging its header (anywhere but on a button, like a window's
-title bar) or the grip left of the close button moves the overlay up or
-down inside the player (the grip's arrow keys too; a double-click puts it
-back at the bottom); the place is kept for every video. In
+title bar) or the grip left of the close button moves the overlay freely
+inside the player (the grip's arrow keys too; a double-click puts it back at
+the bottom left); the place is kept for every video. In
 "Video" the user edits the video like in the app's details dialog:
 the members in the video (also of a collaboration; each scene then offers
 only those), status, rating, keywords and description, and saves them, also

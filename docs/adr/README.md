@@ -22,10 +22,11 @@ choice is not undone by accident.
 | [0014](./0014-highlights-are-scenes-from-a-browser-extension.md) | Highlights are scenes, marked on YouTube with a browser extension | 2026-12-19 |
 | [0015](./0015-unused-keywords-can-be-deleted.md) | Unused keywords can be deleted | 2026-12-19 |
 | [0016](./0016-live-updates-over-a-websocket.md) | Live updates over a WebSocket | 2026-12-19 |
-| [0017](./0017-extension-edits-video-details.md) | The extension edits a video's details (required fields superseded by 0018, overlay layout by 0020) | 2026-12-19 |
+| [0017](./0017-extension-edits-video-details.md) | The extension edits a video's details (required fields superseded by 0018, overlay layout by 0020, moving only up or down by 0021) | 2026-12-19 |
 | [0018](./0018-watched-video-needs-only-artist-and-description.md) | A watched video needs only an artist and a description | 2026-12-20 |
 | [0019](./0019-videos-rated-1-to-10-or-skipped.md) | Videos are rated from 1 to 10 or skipped | 2026-12-20 |
 | [0020](./0020-extension-overlay-stays-out-of-the-way.md) | The extension's overlay stays out of the way of the video | 2026-12-20 |
+| [0021](./0021-extension-overlay-moves-freely.md) | The extension's overlay moves freely in the player | 2026-12-20 |
 
 ## Adding a record
 

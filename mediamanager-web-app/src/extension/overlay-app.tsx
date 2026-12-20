@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createApi, messageTransport } from "./lib/api";
 import { loadBaseUrl, loadOverlayPosition, loadOverlaySolid, saveOverlayPosition, saveOverlaySolid } from "./lib/settings";
 import { chromeDraftStore } from "./lib/storage";
+import { BOTTOM_LEFT, type OverlayPosition } from "./lib/overlay-position";
 import { ControlButtons } from "./ui/control-buttons";
 import { ScenesOverlay } from "./ui/scenes-overlay";
 import { getView, sendCommand, subscribeToCommands, subscribeToDataChanges, subscribeToView, updateView } from "./view-state";
@@ -27,7 +28,7 @@ export function OverlayApp({ youtubeId }: { youtubeId: string }) {
     // For the link to the video's page in Mediamanager.
     const [appUrl, setAppUrl] = useState<string | undefined>(undefined);
     // Where the user moved the overlay to, the same for every video.
-    const [position, setPosition] = useState(0);
+    const [position, setPosition] = useState<OverlayPosition>(BOTTOM_LEFT);
     // See-through unless under the mouse, or solid all the time; the same for every video.
     const [solid, setSolid] = useState(false);
     useEffect(() => {
@@ -41,7 +42,7 @@ export function OverlayApp({ youtubeId }: { youtubeId: string }) {
         void saveOverlaySolid(next);
     }
 
-    function changePosition(next: number) {
+    function changePosition(next: OverlayPosition) {
         setPosition(next);
         void saveOverlayPosition(next);
     }
