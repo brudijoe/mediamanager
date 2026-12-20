@@ -367,7 +367,7 @@ describe("ArtistDetailLayout", () => {
         // Closed until there is a search.
         expect(screen.getByRole("button", { name: "All videos (2)" })).toHaveAttribute("aria-expanded", "false");
 
-        await user.type(screen.getByRole("searchbox", { name: "Search members and keywords" }), "funny");
+        await user.type(screen.getByRole("searchbox", { name: "Search videos" }), "funny");
         // The search opens "All videos", so its results show right away.
         expect(screen.getByRole("button", { name: "All videos (1)" })).toHaveAttribute("aria-expanded", "true");
         const list = screen.getByRole("list", { name: "All tripleS videos" });
@@ -375,11 +375,11 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByRole("link", { name: /^2026 videos/ })).not.toBeInTheDocument();
 
         // Clearing the search goes back to the overview by year.
-        await user.clear(screen.getByRole("searchbox", { name: "Search members and keywords" }));
+        await user.clear(screen.getByRole("searchbox", { name: "Search videos" }));
         expect(screen.getByRole("button", { name: "All videos (2)" })).toHaveAttribute("aria-expanded", "false");
 
-        await user.clear(screen.getByRole("searchbox", { name: "Search members and keywords" }));
-        await user.type(screen.getByRole("searchbox", { name: "Search members and keywords" }), "nobody");
+        await user.clear(screen.getByRole("searchbox", { name: "Search videos" }));
+        await user.type(screen.getByRole("searchbox", { name: "Search videos" }), "nobody");
         expect(screen.getByText("No videos match your search and filters")).toBeInTheDocument();
     });
 

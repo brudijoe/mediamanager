@@ -1,7 +1,7 @@
 import type { VideoDto } from "@/types/types";
 import { getVideoKeywords } from "@/lib/video-keywords";
 
-/** Member names and keywords of a video as one lowercase text to search in. */
+/** Members, keywords and descriptions of a video as one lowercase text to search in. */
 function getSearchText(video: VideoDto): string {
     const parts: string[] = [];
     for (const member of video.members) {
@@ -12,11 +12,20 @@ function getSearchText(video: VideoDto): string {
         }
     }
     parts.push(...getVideoKeywords(video));
+    if (video.description) {
+        parts.push(video.description);
+    }
+    for (const highlight of video.highlights ?? []) {
+        if (highlight.description) {
+            parts.push(highlight.description);
+        }
+    }
     return parts.join(" ").toLowerCase();
 }
 
 /**
- * True if every word of the query appears in the video's members or keywords.
+ * True if every word of the query appears in the video's members, keywords or descriptions
+ * (the video's own and those of its highlights).
  * Example: "nana dance" finds videos with Nana and the keyword "dance".
  */
 export function matchesVideoSearch(video: VideoDto, query: string): boolean {

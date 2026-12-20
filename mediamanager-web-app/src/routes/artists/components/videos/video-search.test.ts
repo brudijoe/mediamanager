@@ -60,6 +60,20 @@ describe("matchesVideoSearch", () => {
         expect(matchesVideoSearch(video({ highlights: [highlight] }), "bicker")).toBe(true);
     });
 
+    it("finds words of the video's description", () => {
+        const described = video({ description: "Behind the scenes of the Seoul concert" });
+        expect(matchesVideoSearch(described, "seoul")).toBe(true);
+        expect(matchesVideoSearch(described, "nakyoung concert")).toBe(true);
+        expect(matchesVideoSearch(video(), "seoul")).toBe(false);
+    });
+
+    it("finds words of a highlight's description", () => {
+        const highlight = { keywords: [], description: "Yooyeon trips over the cable" } as unknown as NonNullable<
+            VideoDto["highlights"]
+        >[number];
+        expect(matchesVideoSearch(video({ highlights: [highlight] }), "cable")).toBe(true);
+    });
+
     it("finds guest members by their artist name", () => {
         const withGuest = video({ members: [member("Karina", "aespa")] });
         expect(matchesVideoSearch(withGuest, "aespa")).toBe(true);

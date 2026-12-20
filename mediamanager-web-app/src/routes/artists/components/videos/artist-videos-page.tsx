@@ -47,7 +47,7 @@ function VideoListSkeleton() {
 function VideoToolbar({ search, onSearchChange }: { search: string; onSearchChange: (search: string) => void }) {
     return (
         <Toolbar filters={<VideoFilters />}>
-            <ToolbarSearch label="Search members and keywords" value={search} onChange={onSearchChange} />
+            <ToolbarSearch label="Search videos" value={search} onChange={onSearchChange} />
         </Toolbar>
     );
 }
