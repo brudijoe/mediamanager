@@ -6,6 +6,7 @@ export function detailsWith(video: VideoDto, changes: Partial<VideoDetailsInput>
         description: video.description,
         publishedAt: video.publishedAt,
         rating: video.rating,
+        skipped: video.skipped,
         status: video.status,
         artistId: video.artistId,
         isCollaboration: video.isCollaboration,
@@ -21,21 +22,17 @@ export function detailsWith(video: VideoDto, changes: Partial<VideoDetailsInput>
 export type DetailErrors = {
     publishedAt?: string;
     artist?: string;
-    members?: string;
-    rating?: string;
     description?: string;
 };
 
 // Same order as in the form, so the first missing field is the one furthest up.
-export const DETAIL_FIELD_ORDER = ["publishedAt", "artist", "members", "rating", "description"] as const;
+export const DETAIL_FIELD_ORDER = ["publishedAt", "artist", "description"] as const;
 
-export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, memberIds, rating, description }: {
+export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, description }: {
     needsPublishedAt: boolean;
     publishedAt: string;
     status: VideoDetailsInput["status"];
     artistId: number | null;
-    memberIds: number[];
-    rating: string;
     description: string;
 }): DetailErrors {
     const errors: DetailErrors = {};
@@ -43,18 +40,13 @@ export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistI
     if (needsPublishedAt && !publishedAt) {
         errors.publishedAt = "Pick the date the video was published.";
     }
-    // A watched video appears in the artist collection, which needs all of these.
+    // A watched video appears in the artist collection, which needs these. Members and
+    // rating are optional (ADR 0018): the description starts as the title, so nothing has to be typed.
     if (status !== "watched") {
         return errors;
     }
     if (artistId === null) {
         errors.artist = "Choose an artist.";
-    } else if (memberIds.length === 0) {
-        // The members only show up once an artist is chosen.
-        errors.members = "Select at least one member.";
-    }
-    if (rating === "") {
-        errors.rating = "Choose a rating.";
     }
     if (!description.trim()) {
         errors.description = "Enter a description.";

@@ -18,6 +18,7 @@ export const testVideo: VideoDto = {
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,
+    skipped: false,
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",

@@ -1,0 +1,2 @@
+ALTER TABLE "videos" ADD COLUMN "skipped" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "videos" ADD CONSTRAINT "videos_skipped_without_rating" CHECK (NOT ("skipped" AND "rating" IS NOT NULL));

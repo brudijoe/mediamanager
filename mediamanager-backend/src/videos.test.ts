@@ -421,6 +421,7 @@ describe('editing video details', () => {
             description: 'Funny moment',
             publishedAt: '2026-11-30',
             rating: 9,
+            skipped: false,
             status: 'watched',
             artistId: artist.id,
             isCollaboration: false,
@@ -464,14 +465,12 @@ describe('editing video details', () => {
         assert.equal((await findVideo(video.id)).positionSeconds, 2283);
     });
 
-    it('requires rating, artist, description and members for a watched video', async () => {
+    it('requires an artist and a description for a watched video', async () => {
         const { video, details } = await addWatchedVideoData();
 
         const cases = [
-            [{ rating: null }, 'A rating is required when a video is marked as watched.'],
-            [{ artistId: null }, 'An artist is required when a video is marked as watched.'],
+            [{ artistId: null, memberIds: [] }, 'An artist is required when a video is marked as watched.'],
             [{ description: '  ' }, 'A description is required when a video is marked as watched.'],
-            [{ memberIds: [] }, 'Select at least one member when a video is marked as watched.'],
         ] as const;
         for (const [change, error] of cases) {
             const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, ...change });
@@ -479,6 +478,33 @@ describe('editing video details', () => {
             assert.deepEqual(await response.json(), { error });
         }
         assert.equal((await findVideo(video.id)).status, 'to-watch');
+    });
+
+    it('saves a watched video without rating and members', async () => {
+        const { video, details } = await addWatchedVideoData();
+
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, rating: null, memberIds: [] });
+
+        assert.equal(response.status, 200);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.status, 'watched');
+        assert.equal(saved.rating, null);
+        assert.deepEqual(await savedMemberIds(video.id), []);
+    });
+
+    it('saves a skipped video without a rating and rejects a skip with a rating', async () => {
+        const { video, details } = await addWatchedVideoData();
+
+        const both = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, skipped: true });
+        assert.equal(both.status, 400);
+        assert.equal((await findVideo(video.id)).skipped, false);
+
+        const skipped = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, rating: null, skipped: true });
+        assert.equal(skipped.status, 200);
+        assert.equal((await skipped.json()).skipped, true);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.skipped, true);
+        assert.equal(saved.rating, null);
     });
 
     it('rejects an invalid position and unknown keywords', async () => {

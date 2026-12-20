@@ -19,10 +19,16 @@ const ratingClassNames: Record<number, string> = {
 
 type RatingBadgeProps = {
     rating: number | null;
+    /** Seen, but deliberately not rated (ADR 0019); then there is no rating. */
+    skipped?: boolean;
 };
 
 /** A rating as a small badge, e.g. "9" for a video or "7.5" for an album average. */
-export function RatingBadge({ rating }: RatingBadgeProps) {
+export function RatingBadge({ rating, skipped = false }: RatingBadgeProps) {
+    // Gray like the Skip chip: a skip is no judgement, so it gets no rating color.
+    if (skipped) {
+        return <Badge variant="outline" className="text-muted-foreground">Skipped</Badge>;
+    }
     if (rating === null) {
         return <span className="text-muted-foreground">—</span>;
     }

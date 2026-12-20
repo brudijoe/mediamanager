@@ -49,7 +49,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     `fetch`. Build with `npm run build:extension` into `dist-extension/`.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -169,9 +169,11 @@ old code.
   `KeywordBadges` on the video page). Choosing them (video and highlight
   dialogs, extension) uses the same badges as buttons with `ChoiceChips`
   from `@/components/common/choice-chips`; a chosen one is filled
-  (`default`). The extension's status and the rating (`VideoRatingChoice`,
-  a radio group whose options are badges, filled with the rating's color
-  once chosen) look the same. No checkbox lists for them. "Select all members" stays a
+  (`default`). The extension's status and the rating (`RatingChoice` from
+  `@/components/common/rating-choice`: "Skip" and 1 to 10, a radio group
+  whose options are badges, filled with the rating's color once chosen,
+  Skip in gray; a second click takes the choice away) look the same. A
+  skipped item shows a gray "Skipped" badge (`RatingBadge` with `skipped`). No checkbox lists for them. "Select all members" stays a
   checkbox and is locked while only some members are chosen, so one slip
   cannot replace them.
 - **Types in info lines** (release type, channel type) are a plain

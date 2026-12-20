@@ -234,7 +234,7 @@ export function VideoCard({
     }, [isRefreshing, video.durationSeconds, video.id, video.status, onRefresh]);
 
     function changeStatus(status: VideoStatus) {
-        // Watched videos need artist, rating, and description, so ask for them first.
+        // Watched videos need an artist and a description, so ask for them first.
         if (status === "watched") {
             setDetailsDialogOpen(true);
             return;

@@ -1,6 +1,6 @@
 # 0017: The extension edits a video's details
 
-- **Status:** Accepted
+- **Status:** Accepted; what a watched video needs is superseded by [0018](./0018-watched-video-needs-only-artist-and-description.md)
 - **Date:** 2026-12-19
 
 ## Context

@@ -19,6 +19,7 @@ const details: VideoDetailsInput = {
     description: "A funny clip",
     publishedAt: "2026-11-30",
     rating: 8,
+    skipped: false,
     status: "watched",
     artistId: 1,
     isCollaboration: false,

@@ -28,6 +28,7 @@ const video: VideoDto = {
     positionSeconds: null,
     durationSeconds: 1593,
     rating: 8,
+    skipped: false,
     status: "watched",
     artistId: 1,
     artistName: "tripleS",

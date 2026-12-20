@@ -155,7 +155,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
     }
 
     function changeStatus(status: VideoStatus) {
-        // Watched videos need artist, rating, and description, so ask for them first (like on the cards).
+        // Watched videos need an artist and a description, so ask for them first (like on the cards).
         if (status === "watched") {
             openEditDialog("watched");
             return;
@@ -211,7 +211,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                         status={statusMutation.isError ? <FieldError>{statusMutation.error.message}</FieldError> : undefined}
                     >
                         <DetailRow label="Rating">
-                            <RatingBadge rating={video.rating} />
+                            <RatingBadge rating={video.rating} skipped={video.skipped} />
                         </DetailRow>
                         <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
                         <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>

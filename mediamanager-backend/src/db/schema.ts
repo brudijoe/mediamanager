@@ -86,12 +86,16 @@ export const videosTable = pgTable('videos', {
     positionSeconds: integer('position_seconds'),
     durationSeconds: integer('duration_seconds'),
     rating: integer(),
+    // Watched, but deliberately not rated, like a skipped song (ADR 0019). Never has a rating.
+    skipped: boolean().notNull().default(false),
     status: text().notNull().default('to-watch'),
     isCollaboration: boolean().notNull().default(false),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
-});
+}, (table) => [
+    check('videos_skipped_without_rating', sql`NOT (${table.skipped} AND ${table.rating} IS NOT NULL)`),
+]);
 
 export const videoMembersTable = pgTable('video_members', {
     videoId: integer()

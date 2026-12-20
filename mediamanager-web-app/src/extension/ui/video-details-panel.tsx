@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { getHighlightKeywords } from "@/lib/video-keywords";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
-import { VideoRatingChoice } from "@/pages/video-rating-choice";
+import { RatingChoice } from "@/components/common/rating-choice";
 import type { EditedDetails } from "../lib/save-details";
 import { toggleItem } from "../lib/scenes";
 import type { Artist, Video } from "../lib/types";
@@ -79,7 +79,7 @@ export function VideoDetailsPanel({
     const contentId = useId();
     const [openSection, setOpenSection] = useState<Section | null>("members");
     const [status, setStatus] = useState<Status>(video?.status ?? "watching");
-    const [rating, setRating] = useState(video?.rating?.toString() ?? "");
+    const [rating, setRating] = useState({ rating: video?.rating ?? null, skipped: video?.skipped ?? false });
     // "Channel - Title" until the user types their own.
     const [description, setDescription] = useState(video ? getInitialDescription(video) : "");
     const [isCollaboration, setIsCollaboration] = useState(video?.isCollaboration ?? false);
@@ -96,14 +96,11 @@ export function VideoDetailsPanel({
     // The artist is chosen above the panel; its error shows with the members.
     const membersField = useRef<HTMLDivElement>(null);
     const publishedAtField = useRef<HTMLDivElement>(null);
-    const ratingField = useRef<HTMLDivElement>(null);
     const descriptionField = useRef<HTMLDivElement>(null);
     // The section that holds each required field, opened when the field is missing.
     const sectionOfField: Record<keyof DetailErrors, Section | null> = {
         publishedAt: null,
         artist: "members",
-        members: "members",
-        rating: "rating",
         description: "description",
     };
 
@@ -120,7 +117,7 @@ export function VideoDetailsPanel({
         && !collaborationArtists.some((added) => added.id === artist.id));
 
     const required = status === "watched";
-    const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId, memberIds, rating, description });
+    const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId, description });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
 
     function toggleSection(section: Section) {
@@ -158,8 +155,6 @@ export function VideoDetailsPanel({
             const fields = {
                 publishedAt: publishedAtField,
                 artist: membersField,
-                members: membersField,
-                rating: ratingField,
                 description: descriptionField,
             };
             focusField(fields[firstMissing]);
@@ -170,7 +165,8 @@ export function VideoDetailsPanel({
         try {
             await onSave({
                 status,
-                rating: rating === "" ? null : Number(rating),
+                rating: rating.rating,
+                skipped: rating.skipped,
                 description: description.trim() || null,
                 artistId,
                 isCollaboration,
@@ -196,12 +192,14 @@ export function VideoDetailsPanel({
         saveLabel = "Save as watched";
     }
     let ratingSummary: ReactNode = undefined;
-    if (rating !== "") {
+    if (rating.skipped) {
+        ratingSummary = "Skip";
+    } else if (rating.rating !== null) {
         // The badge reads "Rating 9"; after the button's title only the number is read.
         ratingSummary = (
             <>
-                <span aria-hidden="true"><RatingBadge rating={Number(rating)} /></span>
-                <span className="sr-only">{rating}</span>
+                <span aria-hidden="true"><RatingBadge rating={rating.rating} /></span>
+                <span className="sr-only">{rating.rating}</span>
             </>
         );
     }
@@ -244,8 +242,8 @@ export function VideoDetailsPanel({
                 <DetailButton
                     title="Members"
                     summary={memberIds.length}
-                    required={required}
-                    invalid={Boolean(visibleErrors.artist || visibleErrors.members)}
+                    // The artist is chosen above, so its error opens the members.
+                    invalid={Boolean(visibleErrors.artist)}
                     {...buttonProps("members")}
                 />
                 <DetailButton
@@ -257,8 +255,6 @@ export function VideoDetailsPanel({
                 <DetailButton
                     title="Rating"
                     summary={ratingSummary}
-                    required={required}
-                    invalid={Boolean(visibleErrors.rating)}
                     {...buttonProps("rating")}
                 />
                 <DetailButton title="Keywords" summary={keywordCount} {...buttonProps("keywords")} />
@@ -303,7 +299,6 @@ export function VideoDetailsPanel({
                                     onRemove={() => removeCollaborationArtist(artist)}
                                 />
                             ))}
-                            <FieldError>{visibleErrors.members}</FieldError>
                             {isCollaboration && (
                                 <ArtistPicker
                                     artists={addableArtists}
@@ -329,19 +324,14 @@ export function VideoDetailsPanel({
                     </FieldSet>
                 )}
                 {openSection === "rating" && (
-                    <div ref={ratingField}>
-                        <FieldSet className="gap-2">
-                            <FieldLegend className="sr-only">Rating</FieldLegend>
-                            <VideoRatingChoice
-                                idPrefix={`overlay-rating-${video?.id ?? "new"}`}
-                                value={rating}
-                                onValueChange={setRating}
-                                required={required}
-                                invalid={Boolean(visibleErrors.rating)}
-                            />
-                            <FieldError>{visibleErrors.rating}</FieldError>
-                        </FieldSet>
-                    </div>
+                    <FieldSet className="gap-2">
+                        <FieldLegend className="sr-only">Rating</FieldLegend>
+                        <RatingChoice
+                            idPrefix={`overlay-rating-${video?.id ?? "new"}`}
+                            value={rating}
+                            onValueChange={setRating}
+                        />
+                    </FieldSet>
                 )}
                 {openSection === "keywords" && (
                     <FieldSet className="gap-2">

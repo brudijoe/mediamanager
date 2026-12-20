@@ -33,7 +33,7 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
     const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
 
     function changeStatus(status: VideoStatus) {
-        // Watched videos need artist, rating, and description, so ask for them first.
+        // Watched videos need an artist and a description, so ask for them first.
         if (status === "watched") {
             setDetailsDialogOpen(true);
             return;

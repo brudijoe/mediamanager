@@ -1,8 +1,8 @@
 # Mediamanager
 
 Save YouTube videos in one place. Add a link first, then move it between
-To-Watch and Watching. When marking it watched, add a description, artist,
-at least one member, collaboration status, and a rating. Watched videos are grouped under
+To-Watch and Watching. When marking it watched, add a description and an artist;
+members, collaboration status, and a rating are optional. Watched videos are grouped under
 their artist by publication year. Filter artists by type (group, band, solo) and manage searchable member
 rosters with active/former status. On save, Mediamanager checks the video's
 YouTube page for English subtitles. When configured, the backend uses the
@@ -12,7 +12,8 @@ watched yet and have no English subtitles, and sends one ntfy notification
 per video when it finds them. Video cards can retry
 metadata and subtitle lookup later.
 Description and rating can be edited in Mediamanager.
-A watched video must have a description, an artist, at least one member, and a rating from 1 to 10.
+A watched video must have a description and an artist; members and a rating from 1 to 10 are optional.
+A video can also be skipped: watched, but deliberately not rated.
 
 ## Architecture
 

@@ -46,6 +46,7 @@ async function addMissingMembers(api: Api, video: Video, artistId: number | null
         description: video.description,
         publishedAt: video.publishedAt,
         rating: video.rating,
+        skipped: video.skipped,
         status: video.status,
         artistId,
         isCollaboration: video.isCollaboration,

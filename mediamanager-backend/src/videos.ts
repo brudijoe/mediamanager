@@ -74,6 +74,7 @@ const videoDetailsSchema = z.object({
     description: z.string().max(5000).nullable(),
     publishedAt: dateOnly.nullable(),
     rating: z.int().min(1).max(10).nullable(),
+    skipped: z.boolean(),
     status: z.enum(['to-watch', 'watching', 'watched']),
     artistId: databaseId.nullable(),
     isCollaboration: z.boolean(),
@@ -81,7 +82,8 @@ const videoDetailsSchema = z.object({
     keywords: keywordList,
     // Optional: only the resume dialog sends a new watch position.
     positionSeconds: positionSeconds.nullable().optional(),
-});
+// A skipped video has no rating, like a skipped song.
+}).refine((details) => !(details.skipped && details.rating !== null));
 
 const highlightSchema = z.object({
     // Blank counts as "no description", so the app falls back to members and keywords.
@@ -273,6 +275,7 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
         artistId: null,
         description: null,
         rating: null,
+        skipped: false,
         status: positionSeconds === null ? 'to-watch' : 'watching',
         isCollaboration: false,
         ...metadata,
@@ -309,18 +312,12 @@ app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video detai
     }
 
     const body = context.req.valid('json');
-    const { rating, status, artistId, memberIds, isCollaboration, keywords } = body;
-    if (status === 'watched' && rating === null) {
-        return context.json({ error: 'A rating is required when a video is marked as watched.' }, 400);
-    }
+    const { rating, skipped, status, artistId, memberIds, isCollaboration, keywords } = body;
     if (status === 'watched' && artistId === null) {
         return context.json({ error: 'An artist is required when a video is marked as watched.' }, 400);
     }
     if (status === 'watched' && !body.description?.trim()) {
         return context.json({ error: 'A description is required when a video is marked as watched.' }, 400);
-    }
-    if (status === 'watched' && memberIds.length === 0) {
-        return context.json({ error: 'Select at least one member when a video is marked as watched.' }, 400);
     }
     if (artistId === null && memberIds.length > 0) {
         return context.json({ error: 'Select an artist before assigning members.' }, 400);
@@ -360,6 +357,7 @@ app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video detai
                 description: body.description,
                 publishedAt: body.publishedAt,
                 rating,
+                skipped,
                 status,
                 artistId,
                 isCollaboration,
@@ -386,6 +384,7 @@ app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video detai
         description: updatedVideo.description,
         publishedAt: updatedVideo.publishedAt,
         rating: updatedVideo.rating,
+        skipped: updatedVideo.skipped,
         status: updatedVideo.status,
         artistId: updatedVideo.artistId,
         isCollaboration: updatedVideo.isCollaboration,

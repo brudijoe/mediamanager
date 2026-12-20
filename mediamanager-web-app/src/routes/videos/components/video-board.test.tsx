@@ -33,6 +33,7 @@ const video: VideoDto = {
     positionSeconds: null,
     durationSeconds: null,
     rating: null,
+    skipped: false,
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
@@ -265,7 +266,7 @@ describe("VideoBoard", () => {
             // The description starts as "Channel - Title"; this one is typed by hand.
             await user.clear(screen.getByRole("textbox", { name: "Description" }));
             await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
-            await user.click(screen.getByRole("radio", { name: "8 Very good" }));
+            await user.click(screen.getByRole("radio", { name: "8" }));
             await user.click(screen.getByRole("button", { name: "Save as watched" }));
 
             // Watched videos leave the page.

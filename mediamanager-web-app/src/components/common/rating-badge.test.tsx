@@ -29,6 +29,14 @@ describe("RatingBadge", () => {
         expect(badge).toHaveClass("text-rating-6");
     });
 
+    it("shows a skip as a gray \"Skipped\" without a rating color", () => {
+        render(<RatingBadge rating={null} skipped />);
+
+        const badge = screen.getByText("Skipped");
+        expect(badge).toHaveAttribute("data-slot", "badge");
+        expect(badge).toHaveClass("text-muted-foreground");
+    });
+
     it("shows a dash when there is no rating", () => {
         render(<RatingBadge rating={null} />);
 

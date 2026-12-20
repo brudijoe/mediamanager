@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createApi, type Transport } from "../lib/api";
 import type { Scene } from "../lib/scenes";
@@ -606,7 +606,7 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("button", { name: "Watched" }));
         expect(within(panel).getByRole("button", { name: "Watching" })).not.toBePressed();
         await openSection(panel, "Rating");
-        await user.click(within(panel).getByRole("radio", { name: "9 Perfect" }));
+        await user.click(within(panel).getByRole("radio", { name: "9" }));
         await openSection(panel, "Keywords");
         await user.click(within(panel).getByRole("button", { name: "funny" }));
         await openSection(panel, "Description");
@@ -619,7 +619,7 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
 
-    it("opens the first missing detail of a watched video, marks the others and saves nothing", async () => {
+    it("opens the missing description of a watched video and saves nothing", async () => {
         const user = userEvent.setup();
         // Without a title there is no description to start with.
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", title: null })] });
@@ -629,17 +629,39 @@ describe("ScenesOverlay video details", () => {
 
         await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
 
-        expect(within(panel).getByText("Select at least one member.")).toBeInTheDocument();
-        expect(within(panel).getByRole("checkbox", { name: /Select all members/ })).toHaveFocus();
-        expect(within(panel).getByRole("button", { name: /^Rating/ })).toHaveClass("text-destructive");
+        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
+        expect(within(panel).getByRole("textbox", { name: "Description" })).toHaveFocus();
         expect(within(panel).getByRole("button", { name: /^Description/ })).toHaveClass("text-destructive");
-        expect(within(panel).getByRole("button", { name: /^Status/ })).not.toHaveClass("text-destructive");
+        // Members and rating are optional.
+        expect(within(panel).getByRole("button", { name: /^Members/ })).not.toHaveClass("text-destructive");
+        expect(within(panel).getByRole("button", { name: /^Rating/ })).not.toHaveClass("text-destructive");
         expect(backend.videos[0].status).toBe("watching");
+    });
+
+    it("saves a watched video without members and rating", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS" })] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+
+        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+
+        expect(await screen.findByText("Watched · tripleS")).toBeInTheDocument();
+        expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [] });
+    });
+
+    it("skips the rating and shows the skip in the row", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", rating: 9 })] });
+        const panel = await detailsPanel();
 
         await openSection(panel, "Rating");
-        expect(within(panel).getByText("Choose a rating.")).toBeInTheDocument();
-        await openSection(panel, "Description");
-        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
+        await user.click(within(panel).getByRole("radio", { name: "Skip" }));
+        expect(within(panel).getByRole("button", { name: "Rating Skip" })).toBeInTheDocument();
+        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+
+        await waitFor(() => expect(backend.videos[0]).toMatchObject({ rating: null, skipped: true }));
     });
 
     it("shows the details as one row with what is set, and opens one of them at a time", async () => {
@@ -652,17 +674,17 @@ describe("ScenesOverlay video details", () => {
         expect(within(panel).getByRole("button", { name: "Rating 9" })).toBeInTheDocument();
         expect(within(panel).getByRole("button", { name: "Keywords 1" })).toBeInTheDocument();
         expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
-        expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("radio", { name: "9" })).not.toBeInTheDocument();
 
         await openSection(panel, "Rating");
-        expect(within(panel).getByRole("radio", { name: "9 Perfect" })).toBeChecked();
+        expect(within(panel).getByRole("radio", { name: "9" })).toBeChecked();
         expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
         await user.click(within(panel).getByRole("button", { name: "Members 0" }));
         expect(within(panel).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
 
         await user.click(within(panel).getByRole("button", { name: "Members 0" }));
         expect(within(panel).queryByRole("button", { name: "HaYeon" })).not.toBeInTheDocument();
-        expect(within(panel).queryByRole("radio", { name: "9 Perfect" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("radio", { name: "9" })).not.toBeInTheDocument();
     });
 
     it("adds a video that is not in Mediamanager yet with its details", async () => {

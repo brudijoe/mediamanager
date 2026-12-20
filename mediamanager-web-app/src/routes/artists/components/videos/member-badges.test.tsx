@@ -46,6 +46,7 @@ function video(members: VideoDto["members"]): VideoDto {
         positionSeconds: null,
         durationSeconds: null,
         rating: null,
+        skipped: false,
         status: "watched",
         artistId: 1,
         artistName: "tripleS",

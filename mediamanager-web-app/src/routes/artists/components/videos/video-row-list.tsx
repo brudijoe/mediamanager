@@ -12,7 +12,7 @@ function countLabel(count: number, singular: string, plural: string): string {
     return `${count} ${plural}`;
 }
 
-/** "4 members · 2 highlights · [10]"; each part only when there is something to show, the rating always last. */
+/** "4 members · 2 highlights · [10]"; each part only when there is something to show, the rating (or "Skipped") always last. */
 function VideoMeta({ video }: { video: VideoDto }) {
     const highlightCount = video.highlights?.length ?? 0;
     return (
@@ -20,7 +20,7 @@ function VideoMeta({ video }: { video: VideoDto }) {
             items={[
                 video.members.length > 0 && countLabel(video.members.length, "member", "members"),
                 highlightCount > 0 && countLabel(highlightCount, "highlight", "highlights"),
-                video.rating !== null && <RatingBadge key="rating" rating={video.rating} />,
+                (video.rating !== null || video.skipped) && <RatingBadge key="rating" rating={video.rating} skipped={video.skipped} />,
             ]}
         />
     );
@@ -31,7 +31,7 @@ function videoName(video: VideoDto): string {
     return video.description?.trim() || video.title?.trim() || "Untitled video";
 }
 
-/** Best rating first; unrated videos last. A copy, so the cached list keeps its order. */
+/** Best rating first; unrated and skipped videos last. A copy, so the cached list keeps its order. */
 function sortByRating(videos: VideoDto[]): VideoDto[] {
     return [...videos].sort((first, second) => (second.rating ?? 0) - (first.rating ?? 0));
 }

@@ -8,6 +8,7 @@ const triples = createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }, { id: 4,
 const watched: EditedDetails = {
     status: "watched",
     rating: 9,
+    skipped: false,
     description: "Mochiz bickering",
     artistId: 1,
     isCollaboration: false,
@@ -51,6 +52,6 @@ describe("saveDetails", () => {
 
         await expect(saveDetails({
             api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], details: { ...watched, description: "" }, currentSeconds: 0,
-        })).rejects.toThrow("A watched video needs a description and at least one member.");
+        })).rejects.toThrow("A description is required when a video is marked as watched.");
     });
 });

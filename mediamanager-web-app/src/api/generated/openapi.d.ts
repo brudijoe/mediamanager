@@ -435,17 +435,19 @@ export interface components {
         CreateVideoRequest: {
             url: string;
         };
+        /** @description A skipped video has no rating; sending both is rejected. */
         VideoDetailsInput: {
             /** @description Required and non-empty when status is watched. */
             description: string | null;
             /** Format: date */
             publishedAt: string | null;
             rating: number | null;
+            /** @description Watched, but deliberately not rated. */
+            skipped: boolean;
             /** @enum {string} */
             status: "to-watch" | "watching" | "watched";
             artistId: number | null;
             isCollaboration: boolean;
-            /** @description Must contain at least one member when status is watched. */
             memberIds: number[];
             keywords: string[];
             /** @description Saved playback position in seconds. */
@@ -632,6 +634,8 @@ export interface components {
             positionSeconds: number | null;
             durationSeconds: number | null;
             rating: number | null;
+            /** @description Watched, but deliberately not rated. */
+            skipped: boolean;
             /** @enum {string} */
             status: "to-watch" | "watching" | "watched";
             artistId: number | null;
@@ -1533,7 +1537,7 @@ export interface operations {
                     "application/json": components["schemas"]["VideoDetails"];
                 };
             };
-            /** @description Invalid video details or missing fields required for watched status */
+            /** @description Invalid video details or a missing artist or description for watched status */
             400: {
                 headers: {
                     [name: string]: unknown;

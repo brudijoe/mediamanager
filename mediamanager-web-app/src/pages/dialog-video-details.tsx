@@ -28,7 +28,7 @@ import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
-import { VideoRatingChoice } from "./video-rating-choice";
+import { RatingChoice } from "@/components/common/rating-choice";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, type DetailErrors } from "@/lib/video-details";
 
 // Scrolls a missing field into view and puts the cursor into it, so the user sees what is missing.
@@ -74,7 +74,7 @@ export function DialogVideoDetails({
     const [publishedAt, setPublishedAt] = useState(video.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
     const needsPublishedAt = !video.publishedAt;
-    const [rating, setRating] = useState(video.rating?.toString() ?? "");
+    const [rating, setRating] = useState({ rating: video.rating, skipped: video.skipped });
     // No status field here: the status select on the card or page picks it before the dialog opens.
     const status = saveStatus ?? video.status;
     // undefined until the user picks or removes an artist. Until then the video's own artist
@@ -123,16 +123,12 @@ export function DialogVideoDetails({
         publishedAt,
         status,
         artistId: artistIdNumber,
-        memberIds,
-        rating,
         description,
     });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
     const fieldIds = {
         publishedAt: `video-published-at-field-${video.id}`,
         artist: `video-artist-field-${video.id}`,
-        members: `video-members-field-${video.id}`,
-        rating: `video-rating-field-${video.id}`,
         description: `video-description-field-${video.id}`,
     };
 
@@ -148,7 +144,8 @@ export function DialogVideoDetails({
         onSave({
             description: description.trim() || null,
             publishedAt,
-            rating: rating === "" ? null : Number(rating),
+            rating: rating.rating,
+            skipped: rating.skipped,
             status,
             artistId: artistIdNumber,
             isCollaboration,
@@ -165,9 +162,9 @@ export function DialogVideoDetails({
         <Dialog open={open} onOpenChange={onOpenChange}>
             <ScrollableDialogContent
                 title={isCompletingWatchedVideo ? "Complete watched video details" : "Edit video details"}
-                description="Add a description, at least one member, an artist, and a rating so this video appears in the artist collection."
+                description="Add an artist and a description so this video appears in the artist collection."
                 onSubmit={handleSubmit}
-                // The browser would point at the hidden rating input; handleSubmit marks the fields instead.
+                // The artist is a combobox the browser cannot check; handleSubmit marks the fields instead.
                 noValidate
                 footer={
                     <>
@@ -256,10 +253,8 @@ export function DialogVideoDetails({
                     </FieldLabel>
                 </Field>
                 {selectedArtist && (
-                    <FieldSet id={fieldIds.members} className="gap-3">
-                        <FieldLegend variant="label">
-                            Members in the video {status === "watched" && <RequiredHint />}
-                        </FieldLegend>
+                    <FieldSet className="gap-3">
+                        <FieldLegend variant="label">Members in the video</FieldLegend>
                         <VideoMemberGroup
                             videoId={video.id}
                             artist={selectedArtist}
@@ -280,7 +275,6 @@ export function DialogVideoDetails({
                                 onRemove={() => removeCollaborationArtist(artist)}
                             />
                         ))}
-                        <FieldError>{visibleErrors.members}</FieldError>
                         {isCollaboration && (
                             <Field>
                                 <FieldLabel htmlFor={`video-add-artist-${video.id}`}>
@@ -304,18 +298,13 @@ export function DialogVideoDetails({
                 )}
                 {/* Rating before keywords: keywords and description describe the video together,
                     like in the highlight dialog, so they stay next to each other. */}
-                <FieldSet id={fieldIds.rating} className="gap-2">
-                    <FieldLegend variant="label">
-                        Rating {status === "watched" && <RequiredHint />}
-                    </FieldLegend>
-                    <VideoRatingChoice
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label">Rating</FieldLegend>
+                    <RatingChoice
                         idPrefix={`video-rating-${video.id}`}
                         value={rating}
                         onValueChange={setRating}
-                        required={status === "watched"}
-                        invalid={Boolean(visibleErrors.rating)}
                     />
-                    <FieldError>{visibleErrors.rating}</FieldError>
                 </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>

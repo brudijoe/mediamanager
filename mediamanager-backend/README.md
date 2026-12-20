@@ -47,14 +47,13 @@ ntfy notification per video when it first finds English subtitles. Configure
 `NTFY_TOPIC` in `.env`; use a private topic and subscribe to it in the ntfy
 app. `NTFY_SERVER` defaults to `https://ntfy.sh`.
 Description is user-managed and optional until a video is marked `watched`,
-which also requires an artist, at least one member, and a whole-number rating
-from 1 to 10.
+which also requires an artist. Members and a whole-number rating from 1 to 10
+are optional.
 The `/health` endpoint reports the backend API and database status.
 Videos without a timestamp are initially saved without artist/member details and
 in `to-watch` status. A video with a YouTube timestamp is saved in `watching`
 with that playback position. A video marked `watched` must have a non-empty
-description, an artist, at least one member, and a whole-number rating from 1 to
-10. Member and collaboration selections are saved with that update.
+description and an artist; members and a rating are optional. Member and collaboration selections are saved with that update.
 Videos and highlights can be tagged with keywords from the `keywords` table
 (`/keywords`: list with usage counts, add, rename). Renaming a keyword also
 updates every video and highlight. Deleting keywords is not possible for now,

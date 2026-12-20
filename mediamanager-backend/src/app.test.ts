@@ -248,6 +248,7 @@ describe('Request limits', () => {
         description: 'A description',
         publishedAt: null,
         rating: null,
+        skipped: false,
         status: 'to-watch',
         artistId: null,
         isCollaboration: false,
