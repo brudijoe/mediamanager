@@ -76,12 +76,6 @@ type Loaded = {
     keywords: string[];
 };
 
-const STATUS_LABELS: Record<Video["status"], string> = {
-    "to-watch": "To-Watch",
-    watching: "Watching",
-    watched: "Watched",
-};
-
 function errorText(error: unknown): string {
     if (error instanceof Error) {
         return error.message;
@@ -544,6 +538,7 @@ export function ScenesOverlay({
     );
 }
 
+/** Shows only that the video is not in Mediamanager yet. */
 function VideoStatus({ loaded }: { loaded: Loaded | null }) {
     if (!loaded) {
         return null;
@@ -557,9 +552,7 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
             </Badge>
         );
     }
-    const parts = [STATUS_LABELS[video.status]];
-    if (video.artistName) {
-        parts.push(video.artistName);
-    }
-    return <p className="truncate text-sm text-muted-foreground">{parts.join(" · ")}</p>;
+    // A saved video shows nothing here: its status is set in "Video details",
+    // and a line that only changed after saving was confusing.
+    return null;
 }

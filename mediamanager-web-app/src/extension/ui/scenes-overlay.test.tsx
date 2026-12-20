@@ -140,11 +140,12 @@ async function openPanel(name: "Video details" | "Highlight details"): Promise<H
 const scene: Scene = { id: "a", start: 565, end: 590, description: "", memberIds: [], keywords: [] };
 
 describe("ScenesOverlay", () => {
-    it("shows where the video stands in Mediamanager", async () => {
+    it("shows no status or artist in the header for a saved video", async () => {
         setup();
 
-        expect(await screen.findByText("Watching · tripleS")).toBeInTheDocument();
-        expect(screen.getByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
+        expect(await screen.findByRole("button", { name: "Highlight details (0)" })).toBeInTheDocument();
+        const header = screen.getByRole("heading", { name: "Mediamanager" }).closest("header") as HTMLElement;
+        expect(within(header).queryByText(/Watching|tripleS|Not in Mediamanager yet/)).not.toBeInTheDocument();
     });
 
     it("starts a scene with the overlay closed, then pauses and opens it once the scene ends", async () => {
@@ -681,7 +682,7 @@ describe("ScenesOverlay video details", () => {
         await user.type(within(panel).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
         await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
 
-        expect(await screen.findByText("Watched · tripleS")).toBeInTheDocument();
+        await expect.poll(() => backend.videos[0].status).toBe("watched");
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: 9, description: "Mochiz bickering", keywords: ["funny"] });
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
@@ -714,7 +715,7 @@ describe("ScenesOverlay video details", () => {
 
         await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
 
-        expect(await screen.findByText("Watched · tripleS")).toBeInTheDocument();
+        await expect.poll(() => backend.videos[0].status).toBe("watched");
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [] });
     });
 

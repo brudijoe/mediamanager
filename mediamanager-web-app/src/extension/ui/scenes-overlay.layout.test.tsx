@@ -102,7 +102,7 @@ describe("ScenesOverlay position", () => {
     it("shows every video detail and the save button in one row", async () => {
         const user = userEvent.setup();
         renderInRoom(0);
-        await screen.findByText("Watching · tripleS");
+        await screen.findByRole("button", { name: "Highlight details (0)" });
         await user.click(screen.getByRole("button", { name: "Video details" }));
         const panel = screen.getByRole("group", { name: "Video details" });
         // The longest label of the save button.
