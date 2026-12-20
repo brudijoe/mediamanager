@@ -3,6 +3,7 @@ import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "@/routes/artists/components/videos/highlight-label";
 import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
 import { ChoiceChips } from "@/components/common/choice-chips";
@@ -53,14 +54,30 @@ type SceneDetailFieldsProps = {
     /** The members to offer; empty until the artist is known. */
     members: Member[];
     keywords: string[];
-    /** Shown in the empty description: the title the highlight gets without one. */
-    fallbackTitle: string;
     onChange: (changes: SceneChanges) => void;
 };
 
 /** Members, keywords and description of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, keywords, fallbackTitle, onChange }: SceneDetailFieldsProps) {
+export function SceneDetailFields({ scene, members, keywords, onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
+
+    function titleOf(memberIds: number[], chosenKeywords: string[]): string {
+        const chosenMembers = members.filter((member) => memberIds.includes(member.id));
+        return membersAndKeywordsTitle(chosenMembers, chosenKeywords);
+    }
+
+    /** Chosen members and keywords also fill the description, until the user types their own. */
+    function changeChoice(memberIds: number[], chosenKeywords: string[]) {
+        const description = followMembersAndKeywords(
+            scene.description,
+            titleOf(scene.memberIds, scene.keywords),
+            titleOf(memberIds, chosenKeywords),
+        );
+        onChange({ memberIds, keywords: chosenKeywords, description, error: undefined });
+    }
+
+    // Shown in the empty description: the title the highlight gets without one.
+    const fallbackTitle = highlightTitle({ description: null, members: members.filter((member) => scene.memberIds.includes(member.id)), keywords: scene.keywords });
     return (
         <>
             <FieldSet className="gap-2">
@@ -70,14 +87,14 @@ export function SceneDetailFields({ scene, members, keywords, fallbackTitle, onC
                     kind="member"
                     options={members.map((member) => ({ value: member.id, label: member.name }))}
                     selected={scene.memberIds}
-                    onToggle={(id) => onChange({ memberIds: toggleItem(scene.memberIds, id), error: undefined })}
+                    onToggle={(id) => changeChoice(toggleItem(scene.memberIds, id), scene.keywords)}
                 />
             </FieldSet>
 
             <KeywordPicker
                 selected={scene.keywords}
                 keywords={keywords}
-                onChange={(next) => onChange({ keywords: next, error: undefined })}
+                onChange={(next) => changeChoice(scene.memberIds, next)}
             />
 
             <Field className="gap-2">

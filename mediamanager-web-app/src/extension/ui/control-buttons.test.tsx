@@ -24,7 +24,8 @@ describe("ControlButtons", () => {
         await user.click(screen.getByRole("button", { name: "Start scene" }));
 
         expect(screen.getByRole("button", { name: "End scene" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Mediamanager" })).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByRole("button", { name: "MM" })).toHaveAttribute("aria-pressed", "false");
+        expect(screen.getByRole("button", { name: "MM" })).toHaveAttribute("title", "Mediamanager");
         expect(calls).toEqual(["start"]);
     });
 
@@ -33,9 +34,9 @@ describe("ControlButtons", () => {
         const calls = setup({ open: true, recording: true });
 
         await user.click(screen.getByRole("button", { name: "End scene" }));
-        await user.click(screen.getByRole("button", { name: "Mediamanager" }));
+        await user.click(screen.getByRole("button", { name: "MM" }));
 
-        expect(screen.getByRole("button", { name: "Mediamanager" })).toHaveAttribute("aria-pressed", "true");
+        expect(screen.getByRole("button", { name: "MM" })).toHaveAttribute("aria-pressed", "true");
         expect(calls).toEqual(["end", "toggle"]);
     });
 });

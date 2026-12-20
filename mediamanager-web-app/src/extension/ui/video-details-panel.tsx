@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { getHighlightKeywords } from "@/lib/video-keywords";
-import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, type DetailErrors } from "@/lib/video-details";
+import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
 import type { EditedDetails } from "../lib/save-details";
@@ -358,6 +358,7 @@ export function VideoDetailsPanel({
                                 id={descriptionId}
                                 required={required}
                                 maxLength={5000}
+                                placeholder={video ? getTitleDescription(video) : undefined}
                                 value={description}
                                 onChange={(event) => setDescription(event.target.value)}
                                 aria-invalid={Boolean(visibleErrors.description) || undefined}

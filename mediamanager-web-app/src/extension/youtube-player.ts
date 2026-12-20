@@ -111,11 +111,15 @@ export const youtubePlayer: Player = {
                 listener();
             }
         }
-        document.addEventListener("play", onChange, true);
-        document.addEventListener("pause", onChange, true);
+        // "timeupdate" and "seeked" let a highlight show where the video stands while it plays.
+        const types = ["play", "pause", "timeupdate", "seeked"];
+        for (const type of types) {
+            document.addEventListener(type, onChange, true);
+        }
         return () => {
-            document.removeEventListener("play", onChange, true);
-            document.removeEventListener("pause", onChange, true);
+            for (const type of types) {
+                document.removeEventListener(type, onChange, true);
+            }
         };
     },
     showRanges(ranges) {

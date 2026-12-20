@@ -118,4 +118,16 @@ describe("youtubePlayer", () => {
         video.dispatchEvent(new Event("play"));
         expect(changes).toBe(2);
     });
+
+    it("tells when the video moves on or jumps", () => {
+        const video = createPlayer();
+        let changes = 0;
+        const unsubscribe = youtubePlayer.subscribe(() => changes++);
+
+        video.dispatchEvent(new Event("timeupdate"));
+        video.dispatchEvent(new Event("seeked"));
+
+        expect(changes).toBe(2);
+        unsubscribe();
+    });
 });

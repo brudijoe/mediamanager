@@ -6,6 +6,18 @@ type HighlightLabelParts = {
     keywords: string[];
 };
 
+/** Members and keywords as a highlight's name ("Hayeon, ChaeWon · funny, bickering"), "" without both. */
+export function membersAndKeywordsTitle(members: { name: string }[], keywords: string[]): string {
+    const parts: string[] = [];
+    if (members.length > 0) {
+        parts.push(members.map((member) => member.name).join(", "));
+    }
+    if (keywords.length > 0) {
+        parts.push(keywords.join(", "));
+    }
+    return parts.join(" · ");
+}
+
 /**
  * Name of a highlight. The description is optional, so without one the members and
  * keywords name it ("Hayeon, ChaeWon · funny, bickering").
@@ -14,18 +26,23 @@ export function highlightTitle({ description, members, keywords }: HighlightLabe
     if (description?.trim()) {
         return description.trim();
     }
-
-    const parts: string[] = [];
-    if (members.length > 0) {
-        parts.push(members.map((member) => member.name).join(", "));
-    }
-    if (keywords.length > 0) {
-        parts.push(keywords.join(", "));
-    }
-    if (parts.length === 0) {
+    const title = membersAndKeywordsTitle(members, keywords);
+    if (!title) {
         return "Highlight";
     }
-    return parts.join(" · ");
+    return title;
+}
+
+/**
+ * The description after the chosen members or keywords changed. While it is
+ * empty or still their old name, it follows them, so their name is saved as
+ * real text the user can edit; text the user typed stays.
+ */
+export function followMembersAndKeywords(description: string, previousTitle: string, nextTitle: string): string {
+    if (!description.trim() || description === previousTitle) {
+        return nextTitle;
+    }
+    return description;
 }
 
 /** "09:25–09:50" for a scene, "09:25" for a highlight saved before scenes had an end. */

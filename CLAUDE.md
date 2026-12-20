@@ -27,7 +27,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
-  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017): buttons right of YouTube's play button start and
+  - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017): buttons right of YouTube's time display start and
     end a scene and open an overlay in the player to edit the video's details
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is

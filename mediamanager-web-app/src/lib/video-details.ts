@@ -55,8 +55,9 @@ export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistI
 }
 
 // Same "Channel - Title" text the user sees on the card, so many imported
-// videos can be completed without typing a description by hand.
-function getTitleDescription(video: { title: string | null; channelName: string | null }): string {
+// videos can be completed without typing a description by hand. Also the
+// description field's placeholder, so it still shows after the user cleared it.
+export function getTitleDescription(video: { title: string | null; channelName: string | null }): string {
     const title = video.title?.trim();
     if (!title) {
         return "";

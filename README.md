@@ -180,9 +180,9 @@ not reachable, the backend waits for it and starts on its own once it answers.
 The web app also builds a Chrome extension (`mediamanager-web-app/src/extension/`,
 [ADR 0014](./docs/adr/0014-highlights-are-scenes-from-a-browser-extension.md),
 [ADR 0017](./docs/adr/0017-extension-edits-video-details.md)).
-It adds three buttons right of YouTube's play button: "Start scene",
-"End scene" and "Mediamanager", which opens an overlay in the player, also in
-fullscreen. Starting a scene plays the video and keeps the overlay closed;
+It adds three buttons to YouTube's controls, right of the time display, so
+play, volume and time stay together: "Start scene", "End scene" and "MM"
+(Mediamanager), which opens an overlay in the player, also in fullscreen. Starting a scene plays the video and keeps the overlay closed;
 ending it pauses the video and opens the overlay to fill it in. While
 watching, the overlay is a single line: two buttons in its header,
 "Video details" and "Highlight details", open one panel at a time, and the
@@ -199,9 +199,10 @@ only those), status, rating, keywords and description, and saves them, also
 as Watched with the same required fields. The publication date comes from
 YouTube; when it is missing, a link leads to the video's page in
 Mediamanager. In "Highlight details" the user picks per scene, with start
-and end in one row, members and keywords (a scene
-collapses to one line), plays from the start (up to their end), pauses or
-plays on (one button that follows YouTube's play button), edits (in the row,
+and end in one row, members and keywords (they also fill the description until the user types
+their own; a scene collapses to one line), plays from the start (up to their end), pauses or
+plays on (one button per row; only the row that plays shows "Pause" and,
+next to it, where the video stands, e.g. "20:19 / 20:30"), edits (in the row,
 with the same fields as a scene) or deletes the highlights that are already
 saved, and
 sends the scenes to Mediamanager as highlights. New keywords are added in

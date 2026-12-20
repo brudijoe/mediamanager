@@ -116,7 +116,7 @@ describe("VideoHighlightDialog", () => {
         }, expect.any(Function));
     });
 
-    test("adds a scene from start to end without a description", async ({ worker }) => {
+    test("adds a scene from start to end, named after its members and keywords", async ({ worker }) => {
         const { onSave, user, openDialog } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
@@ -125,13 +125,10 @@ describe("VideoHighlightDialog", () => {
         await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
         await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
         await user.click(within(dialog).getByRole("button", { name: "funny" }));
-
-        // The empty description shows the name the highlight gets instead.
-        expect(within(dialog).getByLabelText("Description")).toHaveAttribute("placeholder", "SooMin, NaKyoung · funny");
         await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
         expect(onSave).toHaveBeenCalledWith(7, undefined, {
-            description: null,
+            description: "SooMin, NaKyoung · funny",
             positionSeconds: 565,
             endSeconds: 590,
             memberIds: [1, 2],
@@ -139,36 +136,41 @@ describe("VideoHighlightDialog", () => {
         }, expect.any(Function));
     });
 
-    test("uses members and keywords as description, and brings the old text back", async ({ worker }) => {
+    test("saves no description when the user clears it, and shows the name it gets instead", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await user.type(within(dialog).getByLabelText("Start (required)"), "09:25");
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        await user.clear(within(dialog).getByLabelText("Description"));
+
+        expect(within(dialog).getByLabelText("Description")).toHaveAttribute("placeholder", "SooMin");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
+        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ description: null }), expect.any(Function));
+    });
+
+    test("fills the description with the chosen members and keywords, and keeps it as a placeholder", async ({ worker }) => {
+        const { user, openDialog } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        const description = within(dialog).getByLabelText("Description");
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        expect(description).toHaveValue("SooMin");
+        await user.click(within(dialog).getByRole("button", { name: "funny" }));
+
+        expect(description).toHaveValue("SooMin · funny");
+        expect(description).toHaveAttribute("placeholder", "SooMin · funny");
+    });
+
+    test("keeps a description the user typed when members or keywords change", async ({ worker }) => {
         const { user, openDialog } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         const description = within(dialog).getByLabelText("Description");
         await user.type(description, "Snack fight");
         await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
-        await user.click(within(dialog).getByRole("button", { name: "funny" }));
 
-        const useCheckbox = within(dialog).getByRole("checkbox", { name: "Use members and keywords as description" });
-        await user.click(useCheckbox);
-        expect(description).toHaveValue("SooMin · funny");
-
-        await user.click(useCheckbox);
         expect(description).toHaveValue("Snack fight");
-    });
-
-    test("offers members and keywords as description only when both are chosen", async ({ worker }) => {
-        const { user, openDialog } = renderDialog(worker);
-
-        const dialog = await openDialog("Add highlight to First video");
-        const useCheckbox = within(dialog).getByRole("checkbox", { name: "Use members and keywords as description" });
-        // Base UI renders the checkbox as a span, so it marks disabled with aria-disabled.
-        expect(useCheckbox).toHaveAttribute("aria-disabled", "true");
-
-        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
-        expect(useCheckbox).toHaveAttribute("aria-disabled", "true");
-
-        await user.click(within(dialog).getByRole("button", { name: "funny" }));
-        expect(useCheckbox).not.toHaveAttribute("aria-disabled", "true");
     });
 
     test("asks for the time first, then members, keywords and description, like the video details", async ({ worker }) => {

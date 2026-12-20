@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatHighlightTime, highlightTitle } from "./highlight-label";
+import { followMembersAndKeywords, formatHighlightTime, highlightTitle } from "./highlight-label";
 
 const hayeon = { name: "HaYeon" };
 const chaewon = { name: "ChaeWon" };
@@ -22,6 +22,21 @@ describe("highlightTitle", () => {
 
     it("falls back to a plain name when nothing is set", () => {
         expect(highlightTitle({ description: null, members: [], keywords: [] })).toBe("Highlight");
+    });
+});
+
+describe("followMembersAndKeywords", () => {
+    it("fills an empty description with the name of the members and keywords", () => {
+        expect(followMembersAndKeywords("", "", "HaYeon")).toBe("HaYeon");
+    });
+
+    it("follows the members and keywords while the description is still their name", () => {
+        expect(followMembersAndKeywords("HaYeon", "HaYeon", "HaYeon · funny")).toBe("HaYeon · funny");
+        expect(followMembersAndKeywords("HaYeon", "HaYeon", "")).toBe("");
+    });
+
+    it("keeps a description the user typed", () => {
+        expect(followMembersAndKeywords("Snack fight", "HaYeon", "HaYeon · funny")).toBe("Snack fight");
     });
 });
 

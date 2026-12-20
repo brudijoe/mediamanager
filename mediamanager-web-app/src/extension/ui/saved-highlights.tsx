@@ -8,7 +8,7 @@ import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
-import { PlaybackButtons, type Playback } from "./playback-buttons";
+import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
 import { SceneDetailFields, SceneTimes } from "./scene-fields";
 
 type Highlight = Video["highlights"][number];
@@ -18,9 +18,8 @@ type SavedHighlightsProps = {
     /** The members a highlight can name: those of the video in Mediamanager. */
     members: Member[];
     keywords: string[];
-    /** Plays the highlight from its start to its end. */
-    onReplay: (highlight: Highlight) => void;
-    playback: Playback;
+    /** Controls the video for one highlight, from its start to its end. */
+    playbackFor: (highlight: Highlight) => Playback;
     /** Where the video is now, for the "set to current time" buttons while editing. */
     currentTime: () => number;
     /** Saves the changed highlight in Mediamanager; throws with the reason when it fails. */
@@ -67,7 +66,8 @@ function toScene(highlight: Highlight): Scene {
  * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
  * happen in the row.
  */
-function SavedHighlightRow({ highlight, members, keywords, onReplay, playback, currentTime, onSave, onDelete }: SavedHighlightRowProps) {
+function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, onSave, onDelete }: SavedHighlightRowProps) {
+    const playback = playbackFor(highlight);
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -105,7 +105,7 @@ function SavedHighlightRow({ highlight, members, keywords, onReplay, playback, c
 
     let actions = (
         <>
-            <PlaybackButtons name={time} onReplay={() => onReplay(highlight)} playback={playback} />
+            <PlaybackButtons name={time} playback={playback} />
             <EditIconButton thing="highlight" label={`Edit highlight ${time}`} onClick={() => setEditing(toScene(highlight))} />
             <Button
                 type="button"
@@ -136,6 +136,7 @@ function SavedHighlightRow({ highlight, members, keywords, onReplay, playback, c
         <li className="space-y-1 rounded-md px-2 py-1 hover:bg-muted/50">
             <div className="flex min-w-0 items-center gap-2">
                 <span className="shrink-0 font-mono text-sm tabular-nums">{time}</span>
+                <PlaybackProgress playback={playback} end={highlight.endSeconds} />
                 <span className="min-w-0 flex-1 text-sm break-words">{highlightTitle(highlight)}</span>
                 <div className="flex shrink-0 gap-1">{actions}</div>
             </div>
@@ -159,8 +160,6 @@ type HighlightEditorProps = {
 function HighlightEditor({ scene, members, keywords, currentTime, onChange, onCancel, onSave }: HighlightEditorProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
-    const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
-    const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const problem = sceneProblem(scene);
 
     async function save() {
@@ -193,7 +192,6 @@ function HighlightEditor({ scene, members, keywords, currentTime, onChange, onCa
                 scene={scene}
                 members={members}
                 keywords={keywords}
-                fallbackTitle={fallbackTitle}
                 onChange={(changes) => onChange({ ...scene, ...changes })}
             />
             <FieldError>{error}</FieldError>

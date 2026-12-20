@@ -29,7 +29,7 @@ import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
-import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, type DetailErrors } from "@/lib/video-details";
+import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 
 // Scrolls a missing field into view and puts the cursor into it, so the user sees what is missing.
 function focusField(containerId: string) {
@@ -327,6 +327,7 @@ export function DialogVideoDetails({
                         id={`video-description-${video.id}`}
                         required={status === "watched"}
                         maxLength={5000}
+                        placeholder={getTitleDescription(video)}
                         value={description}
                         onChange={(event) => setDescription(event.target.value)}
                         aria-invalid={Boolean(visibleErrors.description) || undefined}

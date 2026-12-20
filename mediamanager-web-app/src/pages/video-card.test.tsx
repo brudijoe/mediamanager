@@ -521,6 +521,8 @@ describe("VideoCard", () => {
         await chooseWatched(user);
         const description = screen.getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue("Example Channel - First video");
+        // Also the placeholder, so the suggestion stays visible after clearing the field.
+        expect(description).toHaveAttribute("placeholder", "Example Channel - First video");
 
         await user.type(description, " (part 1)");
         await user.click(screen.getByRole("radio", { name: "7" }));

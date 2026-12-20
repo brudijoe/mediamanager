@@ -6,7 +6,7 @@ import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { sceneProblem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
-import { PlaybackButtons, type Playback } from "./playback-buttons";
+import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
 import { SceneDetailFields, SceneTimes, type SceneChanges } from "./scene-fields";
 
 type SceneEditorProps = {
@@ -16,14 +16,13 @@ type SceneEditorProps = {
     keywords: string[];
     onChange: (changes: SceneChanges) => void;
     onRemove: () => void;
-    /** Plays the scene from its start to its end. */
-    onReplay: () => void;
+    /** Controls the video for this scene, from its start to its end. */
     playback: Playback;
     /** Where the video is now, for the "set to current time" buttons. */
     currentTime: () => number;
 };
 
-export function SceneEditor({ scene, members, keywords, onChange, onRemove, onReplay, playback, currentTime }: SceneEditorProps) {
+export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime }: SceneEditorProps) {
     const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const timeLabel = formatHighlightTime({ positionSeconds: scene.start, endSeconds: scene.end });
@@ -43,8 +42,9 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, onRe
                         {summary && ` · ${summary}`}
                     </p>
                 )}
-                <div className="ml-auto flex gap-1">
-                    <PlaybackButtons name="scene" onReplay={onReplay} playback={playback} />
+                <div className="ml-auto flex items-center gap-1">
+                    <PlaybackProgress playback={playback} end={scene.end} />
+                    <PlaybackButtons name="scene" playback={playback} />
                     <Button
                         type="button"
                         size="icon-sm"
@@ -74,7 +74,6 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, onRe
                     scene={scene}
                     members={members}
                     keywords={keywords}
-                    fallbackTitle={fallbackTitle}
                     onChange={onChange}
                 />
             )}

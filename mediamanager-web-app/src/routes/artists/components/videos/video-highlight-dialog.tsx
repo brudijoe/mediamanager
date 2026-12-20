@@ -3,7 +3,6 @@ import { PendingLabel } from "@/components/common/pending-label";
 import { Plus, Pencil } from "lucide-react";
 import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { KeywordChips } from "@/components/common/keyword-chips";
 import {
@@ -16,7 +15,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
-import { highlightTitle } from "./highlight-label";
+import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
 type VideoHighlightDialogProps = {
     video: VideoDto;
@@ -73,8 +72,6 @@ export function VideoHighlightDialog({
     const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
     const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
     const [validationError, setValidationError] = useState("");
-    // What the user had typed before the checkbox replaced it, so unchecking brings it back.
-    const [descriptionBefore, setDescriptionBefore] = useState("");
     const positionSeconds = parseYouTubeTimestamp(timestamp);
     const endSeconds = parseYouTubeTimestamp(endTimestamp);
     const endMessage = endError(endTimestamp, positionSeconds, endSeconds, video.durationSeconds);
@@ -82,12 +79,16 @@ export function VideoHighlightDialog({
     // Shows the name the highlight gets without a description, so the field can stay empty.
     const selectedMembers = video.members.filter((member) => memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords });
-    // Offered only with both: members alone or keywords alone say too little.
-    let membersAndKeywordsDescription = "";
-    if (selectedMembers.length > 0 && keywords.length > 0) {
-        membersAndKeywordsDescription = fallbackTitle;
+
+    /** Chosen members and keywords also fill the description, until the user types their own. */
+    function changeChoice(nextMemberIds: number[], nextKeywords: string[]) {
+        const nextMembers = video.members.filter((member) => nextMemberIds.includes(member.id));
+        const previousTitle = membersAndKeywordsTitle(selectedMembers, keywords);
+        const nextTitle = membersAndKeywordsTitle(nextMembers, nextKeywords);
+        setDescription(followMembersAndKeywords(description, previousTitle, nextTitle));
+        setMemberIds(nextMemberIds);
+        setKeywords(nextKeywords);
     }
-    const usesMembersAndKeywords = membersAndKeywordsDescription !== "" && description === membersAndKeywordsDescription;
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -203,9 +204,13 @@ export function VideoHighlightDialog({
                             kind="member"
                             options={video.members.map((member) => ({ value: member.id, label: member.name }))}
                             selected={memberIds}
-                            onToggle={(memberId) => setMemberIds((current) => current.includes(memberId)
-                                ? current.filter((id) => id !== memberId)
-                                : [...current, memberId])}
+                            onToggle={(memberId) => {
+                                if (memberIds.includes(memberId)) {
+                                    changeChoice(memberIds.filter((id) => id !== memberId), keywords);
+                                } else {
+                                    changeChoice([...memberIds, memberId], keywords);
+                                }
+                            }}
                         />
                     ) : (
                         <WarningAlert title="This video has no members yet.">
@@ -217,7 +222,7 @@ export function VideoHighlightDialog({
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordChips
                         selected={keywords}
-                        onChange={setKeywords}
+                        onChange={(next) => changeChoice(memberIds, next)}
                     />
                 </FieldSet>
                 <Field>
@@ -235,28 +240,6 @@ export function VideoHighlightDialog({
                         }}
                         className="resize-y"
                     />
-                </Field>
-                {/* Like "Use channel and title as description" in the video details. */}
-                <Field orientation="horizontal" className="items-start gap-2">
-                    <Checkbox
-                        id={`highlight-use-members-${idSuffix}`}
-                        checked={usesMembersAndKeywords}
-                        disabled={membersAndKeywordsDescription === ""}
-                        onCheckedChange={(checked) => {
-                            if (checked) {
-                                setDescriptionBefore(description);
-                                setDescription(membersAndKeywordsDescription);
-                            } else {
-                                setDescription(descriptionBefore);
-                            }
-                        }}
-                    />
-                    <FieldLabel
-                        htmlFor={`highlight-use-members-${idSuffix}`}
-                        className="min-w-0 font-normal break-words"
-                    >
-                        Use members and keywords as description
-                    </FieldLabel>
                 </Field>
                 <FieldError>{validationError || error}</FieldError>
             </ScrollableDialogContent>

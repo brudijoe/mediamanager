@@ -17,6 +17,8 @@ type ControlButtonsProps = {
 
 type ControlButtonProps = {
     label: string;
+    /** The full name, when the label is short (YouTube shows no tooltip of its own here). */
+    title?: string;
     pressed?: boolean;
     disabled?: boolean;
     onClick: () => void;
@@ -28,11 +30,12 @@ type ControlButtonProps = {
  * controls; the name sits next to the icon, because the extension only runs
  * on the desktop, where there is room for it.
  */
-function ControlButton({ label, pressed, disabled, onClick, children }: ControlButtonProps) {
+function ControlButton({ label, title, pressed, disabled, onClick, children }: ControlButtonProps) {
     return (
         <button
             type="button"
             className="ytp-button"
+            title={title}
             aria-pressed={pressed}
             disabled={disabled}
             // Spaced like the app's buttons with an icon ("+ Add YouTube channel"):
@@ -57,7 +60,7 @@ function ControlButton({ label, pressed, disabled, onClick, children }: ControlB
 }
 
 /**
- * Start and end a scene right of YouTube's play button. "Start scene" keeps
+ * Start and end a scene, right of YouTube's time display. "Start scene" keeps
  * the overlay closed, "End scene" pauses the video and opens it, because then
  * the scene is ready to be filled in (see ScenesOverlay).
  */
@@ -71,7 +74,8 @@ export function ControlButtons({ open, recording, onStart, onEnd, onToggle }: Co
             <ControlButton label="End scene" disabled={!recording} onClick={onEnd}>
                 <BookmarkCheck style={ICON_STYLE} color="white" />
             </ControlButton>
-            <ControlButton label="Mediamanager" pressed={open} onClick={onToggle}>
+            {/* "MM" keeps the row short; the title spells it out. */}
+            <ControlButton label="MM" title="Mediamanager" pressed={open} onClick={onToggle}>
                 <Bookmark style={ICON_STYLE} color="white" fill={open ? "white" : "none"} />
             </ControlButton>
         </>

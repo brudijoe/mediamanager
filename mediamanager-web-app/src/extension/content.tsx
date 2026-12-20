@@ -129,25 +129,43 @@ function mount() {
 
 // --- Start, end and the overlay toggle in YouTube's controls ------------------
 
+/**
+ * Right of the time ("20:30 / 25:25"), so YouTube's own play button, volume
+ * and time stay together as usual. Without a time display (YouTube changed
+ * its controls), at the end of the left controls.
+ */
+function placeControls(container: HTMLElement): boolean {
+    const timeDisplay = document.querySelector("#movie_player .ytp-left-controls .ytp-time-display");
+    if (timeDisplay) {
+        timeDisplay.after(container);
+        return true;
+    }
+    const leftControls = document.querySelector("#movie_player .ytp-left-controls");
+    if (leftControls) {
+        leftControls.append(container);
+        return true;
+    }
+    return false;
+}
+
 let controls: { root: Root; container: HTMLElement } | null = null;
 
-/** Puts the buttons right of YouTube's play button, once per set of controls. */
+/** Puts the buttons into YouTube's controls, once per set of controls. */
 function mountControls() {
     if (controls?.container.isConnected) {
         return;
     }
     controls?.root.unmount();
     controls = null;
-    const playButton = document.querySelector("#movie_player .ytp-left-controls .ytp-play-button");
-    if (!playButton) {
-        return;
-    }
     const container = document.createElement("span");
     container.id = CONTROLS_ID;
-    container.style.display = "flex";
+    // flex-shrink 0: YouTube shrinks the chapter title next to it instead of the buttons.
+    Object.assign(container.style, { display: "flex", flexShrink: "0" });
     // A click here must not reach the player, which would pause the video.
     container.addEventListener("click", (event) => event.stopPropagation());
-    playButton.after(container);
+    if (!placeControls(container)) {
+        return;
+    }
     const root = createRoot(container);
     root.render(<ControlsApp />);
     controls = { root, container };

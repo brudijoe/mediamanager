@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Send, X } from "lucide-react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { AppLogo } from "@/components/layout/app-logo";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
@@ -20,7 +21,7 @@ import type { Player } from "./player";
 import type { Playback } from "./playback-buttons";
 import { SavedHighlights } from "./saved-highlights";
 import { SceneEditor } from "./scene-editor";
-import { usePlaying } from "./use-playing";
+import { usePlaying, usePlayingTime } from "./use-playing";
 import { VideoDetailsPanel } from "./video-details-panel";
 
 type ScenesOverlayProps = {
@@ -133,11 +134,40 @@ export function ScenesOverlay({
     // Undefined until the user opens or closes a panel; see shownPanel.
     // With no panel open only the header shows, so the video stays in view.
     const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
-    const playback: Playback = {
-        playing: usePlaying(player),
-        play: () => player.play(),
-        pause: () => player.pause(),
-    };
+    // The row (highlight or scene) the user last played; only it shows "Pause" and where the video stands.
+    const [currentKey, setCurrentKey] = useState<string | null>(null);
+    const playing = usePlaying(player);
+    const playingTime = usePlayingTime(player, currentKey !== null);
+
+    /** Controls the video for one row, from its start to its end. */
+    function playbackFor(key: string, start: number, end: number | null): Playback {
+        // A jump out of the part (e.g. on YouTube's timeline) ends it as the current one.
+        const insidePart = playingTime >= start && (end === null || playingTime <= end);
+        const isCurrent = currentKey === key && insidePart;
+        let position: number | null = null;
+        if (isCurrent) {
+            position = playingTime;
+        }
+        return {
+            playing: isCurrent && playing,
+            position,
+            play: () => {
+                setCurrentKey(key);
+                const now = player.currentTime();
+                // Plays on where it was paused; also then it stops at the end.
+                if (isCurrent && (end === null || now < end)) {
+                    player.playRange(now, end);
+                    return;
+                }
+                player.playRange(start, end);
+            },
+            pause: () => player.pause(),
+            replay: () => {
+                setCurrentKey(key);
+                player.playRange(start, end);
+            },
+        };
+    }
 
     useEffect(() => {
         let active = true;
@@ -355,7 +385,11 @@ export function ScenesOverlay({
                 <header className={cn("grid grid-cols-[1fr_auto_1fr] items-center gap-2 p-3", (shownPanel || loadError) && "border-b")}>
                     <div className="flex min-w-0 items-center gap-2">
                         <AppLogo className="size-6 shrink-0" />
-                        <h2 className="shrink-0 text-lg font-semibold">Mediamanager</h2>
+                        {/* "MM" leaves room for the status; screen readers hear the full name. */}
+                        <h2 className="shrink-0 text-lg font-semibold">
+                            <span aria-hidden="true">MM</span>
+                            <span className="sr-only">Mediamanager</span>
+                        </h2>
                         <div className="min-w-0 flex-1">
                             <VideoStatus loaded={loaded} />
                         </div>
@@ -429,8 +463,7 @@ export function ScenesOverlay({
                             <div className="rounded-lg border p-2">
                                 <SavedHighlights
                                     highlights={savedHighlights}
-                                    onReplay={(highlight) => player.playRange(highlight.positionSeconds, highlight.endSeconds)}
-                                    playback={playback}
+                                    playbackFor={(highlight) => playbackFor(`highlight-${highlight.id}`, highlight.positionSeconds, highlight.endSeconds)}
                                     members={highlightMembers}
                                     keywords={loaded?.keywords ?? []}
                                     currentTime={() => player.currentTime()}
@@ -449,8 +482,7 @@ export function ScenesOverlay({
                                         keywords={loaded?.keywords ?? []}
                                         onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
-                                        onReplay={() => player.playRange(scene.start, scene.end)}
-                                        playback={playback}
+                                        playback={playbackFor(`scene-${scene.id}`, scene.start, scene.end)}
                                         currentTime={() => player.currentTime()}
                                     />
                                 ))}
@@ -485,7 +517,12 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
     }
     const video = loaded.video;
     if (!video) {
-        return <p className="truncate text-sm text-muted-foreground" title="Saving the details or sending scenes adds it.">Not in Mediamanager yet</p>;
+        // Amber like a warning: the user still has to add the video (CLAUDE.md, status colors).
+        return (
+            <Badge variant="secondary" className="max-w-full bg-warning/10 text-warning" title="Saving the details or sending scenes adds it.">
+                <span className="truncate">Not in Mediamanager yet</span>
+            </Badge>
+        );
     }
     const parts = [STATUS_LABELS[video.status]];
     if (video.artistName) {
