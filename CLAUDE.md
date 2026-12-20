@@ -32,7 +32,10 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is
     one line: "Video details" and "Highlight details" are buttons in its
-    header that open one panel at a time; keep it low. It lives in the web app to share its
+    header that open one panel at a time; keep it low. It is see-through
+    unless under the mouse or while typing (`:focus-visible`, so a clicked
+    Play button does not keep it solid); the button next to "MM" keeps it
+    solid. It lives in the web app to share its
     shadcn components, theme (`src/theme.css`) and API types. The overlay is
     a shadow root inside YouTube's player: no popups there (Select, Combobox,
     Dialog would open outside it and outside fullscreen), so choices are

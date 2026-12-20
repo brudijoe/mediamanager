@@ -190,7 +190,10 @@ panels are kept low: members and keywords are chips that wrap like words, and
 the video details are one row of buttons that show what is set, with the
 save button at its end; one detail at a time opens below it (the members
 first). It is at most 768px wide and sits at the left, so the
-video stays visible beside it. The grip in the middle of its header moves the overlay up or
+video stays visible beside it. It is see-through while the mouse is
+elsewhere, so subtitles stay readable, and solid under the mouse and while
+typing; the button next to "MM" keeps it solid all the time (kept for every
+video). The grip in the middle of its header moves the overlay up or
 down inside the player (arrow keys too, double-click puts it back at the
 bottom); the place is kept for every video. In
 "Video details" the user edits the video like in the app's details dialog:

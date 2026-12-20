@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { createApi, messageTransport } from "./lib/api";
-import { loadBaseUrl, loadOverlayPosition, saveOverlayPosition } from "./lib/settings";
+import { loadBaseUrl, loadOverlayPosition, loadOverlaySolid, saveOverlayPosition, saveOverlaySolid } from "./lib/settings";
 import { chromeDraftStore } from "./lib/storage";
 import { ControlButtons } from "./ui/control-buttons";
 import { ScenesOverlay } from "./ui/scenes-overlay";
@@ -28,10 +28,18 @@ export function OverlayApp({ youtubeId }: { youtubeId: string }) {
     const [appUrl, setAppUrl] = useState<string | undefined>(undefined);
     // Where the user moved the overlay to, the same for every video.
     const [position, setPosition] = useState(0);
+    // See-through unless under the mouse, or solid all the time; the same for every video.
+    const [solid, setSolid] = useState(false);
     useEffect(() => {
         void loadBaseUrl().then(setAppUrl);
         void loadOverlayPosition().then(setPosition);
+        void loadOverlaySolid().then(setSolid);
     }, []);
+
+    function changeSolid(next: boolean) {
+        setSolid(next);
+        void saveOverlaySolid(next);
+    }
 
     function changePosition(next: number) {
         setPosition(next);
@@ -52,6 +60,8 @@ export function OverlayApp({ youtubeId }: { youtubeId: string }) {
             appUrl={appUrl}
             position={position}
             onPositionChange={changePosition}
+            solid={solid}
+            onSolidChange={changeSolid}
         />
     );
 }

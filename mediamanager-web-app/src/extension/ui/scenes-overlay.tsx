@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Send, X } from "lucide-react";
+import { Blend, Send, X } from "lucide-react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { AppLogo } from "@/components/layout/app-logo";
 import { Badge } from "@/components/ui/badge";
@@ -46,7 +46,25 @@ type ScenesOverlayProps = {
     position?: number;
     /** The user moved the overlay with its grip; remembered for the next video. */
     onPositionChange?: (position: number) => void;
+    /**
+     * Solid all the time. Otherwise the overlay is see-through while the mouse
+     * is elsewhere and nothing in it has the focus, so subtitles and the video
+     * stay visible while watching.
+     */
+    solid?: boolean;
+    onSolidChange?: (solid: boolean) => void;
 };
+
+// See-through: a light tint and a shadow behind the text keep it readable on
+// bright scenes, without a blur that would hide the subtitles. Solid again
+// under the mouse and while typing (focus-visible: a clicked button, e.g.
+// Play, keeps the focus but must not keep the overlay solid while watching).
+const seeThroughClassName = cn(
+    "border-transparent bg-background/30 shadow-none",
+    "not-hover:not-has-focus-visible:text-shadow-md not-hover:not-has-focus-visible:text-shadow-background",
+    "hover:border-border hover:bg-background/95 hover:shadow-lg",
+    "has-focus-visible:border-border has-focus-visible:bg-background/95 has-focus-visible:shadow-lg",
+);
 
 /** The panels above the scenes; only one is open at a time. */
 type Panel = "details" | "highlights";
@@ -117,7 +135,7 @@ function videoMemberIds(draft: VideoDraft | null, video: Video | null): number[]
  */
 export function ScenesOverlay({
     youtubeId, api, store, player, subscribeToCommands, subscribeToDataChanges, open, onClose, onSceneEnded, onRecordingChange, appUrl,
-    position = 0, onPositionChange,
+    position = 0, onPositionChange, solid = false, onSolidChange,
 }: ScenesOverlayProps) {
     const sectionRef = useRef<HTMLElement>(null);
     const spacerRef = useRef<HTMLDivElement>(null);
@@ -374,7 +392,10 @@ export function ScenesOverlay({
             <section
                 ref={sectionRef}
                 aria-label="Mediamanager"
-                className="pointer-events-auto flex max-h-full w-full max-w-3xl shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg"
+                className={cn(
+                    "pointer-events-auto flex max-h-full w-full max-w-3xl shrink-0 flex-col overflow-hidden rounded-xl border bg-background/95 text-foreground shadow-lg transition-[background-color,border-color,box-shadow]",
+                    !solid && seeThroughClassName,
+                )}
                 onKeyDown={(event) => {
                     if (event.key === "Escape") {
                         onClose();
@@ -390,6 +411,18 @@ export function ScenesOverlay({
                             <span aria-hidden="true">MM</span>
                             <span className="sr-only">Mediamanager</span>
                         </h2>
+                        <Button
+                            type="button"
+                            size="icon-sm"
+                            // Ghost buttons show no pressed state, so a filled one marks "on".
+                            variant={solid ? "secondary" : "ghost"}
+                            aria-label="Solid background"
+                            title="Solid background"
+                            aria-pressed={solid}
+                            onClick={() => onSolidChange?.(!solid)}
+                        >
+                            <Blend />
+                        </Button>
                         <div className="min-w-0 flex-1">
                             <VideoStatus loaded={loaded} />
                         </div>

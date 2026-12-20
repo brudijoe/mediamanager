@@ -57,3 +57,15 @@ export async function loadOverlayPosition(): Promise<number> {
 export async function saveOverlayPosition(position: number): Promise<void> {
     await chrome.storage.local.set({ [OVERLAY_POSITION_KEY]: position });
 }
+
+/** The user wants the overlay solid all the time, not only under the mouse; the same for every video. */
+const OVERLAY_SOLID_KEY = "overlaySolid";
+
+export async function loadOverlaySolid(): Promise<boolean> {
+    const stored = await chrome.storage.local.get(OVERLAY_SOLID_KEY);
+    return stored[OVERLAY_SOLID_KEY] === true;
+}
+
+export async function saveOverlaySolid(solid: boolean): Promise<void> {
+    await chrome.storage.local.set({ [OVERLAY_SOLID_KEY]: solid });
+}

@@ -2,6 +2,7 @@
 import "@/index.css";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { userEvent as browserUserEvent } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { createApi } from "../lib/api";
 import type { DraftStore } from "../lib/storage";
@@ -29,7 +30,7 @@ const store: DraftStore = {
 };
 
 /** The overlay in a room like the player's: a column that puts it at the bottom left (content.tsx). */
-function renderInRoom(position: number, onPositionChange: (position: number) => void = () => {}) {
+function renderInRoom(position: number, onPositionChange: (position: number) => void = () => {}, solid = false) {
     const backend = createFakeBackend({
         videos: [createVideo({ artistId: 1, artistName: "tripleS" })],
         artists: [createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }])],
@@ -47,6 +48,7 @@ function renderInRoom(position: number, onPositionChange: (position: number) => 
                 onClose={() => {}}
                 position={position}
                 onPositionChange={onPositionChange}
+                solid={solid}
             />
         </div>,
     );
@@ -145,5 +147,53 @@ describe("ScenesOverlay position", () => {
         expect(changes[0]).toBeCloseTo(0.25);
         expect(changes[1]).toBeCloseTo(0.15);
         expect(changes.at(-1)).toBe(0);
+    });
+});
+
+/** The alpha of the overlay's background: 1 is solid, 0 fully see-through. */
+function backgroundAlpha(): number {
+    const color = getComputedStyle(screen.getByRole("region", { name: "Mediamanager" })).backgroundColor;
+    const alpha = /\/\s*([\d.]+)\)$/.exec(color) ?? /rgba\([^)]*,\s*([\d.]+)\)$/.exec(color);
+    if (!alpha) {
+        return 1;
+    }
+    return Number(alpha[1]);
+}
+
+describe("ScenesOverlay background", () => {
+    it("is see-through while the mouse is elsewhere, so subtitles stay visible", async () => {
+        renderInRoom(0);
+        await screen.findByRole("button", { name: "Highlight details (0)" });
+
+        expect(backgroundAlpha()).toBeLessThan(0.5);
+    });
+
+    it("turns solid under the mouse and see-through again when it leaves", async () => {
+        renderInRoom(0);
+        const toggle = await screen.findByRole("button", { name: "Highlight details (0)" });
+
+        // The real browser mouse, because only it triggers the CSS :hover state.
+        await browserUserEvent.hover(toggle);
+        await expect.poll(backgroundAlpha).toBeGreaterThan(0.9);
+        await browserUserEvent.hover(screen.getByTestId("room"), { position: { x: ROOM_WIDTH - 5, y: 5 } });
+        await expect.poll(backgroundAlpha).toBeLessThan(0.5);
+    });
+
+    it("stays solid while the user types in it", async () => {
+        const user = userEvent.setup();
+        renderInRoom(0);
+        await user.click(await screen.findByRole("button", { name: "Video details" }));
+        await user.click(screen.getByRole("button", { name: /^Description/ }));
+        await user.type(screen.getByRole("textbox", { name: "Description" }), "x");
+
+        await browserUserEvent.hover(screen.getByTestId("room"), { position: { x: ROOM_WIDTH - 5, y: 5 } });
+        await expect.poll(backgroundAlpha).toBeGreaterThan(0.9);
+    });
+
+    it("stays solid when the user chose so", async () => {
+        renderInRoom(0, () => {}, true);
+        await screen.findByRole("button", { name: "Highlight details (0)" });
+
+        expect(backgroundAlpha()).toBeGreaterThan(0.9);
     });
 });

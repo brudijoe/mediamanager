@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ADDRESS_PRESETS, DEFAULT_BASE_URL, loadBaseUrl, loadOverlayPosition, normalizeBaseUrl, saveBaseUrl, saveOverlayPosition } from "./settings";
+import { ADDRESS_PRESETS, DEFAULT_BASE_URL, loadBaseUrl, loadOverlayPosition, loadOverlaySolid, normalizeBaseUrl, saveBaseUrl, saveOverlayPosition, saveOverlaySolid } from "./settings";
 
 describe("normalizeBaseUrl", () => {
     it("keeps only the origin of an http(s) address", () => {
@@ -72,5 +72,27 @@ describe("loadOverlayPosition and saveOverlayPosition", () => {
         });
 
         expect(await loadOverlayPosition()).toBe(0);
+    });
+});
+
+describe("loadOverlaySolid and saveOverlaySolid", () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it("starts see-through and remembers when the user wants it solid", async () => {
+        const items: Record<string, unknown> = {};
+        vi.stubGlobal("chrome", {
+            storage: {
+                local: {
+                    get: async (key: string) => (key in items ? { [key]: items[key] } : {}),
+                    set: async (values: Record<string, unknown>) => Object.assign(items, values),
+                },
+            },
+        });
+
+        expect(await loadOverlaySolid()).toBe(false);
+        await saveOverlaySolid(true);
+        expect(await loadOverlaySolid()).toBe(true);
     });
 });

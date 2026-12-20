@@ -847,3 +847,44 @@ describe("ScenesOverlay video details", () => {
         expect(await within(panel).findByRole("alert")).toHaveTextContent("The database is unavailable.");
     });
 });
+
+describe("ScenesOverlay background toggle", () => {
+    it("lets the user keep the overlay solid", async () => {
+        const user = userEvent.setup();
+        const changes: boolean[] = [];
+        const backend = createFakeBackend({ videos: [], artists: [triples], keywords: [] });
+        const { store } = createStore({ scenes: [], memberIds: null });
+        const { rerender } = render(
+            <ScenesOverlay
+                youtubeId="hOavoHSG7qc"
+                api={createApi(backend.transport)}
+                store={store}
+                player={createPlayer()}
+                subscribeToCommands={() => () => {}}
+                open
+                onClose={() => {}}
+                onSolidChange={(solid) => changes.push(solid)}
+            />,
+        );
+
+        const toggle = screen.getByRole("button", { name: "Solid background" });
+        expect(toggle).toHaveAttribute("aria-pressed", "false");
+        await user.click(toggle);
+        expect(changes).toEqual([true]);
+
+        rerender(
+            <ScenesOverlay
+                youtubeId="hOavoHSG7qc"
+                api={createApi(backend.transport)}
+                store={store}
+                player={createPlayer()}
+                subscribeToCommands={() => () => {}}
+                open
+                onClose={() => {}}
+                solid
+                onSolidChange={(solid) => changes.push(solid)}
+            />,
+        );
+        expect(screen.getByRole("button", { name: "Solid background" })).toHaveAttribute("aria-pressed", "true");
+    });
+});
