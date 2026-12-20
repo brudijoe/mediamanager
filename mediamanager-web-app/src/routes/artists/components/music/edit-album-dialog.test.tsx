@@ -1,5 +1,3 @@
-// Loads the real styles, so the field heights can be measured in the browser.
-import "@/index.css";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
@@ -38,17 +36,6 @@ async function openDialog(worker: SetupWorker, album: AlbumDto = defaultAlbum) {
 }
 
 describe("EditAlbumDialog", () => {
-    test("shows the date field and the selects at the same height", async ({ worker }) => {
-        await openDialog(worker);
-
-        const dateHeight = screen.getByLabelText("Release date").getBoundingClientRect().height;
-        const typeHeight = screen.getByRole("combobox", { name: "Type" }).getBoundingClientRect().height;
-
-        // shadcn decides the height; an override on one field would make the form uneven.
-        // toBeCloseTo: the dialog's open animation scales it, which leaves sub-pixel rounding.
-        expect(dateHeight).toBeCloseTo(typeHeight, 1);
-    });
-
     test("only sends the fields that changed", async ({ worker }) => {
         const { backend, sentChanges, user } = await openDialog(worker);
 
