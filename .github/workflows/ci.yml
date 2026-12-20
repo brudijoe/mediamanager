@@ -44,13 +44,14 @@ jobs:
       - name: Type check
         run: npm run build
 
-      # The tests mock the database, so no PostgreSQL service is needed.
+      # The database tests run on PGlite (in memory), so no PostgreSQL service is needed.
       - name: Test
         run: npm test
 
-      # The coverage helpers (scripts/coverage/) need no dependencies.
-      - name: Test the coverage scripts
-        run: node --test ../scripts/
+      # The coverage helpers (scripts/coverage/) and the extension's version
+      # (mediamanager-web-app/scripts/) need no dependencies.
+      - name: Test the scripts
+        run: node --test ../scripts/ ../mediamanager-web-app/scripts/
 
       # Runs the tests once more with coverage (a few seconds); it fails below the
       # minimums in package.json. `npm test` above keeps the unit and database

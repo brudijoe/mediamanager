@@ -4,6 +4,10 @@ const form = document.querySelector<HTMLFormElement>("#settings")!;
 const input = document.querySelector<HTMLInputElement>("#base-url")!;
 const message = document.querySelector<HTMLElement>("#message")!;
 const presets = document.querySelector<HTMLElement>("#presets")!;
+const version = document.querySelector<HTMLElement>("#version")!;
+
+// The build counts it from the commits (scripts/extension-version.mjs), e.g. "1.3.0".
+version.textContent = `Version ${chrome.runtime.getManifest().version}`;
 
 function showMessage(text: string, kind: "error" | "success") {
     message.textContent = text;

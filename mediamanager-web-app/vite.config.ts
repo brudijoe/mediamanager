@@ -46,6 +46,8 @@ export default defineConfig({
       headless: true,
       instances: [{ browser: "chromium" }],
     },
+    // Only the app's tests: scripts/ holds Node tests (node --test), which cannot run in a browser.
+    include: ["src/**/*.test.{ts,tsx}"],
     setupFiles: ["./src/testing/setup.ts"],
     clearMocks: true,
     // Only collected with `npm run test:coverage`.
@@ -64,7 +66,8 @@ export default defineConfig({
         "src/extension/overlay-app.tsx",
         "src/**/*.d.ts",
       ],
-      // json-summary: the totals that `npm run coverage` saves to the history.
+      // json-summary: the totals that coverage-history.yml saves to the history, per file, so
+      // scripts/coverage/ can count the app and the extension apart.
       reporter: ["text-summary", "html", "json-summary"],
       // CI fails when the coverage falls below these numbers. They are the whole percent below the
       // coverage CI measured in week 51/2026 (same as the backend's in its package.json): no target

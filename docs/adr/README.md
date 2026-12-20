@@ -27,6 +27,7 @@ choice is not undone by accident.
 | [0019](./0019-videos-rated-1-to-10-or-skipped.md) | Videos are rated from 1 to 10 or skipped | 2026-12-20 |
 | [0020](./0020-extension-overlay-stays-out-of-the-way.md) | The extension's overlay stays out of the way of the video | 2026-12-20 |
 | [0021](./0021-extension-overlay-moves-freely.md) | The extension's overlay moves freely in the player | 2026-12-20 |
+| [0022](./0022-extension-version-counted-from-commits.md) | The extension's version is counted from the commits | 2026-12-20 |
 
 ## Adding a record
 
