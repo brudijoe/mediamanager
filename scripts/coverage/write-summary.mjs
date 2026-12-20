@@ -11,16 +11,17 @@ function readReport(path) {
 }
 
 const name = process.argv[2];
-let totals;
+let markdown;
 if (name === "frontend") {
-    totals = totalsFromVitestSummary(JSON.parse(readReport("mediamanager-web-app/coverage/coverage-summary.json")));
+    // The web app's report holds the app and the extension; they are shown apart, like on /coverage.
+    const { app, extension } = totalsFromVitestSummary(JSON.parse(readReport("mediamanager-web-app/coverage/coverage-summary.json")));
+    markdown = `${summaryMarkdown("app", app)}\n${summaryMarkdown("extension", extension)}`;
 } else if (name === "backend") {
-    totals = totalsFromLcov(readReport("mediamanager-backend/lcov.info"));
+    markdown = summaryMarkdown("backend", totalsFromLcov(readReport("mediamanager-backend/lcov.info")));
 } else {
     throw new Error(`Unknown package "${name}", expected frontend or backend.`);
 }
 
-const markdown = summaryMarkdown(name, totals);
 console.log(markdown);
 // Outside GitHub Actions there is no summary file; the console output is enough there.
 if (process.env.GITHUB_STEP_SUMMARY) {

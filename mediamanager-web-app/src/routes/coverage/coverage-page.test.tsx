@@ -28,7 +28,7 @@ function measureThreeWeeks() {
 const totals = { lines: 90, branches: 80, functions: 85 };
 
 function measurement(week: string, date: string): CoverageMeasurement {
-    return { week, date, commit: "622b3cb", frontend: totals, backend: totals };
+    return { week, date, commit: "622b3cb", app: totals, extension: totals, backend: totals };
 }
 
 function Location() {
@@ -47,6 +47,11 @@ function renderAt(path: string) {
     );
 }
 
+/** One row per week, without the header row. */
+function weekRows(table: string) {
+    return within(screen.getByRole("table", { name: table })).getAllByRole("row").slice(1);
+}
+
 describe("CoveragePage", () => {
     beforeEach(measureThreeWeeks);
 
@@ -56,7 +61,7 @@ describe("CoveragePage", () => {
 
         expect(screen.getByRole("heading", { level: 1, name: "Coverage" })).toBeInTheDocument();
         expect(screen.getByText("No coverage measured yet")).toBeInTheDocument();
-        expect(screen.getByText("Run npm run coverage in the repository.")).toBeInTheDocument();
+        expect(screen.getByText("The weekly workflow coverage-history.yml measures it on Sunday evening.")).toBeInTheDocument();
     });
 
     it("shows all weeks in one box that opens", async () => {
@@ -64,9 +69,7 @@ describe("CoveragePage", () => {
 
         await userEvent.click(screen.getByRole("button", { name: "All coverage (3)" }));
 
-        const rows = within(screen.getByRole("table", { name: "All coverage" })).getAllByRole("row");
-        // The header and one row per week.
-        expect(rows).toHaveLength(4);
+        expect(weekRows("All coverage")).toHaveLength(3);
     });
 
     it("links each year, newest first, to its own page", async () => {
@@ -87,9 +90,9 @@ describe("CoverageYearPage", () => {
         renderAt("/coverage/2026");
 
         expect(screen.getByRole("heading", { level: 1, name: "Coverage 2026" })).toHaveClass("sr-only");
-        const rows = within(screen.getByRole("table", { name: "Coverage 2026" })).getAllByRole("row");
-        expect(rows).toHaveLength(3);
-        expect(rows[1]).toHaveTextContent("Week 52");
+        const rows = weekRows("Coverage 2026");
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveTextContent("Week 52");
 
         await userEvent.click(screen.getByRole("link", { name: "Coverage" }));
         expect(screen.getByTestId("path").textContent).toBe("/coverage");

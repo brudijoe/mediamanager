@@ -4,7 +4,7 @@ import { coverageWeeks, groupWeeksByYear, weekNumber, weekYear, type CoverageMea
 const totals = { lines: 90, branches: 80, functions: 85 };
 
 function measurement(week: string): CoverageMeasurement {
-    return { week, date: "2026-12-18T10:00:00.000Z", commit: "622b3cb", frontend: totals, backend: totals };
+    return { week, date: "2026-12-18T10:00:00.000Z", commit: "622b3cb", app: totals, extension: totals, backend: totals };
 }
 
 describe("coverage weeks", () => {

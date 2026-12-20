@@ -17,14 +17,15 @@ if (!commit) {
     throw new Error("Pass the measured commit, e.g. node record-coverage.mjs 6b5f40f");
 }
 
-const frontend = totalsFromVitestSummary(JSON.parse(readReport("mediamanager-web-app/coverage/coverage-summary.json")));
+const { app, extension } = totalsFromVitestSummary(JSON.parse(readReport("mediamanager-web-app/coverage/coverage-summary.json")));
 const backend = totalsFromLcov(readReport("mediamanager-backend/lcov.info"));
 
 const now = new Date();
-const measurement = { week: isoWeek(now), date: now.toISOString(), commit, frontend, backend };
+const measurement = { week: isoWeek(now), date: now.toISOString(), commit, app, extension, backend };
 const history = JSON.parse(readFileSync(HISTORY_FILE, "utf8"));
 writeFileSync(HISTORY_FILE, `${JSON.stringify(recordMeasurement(history, measurement), null, 2)}\n`);
 
 console.log(`Coverage of ${commit} saved as ${measurement.week} (lines / branches / functions):`);
-console.log(`  Frontend: ${frontend.lines} % / ${frontend.branches} % / ${frontend.functions} %`);
-console.log(`  Backend:  ${backend.lines} % / ${backend.branches} % / ${backend.functions} %`);
+console.log(`  App:       ${app.lines} % / ${app.branches} % / ${app.functions} %`);
+console.log(`  Extension: ${extension.lines} % / ${extension.branches} % / ${extension.functions} %`);
+console.log(`  Backend:   ${backend.lines} % / ${backend.branches} % / ${backend.functions} %`);

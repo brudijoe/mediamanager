@@ -38,13 +38,13 @@ function CoverageYears() {
 }
 
 /**
- * "/coverage": how much of frontend and backend the tests cover, one measurement per calendar
+ * "/coverage": how much of the app, the extension and the backend the tests cover, one measurement per calendar
  * week, so the weeks can be compared. Single runs differ too little to say anything.
  */
 export function CoveragePage() {
     let content = <CoverageYears />;
     if (coverageHistory.length === 0) {
-        content = <EmptyState icon={Gauge} title="No coverage measured yet" description="Run npm run coverage in the repository." />;
+        content = <EmptyState icon={Gauge} title="No coverage measured yet" description="The weekly workflow coverage-history.yml measures it on Sunday evening." />;
     }
 
     return (

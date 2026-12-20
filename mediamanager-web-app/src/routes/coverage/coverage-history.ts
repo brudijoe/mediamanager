@@ -19,7 +19,10 @@ export type CoverageMeasurement = {
     date: string;
     /** The commit of main that was measured, e.g. "6b5f40f". */
     commit: string;
-    frontend: CoverageTotals;
+    /** The web app without the extension. Missing in weeks measured before the two were apart (2026-W51). */
+    app?: CoverageTotals;
+    /** The Chrome extension (src/extension/). Missing in weeks measured before the two were apart. */
+    extension?: CoverageTotals;
     backend: CoverageTotals;
 };
 

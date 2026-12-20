@@ -35,11 +35,38 @@ function Change({ current, previous }: { current: number; previous: number | und
     return <span className={cn("text-sm", change > 0 ? "text-success" : "text-destructive")}>{text}</span>;
 }
 
-/** Lines, branches and functions of one package, each with its change since the week before. */
-function TotalsCell({ totals, previous }: { totals: CoverageTotals; previous: CoverageTotals | undefined }) {
+/**
+ * Below `sm:` the table is shown as a stack: each week's cells lie below each other instead of in
+ * columns, which do not fit a phone. Its header row is hidden there, so every cell names its part.
+ */
+const stackedCellClassName = "block align-top whitespace-normal sm:table-cell";
+
+/** "App", "Extension", "Backend" above the numbers, only while the cells are stacked. */
+function PartLabel({ children }: { children: string }) {
+    return <div className="font-medium sm:hidden">{children}</div>;
+}
+
+type TotalsCellProps = {
+    label: string;
+    totals: CoverageTotals | undefined;
+    previous: CoverageTotals | undefined;
+};
+
+/** Lines, branches and functions of one part, each with its change since the week before. */
+function TotalsCell({ label, totals, previous }: TotalsCellProps) {
+    // Weeks before app and extension were measured apart have neither.
+    if (!totals) {
+        return (
+            <TableCell className={stackedCellClassName}>
+                <PartLabel>{label}</PartLabel>
+                <span className="text-muted-foreground">Not measured</span>
+            </TableCell>
+        );
+    }
     return (
-        // whitespace-normal: the table cells of shadcn do not wrap, which would be too wide on a phone.
-        <TableCell className="align-top whitespace-normal">
+        // whitespace-normal (in the class name): the table cells of shadcn do not wrap.
+        <TableCell className={stackedCellClassName}>
+            <PartLabel>{label}</PartLabel>
             <dl className="space-y-1">
                 {metrics.map((metric) => (
                     <div key={metric} className="flex flex-wrap items-baseline gap-x-2">
@@ -63,28 +90,33 @@ type CoverageTableProps = {
     label: string;
 };
 
-/** One row per calendar week, newest first, so the latest numbers and their changes are on top. */
+/**
+ * One row per calendar week, newest first, so the latest numbers and their changes are on top.
+ * Four columns do not fit a phone, so below `sm:` a week shows its parts below each other.
+ */
 export function CoverageTable({ weeks, label }: CoverageTableProps) {
     return (
-        <Table aria-label={label}>
-            <TableHeader>
+        <Table aria-label={label} className="block sm:table">
+            <TableHeader className="hidden sm:table-header-group">
                 <TableRow>
                     <TableHead>Week</TableHead>
-                    <TableHead>Frontend</TableHead>
+                    <TableHead>App</TableHead>
+                    <TableHead>Extension</TableHead>
                     <TableHead>Backend</TableHead>
                 </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="block sm:table-row-group">
                 {weeks.map(({ measurement, previous }) => (
-                    <TableRow key={measurement.week}>
-                        <TableCell className="align-top whitespace-normal">
+                    <TableRow key={measurement.week} className="block sm:table-row">
+                        <TableCell className={stackedCellClassName}>
                             <div>Week {weekNumber(measurement.week)}</div>
                             {/* The day of the last run in that week, which also tells the year. */}
                             <div className="text-sm text-muted-foreground">{dateFormat.format(new Date(measurement.date))}</div>
                             <div className="text-sm text-muted-foreground">{measurement.commit}</div>
                         </TableCell>
-                        <TotalsCell totals={measurement.frontend} previous={previous?.frontend} />
-                        <TotalsCell totals={measurement.backend} previous={previous?.backend} />
+                        <TotalsCell label="App" totals={measurement.app} previous={previous?.app} />
+                        <TotalsCell label="Extension" totals={measurement.extension} previous={previous?.extension} />
+                        <TotalsCell label="Backend" totals={measurement.backend} previous={previous?.backend} />
                     </TableRow>
                 ))}
             </TableBody>

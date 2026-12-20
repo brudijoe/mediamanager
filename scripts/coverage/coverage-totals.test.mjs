@@ -1,17 +1,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isoWeek, recordMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
+import { isExtensionFile, isoWeek, recordMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
-test("reads the totals from Vitest's summary", () => {
+function fileSummary(lines, branches, functions) {
+    return {
+        lines: { total: lines[1], covered: lines[0] },
+        branches: { total: branches[1], covered: branches[0] },
+        functions: { total: functions[1], covered: functions[0] },
+    };
+}
+
+test("reads the app and the extension apart from Vitest's summary", () => {
     const summary = {
-        total: {
-            lines: { total: 300, covered: 247, pct: 82.333 },
-            branches: { total: 100, covered: 70, pct: 70 },
-            functions: { total: 50, covered: 41, pct: 82 },
-        },
+        // The report's own total of both, which is not counted again.
+        total: fileSummary([341, 400], [100, 120], [60, 70]),
+        "/repo/mediamanager-web-app/src/lib/album.ts": fileSummary([200, 250], [60, 80], [31, 40]),
+        "/repo/mediamanager-web-app/src/routes/coverage/coverage-page.tsx": fileSummary([47, 50], [10, 10], [10, 10]),
+        "/repo/mediamanager-web-app/src/extension/lib/api.ts": fileSummary([94, 100], [30, 30], [19, 20]),
     };
 
-    assert.deepEqual(totalsFromVitestSummary(summary), { lines: 82.33, branches: 70, functions: 82 });
+    assert.deepEqual(totalsFromVitestSummary(summary), {
+        // 247 of 300 lines, 70 of 90 branches, 41 of 50 functions.
+        app: { lines: 82.33, branches: 77.78, functions: 82 },
+        extension: { lines: 94, branches: 100, functions: 95 },
+    });
+});
+
+test("knows the extension's files, also with Windows paths", () => {
+    assert.equal(isExtensionFile("/repo/mediamanager-web-app/src/extension/ui/player.ts"), true);
+    assert.equal(isExtensionFile("C:\\repo\\mediamanager-web-app\\src\\extension\\content.tsx"), true);
+    assert.equal(isExtensionFile("/repo/mediamanager-web-app/src/lib/video-details.ts"), false);
 });
 
 test("adds up the lines, branches and functions of every file in an lcov report", () => {
@@ -59,8 +77,8 @@ test("replaces the measurement of a week that was already measured", () => {
 });
 
 test("writes the totals as a table for the summary of a CI run", () => {
-    const markdown = summaryMarkdown("frontend", { lines: 95.26, branches: 88.76, functions: 96.31 });
+    const markdown = summaryMarkdown("extension", { lines: 95.26, branches: 88.76, functions: 96.31 });
 
-    assert.match(markdown, /^### Coverage frontend$/m);
+    assert.match(markdown, /^### Coverage extension$/m);
     assert.match(markdown, /^\| 95.26 % \| 88.76 % \| 96.31 % \|$/m);
 });

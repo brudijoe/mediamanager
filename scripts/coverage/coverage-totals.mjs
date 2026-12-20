@@ -1,4 +1,5 @@
-// Turns the coverage reports of both packages into the totals that `coverage-history.json` keeps.
+// Turns the coverage reports of both packages into the totals that `coverage-history.json` keeps:
+// the web app's report gives the app and the Chrome extension apart, the backend's report the backend.
 
 /** Rounds to two decimals, so the history file stays short and readable. */
 function round(value) {
@@ -13,13 +14,46 @@ function percent(covered, total) {
     return round((covered / total) * 100);
 }
 
-/** Totals from Vitest's `coverage-summary.json` (frontend). */
-export function totalsFromVitestSummary(summary) {
+/** True for a file of the Chrome extension, e.g. ".../mediamanager-web-app/src/extension/lib/api.ts". */
+export function isExtensionFile(file) {
+    return file.replaceAll("\\", "/").includes("/src/extension/");
+}
+
+/** Lines, branches and functions of these files of a Vitest summary, added up. */
+function addUpFiles(fileSummaries) {
+    const sums = { lines: [0, 0], branches: [0, 0], functions: [0, 0] };
+    for (const file of fileSummaries) {
+        for (const metric of Object.keys(sums)) {
+            sums[metric][0] += file[metric].covered;
+            sums[metric][1] += file[metric].total;
+        }
+    }
     return {
-        lines: round(summary.total.lines.pct),
-        branches: round(summary.total.branches.pct),
-        functions: round(summary.total.functions.pct),
+        lines: percent(...sums.lines),
+        branches: percent(...sums.branches),
+        functions: percent(...sums.functions),
     };
+}
+
+/**
+ * The app's and the extension's totals from Vitest's `coverage-summary.json` (web app). Both are
+ * built from the same package and measured in one run; the report lists every file, so they are
+ * added up apart. Together they make the report's "total".
+ */
+export function totalsFromVitestSummary(summary) {
+    const app = [];
+    const extension = [];
+    for (const [file, fileSummary] of Object.entries(summary)) {
+        if (file === "total") {
+            continue;
+        }
+        if (isExtensionFile(file)) {
+            extension.push(fileSummary);
+        } else {
+            app.push(fileSummary);
+        }
+    }
+    return { app: addUpFiles(app), extension: addUpFiles(extension) };
 }
 
 /**
