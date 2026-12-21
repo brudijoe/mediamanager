@@ -1,6 +1,6 @@
 # 0023: A video's description starts as the YouTube title
 
-- **Status:** Accepted
+- **Status:** Superseded by [0024](./0024-video-description-is-optional.md)
 - **Date:** 2026-12-21
 
 ## Context

@@ -71,7 +71,9 @@ const newVideoSchema = z.object({
 });
 
 const videoDetailsSchema = z.object({
-    description: z.string().max(5000).nullable(),
+    // Blank counts as "no description", so the app falls back to the YouTube title.
+    description: z.string().max(5000).nullable()
+        .transform((description) => description?.trim() || null),
     publishedAt: dateOnly.nullable(),
     rating: z.int().min(1).max(10).nullable(),
     skipped: z.boolean(),
@@ -315,9 +317,6 @@ app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video detai
     const { rating, skipped, status, artistId, memberIds, isCollaboration, keywords } = body;
     if (status === 'watched' && artistId === null) {
         return context.json({ error: 'An artist is required when a video is marked as watched.' }, 400);
-    }
-    if (status === 'watched' && !body.description?.trim()) {
-        return context.json({ error: 'A description is required when a video is marked as watched.' }, 400);
     }
     if (artistId === null && memberIds.length > 0) {
         return context.json({ error: 'Select an artist before assigning members.' }, 400);

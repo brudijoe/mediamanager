@@ -22,53 +22,41 @@ export function detailsWith(video: VideoDto, changes: Partial<VideoDetailsInput>
 export type DetailErrors = {
     publishedAt?: string;
     artist?: string;
-    description?: string;
 };
 
 // Same order as in the form, so the first missing field is the one furthest up.
-export const DETAIL_FIELD_ORDER = ["publishedAt", "artist", "description"] as const;
+export const DETAIL_FIELD_ORDER = ["publishedAt", "artist"] as const;
 
-export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, description }: {
+export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId }: {
     needsPublishedAt: boolean;
     publishedAt: string;
     status: VideoDetailsInput["status"];
     artistId: number | null;
-    description: string;
 }): DetailErrors {
     const errors: DetailErrors = {};
     // Without a date the video ends up under "Unknown year".
     if (needsPublishedAt && !publishedAt) {
         errors.publishedAt = "Pick the date the video was published.";
     }
-    // A watched video appears in the artist collection, which needs these. Members and
-    // rating are optional (ADR 0018): the description starts as the title, so nothing has to be typed.
-    if (status !== "watched") {
-        return errors;
-    }
-    if (artistId === null) {
+    // A watched video appears in the artist collection, which needs its artist. Members,
+    // rating and description are optional (ADR 0018, 0024): without a description the
+    // YouTube title is shown.
+    if (status === "watched" && artistId === null) {
         errors.artist = "Choose an artist.";
-    }
-    if (!description.trim()) {
-        errors.description = "Enter a description.";
     }
     return errors;
 }
 
-// The YouTube title, so many imported videos can be completed without typing a
-// description by hand. Without the channel: the video page shows it in its own
-// row. Also the description field's placeholder, so it still shows after the
-// user cleared it.
+// The field's placeholder: what lists and the video page show while the video
+// has no description of its own (ADR 0024).
 export function getTitleDescription(video: { title: string | null }): string {
     return video.title?.trim() ?? "";
 }
 
 /**
- * The description the details form starts with: the saved one, else the
- * YouTube title. The user can still type their own.
+ * The description the details form starts with: only the user's own text, so
+ * an empty field means "show the YouTube title" and is saved as null.
  */
-export function getInitialDescription(video: { description: string | null; title: string | null }): string {
-    if (video.description?.trim()) {
-        return video.description;
-    }
-    return getTitleDescription(video);
+export function getSavedDescription(video: { description: string | null }): string {
+    return video.description?.trim() ?? "";
 }

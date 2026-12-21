@@ -263,7 +263,7 @@ describe("VideoCard", () => {
         expect(screen.getByRole("checkbox", { name: "Select all members (2)" })).toBeInTheDocument();
     });
 
-    test("requires an artist and a description, but not a rating, for a watched video", async () => {
+    test("requires an artist, but not a rating or a description, for a watched video", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ video: { ...video, rating: null, status: "to-watch" } });
 
@@ -279,7 +279,7 @@ describe("VideoCard", () => {
         expect(ratingOptions[3]).toHaveAttribute("data-slot", "badge");
         expect(ratingGroup).not.toHaveAttribute("aria-required", "true");
         expect(screen.getByRole("combobox", { name: "Artist" })).toHaveAttribute("aria-required", "true");
-        expect(screen.getByRole("textbox", { name: "Description" })).toBeRequired();
+        expect(screen.getByRole("textbox", { name: "Description" })).not.toBeRequired();
         expect(props.onSaveDetails).not.toHaveBeenCalled();
     });
 
@@ -514,42 +514,36 @@ describe("VideoCard", () => {
         }
     });
 
-    test("starts with the YouTube title as the description, which the user can change", async () => {
+    test("starts the description empty, with the YouTube title as the placeholder, and saves it as none", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ video: { ...video, description: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
         const description = screen.getByRole("textbox", { name: "Description" });
-        expect(description).toHaveValue("First video");
-        // Also the placeholder, so the suggestion stays visible after clearing the field.
+        expect(description).toHaveValue("");
+        // Lists and the video page show the title while there is no description.
         expect(description).toHaveAttribute("placeholder", "First video");
 
-        await user.type(description, " (part 1)");
-        await user.click(screen.getByRole("radio", { name: "7" }));
         await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
-            expect.objectContaining({ description: "First video (part 1)" }),
+            expect.objectContaining({ description: null }),
             expect.any(Function),
         );
     });
 
-    test("keeps a saved description instead of channel and title", async () => {
+    test("keeps a saved description and brings it back after it was cleared", async () => {
         const user = userEvent.setup();
         renderCard({ video: { ...video, description: "My note", rating: null, status: "watching" } });
 
         await chooseWatched(user);
+        const description = screen.getByRole("textbox", { name: "Description" });
+        expect(description).toHaveValue("My note");
 
-        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("My note");
-    });
+        await user.clear(description);
+        await user.click(screen.getByRole("button", { name: "Restore the saved description" }));
 
-    test("starts with an empty description when the video has no title", async () => {
-        const user = userEvent.setup();
-        renderCard({ video: { ...video, description: null, title: null, rating: null, status: "watching" } });
-
-        await chooseWatched(user);
-
-        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("");
+        expect(description).toHaveValue("My note");
     });
 
     test("asks for the publication date when YouTube did not provide one", async () => {
@@ -578,22 +572,21 @@ describe("VideoCard", () => {
 
     test("shows each missing field next to it and moves the focus to the first one", async () => {
         const user = userEvent.setup();
-        // Without a title there is no description to start with.
         const { props } = renderCard({
-            video: { ...video, title: null, description: null, artistId: null, artistName: null, members: [], status: "to-watch" },
+            video: { ...video, publishedAt: null, description: null, artistId: null, artistName: null, members: [], status: "to-watch" },
         });
 
         await chooseWatched(user);
         await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).not.toHaveBeenCalled();
+        expect(screen.getByText("Pick the date the video was published.")).toBeInTheDocument();
         expect(screen.getByText("Choose an artist.")).toBeInTheDocument();
-        expect(screen.getByText("Enter a description.")).toBeInTheDocument();
-        expect(screen.getByRole("combobox", { name: "Artist" })).toHaveFocus();
+        expect(screen.getByRole("button", { name: "Published on" })).toHaveFocus();
 
         // Fixing a field removes its message right away.
-        await user.type(screen.getByRole("textbox", { name: "Description" }), "Dance practice");
-        expect(screen.queryByText("Enter a description.")).not.toBeInTheDocument();
+        await pickDate(user, "Published on", "2025-12-01");
+        expect(screen.queryByText("Pick the date the video was published.")).not.toBeInTheDocument();
         expect(screen.getByText("Choose an artist.")).toBeInTheDocument();
     });
 

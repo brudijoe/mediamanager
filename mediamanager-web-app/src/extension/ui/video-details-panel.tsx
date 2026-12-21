@@ -7,9 +7,9 @@ import { WarningAlert } from "@/components/common/warning-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { getHighlightKeywords } from "@/lib/video-keywords";
-import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
+import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
 import type { EditedDetails } from "../lib/save-details";
@@ -84,8 +84,9 @@ export function VideoDetailsPanel({
     const contentId = useId();
     const [status, setStatus] = useState<Status>(video?.status ?? "watching");
     const [rating, setRating] = useState({ rating: video?.rating ?? null, skipped: video?.skipped ?? false });
-    // The YouTube title until the user types their own.
-    const [description, setDescription] = useState(video ? getInitialDescription(video) : "");
+    // Only the user's own text; empty shows the YouTube title.
+    const savedDescription = video ? getSavedDescription(video) : "";
+    const [description, setDescription] = useState(savedDescription);
     const [isCollaboration, setIsCollaboration] = useState(video?.isCollaboration ?? false);
     // Artists added to the collaboration here; artists of chosen members are shown anyway.
     const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
@@ -100,12 +101,10 @@ export function VideoDetailsPanel({
     // The artist is chosen above the panel; its error shows with the members.
     const membersField = useRef<HTMLDivElement>(null);
     const publishedAtField = useRef<HTMLDivElement>(null);
-    const descriptionField = useRef<HTMLDivElement>(null);
     // The section that holds each required field, opened when the field is missing.
     const sectionOfField: Record<keyof DetailErrors, DetailSection | null> = {
         publishedAt: null,
         artist: "members",
-        description: "description",
     };
 
     const mainArtist = artists.find((artist) => artist.id === artistId);
@@ -120,8 +119,7 @@ export function VideoDetailsPanel({
     const addableArtists = artists.filter((artist) => artist.id !== artistId
         && !collaborationArtists.some((added) => added.id === artist.id));
 
-    const required = status === "watched";
-    const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId, description });
+    const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
 
     function toggleSection(section: DetailSection) {
@@ -159,7 +157,6 @@ export function VideoDetailsPanel({
             const fields = {
                 publishedAt: publishedAtField,
                 artist: membersField,
-                description: descriptionField,
             };
             focusField(fields[firstMissing]);
             return;
@@ -235,12 +232,7 @@ export function VideoDetailsPanel({
                 {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
                 <DetailButton title="Rating" {...buttonProps("rating")} />
                 <DetailButton title="Keywords" {...buttonProps("keywords")} />
-                <DetailButton
-                    title="Description"
-                    required={required}
-                    invalid={Boolean(visibleErrors.description)}
-                    {...buttonProps("description")}
-                />
+                <DetailButton title="Description" {...buttonProps("description")} />
                 <Button type="button" size="sm" className="ml-auto" disabled={saving} onClick={() => void save()}>
                     <PendingLabel pending={saving} label="Save video" pendingLabel="Saving…" />
                 </Button>
@@ -327,23 +319,19 @@ export function VideoDetailsPanel({
                     </FieldSet>
                 )}
                 {openSection === "description" && (
-                    <div ref={descriptionField}>
-                        <Field>
-                            <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
-                            {/* Two lines, so a long YouTube title fits; it grows a little, then scrolls, to keep the overlay low. */}
-                            <Textarea
-                                id={descriptionId}
-                                className="max-h-24 resize-none"
-                                required={required}
-                                maxLength={5000}
-                                placeholder={video ? getTitleDescription(video) : undefined}
-                                value={description}
-                                onChange={(event) => setDescription(event.target.value)}
-                                aria-invalid={Boolean(visibleErrors.description) || undefined}
-                            />
-                            <FieldError>{visibleErrors.description}</FieldError>
-                        </Field>
-                    </div>
+                    <Field>
+                        <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
+                        {/* Two lines, so a long YouTube title fits; it grows a little, then scrolls, to keep the overlay low. Empty shows the title. */}
+                        <DescriptionTextarea
+                            id={descriptionId}
+                            className="max-h-24"
+                            maxLength={5000}
+                            placeholder={video ? getTitleDescription(video) : undefined}
+                            value={description}
+                            savedValue={savedDescription}
+                            onValueChange={setDescription}
+                        />
+                    </Field>
                 )}
             </div>
             <FieldError>{saveError}</FieldError>

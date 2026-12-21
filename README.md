@@ -16,8 +16,8 @@ other at once.
 ## Videos
 
 Add a link first, then move it between To-Watch and Watching. When marking it
-watched, add a description and an artist; members, collaboration status and
-a rating from 1 to 10 are optional. A video can also be skipped: watched,
+watched, add an artist; members, collaboration status, a rating from 1 to
+10 and a description are optional (without one, the YouTube title is shown). A video can also be skipped: watched,
 but deliberately not rated. Watched videos are grouped under their artist by
 publication year.
 
@@ -67,7 +67,7 @@ and how it looks is recorded in
 ### Video details
 
 "Video" edits the video like the app's details dialog: members (also of a
-collaboration; each scene then offers only those), status, rating, keywords
+collaboration; each scene offers all of the artist's members), status, rating, keywords
 and description, also as Watched with the same required fields. The details
 are one row of buttons with their names only, with the save button at its
 end; one opens below it at a time (the members first). The publication date

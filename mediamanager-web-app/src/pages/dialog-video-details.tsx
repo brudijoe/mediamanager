@@ -22,14 +22,14 @@ import {
     Dialog,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { Textarea } from "@/components/ui/textarea";
+import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { ArtistCombobox } from "@/components/common/artist-combobox";
 import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
-import { DETAIL_FIELD_ORDER, getDetailErrors, getInitialDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
+import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 
 // Scrolls a missing field into view and puts the cursor into it, so the user sees what is missing.
 function focusField(containerId: string) {
@@ -70,7 +70,7 @@ export function DialogVideoDetails({
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const { data: videos = [] } = useVideos();
     const videoCountByMemberId = countVideosPerMember(videos);
-    const [description, setDescription] = useState(getInitialDescription(video));
+    const [description, setDescription] = useState(getSavedDescription(video));
     const [publishedAt, setPublishedAt] = useState(video.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
     const needsPublishedAt = !video.publishedAt;
@@ -123,13 +123,11 @@ export function DialogVideoDetails({
         publishedAt,
         status,
         artistId: artistIdNumber,
-        description,
     });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
     const fieldIds = {
         publishedAt: `video-published-at-field-${video.id}`,
         artist: `video-artist-field-${video.id}`,
-        description: `video-description-field-${video.id}`,
     };
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
@@ -317,21 +315,18 @@ export function DialogVideoDetails({
                         </FieldDescription>
                     )}
                 </FieldSet>
-                <Field id={fieldIds.description}>
-                    <FieldLabel htmlFor={`video-description-${video.id}`}>
-                        Description {status === "watched" && <RequiredHint />}
-                    </FieldLabel>
-                    <Textarea
+                <Field>
+                    <FieldLabel htmlFor={`video-description-${video.id}`}>Description</FieldLabel>
+                    {/* Empty shows the YouTube title, which the placeholder names. */}
+                    <DescriptionTextarea
                         id={`video-description-${video.id}`}
-                        required={status === "watched"}
                         maxLength={5000}
                         placeholder={getTitleDescription(video)}
                         value={description}
-                        onChange={(event) => setDescription(event.target.value)}
-                        aria-invalid={Boolean(visibleErrors.description) || undefined}
+                        savedValue={getSavedDescription(video)}
+                        onValueChange={setDescription}
                         className="resize-y"
                     />
-                    <FieldError>{visibleErrors.description}</FieldError>
                 </Field>
                 <FieldError>{error}</FieldError>
             </ScrollableDialogContent>

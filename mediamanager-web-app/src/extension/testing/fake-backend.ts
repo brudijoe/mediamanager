@@ -64,8 +64,8 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             if (!video) return json(404, { error: "Video not found." });
             const details = body as VideoDetailsInput;
             // Same rule as the backend: a watched video belongs to the artist collection.
-            if (details.status === "watched" && !details.description?.trim()) {
-                return json(400, { error: "A description is required when a video is marked as watched." });
+            if (details.status === "watched" && details.artistId === null) {
+                return json(400, { error: "An artist is required when a video is marked as watched." });
             }
             video.artistId = details.artistId;
             video.artistName = artists.find((artist) => artist.id === details.artistId)?.name ?? null;
@@ -73,7 +73,8 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             video.status = details.status;
             video.rating = details.rating;
             video.skipped = details.skipped;
-            video.description = details.description;
+            // Like the backend: blank counts as no description.
+            video.description = details.description?.trim() || null;
             video.keywords = details.keywords;
             video.isCollaboration = details.isCollaboration;
             video.publishedAt = details.publishedAt;

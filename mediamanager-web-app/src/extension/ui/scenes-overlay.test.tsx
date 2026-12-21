@@ -703,26 +703,7 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
 
-    it("opens the missing description of a watched video and saves nothing", async () => {
-        const user = userEvent.setup();
-        // Without a title there is no description to start with.
-        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", title: null })] });
-        const panel = await detailsPanel();
-        await openSection(panel, "Status");
-        await user.click(within(panel).getByRole("button", { name: "Watched" }));
-
-        await user.click(within(panel).getByRole("button", { name: "Save video" }));
-
-        expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
-        expect(within(panel).getByRole("textbox", { name: "Description" })).toHaveFocus();
-        expect(within(panel).getByRole("button", { name: /^Description/ })).toHaveClass("text-destructive");
-        // Members and rating are optional.
-        expect(within(panel).getByRole("button", { name: /^Members/ })).not.toHaveClass("text-destructive");
-        expect(within(panel).getByRole("button", { name: /^Rating/ })).not.toHaveClass("text-destructive");
-        expect(backend.videos[0].status).toBe("watching");
-    });
-
-    it("saves a watched video without members and rating", async () => {
+    it("saves a watched video without members, rating and description", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS" })] });
         const panel = await detailsPanel();
@@ -732,7 +713,11 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await expect.poll(() => backend.videos[0].status).toBe("watched");
-        expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [] });
+        expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [], description: null });
+        // Nothing is marked as missing.
+        for (const name of ["Members", "Rating", "Description"]) {
+            expect(within(panel).getByRole("button", { name })).not.toHaveClass("text-destructive");
+        }
     });
 
     it("keeps all details closed after saving", async () => {
@@ -841,15 +826,48 @@ describe("ScenesOverlay video details", () => {
         expect(within(panel).queryByRole("heading", { name: "ARTMS" })).not.toBeInTheDocument();
     });
 
-    it("starts with the YouTube title as the description", async () => {
+    it("starts the description empty, with the YouTube title as the placeholder", async () => {
         setup();
         const panel = await detailsPanel();
 
         await openSection(panel, "Description");
 
         const description = within(panel).getByRole("textbox", { name: "Description" });
-        expect(description).toHaveValue("tripleS Mochiz");
+        expect(description).toHaveValue("");
         expect(description).toHaveAttribute("placeholder", "tripleS Mochiz");
+        // Nothing saved, so nothing to restore.
+        await userEvent.type(description, "Mochiz");
+        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+    });
+
+    it("brings back a description cleared by mistake", async () => {
+        const user = userEvent.setup();
+        const saved = "Jahresabschluss 2025, das war lustig";
+        setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", description: saved })] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Description");
+        const description = within(panel).getByRole("textbox", { name: "Description" });
+        expect(description).toHaveValue(saved);
+        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+
+        await user.clear(description);
+        await user.click(within(panel).getByRole("button", { name: "Restore the saved description" }));
+
+        expect(description).toHaveValue(saved);
+        expect(description).toHaveFocus();
+        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+    });
+
+    it("saves a cleared description as none", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS", description: "Mochiz" })] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Description");
+
+        await user.clear(within(panel).getByRole("textbox", { name: "Description" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].description).toBeNull();
     });
 
     it("shows the keywords of highlights as set, but only changeable on the highlight", async () => {

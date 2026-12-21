@@ -406,7 +406,7 @@ describe('refreshing a video', () => {
 });
 
 describe('editing video details', () => {
-    // A watched video needs a rating, an artist, a description and members.
+    // A watched video with all details; only the artist is required (ADR 0024).
     async function addWatchedVideoData() {
         const [artist] = await testDb.insert(artistsTable).values({ name: 'tripleS' }).returning();
         const [otherArtist] = await testDb.insert(artistsTable).values({ name: 'ARTMS' }).returning();
@@ -465,30 +465,26 @@ describe('editing video details', () => {
         assert.equal((await findVideo(video.id)).positionSeconds, 2283);
     });
 
-    it('requires an artist and a description for a watched video', async () => {
+    it('requires an artist for a watched video', async () => {
         const { video, details } = await addWatchedVideoData();
 
-        const cases = [
-            [{ artistId: null, memberIds: [] }, 'An artist is required when a video is marked as watched.'],
-            [{ description: '  ' }, 'A description is required when a video is marked as watched.'],
-        ] as const;
-        for (const [change, error] of cases) {
-            const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, ...change });
-            assert.equal(response.status, 400, error);
-            assert.deepEqual(await response.json(), { error });
-        }
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, artistId: null, memberIds: [] });
+
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), { error: 'An artist is required when a video is marked as watched.' });
         assert.equal((await findVideo(video.id)).status, 'to-watch');
     });
 
-    it('saves a watched video without rating and members', async () => {
+    it('saves a watched video without rating, members and description', async () => {
         const { video, details } = await addWatchedVideoData();
 
-        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, rating: null, memberIds: [] });
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, rating: null, memberIds: [], description: '  ' });
 
         assert.equal(response.status, 200);
         const saved = await findVideo(video.id);
         assert.equal(saved.status, 'watched');
         assert.equal(saved.rating, null);
+        assert.equal(saved.description, null);
         assert.deepEqual(await savedMemberIds(video.id), []);
     });
 

@@ -51,7 +51,7 @@ describe("saveDetails", () => {
         const { backend, api } = setup();
 
         await expect(saveDetails({
-            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], details: { ...watched, description: "" }, currentSeconds: 0,
-        })).rejects.toThrow("A description is required when a video is marked as watched.");
+            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], details: { ...watched, artistId: null, memberIds: [] }, currentSeconds: 0,
+        })).rejects.toThrow("An artist is required when a video is marked as watched.");
     });
 });

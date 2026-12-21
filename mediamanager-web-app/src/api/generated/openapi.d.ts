@@ -437,7 +437,7 @@ export interface components {
         };
         /** @description A skipped video has no rating; sending both is rejected. */
         VideoDetailsInput: {
-            /** @description Required and non-empty when status is watched. */
+            /** @description Optional; blank is saved as null, and the app then shows the YouTube title. */
             description: string | null;
             /** Format: date */
             publishedAt: string | null;
@@ -1537,7 +1537,7 @@ export interface operations {
                     "application/json": components["schemas"]["VideoDetails"];
                 };
             };
-            /** @description Invalid video details or a missing artist or description for watched status */
+            /** @description Invalid video details or a missing artist for watched status */
             400: {
                 headers: {
                     [name: string]: unknown;

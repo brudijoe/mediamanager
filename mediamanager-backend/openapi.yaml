@@ -499,7 +499,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VideoDetails"
         "400":
-          description: Invalid video details or a missing artist or description for watched status
+          description: Invalid video details or a missing artist for watched status
           content:
             application/json:
               schema:
@@ -1186,7 +1186,7 @@ components:
           type: string
           nullable: true
           maxLength: 5000
-          description: Required and non-empty when status is watched.
+          description: Optional; blank is saved as null, and the app then shows the YouTube title.
         publishedAt:
           type: string
           format: date
