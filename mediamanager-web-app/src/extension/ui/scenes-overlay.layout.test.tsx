@@ -139,6 +139,19 @@ describe("ScenesOverlay position", () => {
         expect(save.top).toBe(members.top);
     });
 
+    it("ends the description field on the right where the save button ends", async () => {
+        const user = userEvent.setup();
+        renderInRoom({ x: 0, y: 0 });
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        await user.click(screen.getByRole("button", { name: "Video" }));
+        const panel = screen.getByRole("group", { name: "Video details" });
+        await user.click(within(panel).getByRole("button", { name: /^Description/ }));
+
+        const description = within(panel).getByRole("textbox", { name: "Description" }).getBoundingClientRect();
+        const save = within(panel).getByRole("button", { name: "Save video" }).getBoundingClientRect();
+        expect(Math.abs(description.right - save.right)).toBeLessThan(1);
+    });
+
     it("moves up when the grip is dragged up and remembers the place", async () => {
         const changes: OverlayPosition[] = [];
         renderInRoom({ x: 0, y: 0 }, (position) => changes.push(position));

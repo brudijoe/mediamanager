@@ -239,7 +239,8 @@ export function VideoDetailsPanel({
                 </Button>
             </div>
 
-            <div id={contentId} className="px-2 pt-2 pb-1 empty:hidden">
+            {/* Inset on the left only, under the buttons' labels; on the right the fields end where "Save video" does. */}
+            <div id={contentId} className="pl-2 pt-2 pb-1 empty:hidden">
                 {openSection === "members" && (
                     <div ref={membersField}>
                         <FieldSet className="gap-3">
