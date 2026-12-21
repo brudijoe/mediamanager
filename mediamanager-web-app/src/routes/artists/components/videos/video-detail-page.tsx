@@ -28,6 +28,7 @@ import { DeleteArtistVideoButton } from "./delete-artist-video-button";
 import { KeywordBadges } from "./keyword-badges";
 import { MemberBadges } from "./member-badges";
 import { VideoHighlights } from "./video-highlights";
+import { videoName } from "./video-name";
 import { VideoDetailThumbnail } from "./video-detail-thumbnail";
 
 type VideoStatus = VideoDto["status"];
@@ -80,10 +81,6 @@ function VideoDetailSkeleton() {
     );
 }
 
-/** Our description first; the YouTube title only when there is none. */
-function videoName(video: VideoDto): string {
-    return video.description?.trim() || video.title?.trim() || "Untitled video";
-}
 
 function publishedText(publishedAt: string | null): string {
     if (!publishedAt) {

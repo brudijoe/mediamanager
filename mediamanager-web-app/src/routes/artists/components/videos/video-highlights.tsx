@@ -166,7 +166,7 @@ export function VideoHighlights({ video }: { video: VideoDto }) {
         newHighlightError = saveMutation.error?.message;
     }
 
-    let list = <EmptyState icon={Sparkles} title="No highlights yet" />;
+    let list = <EmptyState icon={Sparkles} color="highlights" title="No highlights yet" />;
     if (highlights.length > 0) {
         list = (
             <ul aria-label="Highlights" className="grid gap-3">
@@ -200,7 +200,12 @@ export function VideoHighlights({ video }: { video: VideoDto }) {
 
     // No limit shown: nobody saves 100 highlights, and the backend says so if it ever happens.
     return (
-        <StatusSection title="Highlights" count={highlights.length}>
+        <StatusSection
+            title="Highlights"
+            // Yellow like the Highlights card of the artist page, so highlights look the same everywhere.
+            icon={<Sparkles aria-hidden="true" className="size-4 text-section-highlights" />}
+            count={highlights.length}
+        >
             {list}
             <VideoHighlightDialog
                 video={video}

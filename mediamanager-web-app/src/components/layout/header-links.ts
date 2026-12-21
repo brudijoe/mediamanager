@@ -12,9 +12,11 @@ export const COVERAGE_PATH = "/coverage";
 // Videos and Music look alike (in progress and queue side by side), so they sit next to each
 // other; Artists links to both and comes last.
 export const MAIN_CATEGORIES = [
-  { label: "Videos", href: "/videos", icon: Video },
-  { label: "Music", href: "/music", icon: Music },
-  { label: "Artists", href: "/artists", icon: Users },
+  // Each icon in its color of the logo, like the section cards; the active page sits on that color
+  // at 15 %, like an icon on its circle. Full class names, so Tailwind finds them.
+  { label: "Videos", href: "/videos", icon: Video, iconClassName: "text-logo-videos", activeClassName: "bg-logo-videos/15" },
+  { label: "Music", href: "/music", icon: Music, iconClassName: "text-logo-music", activeClassName: "bg-logo-music/15" },
+  { label: "Artists", href: "/artists", icon: Users, iconClassName: "text-logo-artists", activeClassName: "bg-logo-artists/15" },
   // "Entertainment" is hidden until that page is built: it is still a placeholder,
   // and without it the header fits on small phones. The /entertainment route still exists.
 ] as const;

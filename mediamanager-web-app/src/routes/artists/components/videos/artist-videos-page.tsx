@@ -16,8 +16,8 @@ import { artistYearPath, yearFromSegment } from "@/lib/slug";
 import type { VideoDto } from "@/types/types";
 import { artistBreadcrumbParents, artistSectionParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
-import { useVideoRatingParam } from "./video-filter-params";
-import { VideoFilters } from "./video-filters";
+import { RatingFilters } from "../rating-filter";
+import { useRatingParam } from "../rating-filter-params";
 import { matchesVideoSearch } from "./video-search";
 import { VideoRowList } from "./video-row-list";
 
@@ -46,7 +46,7 @@ function VideoListSkeleton() {
 /** Search and "Filters" of both video pages, in one toolbar row. */
 function VideoToolbar({ search, onSearchChange }: { search: string; onSearchChange: (search: string) => void }) {
     return (
-        <Toolbar filters={<VideoFilters />}>
+        <Toolbar filters={<RatingFilters paramName="videoRating" />}>
             <ToolbarSearch label="Search videos" value={search} onChange={onSearchChange} />
         </Toolbar>
     );
@@ -56,7 +56,7 @@ function VideoToolbar({ search, onSearchChange }: { search: string; onSearchChan
 function useMatchingVideos(artistId: number, search: string) {
     const { data: videos = [], isPending } = useVideos();
     // Chosen in "Filters"; kept in the URL, so it stays when opening a year.
-    const { videoRating } = useVideoRatingParam();
+    const { rating: videoRating } = useRatingParam("videoRating");
 
     const watchedVideos = videos.filter((video) => video.artistId === artistId && video.status === "watched");
     const matchingVideos = watchedVideos.filter((video) => {
@@ -87,7 +87,7 @@ export function ArtistVideosPage() {
     if (isPending) {
         content = <VideoListSkeleton />;
     } else if (watchedVideos.length === 0) {
-        content = <EmptyState icon={Video} title={`No watched videos found for ${artist.name}`} />;
+        content = <EmptyState icon={Video} color="videos" title={`No watched videos found for ${artist.name}`} />;
     } else if (matchingVideos.length === 0) {
         content = <EmptyState icon={SearchX} title="No videos match your search and filters" />;
     } else {

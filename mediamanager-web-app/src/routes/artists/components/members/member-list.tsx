@@ -37,7 +37,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
         if (showFormer) {
             title = "No former members";
         }
-        return <EmptyState icon={Users} title={title} />;
+        return <EmptyState icon={Users} color="members" title={title} />;
     }
 
     return (

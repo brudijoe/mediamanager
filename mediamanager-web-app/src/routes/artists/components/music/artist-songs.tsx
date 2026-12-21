@@ -59,7 +59,7 @@ export function ArtistSongs({ artistName, albums, minRating }: ArtistSongsProps)
     const songs = collectRatedSongs(albums, Number(minRating));
 
     if (songs.length === 0) {
-        return <EmptyState icon={Music} title="No songs with this rating yet" />;
+        return <EmptyState icon={Music} color="music" title="No songs with this rating yet" />;
     }
 
     return (

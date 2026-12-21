@@ -158,6 +158,19 @@ old code.
   "available"/"online"), `text-warning` (amber, e.g. "check not possible"),
   `text-destructive` (red, e.g. "missing"/"offline" and delete actions).
   `bg-youtube` is only for YouTube-related UI such as the watch progress bar.
+  **One color per kind of content**, the same everywhere (`SectionColor` from
+  `@/components/common/section-color`, tokens `--section-*`): videos red,
+  highlights yellow (the star), music teal, channels blue, members and
+  artists violet, related artists pink; videos, music and artists are the
+  logo's colors. An icon in a circle takes the token for the icon and the
+  same token at 15 % for the circle (`sectionIconClassNames`), so both always
+  match: the section cards (`color` of `ArtistSectionCard`) and empty states
+  (`color` of `EmptyState`). The header's main links color only their icon
+  (`text-logo-*`); the active one sits on its color at 15 % with white text
+  instead of the light `primary` block, on which the icon would fade, and highlights carry the yellow `Sparkles` (the
+  "Highlights" heading on a video page, the extension's "Highlights" button).
+  Text stays uncolored, and statuses or keywords get no section color: green
+  and red already mean the traffic light and the ratings.
   Ratings (videos, songs, album averages) are always a `RatingBadge` from
   `@/components/common/rating-badge`, also in info lines (`MetaLine` from
   `@/components/common/meta-line`): only the badge, no "Rating:" label (it
@@ -319,14 +332,14 @@ old code.
   first the artist's card (official channel picture, name, "4 details"),
   which opens the details
   (`artistPath(name, "details")`: debut, type, gender, status and edit,
-  `sr-only` h1), then one card per section with its counts: Videos, Music,
-  Channels, Members, and Related only when an artist shares members. Each
+  `sr-only` h1), then one card per section with its counts: Videos, Highlights (of the
+  watched videos, `Sparkles`), Music, Channels, Members, and Related only when an artist shares members. Each
   section is its own page (`artistPath(name, "music")`) with
   `ArtistSectionHeader` (breadcrumb, `sr-only` h1). A page without a
   search passes its filters and action to the header (`filters`, `action`),
   so they sit right of the breadcrumb instead of in a row of their own
-  (music, a music year, channels, members); a page with a search (videos)
-  keeps its `Toolbar` below the breadcrumb. Videos
+  (music, a music year, channels, members); a page with a search (videos,
+  highlights) keeps its `Toolbar` below the breadcrumb. Videos, Highlights
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Filters live in the URL and the year links keep them.
@@ -358,8 +371,10 @@ old code.
   provides it.
 - **Empty states:** use `EmptyState` from `@/components/common/empty-state`
   (built on shadcn's `Empty`) for pages and sections, e.g.
-  `<EmptyState icon={Video} title="No videos yet" />`. Icons: `Video` /
-  `Users` / `Sparkles` for missing content, `SearchX` for "no search results",
+  `<EmptyState icon={Video} color="videos" title="No videos yet" />`. Icons:
+  the content's icon in its color for missing content (`Video`, `Sparkles`
+  for highlights, `Music`, `Tv`, `Users`, `Network`; `Tags` for keywords,
+  gray), `SearchX` for "no search results",
   `CircleAlert` for "not found", `Construction` for placeholders. Small hints
   inside an already bordered box (table row, dialog) stay plain
   `text-sm text-muted-foreground` text.

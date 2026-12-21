@@ -91,8 +91,8 @@ describe("ArtistDetailPage layout", () => {
         await renderArtistPage(worker, width, withRelated);
 
         const boxes = (await findSectionCards()).map((card) => card.getBoundingClientRect());
-        // The artist's card and the five sections.
-        expect(boxes).toHaveLength(6);
+        // The artist's card and the six sections.
+        expect(boxes).toHaveLength(7);
         for (const box of boxes) {
             expect(Math.abs(box.height - boxes[0].height)).toBeLessThan(1);
         }

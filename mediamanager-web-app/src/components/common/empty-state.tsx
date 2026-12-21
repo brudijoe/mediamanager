@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
+import { sectionIconClassNames, type SectionColor } from "@/components/common/section-color";
 import {
     Empty,
     EmptyContent,
@@ -13,6 +14,8 @@ type EmptyStateProps = {
     title: string;
     description?: ReactNode;
     icon?: LucideIcon;
+    /** The color of the content that is missing, e.g. "videos"; gray without one ("not found", "no results"). */
+    color?: SectionColor;
     /** Optional actions, e.g. a button to add the first item. */
     children?: ReactNode;
 };
@@ -21,13 +24,13 @@ type EmptyStateProps = {
  * The one way to show "nothing here" in the app.
  * Wraps shadcn's Empty so every page uses the same layout and spacing.
  */
-export function EmptyState({ title, description, icon: Icon, children }: EmptyStateProps) {
+export function EmptyState({ title, description, icon: Icon, color, children }: EmptyStateProps) {
     return (
         // shadcn's Empty only sets the border style, so the width is added here.
         <Empty className="border">
             <EmptyHeader>
                 {Icon && (
-                    <EmptyMedia variant="icon">
+                    <EmptyMedia variant="icon" className={color && sectionIconClassNames[color]}>
                         <Icon aria-hidden="true" />
                     </EmptyMedia>
                 )}

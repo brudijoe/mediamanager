@@ -15,7 +15,7 @@ import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-chann
  */
 export function ChannelList({ artist }: { artist: ArtistWithMembersDto }) {
     if (artist.youtubeChannels.length === 0) {
-        return <EmptyState icon={Tv} title="No YouTube channels yet" />;
+        return <EmptyState icon={Tv} color="channels" title="No YouTube channels yet" />;
     }
 
     return (

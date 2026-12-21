@@ -54,7 +54,7 @@ export function ArtistList({ artists }: ArtistListProps) {
   const { data: albums = [] } = useAlbums();
 
   if (artists.length === 0) {
-    return <EmptyState icon={Users} title="No artists yet" />;
+    return <EmptyState icon={Users} color="members" title="No artists yet" />;
   }
 
   const sortedArtists = artists

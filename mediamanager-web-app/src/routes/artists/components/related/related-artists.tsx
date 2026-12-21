@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Users } from "lucide-react";
+import { Network } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
@@ -17,7 +17,7 @@ export function RelatedArtists({ artist, allArtists }: RelatedArtistsProps) {
     const relatedArtists = getRelatedArtists(artist, allArtists);
 
     if (relatedArtists.length === 0) {
-        return <EmptyState icon={Users} title="No related artists" />;
+        return <EmptyState icon={Network} color="related" title="No related artists" />;
     }
 
     return (

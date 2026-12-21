@@ -47,6 +47,15 @@
   --logo-videos: oklch(0.7 0.15 25);
   --logo-artists: oklch(0.68 0.14 293);
   --logo-music: oklch(0.74 0.1 185);
+  /* Section cards on an artist's page: the icon in its color on a circle of the same color at 15 %,
+     like RatingBadge. Videos, music and members take the logo's colors (members: the artists' violet);
+     the others match their strength. Yellow needs more lightness to look yellow, not olive. */
+  --section-videos: var(--logo-videos);
+  --section-highlights: oklch(0.85 0.15 90);
+  --section-music: var(--logo-music);
+  --section-channels: oklch(0.7 0.13 245);
+  --section-members: var(--logo-artists);
+  --section-related: oklch(0.72 0.14 350);
   /* Text selection uses the main button color (e.g. "+ Add link") instead of the browser's blue. */
   --selection: var(--primary);
   --selection-foreground: var(--primary-foreground);
@@ -106,6 +115,12 @@
   --color-logo-videos: var(--logo-videos);
   --color-logo-artists: var(--logo-artists);
   --color-logo-music: var(--logo-music);
+  --color-section-videos: var(--section-videos);
+  --color-section-highlights: var(--section-highlights);
+  --color-section-music: var(--section-music);
+  --color-section-channels: var(--section-channels);
+  --color-section-members: var(--section-members);
+  --color-section-related: var(--section-related);
   --color-selection: var(--selection);
   --color-selection-foreground: var(--selection-foreground);
   --color-accent-foreground: var(--accent-foreground);

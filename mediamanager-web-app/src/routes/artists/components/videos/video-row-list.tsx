@@ -3,6 +3,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { videoPath } from "@/lib/slug";
 import type { VideoDto } from "@/types/types";
+import { videoName } from "./video-name";
 import { VideoThumbnail } from "./video-thumbnail";
 
 function countLabel(count: number, singular: string, plural: string): string {
@@ -26,10 +27,6 @@ function VideoMeta({ video }: { video: VideoDto }) {
     );
 }
 
-/** Our description first; the YouTube title only when there is none. */
-function videoName(video: VideoDto): string {
-    return video.description?.trim() || video.title?.trim() || "Untitled video";
-}
 
 /** Best rating first; unrated and skipped videos last. A copy, so the cached list keeps its order. */
 function sortByRating(videos: VideoDto[]): VideoDto[] {

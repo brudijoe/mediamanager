@@ -10,6 +10,7 @@ import { ArtistChannelsPage, ArtistMembersPage, ArtistRelatedPage } from "./arti
 import { ChannelDetailPage } from "../youtube-channel/channel-detail-page";
 import { ArtistMusicPage, ArtistMusicYearPage } from "../music/artist-music-page";
 import { ArtistVideosPage, ArtistVideoYearPage } from "../videos/artist-videos-page";
+import { ArtistHighlightsPage, ArtistHighlightYearPage } from "../highlights/artist-highlights-page";
 import { MemberDetailPage } from "../members/member-detail-page";
 import { MemberDetailsPage } from "../members/member-details-page";
 import { KeywordDetailPage } from "../keywords/keyword-detail-page";
@@ -107,6 +108,8 @@ function renderRouteWithoutWaiting(path: string) {
                     <Route path="videos" element={<ArtistVideosPage />} />
                     <Route path="videos/:year" element={<ArtistVideoYearPage />} />
                     <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+                    <Route path="highlights" element={<ArtistHighlightsPage />} />
+                    <Route path="highlights/:year" element={<ArtistHighlightYearPage />} />
                     <Route path="music" element={<ArtistMusicPage />} />
                     <Route path="music/:year" element={<ArtistMusicYearPage />} />
                     <Route path="channels" element={<ArtistChannelsPage />} />
@@ -386,6 +389,110 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("No videos match your search and filters")).toBeInTheDocument();
     });
 
+    test("opens the highlights from their card", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = await renderRoute("/artists/triples");
+
+        await user.click(screen.getByRole("link", { name: /^Highlights/ }));
+
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/highlights"));
+        expect(await screen.findByRole("heading", { level: 1, name: "tripleS highlights" })).toBeInTheDocument();
+        expect(screen.getByText("No highlights found for tripleS")).toBeInTheDocument();
+    });
+
+    test("shows the highlights of the watched videos in one box, best rating first, then one link per year", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({
+                    id: 31,
+                    description: "Badge war",
+                    publishedAt: "2026-03-01T00:00:00.000Z",
+                    highlights: [
+                        highlight({ id: 1, videoId: 31, description: "Unrated" }),
+                        highlight({ id: 2, videoId: 31, description: "Good", rating: 8, positionSeconds: 565, endSeconds: 590 }),
+                    ],
+                }),
+                video({ id: 32, publishedAt: "2024-03-01T00:00:00.000Z", highlights: [highlight({ id: 3, videoId: 32, description: "Best", rating: 10 })] }),
+                // Still being watched: its highlights stay on the Videos page.
+                video({ id: 33, status: "watching", highlights: [highlight({ id: 4, videoId: 33, description: "Not yet" })] }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples/highlights");
+
+        const yearNames = screen.getAllByRole("link", { name: /highlights \(\d+\)$/ })
+            .map((link) => link.getAttribute("aria-label"));
+        expect(yearNames).toEqual(["2026 highlights (2)", "2024 highlights (1)"]);
+        expect(screen.getByRole("link", { name: "2026 highlights (2)" })).toHaveAttribute("href", "/artists/triples/highlights/2026");
+
+        await user.click(screen.getByRole("button", { name: "All highlights (3)" }));
+        const list = screen.getByRole("list", { name: "All tripleS highlights" });
+        const rowNames = within(list).getAllByRole("link").map((row) => row.querySelector(".font-semibold")?.textContent);
+        expect(rowNames).toEqual(["Best", "Good", "Unrated"]);
+        // Each row names its video, the time and the rating, and opens the video page.
+        const good = within(list).getByRole("link", { name: /^Good/ });
+        expect(good).toHaveTextContent("Badge war");
+        expect(good).toHaveTextContent("09:25–09:50");
+        expect(within(good).getByLabelText("Rating 8")).toBeInTheDocument();
+        expect(good).toHaveAttribute("href", "/artists/triples/videos/2026/31");
+    });
+
+    test("finds a highlight by its copied title and filters by rating in the URL", async ({ worker }) => {
+        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        const haYeon = member({ id: 23, name: "HaYeon" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [chaeWon, haYeon] }],
+            videos: [
+                video({
+                    id: 31,
+                    members: [onVideo(chaeWon), onVideo(haYeon)],
+                    highlights: [
+                        highlight({ id: 1, videoId: 31, description: null, rating: 9, members: [onVideo(chaeWon), onVideo(haYeon)], keywords: ["bickering", "funny"] }),
+                        highlight({ id: 2, videoId: 31, description: "Dance break", rating: 7 }),
+                    ],
+                }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples/highlights");
+
+        await user.type(screen.getByRole("searchbox", { name: "Search highlights" }), "ChaeWon, HaYeon · bickering, funny");
+        // The search opens "All highlights", so its results show right away.
+        expect(screen.getByRole("button", { name: "All highlights (1)" })).toHaveAttribute("aria-expanded", "true");
+        expect(screen.getByText("ChaeWon, HaYeon · bickering, funny")).toBeInTheDocument();
+        await user.clear(screen.getByRole("searchbox", { name: "Search highlights" }));
+
+        await user.click(screen.getByRole("button", { name: "Filters" }));
+        await user.click(await screen.findByRole("menuitemradio", { name: "8+" }));
+        await user.keyboard("{Escape}");
+        expect(screen.getByTestId("current-search").textContent).toBe("?highlightRating=8");
+        expect(screen.getByRole("button", { name: "All highlights (1)" })).toBeInTheDocument();
+        // A year opens with the same filter.
+        expect(screen.getByRole("link", { name: "2026 highlights (1)" })).toHaveAttribute("href", "/artists/triples/highlights/2026?highlightRating=8");
+    });
+
+    test("lists the highlights of one year on its page, with the breadcrumb back to all highlights", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({ id: 31, publishedAt: "2026-03-01T00:00:00.000Z", highlights: [highlight({ id: 1, videoId: 31, description: "This year" })] }),
+                video({ id: 32, publishedAt: "2024-03-01T00:00:00.000Z", highlights: [highlight({ id: 2, videoId: 32, description: "Long ago" })] }),
+            ],
+        });
+        await renderRoute("/artists/triples/highlights/2026");
+
+        expect(screen.getByRole("heading", { level: 1, name: "tripleS highlights from 2026" })).toBeInTheDocument();
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "Highlights" })).toHaveAttribute("href", "/artists/triples/highlights");
+        const list = screen.getByRole("list", { name: "tripleS highlights from 2026" });
+        expect(within(list).getByText("This year")).toBeInTheDocument();
+        expect(within(list).queryByText("Long ago")).not.toBeInTheDocument();
+    });
+
+    test("says when a year has no highlights", async ({ worker }) => {
+        startBackend(worker);
+        await renderRoute("/artists/triples/highlights/2020");
+
+        expect(screen.getByText("No highlights from 2020")).toBeInTheDocument();
+    });
+
     test("counts the watched videos, listened releases, channels and members on the cards", async ({ worker }) => {
         const artist = makeArtist({
             ...tripleS,
@@ -410,6 +517,7 @@ describe("ArtistDetailLayout", () => {
         await renderRoute("/artists/triples");
 
         expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("2 videos · 1 highlight");
+        expect(screen.getByRole("link", { name: /^Highlights/ })).toHaveTextContent("1 highlight");
         // The album fixture has 7 songs.
         expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release · 7 songs");
         expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("2 channels");
@@ -421,6 +529,7 @@ describe("ArtistDetailLayout", () => {
         await renderRoute("/artists/triples");
 
         expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("0 videos · 0 highlights");
+        expect(screen.getByRole("link", { name: /^Highlights/ })).toHaveTextContent("0 highlights");
         expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("0 releases · 0 songs");
         expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("0 channels");
         expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("0 members");

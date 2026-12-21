@@ -1,5 +1,5 @@
 import { Navigate, useOutletContext, useSearchParams } from "react-router";
-import { Music, Network, Tv, Users, Video } from "lucide-react";
+import { Music, Network, Sparkles, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useAlbums } from "@/hooks/useAlbums";
@@ -8,6 +8,7 @@ import { useVideos } from "@/hooks/useVideos";
 import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
+import { watchedHighlightsOf } from "../highlights/highlight-with-video";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { ArtistSectionHeader } from "./artist-section-header";
@@ -40,11 +41,13 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     const { data: albums } = useAlbums();
 
     let videoMeta = "";
+    let highlightMeta = "";
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
         const watched = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
-        const highlightCount = watched.reduce((sum, video) => sum + (video.highlights?.length ?? 0), 0);
+        const highlightCount = watchedHighlightsOf(videos, artist.id).length;
         videoMeta = `${countLabel(watched.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
+        highlightMeta = countLabel(highlightCount, "highlight", "highlights");
     }
 
     let musicMeta = "";
@@ -62,6 +65,7 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
 
     return {
         videos: videoMeta,
+        highlights: highlightMeta,
         music: musicMeta,
         channels: countLabel(artist.youtubeChannels.length, "channel", "channels"),
         members: memberMeta,
@@ -106,13 +110,15 @@ export function ArtistDetailPage() {
                     meta={countLabel(ARTIST_DETAIL_COUNT, "detail", "details")}
                     to={artistPath(artist.name, "details")}
                 />
-                <ArtistSectionCard icon={Video} label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
-                <ArtistSectionCard icon={Music} label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
-                <ArtistSectionCard icon={Tv} label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
-                <ArtistSectionCard icon={Users} label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
+                <ArtistSectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
+                <ArtistSectionCard icon={Sparkles} color="highlights" label={artistSectionLabels.highlights} meta={meta.highlights} to={artistPath(artist.name, "highlights")} />
+                <ArtistSectionCard icon={Music} color="music" label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
+                <ArtistSectionCard icon={Tv} color="channels" label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
+                <ArtistSectionCard icon={Users} color="members" label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
                 {relatedCount > 0 && (
                     <ArtistSectionCard
                         icon={Network}
+                        color="related"
                         label={artistSectionLabels.related}
                         meta={countLabel(relatedCount, "artist", "artists")}
                         to={artistPath(artist.name, "related")}

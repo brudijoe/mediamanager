@@ -28,7 +28,7 @@ function getSearchText(video: VideoDto): string {
  * so a copied highlight title ("ChaeWon, HaYeon · bickering, funny") searches for its names
  * and keywords instead of "chaewon," with the comma.
  */
-function getSearchWords(query: string): string[] {
+export function getSearchWords(query: string): string[] {
     return query
         .toLowerCase()
         .split(/[^\p{L}\p{N}]+/u)

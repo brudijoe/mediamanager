@@ -6,6 +6,7 @@ import { artistPath, artistYearPath, type ArtistSection } from "@/lib/slug";
 export const artistSectionLabels: Record<ArtistSection, string> = {
     details: "Details",
     videos: "Videos",
+    highlights: "Highlights",
     music: "Music",
     channels: "Channels",
     members: "Members",

@@ -1,5 +1,5 @@
 import type { VideoDto } from "@/types/types";
-import type { HighlightWithVideo } from "../videos/highlights-by-year";
+import type { HighlightWithVideo } from "../highlights/highlight-with-video";
 
 export type KeywordMatches = {
     videos: VideoDto[];

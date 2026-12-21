@@ -10,13 +10,17 @@ import { HeaderMenu } from "./header-menu";
 import { COVERAGE_PATH, GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
-function navLinkClassName({ isActive }: { isActive: boolean }) {
+/**
+ * The active page on its own color at 15 %, with white text: the colored icon would fade on the
+ * light primary background. Other links stay muted until hovered.
+ */
+function navLinkClassName(isActive: boolean, activeClassName: string) {
   return cn(
     // Icon right of the label, like Keywords and Coverage on the right side of the header.
     // px-2 below lg: with the icons, px-3 would not fit the 320px phone or the 768px header.
     "inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium transition-colors lg:px-3",
     isActive
-      ? "bg-primary text-primary-foreground"
+      ? cn("text-foreground", activeClassName)
       : "text-muted-foreground hover:bg-muted hover:text-foreground",
   );
 }
@@ -53,10 +57,10 @@ export function Header() {
           className="flex flex-1 items-center gap-1"
           aria-label="Main categories"
         >
-          {MAIN_CATEGORIES.map(({ label, href, icon: Icon }) => (
-            <NavLink key={href} to={href} className={navLinkClassName}>
+          {MAIN_CATEGORIES.map(({ label, href, icon: Icon, iconClassName, activeClassName }) => (
+            <NavLink key={href} to={href} className={({ isActive }) => navLinkClassName(isActive, activeClassName)}>
               {label}
-              <Icon aria-hidden="true" className="size-4" />
+              <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
             </NavLink>
           ))}
         </nav>

@@ -18,7 +18,7 @@ export function slugify(text: string): string {
 }
 
 /** Sections of the artist page. Each has its own page, e.g. "/artists/triples/music". */
-export const artistSections = ["details", "videos", "music", "channels", "members", "related"] as const;
+export const artistSections = ["details", "videos", "highlights", "music", "channels", "members", "related"] as const;
 export type ArtistSection = (typeof artistSections)[number];
 
 /**
@@ -52,8 +52,8 @@ export function yearFromSegment(segment: string): string {
     return segment;
 }
 
-/** URL of the videos or releases of one year, e.g. "/artists/triples/videos/2026". */
-export function artistYearPath(artistName: string, section: "videos" | "music", year: string): string {
+/** URL of the videos, highlights or releases of one year, e.g. "/artists/triples/videos/2026". */
+export function artistYearPath(artistName: string, section: "videos" | "highlights" | "music", year: string): string {
     return `${artistPath(artistName, section)}/${yearSegment(year)}`;
 }
 

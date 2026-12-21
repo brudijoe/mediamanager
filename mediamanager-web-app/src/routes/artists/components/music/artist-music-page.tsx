@@ -43,7 +43,7 @@ export function ArtistMusicPage() {
     if (isPending) {
         content = <ArtistMusicSkeleton />;
     } else if (artistAlbums.length === 0) {
-        content = <EmptyState icon={Music} title={`No listened releases of ${artist.name} yet`} />;
+        content = <EmptyState icon={Music} color="music" title={`No listened releases of ${artist.name} yet`} />;
     } else if (filteredAlbums.length === 0) {
         content = <EmptyState icon={SearchX} title="No releases match the filters" />;
     } else {

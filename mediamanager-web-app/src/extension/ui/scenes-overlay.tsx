@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Blend, Send, X } from "lucide-react";
+import { Blend, Send, Sparkles, X } from "lucide-react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { AppLogo } from "@/components/layout/app-logo";
 import { Badge } from "@/components/ui/badge";
@@ -471,6 +471,8 @@ export function ScenesOverlay({
                                 />
                                 <PanelToggle
                                     title="Highlights"
+                                    // Yellow like everywhere in the app, so highlights are found at a glance.
+                                    icon={<Sparkles data-icon="inline-start" className="text-section-highlights" />}
                                     count={loaded.video?.highlights.length ?? 0}
                                     open={shownPanel === "highlights"}
                                     onClick={() => togglePanel("highlights")}

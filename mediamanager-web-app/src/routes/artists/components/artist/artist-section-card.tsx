@@ -1,11 +1,15 @@
 import { Link } from "react-router";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { cn } from "cn";
+import { sectionIconClassNames, type SectionColor } from "@/components/common/section-color";
 import { Card } from "@/components/ui/card";
 
 type ArtistSectionCardProps = {
     /** Icon of the section, e.g. Video. */
     icon?: LucideIcon;
+    /** Color of the icon and its circle; gray without one. */
+    color?: SectionColor;
     /** Shown instead of an icon, e.g. the artist's picture on the card that opens the details. */
     picture?: ReactNode;
     label: string;
@@ -18,7 +22,12 @@ type ArtistSectionCardProps = {
  * A card on the artist page that opens one section, e.g. the videos. Same layout as the cards
  * on the artists page: a round picture or icon on the left, the name and a short info line beside it.
  */
-export function ArtistSectionCard({ icon: Icon, picture, label, meta, to }: ArtistSectionCardProps) {
+export function ArtistSectionCard({ icon: Icon, color, picture, label, meta, to }: ArtistSectionCardProps) {
+    let iconClassName = "bg-muted text-muted-foreground";
+    if (color) {
+        iconClassName = sectionIconClassNames[color];
+    }
+
     return (
         <li>
             <Card className="p-0">
@@ -29,8 +38,8 @@ export function ArtistSectionCard({ icon: Icon, picture, label, meta, to }: Arti
                     {picture}
                     {/* As large and round as the artist's picture, so the names line up. */}
                     {Icon && (
-                        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted">
-                            <Icon aria-hidden="true" className="size-6 text-muted-foreground" />
+                        <span className={cn("flex size-12 shrink-0 items-center justify-center rounded-full", iconClassName)}>
+                            <Icon aria-hidden="true" className="size-6" />
                         </span>
                     )}
                     <span className="min-w-0 flex-1">

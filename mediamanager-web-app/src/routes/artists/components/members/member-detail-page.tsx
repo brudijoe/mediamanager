@@ -6,7 +6,8 @@ import { memberDetailsPath } from "@/lib/slug";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionCard } from "../artist/artist-section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
-import { HighlightsByYear, type HighlightWithVideo } from "../videos/highlights-by-year";
+import type { HighlightWithVideo } from "../highlights/highlight-with-video";
+import { HighlightsByYear } from "../videos/highlights-by-year";
 import { countMemberDetails } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
 
@@ -58,7 +59,7 @@ export function MemberDetailPage() {
             {memberHighlights.length > 0 ? (
                 <HighlightsByYear items={memberHighlights} />
             ) : (
-                <EmptyState icon={Sparkles} title="No highlights featuring this member yet" />
+                <EmptyState icon={Sparkles} color="highlights" title="No highlights featuring this member yet" />
             )}
         </div>
     );

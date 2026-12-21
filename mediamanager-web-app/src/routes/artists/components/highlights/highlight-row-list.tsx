@@ -1,0 +1,60 @@
+import { Link } from "react-router";
+import { MetaLine } from "@/components/common/meta-line";
+import { RatingBadge } from "@/components/common/rating-badge";
+import { videoPath } from "@/lib/slug";
+import { formatHighlightTime, highlightTitle } from "../videos/highlight-label";
+import { videoName } from "../videos/video-name";
+import { VideoThumbnail } from "../videos/video-thumbnail";
+import type { HighlightWithVideo } from "./highlight-with-video";
+
+/** Best rating first, unrated last. A copy, so the cached list keeps its order. */
+function sortByRating(items: HighlightWithVideo[]): HighlightWithVideo[] {
+    return [...items].sort((first, second) => (second.highlight.rating ?? 0) - (first.highlight.rating ?? 0));
+}
+
+/**
+ * One highlight in a box, like a video row: the title, then its video, time and rating.
+ * The whole row opens the video page, where the highlight can be played, edited or deleted.
+ */
+// artistName is our artist's name, because the URL needs it.
+function HighlightRow({ artistName, item }: { artistName: string; item: HighlightWithVideo }) {
+    const { highlight, video } = item;
+    return (
+        <li>
+            <Link
+                to={videoPath(artistName, video.publishedAt, video.id)}
+                className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
+            >
+                <VideoThumbnail url={video.thumbnailUrl} title={video.title || "video"} className="w-20" />
+                <span className="min-w-0 flex-1">
+                    <span className="block break-words font-semibold leading-snug">{highlightTitle(highlight)}</span>
+                    <MetaLine
+                        items={[
+                            <span key="video" className="break-words">{videoName(video)}</span>,
+                            formatHighlightTime(highlight),
+                            highlight.rating !== null && <RatingBadge key="rating" rating={highlight.rating} />,
+                        ]}
+                    />
+                </span>
+            </Link>
+        </li>
+    );
+}
+
+type HighlightRowListProps = {
+    artistName: string;
+    items: HighlightWithVideo[];
+    /** Names the list for screen readers, e.g. "tripleS highlights from 2026". */
+    label: string;
+};
+
+/** Highlights as short rows, best rating first, like the video rows. */
+export function HighlightRowList({ artistName, items, label }: HighlightRowListProps) {
+    return (
+        <ul aria-label={label} className="space-y-1">
+            {sortByRating(items).map((item) => (
+                <HighlightRow key={item.highlight.id} artistName={artistName} item={item} />
+            ))}
+        </ul>
+    );
+}

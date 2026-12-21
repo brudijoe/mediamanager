@@ -44,7 +44,7 @@ export function VideoBoard() {
     // With nothing open at all, two empty columns would only repeat each other.
     if (watchingVideos.length === 0 && toWatchVideos.length === 0) {
         return (
-            <EmptyState icon={Video} title="No videos yet">
+            <EmptyState icon={Video} color="videos" title="No videos yet">
                 <DialogLinkInline />
             </EmptyState>
         );
@@ -72,7 +72,7 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
     const updateDetailsMutation = useUpdateVideoDetails();
 
     if (videos.length === 0) {
-        return <EmptyState icon={Video} title="Not watching anything" />;
+        return <EmptyState icon={Video} color="videos" title="Not watching anything" />;
     }
 
     // Two cards side by side only from 2xl: next to the To-Watch column, smaller
@@ -110,7 +110,7 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
 // New links always start as To-Watch, so "Add link" sits at the end of this column
 // instead of taking a whole row above the page.
 function ToWatchList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: number }) {
-    let list = <EmptyState icon={Video} title="No videos to watch yet" />;
+    let list = <EmptyState icon={Video} color="videos" title="No videos to watch yet" />;
     if (videos.length > 0) {
         list = (
             <div className="grid gap-3">

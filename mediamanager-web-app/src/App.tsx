@@ -13,6 +13,7 @@ import { ArtistDetailsPage } from "@/routes/artists/components/artist/artist-det
 import { ArtistChannelsPage, ArtistMembersPage, ArtistRelatedPage } from "@/routes/artists/components/artist/artist-section-pages";
 import { ArtistMusicPage, ArtistMusicYearPage } from "@/routes/artists/components/music/artist-music-page";
 import { ArtistVideosPage, ArtistVideoYearPage } from "@/routes/artists/components/videos/artist-videos-page";
+import { ArtistHighlightsPage, ArtistHighlightYearPage } from "@/routes/artists/components/highlights/artist-highlights-page";
 import { AlbumDetailPage } from "@/routes/artists/components/music/album-detail-page";
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 import { MemberDetailsPage } from "@/routes/artists/components/members/member-details-page";
@@ -40,6 +41,8 @@ function App() {
           <Route path="videos" element={<ArtistVideosPage />} />
           <Route path="videos/:year" element={<ArtistVideoYearPage />} />
           <Route path="videos/:year/:videoId" element={<VideoDetailPage />} />
+          <Route path="highlights" element={<ArtistHighlightsPage />} />
+          <Route path="highlights/:year" element={<ArtistHighlightYearPage />} />
           <Route path="music" element={<ArtistMusicPage />} />
           <Route path="music/:year" element={<ArtistMusicYearPage />} />
           <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />

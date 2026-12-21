@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { Tags } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SortButton } from "@/components/common/sort-button";
 import { Card } from "@/components/ui/card";
@@ -40,7 +40,7 @@ export function KeywordTable() {
         return <Skeleton role="status" aria-label="Loading keywords" className="h-40 w-full" />;
     }
     if (keywords.length === 0) {
-        return <EmptyState icon={Sparkles} title="No keywords yet" />;
+        return <EmptyState icon={Tags} title="No keywords yet" />;
     }
 
     function sortButton(column: KeywordSortColumn) {
