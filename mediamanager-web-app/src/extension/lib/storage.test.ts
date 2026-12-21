@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { Scene } from "./scenes";
 import { chromeDraftStore } from "./storage";
 
-const scene: Scene = { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [] };
+const scene: Scene = { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], image: null };
 
 // chrome.storage.local in memory, the part the store uses.
 function stubChromeStorage(items: Record<string, unknown> = {}) {

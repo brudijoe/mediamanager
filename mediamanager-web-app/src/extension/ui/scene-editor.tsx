@@ -20,9 +20,13 @@ type SceneEditorProps = {
     playback: Playback;
     /** Where the video is now, for the "set to current time" buttons. */
     currentTime: () => number;
+    /** The frame shown now, for "Use current frame". */
+    captureFrame: () => string | null;
+    /** No frame of this video can be taken (DRM, ADR 0028). */
+    framesBlocked: boolean;
 };
 
-export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime }: SceneEditorProps) {
+export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime, captureFrame, framesBlocked }: SceneEditorProps) {
     const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const timeLabel = formatHighlightTime({ positionSeconds: scene.start, endSeconds: scene.end });
@@ -74,6 +78,8 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, play
                     scene={scene}
                     members={members}
                     keywords={keywords}
+                    captureFrame={captureFrame}
+                    framesBlocked={framesBlocked}
                     onChange={onChange}
                 />
             )}

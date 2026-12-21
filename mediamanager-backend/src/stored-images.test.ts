@@ -5,12 +5,14 @@ import path from 'node:path';
 import { after, before, beforeEach, describe, it, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 import app from './app.js';
-import { artistsTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { artistsTable, membersTable, videoHighlightsTable, videosTable, youtubeChannelsTable } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 
 // The first bytes of a PNG file are enough for the type check.
 const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0]);
 const jpegBytes = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0, 0, 0]);
+// "RIFF", the size, "WEBP": what the extension sends.
+const webpBytes = Buffer.from('RIFF\0\0\0\0WEBPVP8 ', 'latin1');
 
 let imagesDir: string;
 let previousImagesDir: string | undefined;
@@ -290,5 +292,120 @@ describe('serving pictures', () => {
         assert.equal((await app.request('/images/members/00000000-0000-0000-0000-000000000000.png')).status, 404);
         assert.equal((await app.request('/images/members/..%2F..%2Fpackage.json')).status, 404);
         assert.equal((await app.request('/images/videos/00000000-0000-0000-0000-000000000000.png')).status, 404);
+    });
+});
+
+describe('highlight pictures', () => {
+    async function addHighlight() {
+        const [video] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/one' }).returning();
+        const [highlight] = await testDb.insert(videoHighlightsTable).values({ videoId: video.id, positionSeconds: 30 }).returning();
+        return { video, highlight };
+    }
+
+    function sendPicture(videoId: number, highlightId: number, bytes: Buffer) {
+        return jsonRequest(`/videos/${videoId}/highlights/${highlightId}/image`, 'PUT', { image: bytes.toString('base64') });
+    }
+
+    async function findHighlight(id: number) {
+        const [highlight] = await testDb.select().from(videoHighlightsTable).where(eq(videoHighlightsTable.id, id));
+        return highlight;
+    }
+
+    it('keeps the frame, serves it and lists it with the video', async () => {
+        const { video, highlight } = await addHighlight();
+
+        const response = await sendPicture(video.id, highlight.id, webpBytes);
+
+        assert.equal(response.status, 200);
+        const { imageFile } = await response.json() as { imageFile: string };
+        assert.match(imageFile, /^highlights\/[0-9a-f-]{36}\.webp$/);
+        assert.equal((await findHighlight(highlight.id)).imageFile, imageFile);
+
+        const served = await app.request(`/images/${imageFile}`);
+        assert.equal(served.status, 200);
+        assert.equal(served.headers.get('Content-Type'), 'image/webp');
+
+        const listed = await (await app.request('/videos')).json() as { videos: { highlights: { imageFile: string | null }[] }[] };
+        assert.equal(listed.videos[0].highlights[0].imageFile, imageFile);
+    });
+
+    it('replaces the old frame', async () => {
+        const { video, highlight } = await addHighlight();
+        await sendPicture(video.id, highlight.id, webpBytes);
+
+        await sendPicture(video.id, highlight.id, jpegBytes);
+
+        const saved = await findHighlight(highlight.id);
+        assert.match(saved.imageFile!, /\.jpg$/);
+        assert.deepEqual(await storedFiles('highlights'), [path.basename(saved.imageFile!)]);
+    });
+
+    it('rejects bytes that are no picture and text that is no base64', async () => {
+        const { video, highlight } = await addHighlight();
+
+        assert.equal((await sendPicture(video.id, highlight.id, Buffer.from('<html>'))).status, 400);
+        const notBase64 = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}/image`, 'PUT', { image: 'data:image/webp;base64,UklGRg==' });
+        assert.equal(notBase64.status, 400);
+
+        assert.equal((await findHighlight(highlight.id)).imageFile, null);
+        assert.deepEqual(await storedFiles('highlights'), []);
+    });
+
+    it('answers 404 for a highlight of another video and keeps no file', async () => {
+        const { highlight } = await addHighlight();
+        const [otherVideo] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/two' }).returning();
+
+        const response = await sendPicture(otherVideo.id, highlight.id, webpBytes);
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await storedFiles('highlights'), []);
+    });
+
+    it('accepts a frame larger than the usual body limit', async () => {
+        const { video, highlight } = await addHighlight();
+        // About 200 KB as base64: twice the limit of every other route.
+        const largeFrame = Buffer.concat([webpBytes, Buffer.alloc(150 * 1024)]);
+
+        const response = await sendPicture(video.id, highlight.id, largeFrame);
+
+        assert.equal(response.status, 200);
+    });
+
+    it('removes the frame together with the highlight', async () => {
+        const { video, highlight } = await addHighlight();
+        await sendPicture(video.id, highlight.id, webpBytes);
+
+        await app.request(`/videos/${video.id}/highlights/${highlight.id}`, { method: 'DELETE' });
+
+        assert.deepEqual(await storedFiles('highlights'), []);
+    });
+
+    it('remembers that no frames of a video can be taken, until one is saved after all', async () => {
+        const { video, highlight } = await addHighlight();
+
+        const marked = await app.request(`/videos/${video.id}/frames-blocked`, { method: 'PUT' });
+
+        assert.equal(marked.status, 204);
+        const listed = await (await app.request('/videos')).json() as { videos: { framesBlocked: boolean }[] };
+        assert.equal(listed.videos[0].framesBlocked, true);
+
+        await sendPicture(video.id, highlight.id, webpBytes);
+
+        const [saved] = await testDb.select().from(videosTable).where(eq(videosTable.id, video.id));
+        assert.equal(saved.framesBlocked, false);
+    });
+
+    it('answers 404 when marking the frames of an unknown video', async () => {
+        assert.equal((await app.request('/videos/999/frames-blocked', { method: 'PUT' })).status, 404);
+        assert.equal((await app.request('/videos/abc/frames-blocked', { method: 'PUT' })).status, 404);
+    });
+
+    it('removes the frames together with the video', async () => {
+        const { video, highlight } = await addHighlight();
+        await sendPicture(video.id, highlight.id, webpBytes);
+
+        await app.request(`/videos/${video.id}`, { method: 'DELETE' });
+
+        assert.deepEqual(await storedFiles('highlights'), []);
     });
 });

@@ -14,6 +14,8 @@ type SendScenesInput = {
     scenes: Scene[];
     /** Where the user is in the video; a new video is saved as "Watching" at this point. */
     currentSeconds: number;
+    /** The player cannot take frames of this video (DRM), so the video is marked (ADR 0028). */
+    framesBlocked?: boolean;
 };
 
 type SendScenesResult = {
@@ -56,6 +58,19 @@ export async function addMissingMembers(api: Api, video: Video, artistId: number
 }
 
 /**
+ * Sends a highlight's picture. A picture that fails does not undo the saved
+ * highlight (ADR 0027): the app shows the video's thumbnail instead, and
+ * "Use current frame" can send it again later.
+ */
+export async function sendPicture(api: Api, videoId: number, highlightId: number, frame: string): Promise<void> {
+    try {
+        await api.setHighlightImage(videoId, highlightId, frame);
+    } catch {
+        // Nothing to undo: the highlight is saved, only without its picture.
+    }
+}
+
+/**
  * Saves the video if needed, then every finished scene as a highlight. A scene
  * the API rejects stays in the list with its error, so nothing is lost.
  */
@@ -75,11 +90,25 @@ export async function sendScenes(input: SendScenesInput): Promise<SendScenesResu
 
     const failed: Scene[] = [];
     for (const scene of ready) {
+        let highlightId: number;
         try {
-            await api.addHighlight(video.id, toHighlightInput(scene));
+            const highlight = await api.addHighlight(video.id, toHighlightInput(scene));
+            highlightId = highlight.id;
         } catch (error) {
             const message = error instanceof Error ? error.message : "Could not save the scene.";
             failed.push({ ...scene, error: message });
+            continue;
+        }
+        if (scene.image) {
+            await sendPicture(api, video.id, highlightId, scene.image);
+        }
+    }
+
+    if (input.framesBlocked && !video.framesBlocked) {
+        try {
+            await api.markFramesBlocked(video.id);
+        } catch {
+            // Only the placeholder's text depends on it; the highlights are saved.
         }
     }
 

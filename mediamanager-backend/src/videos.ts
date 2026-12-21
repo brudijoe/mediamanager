@@ -22,6 +22,7 @@ import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody, positionSeconds } from 
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { removeImage, storeImage } from './lib/images.js';
 
 const app = new Hono();
 const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
@@ -100,6 +101,14 @@ const highlightSchema = z.object({
     (highlight) => highlight.endSeconds === null || highlight.endSeconds > highlight.positionSeconds,
     { message: 'The end must be after the start.', path: ['endSeconds'] },
 );
+
+// A frame from the extension as base64, about 33,000 characters (ADR 0027). The limit
+// leaves room for busy frames and stays below the route's body limit in app.ts.
+export const MAX_HIGHLIGHT_IMAGE_LENGTH = 500_000;
+
+const highlightImageSchema = z.object({
+    image: z.string().min(1).max(MAX_HIGHLIGHT_IMAGE_LENGTH).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+});
 
 async function fetchVideoMetadata(
     url: string,
@@ -547,8 +556,64 @@ app.delete('/:id/highlights/:highlightId', async (context) => {
     const deleted = await db.delete(videoHighlightsTable).where(and(
         eq(videoHighlightsTable.id, highlightId),
         eq(videoHighlightsTable.videoId, videoId),
-    )).returning({ id: videoHighlightsTable.id });
+    )).returning({ imageFile: videoHighlightsTable.imageFile });
     if (deleted.length === 0) return context.json({ error: 'Highlight not found.' }, 404);
+    await removeImage(deleted[0].imageFile);
+    return context.body(null, 204);
+});
+
+// Sets the picture of a highlight: a frame the extension took from the video (ADR 0027).
+app.put('/:id/highlights/:highlightId/image', jsonBody(highlightImageSchema, 'Please provide a picture as base64.'), async (context) => {
+    const videoId = Number(context.req.param('id'));
+    const highlightId = Number(context.req.param('highlightId'));
+    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
+        return context.json({ error: 'Highlight not found.' }, 404);
+    }
+    const highlightMatches = and(
+        eq(videoHighlightsTable.id, highlightId),
+        eq(videoHighlightsTable.videoId, videoId),
+    );
+
+    const [existing] = await db.select({ imageFile: videoHighlightsTable.imageFile })
+        .from(videoHighlightsTable)
+        .where(highlightMatches)
+        .limit(1);
+    if (!existing) return context.json({ error: 'Highlight not found.' }, 404);
+
+    const bytes = Buffer.from(context.req.valid('json').image, 'base64');
+    const imageFile = await storeImage('highlights', bytes);
+    if (!imageFile) {
+        return context.json({ error: 'The picture must be a JPEG, PNG, WebP or GIF.' }, 400);
+    }
+
+    const updated = await db.update(videoHighlightsTable)
+        .set({ imageFile })
+        .where(highlightMatches)
+        .returning({ id: videoHighlightsTable.id });
+    if (updated.length === 0) {
+        // Deleted while the picture was written: the file would belong to nothing.
+        await removeImage(imageFile);
+        return context.json({ error: 'Highlight not found.' }, 404);
+    }
+    await removeImage(existing.imageFile);
+    // A frame was taken after all, so the video's frames are not blocked (ADR 0028).
+    await db.update(videosTable).set({ framesBlocked: false }).where(eq(videosTable.id, videoId));
+    return context.json({ imageFile });
+});
+
+// The extension cannot take frames of this video (DRM), so its highlights get no picture (ADR 0028).
+app.put('/:id/frames-blocked', async (context) => {
+    const videoId = Number(context.req.param('id'));
+    if (!Number.isSafeInteger(videoId) || videoId < 1) {
+        return context.json({ error: 'Video not found.' }, 404);
+    }
+    const updated = await db.update(videosTable)
+        .set({ framesBlocked: true })
+        .where(eq(videosTable.id, videoId))
+        .returning({ id: videosTable.id });
+    if (updated.length === 0) {
+        return context.json({ error: 'Video not found.' }, 404);
+    }
     return context.body(null, 204);
 });
 
@@ -636,10 +701,19 @@ app.post('/:id/refresh', youtubeRateLimit, async (context) => {
 app.delete('/:id', async (context) => {
     const id = Number(context.req.param('id'));
 
+    // The database removes the highlights with the video (cascade), but not their picture files.
+    const highlightImages = await db
+        .select({ imageFile: videoHighlightsTable.imageFile })
+        .from(videoHighlightsTable)
+        .where(eq(videoHighlightsTable.videoId, id));
+
     await db
         .delete(videosTable)
         .where(eq(videosTable.id, id));
 
+    for (const highlight of highlightImages) {
+        await removeImage(highlight.imageFile);
+    }
     return context.body(null, 204);
 });
 

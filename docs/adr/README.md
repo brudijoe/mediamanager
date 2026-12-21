@@ -16,7 +16,7 @@ choice is not undone by accident.
 | [0008](./0008-music-albums-from-youtube-music.md) | Music albums from YouTube Music | 2026-12-06 |
 | [0009](./0009-skipped-songs.md) | Skipped songs | 2026-12-14 |
 | [0010](./0010-subtitle-check-reads-the-watch-page.md) | Subtitle check reads the watch page, not the Data API | 2026-12-15 |
-| [0011](./0011-stored-member-and-channel-pictures.md) | Member and channel pictures are stored on the Pi | 2026-12-15 |
+| [0011](./0011-stored-member-and-channel-pictures.md) | Member and channel pictures are stored on the Pi (highlight pictures added by 0027) | 2026-12-15 |
 | [0012](./0012-music-video-marker-for-songs.md) | Music video marker for songs, filled in once at startup | 2026-12-18 |
 | [0013](./0013-subtitles-only-for-korean-videos.md) | Subtitles only for Korean videos | 2026-12-18 |
 | [0014](./0014-highlights-are-scenes-from-a-browser-extension.md) | Highlights are scenes, marked on YouTube with a browser extension | 2026-12-19 |
@@ -32,6 +32,8 @@ choice is not undone by accident.
 | [0024](./0024-video-description-is-optional.md) | A video's description is optional | 2026-12-21 |
 | [0025](./0025-video-takes-over-its-only-highlight-title.md) | A video can take over the title of its only highlight | 2026-12-21 |
 | [0026](./0026-highlights-rated-1-to-10-without-skip.md) | Highlights are rated from 1 to 10, without a skip | 2026-12-21 |
+| [0027](./0027-highlight-pictures-from-the-video.md) | A highlight gets a picture from its own scene (no picture possible added by 0028) | 2026-12-21 |
+| [0028](./0028-video-remembers-when-no-picture-is-possible.md) | A video remembers when no picture of a scene is possible | 2026-12-21 |
 
 ## Adding a record
 

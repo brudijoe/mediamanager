@@ -19,7 +19,35 @@ export type Player = {
     /** Calls the listener when the video starts, stops or moves on (also by a jump); returns the unsubscribe. */
     subscribe(listener: () => void): () => void;
     showRanges(ranges: TimelineRange[]): void;
+    /**
+     * The frame shown now as a 640×360 WebP `data:` URL, the highlight's picture
+     * (ADR 0027); null when there is none to take (an ad, DRM, nothing loaded yet).
+     */
+    captureFrame(): string | null;
+    /**
+     * No frame of this video can ever be taken: it is protected (DRM) or the browser
+     * refused to read it. An ad or a video still loading does not count (ADR 0028).
+     */
+    framesBlocked(): boolean;
 };
+
+/** Size of a highlight's picture: small enough for a list, about 25 KB as WebP. */
+export const FRAME_WIDTH = 640;
+export const FRAME_HEIGHT = 360;
+
+/**
+ * The part of a video that fills a 16:9 picture, cut in the middle like
+ * `object-cover`: the sides of a wider video, top and bottom of a vertical one.
+ */
+export function frameCrop(videoWidth: number, videoHeight: number): { x: number; y: number; width: number; height: number } {
+    const frameRatio = FRAME_WIDTH / FRAME_HEIGHT;
+    if (videoWidth / videoHeight > frameRatio) {
+        const width = videoHeight * frameRatio;
+        return { x: (videoWidth - width) / 2, y: 0, width, height: videoHeight };
+    }
+    const height = videoWidth / frameRatio;
+    return { x: 0, y: (videoHeight - height) / 2, width: videoWidth, height };
+}
 
 /** Position on the timeline in percent of the video's length. */
 export function rangePosition(range: TimelineRange, duration: number): { left: number; width: number } | null {

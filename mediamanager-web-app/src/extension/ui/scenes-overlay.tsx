@@ -11,7 +11,7 @@ import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
 import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
 import { saveDetails, type EditedDetails } from "../lib/save-details";
-import { addMissingMembers, sendScenes } from "../lib/send";
+import { addMissingMembers, sendPicture, sendScenes } from "../lib/send";
 import type { DraftStore, VideoDraft } from "../lib/storage";
 import type { Artist, HighlightInput, Member, Video } from "../lib/types";
 import type { SceneCommand } from "../view-state";
@@ -249,7 +249,9 @@ export function ScenesOverlay({
             // Read the time now: the update runs later, when the video has moved on.
             const seconds = player.currentTime();
             if (command === "start") {
-                setDraft(withScenes((current) => startScene(current, seconds)));
+                // Taken now, like the time: the scene's picture (ADR 0027).
+                const frame = player.captureFrame();
+                setDraft(withScenes((current) => startScene(current, seconds, frame)));
                 // The user watches the scene now (ending the last one paused
                 // the video); the overlay would hide it.
                 player.play();
@@ -323,13 +325,16 @@ export function ScenesOverlay({
         setAttempt((count) => count + 1);
     }
 
-    async function saveHighlight(highlightId: number, highlight: HighlightInput) {
+    async function saveHighlight(highlightId: number, highlight: HighlightInput, image: string | null) {
         if (!video) {
             return;
         }
         // The highlight may name a member who is not in the video yet; the backend only accepts those in it.
         await addMissingMembers(api, video, artistId, highlight.memberIds);
         await api.updateHighlight(video.id, highlightId, highlight);
+        if (image) {
+            await sendPicture(api, video.id, highlightId, image);
+        }
         // The new times and title show at once; the reload confirms them.
         const saved = await api.findVideo(youtubeId);
         setLoaded((current) => (current ? { ...current, video: saved } : current));
@@ -365,6 +370,7 @@ export function ScenesOverlay({
                 videoMemberIds: chosenMemberIds,
                 scenes,
                 currentSeconds: player.currentTime(),
+                framesBlocked: player.framesBlocked(),
             });
             setLoaded({ ...loaded, video: result.video });
             // The chosen members are on the video now, so Mediamanager's list takes over.
@@ -544,6 +550,8 @@ export function ScenesOverlay({
                                     members={highlightMembers}
                                     keywords={loaded?.keywords ?? []}
                                     currentTime={() => player.currentTime()}
+                                    captureFrame={() => player.captureFrame()}
+                                    framesBlocked={player.framesBlocked()}
                                     onSave={saveHighlight}
                                     onDelete={deleteHighlight}
                                 />
@@ -561,6 +569,8 @@ export function ScenesOverlay({
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
                                         playback={playbackFor(`scene-${scene.id}`, scene.start, scene.end)}
                                         currentTime={() => player.currentTime()}
+                                        captureFrame={() => player.captureFrame()}
+                                        framesBlocked={player.framesBlocked()}
                                     />
                                 ))}
                             </ol>

@@ -2,25 +2,28 @@ import { describe, expect, it } from "vitest";
 import { endScene, startScene, sceneProblem, toHighlightInput, toggleItem, type Scene } from "./scenes";
 
 function scene(overrides: Partial<Scene> = {}): Scene {
-    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], ...overrides };
+    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], image: null, ...overrides };
 }
 
 const ids = () => "new";
 
 describe("startScene and endScene", () => {
     it("starts a scene and ends it with the buttons", () => {
-        const started = startScene([], 565.4, ids);
+        const started = startScene([], 565.4, "data:image/webp;base64,AAAA", ids);
 
-        expect(started).toEqual([scene({ id: "new", end: null })]);
-        expect(endScene(started, 590.9)).toEqual([scene({ id: "new", end: 590 })]);
+        expect(started).toEqual([scene({ id: "new", end: null, image: "data:image/webp;base64,AAAA" })]);
+        expect(endScene(started, 590.9)).toEqual([scene({ id: "new", end: 590, image: "data:image/webp;base64,AAAA" })]);
     });
 
-    it("moves the start of a scene that is still open", () => {
-        expect(startScene([scene({ end: null })], 570, ids)).toEqual([scene({ start: 570, end: null })]);
+    it("moves the start of a scene that is still open, with the frame of the new start", () => {
+        const open = scene({ end: null, image: "data:image/webp;base64,OLD" });
+
+        expect(startScene([open], 570, "data:image/webp;base64,NEW", ids))
+            .toEqual([scene({ start: 570, end: null, image: "data:image/webp;base64,NEW" })]);
     });
 
     it("starts a second scene once the first one has an end", () => {
-        const scenes = startScene([scene()], 700, ids);
+        const scenes = startScene([scene()], 700, null, ids);
 
         expect(scenes).toHaveLength(2);
         expect(scenes[1]).toMatchObject({ start: 700, end: null });

@@ -4,9 +4,10 @@ import path from 'node:path';
 
 // Member and channel pictures are downloaded once and kept on the Pi, so they stay
 // even when the source page changes or goes offline (docs/adr/0011-stored-member-and-channel-pictures.md).
+// Highlight pictures are frames the extension took from the video (ADR 0027).
 // Video thumbnails and album covers still load from YouTube.
 
-export type ImageKind = 'members' | 'channels';
+export type ImageKind = 'members' | 'channels' | 'highlights';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -41,11 +42,16 @@ const imageTypes: ImageType[] = [
     },
 ];
 
-/** A file name as storeImage creates it, e.g. "members/0b5e…-….jpg". Nothing else is served. */
-const storedFilePattern = /^(members|channels)\/[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
+/** A file name as writeImage creates it, e.g. "members/0b5e…-….jpg". Nothing else is served. */
+const storedFilePattern = /^(members|channels|highlights)\/[0-9a-f-]{36}\.(jpg|png|webp|gif)$/;
 
 /** Thrown for links that do not lead to a usable picture. The message is shown to the user. */
 export class ImageDownloadError extends Error {}
+
+/** The type of a picture, read from its first bytes, or undefined when it is none we keep. */
+function findImageType(bytes: Buffer): ImageType | undefined {
+    return imageTypes.find((item) => item.matches(bytes));
+}
 
 /** Where the pictures are kept. In Docker this folder is a volume, so a new image keeps them. */
 function getImagesDir(): string {
@@ -73,7 +79,7 @@ async function downloadImage(url: string): Promise<{ bytes: Buffer; type: ImageT
         throw new ImageDownloadError('The picture is larger than 5 MB.');
     }
 
-    const type = imageTypes.find((item) => item.matches(bytes));
+    const type = findImageType(bytes);
     if (!type) {
         throw new ImageDownloadError('This link does not lead to a JPEG, PNG, WebP or GIF picture.');
     }
@@ -81,11 +87,10 @@ async function downloadImage(url: string): Promise<{ bytes: Buffer; type: ImageT
 }
 
 /**
- * Downloads a picture and keeps it on the Pi. Returns the file name to save in the
- * database. Every picture gets a new name, so browsers can cache it forever.
+ * Keeps a picture on the Pi and returns the file name to save in the database.
+ * Every picture gets a new name, so browsers can cache it forever.
  */
-export async function downloadAndStoreImage(kind: ImageKind, url: string): Promise<string> {
-    const { bytes, type } = await downloadImage(url);
+async function writeImage(kind: ImageKind, bytes: Buffer, type: ImageType): Promise<string> {
     const file = `${kind}/${randomUUID()}.${type.extension}`;
     const fullPath = path.join(getImagesDir(), file);
 
@@ -94,6 +99,24 @@ export async function downloadAndStoreImage(kind: ImageKind, url: string): Promi
     await writeFile(`${fullPath}.partial`, bytes);
     await rename(`${fullPath}.partial`, fullPath);
     return file;
+}
+
+/** Downloads a picture and keeps it on the Pi. Returns the file name to save in the database. */
+export async function downloadAndStoreImage(kind: ImageKind, url: string): Promise<string> {
+    const { bytes, type } = await downloadImage(url);
+    return writeImage(kind, bytes, type);
+}
+
+/**
+ * Keeps a picture that was sent along, e.g. a frame the extension took from the
+ * video. Returns the file name, or null when the bytes are no JPEG, PNG, WebP or GIF.
+ */
+export async function storeImage(kind: ImageKind, bytes: Buffer): Promise<string | null> {
+    const type = findImageType(bytes);
+    if (!type) {
+        return null;
+    }
+    return writeImage(kind, bytes, type);
 }
 
 /** Removes a picture that is no longer used. A failure only leaves an unused file behind. */

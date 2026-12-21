@@ -135,7 +135,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A stored member or channel picture */
+        /** A stored member, channel or highlight picture */
         get: operations["getStoredImage"];
         put?: never;
         post?: never;
@@ -265,6 +265,46 @@ export interface paths {
         head?: never;
         /** Update a video highlight */
         patch: operations["updateVideoHighlight"];
+        trace?: never;
+    };
+    "/videos/{id}/frames-blocked": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Remember that no frames of this video can be taken (DRM)
+         * @description Set by the extension; its highlights then show "No picture possible" (ADR 0028).
+         */
+        put: operations["markVideoFramesBlocked"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/videos/{id}/highlights/{highlightId}/image": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set a highlight's picture, a frame the extension took from the video
+         * @description Replaces the highlight's picture; the old file is deleted (ADR 0027). Also clears the video's framesBlocked (ADR 0028).
+         */
+        put: operations["setVideoHighlightImage"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/albums": {
@@ -644,6 +684,8 @@ export interface components {
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
             highlights: components["schemas"]["VideoHighlight"][];
+            /** @description The extension cannot take frames of this video (DRM), so its highlights get no picture (ADR 0028). False again once a frame is saved. */
+            framesBlocked: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -679,10 +721,23 @@ export interface components {
             rating: number | null;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
+            /** @description Frame of the scene stored on the server, served at /images/{imageFile}. Null until the extension took one; the app then shows the video's thumbnail. */
+            imageFile: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        HighlightImageInput: {
+            /**
+             * Format: byte
+             * @description The picture as base64 without a `data:` prefix; a 640×360 WebP from the extension.
+             */
+            image: string;
+        };
+        HighlightImage: {
+            /** @description The stored picture, served at /images/{imageFile}. */
+            imageFile: string;
         };
         /** @enum {string} */
         ReleaseType: "album" | "ep" | "single";
@@ -1305,7 +1360,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                kind: "members" | "channels";
+                kind: "members" | "channels" | "highlights";
                 file: string;
             };
             cookie?: never;
@@ -1693,7 +1748,7 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Highlight deleted */
+            /** @description Highlight and its picture deleted */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -1756,6 +1811,107 @@ export interface operations {
             };
             /** @description Video or highlight not found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    markVideoFramesBlocked: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Marked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setVideoHighlightImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+                highlightId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HighlightImageInput"];
+            };
+        };
+        responses: {
+            /** @description Picture saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightImage"];
+                };
+            };
+            /** @description Not base64, or no JPEG, PNG, WebP or GIF */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Video or highlight not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Larger than 512 KB */
+            413: {
                 headers: {
                     [name: string]: unknown;
                 };

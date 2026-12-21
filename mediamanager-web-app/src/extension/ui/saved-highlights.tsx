@@ -22,8 +22,15 @@ type SavedHighlightsProps = {
     playbackFor: (highlight: Highlight) => Playback;
     /** Where the video is now, for the "set to current time" buttons while editing. */
     currentTime: () => number;
-    /** Saves the changed highlight in Mediamanager; throws with the reason when it fails. */
-    onSave: (highlightId: number, highlight: HighlightInput) => Promise<void>;
+    /** The frame shown now, for "Use current frame" while editing. */
+    captureFrame: () => string | null;
+    /** No frame of this video can be taken (DRM, ADR 0028). */
+    framesBlocked: boolean;
+    /**
+     * Saves the changed highlight in Mediamanager, with a new picture when one was
+     * taken; throws with the reason when it fails.
+     */
+    onSave: (highlightId: number, highlight: HighlightInput, image: string | null) => Promise<void>;
     /** Deletes the highlight in Mediamanager; throws with the reason when it fails. */
     onDelete: (highlightId: number) => Promise<void>;
 };
@@ -59,6 +66,8 @@ function toScene(highlight: Highlight): Scene {
         rating: highlight.rating,
         memberIds: highlight.members.map((member) => member.id),
         keywords: highlight.keywords,
+        // Only a newly taken frame; the saved picture stays on the server.
+        image: null,
     };
 }
 
@@ -67,7 +76,7 @@ function toScene(highlight: Highlight): Scene {
  * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
  * happen in the row.
  */
-function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, onSave, onDelete }: SavedHighlightRowProps) {
+function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
     const playback = playbackFor(highlight);
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
@@ -92,13 +101,16 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
             <HighlightEditor
                 scene={editing}
                 savedDescription={highlight.description?.trim() ?? ""}
+                hasSavedPicture={highlight.imageFile !== null}
                 members={members}
                 keywords={keywords}
                 currentTime={currentTime}
+                captureFrame={captureFrame}
+                framesBlocked={framesBlocked}
                 onChange={setEditing}
                 onCancel={() => setEditing(null)}
                 onSave={async () => {
-                    await onSave(highlight.id, toHighlightInput(editing));
+                    await onSave(highlight.id, toHighlightInput(editing), editing.image);
                     setEditing(null);
                 }}
             />
@@ -150,9 +162,12 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
 type HighlightEditorProps = {
     scene: Scene;
     savedDescription: string;
+    hasSavedPicture: boolean;
     members: Member[];
     keywords: string[];
     currentTime: () => number;
+    captureFrame: () => string | null;
+    framesBlocked: boolean;
     onChange: (scene: Scene) => void;
     onCancel: () => void;
     /** Throws with the reason when saving fails. */
@@ -160,7 +175,7 @@ type HighlightEditorProps = {
 };
 
 /** A saved highlight with the fields of a new scene; cancel and save take the place of its actions. */
-function HighlightEditor({ scene, savedDescription, members, keywords, currentTime, onChange, onCancel, onSave }: HighlightEditorProps) {
+function HighlightEditor({ scene, savedDescription, hasSavedPicture, members, keywords, currentTime, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const problem = sceneProblem(scene);
@@ -196,6 +211,9 @@ function HighlightEditor({ scene, savedDescription, members, keywords, currentTi
                 members={members}
                 keywords={keywords}
                 savedDescription={savedDescription}
+                hasSavedPicture={hasSavedPicture}
+                captureFrame={captureFrame}
+                framesBlocked={framesBlocked}
                 onChange={(changes) => onChange({ ...scene, ...changes })}
             />
             <FieldError>{error}</FieldError>

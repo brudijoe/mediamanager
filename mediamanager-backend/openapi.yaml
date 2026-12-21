@@ -4,8 +4,8 @@ info:
   version: 1.0.0
   description: >
     API for saved YouTube videos and music albums.
-    Every request body may be at most 100 KB; a larger one is answered with
-    413 and `{ error }`, like every other error.
+    Every request body may be at most 100 KB (a highlight's picture 512 KB);
+    a larger one is answered with 413 and `{ error }`, like every other error.
 paths:
   /artists:
     get:
@@ -330,7 +330,7 @@ paths:
   /images/{kind}/{file}:
     get:
       operationId: getStoredImage
-      summary: A stored member or channel picture
+      summary: A stored member, channel or highlight picture
       parameters:
         - name: kind
           in: path
@@ -340,6 +340,7 @@ paths:
             enum:
               - members
               - channels
+              - highlights
         - name: file
           in: path
           required: true
@@ -650,9 +651,82 @@ paths:
             type: integer
       responses:
         "204":
-          description: Highlight deleted
+          description: Highlight and its picture deleted
         "404":
           description: Highlight not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /videos/{id}/frames-blocked:
+    put:
+      operationId: markVideoFramesBlocked
+      summary: Remember that no frames of this video can be taken (DRM)
+      description: Set by the extension; its highlights then show "No picture possible" (ADR 0028).
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+      responses:
+        "204":
+          description: Marked
+        "404":
+          description: Video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /videos/{id}/highlights/{highlightId}/image:
+    put:
+      operationId: setVideoHighlightImage
+      summary: Set a highlight's picture, a frame the extension took from the video
+      description: >-
+        Replaces the highlight's picture; the old file is deleted (ADR 0027). Also clears
+        the video's framesBlocked (ADR 0028).
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+        - name: highlightId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/HighlightImageInput"
+      responses:
+        "200":
+          description: Picture saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HighlightImage"
+        "400":
+          description: Not base64, or no JPEG, PNG, WebP or GIF
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Video or highlight not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "413":
+          description: Larger than 512 KB
           content:
             application/json:
               schema:
@@ -1617,6 +1691,7 @@ components:
         - keywords
         - members
         - highlights
+        - framesBlocked
         - createdAt
         - updatedAt
       properties:
@@ -1704,6 +1779,11 @@ components:
           maxItems: 100
           items:
             $ref: "#/components/schemas/VideoHighlight"
+        framesBlocked:
+          type: boolean
+          description: >-
+            The extension cannot take frames of this video (DRM), so its highlights
+            get no picture (ADR 0028). False again once a frame is saved.
         createdAt:
           type: string
           format: date-time
@@ -1792,6 +1872,7 @@ components:
         - rating
         - keywords
         - members
+        - imageFile
         - createdAt
         - updatedAt
       properties:
@@ -1826,12 +1907,36 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/VideoMember"
+        imageFile:
+          type: string
+          nullable: true
+          description: >-
+            Frame of the scene stored on the server, served at /images/{imageFile}.
+            Null until the extension took one; the app then shows the video's thumbnail.
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+    HighlightImageInput:
+      type: object
+      required:
+        - image
+      properties:
+        image:
+          type: string
+          format: byte
+          maxLength: 500000
+          description: The picture as base64 without a `data:` prefix; a 640×360 WebP from the extension.
+    HighlightImage:
+      type: object
+      required:
+        - imageFile
+      properties:
+        imageFile:
+          type: string
+          description: The stored picture, served at /images/{imageFile}.
     ReleaseType:
       type: string
       enum: [album, ep, single]

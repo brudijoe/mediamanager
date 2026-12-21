@@ -3,7 +3,7 @@ import { readStoredImage } from './lib/images.js';
 
 const app = new Hono();
 
-// Member and channel pictures, e.g. /images/members/<uuid>.jpg.
+// Member, channel and highlight pictures, e.g. /images/members/<uuid>.jpg.
 app.get('/:kind/:file', async (context) => {
     const image = await readStoredImage(`${context.req.param('kind')}/${context.req.param('file')}`);
     if (!image) {

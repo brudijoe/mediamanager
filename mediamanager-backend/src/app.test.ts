@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it, type TestContext } from 'node:test';
 import { db } from './db/index.js';
-import app, { MAX_BODY_BYTES } from './app.js';
+import app, { MAX_BODY_BYTES, MAX_PICTURE_BODY_BYTES } from './app.js';
 import { MAX_KEYWORDS_PER_ITEM, MAX_MEMBERS_PER_ITEM } from './videos.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
@@ -284,6 +284,16 @@ describe('Request limits', () => {
 
         assert.equal(response.status, 413);
         assert.deepEqual(await response.json(), { error: 'The request is too large.' });
+    });
+
+    it('answers a highlight picture larger than its own limit with 413', async (t) => {
+        forbidDatabase(t);
+
+        const response = await app.request('/videos/8/highlights/3/image', jsonRequest('PUT', {
+            image: 'a'.repeat(MAX_PICTURE_BODY_BYTES),
+        }));
+
+        assert.equal(response.status, 413);
     });
 
     it('rejects a video URL longer than the limit', async (t) => {

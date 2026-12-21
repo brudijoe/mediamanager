@@ -11,6 +11,11 @@ export type Scene = {
     rating: number | null;
     memberIds: number[];
     keywords: string[];
+    /**
+     * A frame of the scene as a `data:` URL, sent as the highlight's picture (ADR 0027).
+     * Null when the player gave none (an ad, DRM); drafts kept from before have none either.
+     */
+    image: string | null;
     /** Why sending failed, shown on the scene until the next attempt. */
     error?: string;
 };
@@ -19,14 +24,17 @@ function newSceneId(): string {
     return crypto.randomUUID();
 }
 
-/** Starts a scene at this second; an open scene gets this start instead. */
-export function startScene(scenes: Scene[], seconds: number, createId = newSceneId): Scene[] {
+/**
+ * Starts a scene at this second with the frame shown there; an open scene gets
+ * this start and frame instead.
+ */
+export function startScene(scenes: Scene[], seconds: number, image: string | null, createId = newSceneId): Scene[] {
     const second = Math.max(0, Math.floor(seconds));
     const open = scenes.find((scene) => scene.end === null);
     if (open) {
-        return updateScene(scenes, open.id, { start: second });
+        return updateScene(scenes, open.id, { start: second, image });
     }
-    return [...scenes, { id: createId(), start: second, end: null, description: "", rating: null, memberIds: [], keywords: [] }];
+    return [...scenes, { id: createId(), start: second, end: null, description: "", rating: null, memberIds: [], keywords: [], image }];
 }
 
 /** Ends the open scene at this second; nothing happens without one or before its start. */

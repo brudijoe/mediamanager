@@ -23,6 +23,8 @@ const player: Player = {
     isPaused: () => true,
     subscribe: () => () => {},
     showRanges: () => {},
+    captureFrame: () => null,
+    framesBlocked: () => false,
 };
 
 const store: DraftStore = {

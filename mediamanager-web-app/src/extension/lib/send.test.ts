@@ -7,15 +7,63 @@ import { createArtist, createFakeBackend, createVideo } from "../testing/fake-ba
 const triples = createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }, { id: 4, name: "HaYeon" }]);
 
 function scene(overrides: Partial<Scene> = {}): Scene {
-    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [4, 1], keywords: ["funny", "bickering"], ...overrides };
+    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [4, 1], keywords: ["funny", "bickering"], image: null, ...overrides };
 }
 
-function setup(videos = [createVideo({ artistId: 1, artistName: "tripleS" })]) {
-    const backend = createFakeBackend({ videos, artists: [triples], keywords: ["funny", "bickering"] });
+function setup(videos = [createVideo({ artistId: 1, artistName: "tripleS" })], pictureError?: string) {
+    const backend = createFakeBackend({ videos, artists: [triples], keywords: ["funny", "bickering"], pictureError });
     return { backend, api: createApi(backend.transport) };
 }
 
 describe("sendScenes", () => {
+    it("sends the scene's frame as the highlight's picture", async () => {
+        const { backend, api } = setup();
+
+        const result = await sendScenes({
+            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], artistId: 1, videoMemberIds: null,
+            scenes: [scene({ image: "data:image/webp;base64,UklGRg==" }), scene({ id: "b", start: 700, end: 720 })], currentSeconds: 600,
+        });
+
+        const [withFrame, withoutFrame] = result.video.highlights;
+        expect(backend.pictures.get(withFrame.id)).toBe("UklGRg==");
+        expect(withFrame.imageFile).not.toBeNull();
+        expect(withoutFrame.imageFile).toBeNull();
+    });
+
+    it("keeps the highlight when its picture fails", async () => {
+        const { backend, api } = setup(undefined, "No space left.");
+
+        const result = await sendScenes({
+            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], artistId: 1, videoMemberIds: null,
+            scenes: [scene({ image: "data:image/webp;base64,UklGRg==" })], currentSeconds: 600,
+        });
+
+        expect(result.scenes).toEqual([]);
+        expect(result.video.highlights).toMatchObject([{ positionSeconds: 565, imageFile: null }]);
+    });
+
+    it("marks the video when the player cannot take its frames", async () => {
+        const { backend, api } = setup();
+
+        const result = await sendScenes({
+            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], artistId: 1, videoMemberIds: null,
+            scenes: [scene()], currentSeconds: 600, framesBlocked: true,
+        });
+
+        expect(result.video.framesBlocked).toBe(true);
+    });
+
+    it("does not mark a video whose frames can be taken", async () => {
+        const { backend, api } = setup();
+
+        const result = await sendScenes({
+            api, youtubeId: "hOavoHSG7qc", video: backend.videos[0], artistId: 1, videoMemberIds: null,
+            scenes: [scene()], currentSeconds: 600, framesBlocked: false,
+        });
+
+        expect(result.video.framesBlocked).toBe(false);
+    });
+
     it("saves a scene as a highlight and adds its members to the video", async () => {
         const { backend, api } = setup();
 

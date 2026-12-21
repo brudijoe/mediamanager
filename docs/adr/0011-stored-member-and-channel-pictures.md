@@ -1,6 +1,6 @@
 # 0011: Member and channel pictures are stored on the Pi
 
-- **Status:** Accepted
+- **Status:** Accepted; highlight pictures added by [0027](./0027-highlight-pictures-from-the-video.md)
 - **Date:** 2026-12-15
 
 ## Context

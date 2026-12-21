@@ -6,6 +6,8 @@ type FakeBackendData = {
     videos?: Video[];
     artists?: Artist[];
     keywords?: string[];
+    /** Answers every picture upload with this error, like a backend that is out of disk space. */
+    pictureError?: string;
 };
 
 function json(status: number, body: unknown): ApiResponse {
@@ -24,6 +26,8 @@ export function createFakeBackend(data: FakeBackendData = {}) {
     const videos = data.videos ?? [];
     const artists = data.artists ?? [];
     const keywords = [...(data.keywords ?? [])];
+    /** The base64 picture each highlight got, by highlight id. */
+    const pictures = new Map<number, string>();
     let nextId = 1000;
 
     function findVideo(id: number): Video | undefined {
@@ -100,6 +104,7 @@ export function createFakeBackend(data: FakeBackendData = {}) {
                 id: nextId++,
                 videoId: video.id,
                 members: membersOf(highlight.memberIds),
+                imageFile: null,
                 createdAt: "2026-12-19T10:00:00.000Z",
                 updatedAt: "2026-12-19T10:00:00.000Z",
             };
@@ -119,6 +124,27 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             const saved = { ...video.highlights[index], ...highlight, members: membersOf(highlight.memberIds) };
             video.highlights[index] = saved;
             return json(200, saved);
+        }
+
+        match = route.match(/^PUT \/videos\/(\d+)\/frames-blocked$/);
+        if (match) {
+            const video = findVideo(Number(match[1]));
+            if (!video) return json(404, { error: "Video not found." });
+            video.framesBlocked = true;
+            return { status: 204, body: null };
+        }
+
+        match = route.match(/^PUT \/videos\/(\d+)\/highlights\/(\d+)\/image$/);
+        if (match) {
+            const highlight = findVideo(Number(match[1]))?.highlights.find((saved) => saved.id === Number(match![2]));
+            if (!highlight) return json(404, { error: "Highlight not found." });
+            if (data.pictureError) return json(500, { error: data.pictureError });
+            const { image } = body as { image: string };
+            pictures.set(highlight.id, image);
+            highlight.imageFile = `highlights/${nextId++}.webp`;
+            // Like the backend: a saved frame shows the video's frames are not blocked.
+            findVideo(Number(match[1]))!.framesBlocked = false;
+            return json(200, { imageFile: highlight.imageFile });
         }
 
         match = route.match(/^DELETE \/videos\/(\d+)\/highlights\/(\d+)$/);
@@ -142,7 +168,7 @@ export function createFakeBackend(data: FakeBackendData = {}) {
         return json(404, { error: `No fake route for ${route}.` });
     };
 
-    return { transport, videos, artists };
+    return { transport, videos, artists, pictures };
 }
 
 export function createVideo(overrides: Partial<Video> = {}): Video {
@@ -171,6 +197,7 @@ export function createVideo(overrides: Partial<Video> = {}): Video {
         keywords: [],
         members: [],
         highlights: [],
+        framesBlocked: false,
         createdAt: "2026-12-19T10:00:00.000Z",
         updatedAt: "2026-12-19T10:00:00.000Z",
         ...overrides,

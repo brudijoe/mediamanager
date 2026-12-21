@@ -36,6 +36,7 @@ const video: VideoDto = {
     keywords: [],
     members: [soomin, nakyoung],
     highlights: [],
+    framesBlocked: false,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -49,6 +50,7 @@ const highlight: VideoHighlightDto = {
     rating: null,
     keywords: ["funny"],
     members: [soomin],
+    imageFile: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };

@@ -131,3 +131,82 @@ describe("youtubePlayer", () => {
         unsubscribe();
     });
 });
+
+describe("captureFrame", () => {
+    /** A real playing video: a canvas painted red, streamed into YouTube's video element. */
+    async function createPlayingVideo(): Promise<HTMLVideoElement> {
+        document.body.innerHTML = '<div id="movie_player"><video class="html5-main-video" muted></video></div>';
+        const source = document.createElement("canvas");
+        source.width = 320;
+        source.height = 180;
+        const context = source.getContext("2d")!;
+        context.fillStyle = "rgb(255, 0, 0)";
+        context.fillRect(0, 0, 320, 180);
+        const video = document.querySelector("video")!;
+        video.srcObject = source.captureStream();
+        await video.play();
+        await expect.poll(() => video.videoWidth).toBeGreaterThan(0);
+        return video;
+    }
+
+    /** The middle pixel of the picture, to see that the frame was really drawn. */
+    async function middlePixel(dataUrl: string): Promise<number[]> {
+        const image = new Image();
+        image.src = dataUrl;
+        await image.decode();
+        const canvas = document.createElement("canvas");
+        canvas.width = image.width;
+        canvas.height = image.height;
+        const context = canvas.getContext("2d")!;
+        context.drawImage(image, 0, 0);
+        return [...context.getImageData(image.width / 2, image.height / 2, 1, 1).data.slice(0, 3)];
+    }
+
+    it("takes the frame shown now as a 640×360 WebP", async () => {
+        await createPlayingVideo();
+
+        const frame = youtubePlayer.captureFrame();
+
+        expect(frame).toMatch(/^data:image\/webp;base64,/);
+        const image = new Image();
+        image.src = frame!;
+        await image.decode();
+        expect([image.width, image.height]).toEqual([640, 360]);
+        const [red, green, blue] = await middlePixel(frame!);
+        expect(red).toBeGreaterThan(200);
+        expect(green + blue).toBeLessThan(60);
+    });
+
+    it("takes no frame while an ad plays", async () => {
+        await createPlayingVideo();
+        document.getElementById("movie_player")!.classList.add("ad-showing");
+
+        expect(youtubePlayer.captureFrame()).toBeNull();
+    });
+
+    it("takes no frame without a loaded video", () => {
+        createPlayer();
+        expect(youtubePlayer.captureFrame()).toBeNull();
+
+        document.body.innerHTML = "";
+        expect(youtubePlayer.captureFrame()).toBeNull();
+    });
+});
+
+describe("framesBlocked", () => {
+    it("is false for a video whose frames can be read", () => {
+        createPlayer();
+        expect(youtubePlayer.framesBlocked()).toBe(false);
+
+        document.body.innerHTML = "";
+        expect(youtubePlayer.framesBlocked()).toBe(false);
+    });
+
+    it("is true for a protected video (DRM)", () => {
+        createPlayer();
+        // A real DRM session needs a license server; the browser sets this once it has one.
+        Object.defineProperty(document.querySelector("video")!, "mediaKeys", { value: {} });
+
+        expect(youtubePlayer.framesBlocked()).toBe(true);
+    });
+});

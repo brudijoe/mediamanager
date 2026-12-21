@@ -1,5 +1,5 @@
 import type { ApiRequest, ApiResponse } from "./forward";
-import type { Artist, HighlightInput, Keyword, Video, VideoDetailsInput } from "./types";
+import type { Artist, HighlightInput, Keyword, Video, VideoDetailsInput, VideoHighlight } from "./types";
 
 export class ApiError extends Error {
     readonly status: number;
@@ -86,8 +86,20 @@ export function createApi(transport: Transport) {
             return send("PATCH", `/videos/${videoId}`, details);
         },
 
-        addHighlight(videoId: number, highlight: HighlightInput): Promise<unknown> {
-            return send("POST", `/videos/${videoId}/highlights`, highlight);
+        addHighlight(videoId: number, highlight: HighlightInput): Promise<VideoHighlight> {
+            return send<VideoHighlight>("POST", `/videos/${videoId}/highlights`, highlight);
+        },
+
+        /** Remembers that no frames of the video can be taken (DRM, ADR 0028). */
+        markFramesBlocked(videoId: number): Promise<unknown> {
+            return send("PUT", `/videos/${videoId}/frames-blocked`);
+        },
+
+        /** Saves a frame (a `data:` URL from the player) as the highlight's picture (ADR 0027). */
+        setHighlightImage(videoId: number, highlightId: number, frame: string): Promise<unknown> {
+            // The API takes the bare base64, without "data:image/webp;base64,".
+            const image = frame.slice(frame.indexOf(",") + 1);
+            return send("PUT", `/videos/${videoId}/highlights/${highlightId}/image`, { image });
         },
 
         updateHighlight(videoId: number, highlightId: number, highlight: HighlightInput): Promise<unknown> {

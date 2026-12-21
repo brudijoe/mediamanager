@@ -1,4 +1,4 @@
-import { rangePosition, type Player, type TimelineRange } from "./ui/player";
+import { FRAME_HEIGHT, FRAME_WIDTH, frameCrop, rangePosition, type Player, type TimelineRange } from "./ui/player";
 
 // These sit in YouTube's page, outside the shadow root, so the colors are plain values:
 // amber like --warning for scenes to send, dimmed white for saved highlights.
@@ -45,6 +45,59 @@ function drawRanges(ranges: TimelineRange[]) {
         });
         return [marker];
     }));
+}
+
+/**
+ * The source of the video whose frame the browser refused to read (SecurityError).
+ * YouTube keeps its video element for the next video, so the source tells them apart.
+ */
+let refusedSource: string | null = null;
+
+/** The frame shown now as a WebP `data:` URL, or null when it cannot or should not be taken. */
+function captureFrame(): string | null {
+    const video = videoElement();
+    // No decoded frame yet, e.g. right after a jump.
+    if (!video || video.readyState < HTMLMediaElement.HAVE_CURRENT_DATA || video.videoWidth === 0) {
+        return null;
+    }
+    // While an ad plays, the frame would show the ad, not the scene.
+    if (document.querySelector("#movie_player.ad-showing")) {
+        return null;
+    }
+    // Protected videos (DRM) draw as a black picture.
+    if (video.mediaKeys) {
+        return null;
+    }
+
+    const canvas = document.createElement("canvas");
+    canvas.width = FRAME_WIDTH;
+    canvas.height = FRAME_HEIGHT;
+    const context = canvas.getContext("2d");
+    if (!context) {
+        return null;
+    }
+    const crop = frameCrop(video.videoWidth, video.videoHeight);
+    try {
+        context.drawImage(video, crop.x, crop.y, crop.width, crop.height, 0, 0, FRAME_WIDTH, FRAME_HEIGHT);
+        const frame = canvas.toDataURL("image/webp", 0.8);
+        refusedSource = null;
+        return frame;
+    } catch {
+        // A video from another origin cannot be read (SecurityError); the scene stays without a picture.
+        refusedSource = video.currentSrc;
+        return null;
+    }
+}
+
+function framesBlocked(): boolean {
+    const video = videoElement();
+    if (!video) {
+        return false;
+    }
+    if (video.mediaKeys) {
+        return true;
+    }
+    return refusedSource !== null && refusedSource === video.currentSrc;
 }
 
 /** Stops watching for the end of the range that plays now, if one does. */
@@ -122,6 +175,8 @@ export const youtubePlayer: Player = {
             }
         };
     },
+    captureFrame,
+    framesBlocked,
     showRanges(ranges) {
         drawRanges(ranges);
         // The length is unknown until the video's metadata has loaded.

@@ -1,4 +1,4 @@
-import { Hono } from 'hono';
+import { Hono, type Context } from 'hono';
 import { bodyLimit } from 'hono/body-limit';
 import { cors } from 'hono/cors';
 import { HTTPException } from 'hono/http-exception';
@@ -14,18 +14,30 @@ const app = new Hono();
 
 app.use('*', cors({
     origin: process.env.CORS_ORIGIN ?? 'http://localhost:5173',
-    allowMethods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowHeaders: ['Content-Type'],
 }));
 
 // The largest real body (a 5000-character description plus ids) stays far below this.
 // Bigger bodies are rejected before they are read into memory.
 export const MAX_BODY_BYTES = 100 * 1024;
+// A highlight's picture (a frame of about 25 KB as base64, ADR 0027) gets more room,
+// so a busy frame is not rejected; every other route keeps the small limit.
+export const MAX_PICTURE_BODY_BYTES = 512 * 1024;
+const PICTURE_UPLOAD_PATH = /^\/videos\/\d+\/highlights\/\d+\/image$/;
 
-app.use('*', bodyLimit({
-    maxSize: MAX_BODY_BYTES,
-    onError: (context) => context.json({ error: 'The request is too large.' }, 413),
-}));
+function tooLarge(context: Context) {
+    return context.json({ error: 'The request is too large.' }, 413);
+}
+const bodyLimitForData = bodyLimit({ maxSize: MAX_BODY_BYTES, onError: tooLarge });
+const bodyLimitForPictures = bodyLimit({ maxSize: MAX_PICTURE_BODY_BYTES, onError: tooLarge });
+
+app.use('*', (context, next) => {
+    if (PICTURE_UPLOAD_PATH.test(context.req.path)) {
+        return bodyLimitForPictures(context, next);
+    }
+    return bodyLimitForData(context, next);
+});
 
 // One place for errors the routes do not handle themselves, always as `{ error }` like
 // every other API error. Nearly all of them come from the database, and the frontend

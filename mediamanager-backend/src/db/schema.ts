@@ -91,6 +91,9 @@ export const videosTable = pgTable('videos', {
     status: text().notNull().default('to-watch'),
     isCollaboration: boolean().notNull().default(false),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
+    // The extension cannot take frames of this video (DRM), so its highlights get no
+    // picture (ADR 0028). Cleared when a frame is saved after all.
+    framesBlocked: boolean().notNull().default(false),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [
@@ -121,6 +124,9 @@ export const videoHighlightsTable = pgTable('video_highlights', {
     // Optional 1 to 10, without "skipped": whoever marks a scene liked it (ADR 0026).
     rating: integer(),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
+    // A frame of the scene, taken by the extension and kept on the Pi (ADR 0027).
+    // Null until one is taken; the app then shows the video's thumbnail.
+    imageFile: text(),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 });

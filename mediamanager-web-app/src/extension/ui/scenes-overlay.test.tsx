@@ -28,6 +28,9 @@ function createStore(initial: VideoDraft) {
     return { store, saved };
 }
 
+/** A frame as the player gives it; the image itself does not matter here. */
+const FRAME = "data:image/webp;base64,UklGRg==";
+
 function createPlayer(time = 565) {
     const listeners = new Set<() => void>();
     function setPaused(paused: boolean) {
@@ -65,6 +68,12 @@ function createPlayer(time = 565) {
         showRanges: (ranges: TimelineRange[]) => {
             player.ranges = ranges;
         },
+        /** What "captureFrame" returns; null like during an ad. */
+        frame: FRAME as string | null,
+        captureFrame: () => player.frame,
+        /** What "framesBlocked" returns; true like for a protected video. */
+        blocked: false,
+        framesBlocked: () => player.blocked,
     };
     return player satisfies Player;
 }
@@ -123,7 +132,7 @@ function videoWithHighlight(): Video {
         artistName: "tripleS",
         highlights: [{
             id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
-            keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+            keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
         }],
     });
 }
@@ -137,7 +146,7 @@ async function openPanel(name: "Video" | "Highlights"): Promise<HTMLElement> {
     return document.body;
 }
 
-const scene: Scene = { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [] };
+const scene: Scene = { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], image: null };
 
 describe("ScenesOverlay", () => {
     it("shows no status or artist in the header for a saved video", async () => {
@@ -161,7 +170,7 @@ describe("ScenesOverlay", () => {
         player.time = 590;
         command("end");
 
-        await expect.poll(() => saved.draft.scenes).toMatchObject([{ start: 565, end: 590 }]);
+        await expect.poll(() => saved.draft.scenes).toMatchObject([{ start: 565, end: 590, image: FRAME }]);
         expect(events.ended).toBe(1);
         expect(player.paused).toBe(true);
         await expect.poll(() => recording.at(-1)).toBe(false);
@@ -237,7 +246,7 @@ describe("ScenesOverlay", () => {
             artistName: "tripleS",
             highlights: [{
                 id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
-                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+                keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
         const { player } = setup({ videos: [video] });
@@ -263,7 +272,7 @@ describe("ScenesOverlay", () => {
             artistName: "tripleS",
             highlights: [{
                 id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
-                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+                keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
         const { backend, player } = setup({ videos: [video] });
@@ -327,7 +336,7 @@ describe("ScenesOverlay", () => {
             artistName: "tripleS",
             highlights: [{
                 id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
-                keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+                keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
         const backend = createFakeBackend({ videos: [video], artists: [triples], keywords: [] });
@@ -576,6 +585,65 @@ describe("ScenesOverlay", () => {
         expect(await screen.findByText("Mochiz teasing")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Play 09:20–09:50 from the start" })).toBeInTheDocument();
         expect(backend.videos[0].highlights[0]).toMatchObject({ positionSeconds: 560, description: "Mochiz teasing" });
+    });
+
+    it("sends a scene with its frame as the highlight's picture", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ scenes: [{ ...scene, image: FRAME }] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(within(row).getByRole("img", { name: "Picture of the scene" })).toHaveAttribute("src", FRAME);
+
+        await user.click(await screen.findByRole("button", { name: "Send 1 scene" }));
+
+        expect(await screen.findByRole("button", { name: "Highlights (1)" })).toBeInTheDocument();
+        expect(backend.pictures.get(backend.videos[0].highlights[0].id)).toBe("UklGRg==");
+    });
+
+    it("takes the frame shown now as a scene's picture", async () => {
+        const user = userEvent.setup();
+        const { player, saved } = setup({ scenes: [scene] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(within(row).getByText("No picture yet.")).toBeInTheDocument();
+
+        player.frame = null;
+        await user.click(within(row).getByRole("button", { name: "Use current frame" }));
+        expect(within(row).getByText(/No frame to take now/)).toBeInTheDocument();
+
+        player.frame = FRAME;
+        await user.click(within(row).getByRole("button", { name: "Use current frame" }));
+        expect(within(row).queryByText(/No frame to take now/)).not.toBeInTheDocument();
+        await expect.poll(() => saved.draft.scenes[0].image).toBe(FRAME);
+    });
+
+    it("says that a protected video allows no picture, and marks the video when sending", async () => {
+        const user = userEvent.setup();
+        const { player, backend } = setup({ scenes: [scene] });
+        player.blocked = true;
+        player.frame = null;
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        expect(within(row).getByText("No picture possible: protected video.")).toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "Use current frame" })).toBeDisabled();
+
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+        await expect.poll(() => backend.videos[0].framesBlocked).toBe(true);
+    });
+
+    it("gives a saved highlight a new picture while editing it", async () => {
+        const user = userEvent.setup();
+        const video = videoWithHighlight();
+        video.highlights[0].imageFile = "highlights/old.webp";
+        const { backend } = setup({ videos: [video] });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        expect(within(editor).getByText("The saved picture stays.")).toBeInTheDocument();
+        await user.click(within(editor).getByRole("button", { name: "Use current frame" }));
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        await expect.poll(() => backend.pictures.get(29)).toBe("UklGRg==");
+        expect(backend.videos[0].highlights[0].imageFile).not.toBe("highlights/old.webp");
     });
 
     it("brings back the saved description of a highlight while editing it", async () => {

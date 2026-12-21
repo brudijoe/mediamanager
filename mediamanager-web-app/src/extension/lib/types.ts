@@ -8,4 +8,5 @@ export type Artist = Schemas["ArtistWithMembers"];
 export type Member = Schemas["MemberWithGroups"];
 export type Keyword = Schemas["Keyword"];
 export type HighlightInput = Schemas["HighlightInput"];
+export type VideoHighlight = Schemas["VideoHighlight"];
 export type VideoDetailsInput = Schemas["VideoDetailsInput"];

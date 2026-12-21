@@ -61,7 +61,9 @@ describe("forwardApiRequest", () => {
 describe("isApiRequest", () => {
     it("accepts only API requests with a known method and an absolute path", () => {
         expect(isApiRequest(request)).toBe(true);
-        expect(isApiRequest({ ...request, method: "PUT" })).toBe(false);
+        expect(isApiRequest({ ...request, method: "OPTIONS" })).toBe(false);
+        // PUT sends a highlight's picture.
+        expect(isApiRequest({ ...request, method: "PUT" })).toBe(true);
         expect(isApiRequest({ ...request, method: "DELETE" })).toBe(true);
         expect(isApiRequest({ ...request, path: "videos" })).toBe(false);
         expect(isApiRequest({ type: "other" })).toBe(false);

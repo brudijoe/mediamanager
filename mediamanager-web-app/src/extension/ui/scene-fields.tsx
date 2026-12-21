@@ -1,5 +1,5 @@
-import { useId } from "react";
-import { Clock } from "lucide-react";
+import { useId, useState } from "react";
+import { Clock, Image as ImageIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
@@ -57,11 +57,64 @@ type SceneDetailFieldsProps = {
     keywords: string[];
     /** The saved highlight's description, to bring it back; empty for a new scene. */
     savedDescription?: string;
+    /** The saved highlight already has a picture, which stays unless a new frame is taken. */
+    hasSavedPicture?: boolean;
+    /** The frame shown now, for "Use current frame"; null when there is none. */
+    captureFrame: () => string | null;
+    /** No frame of this video can be taken (DRM, ADR 0028), so "Use current frame" is off. */
+    framesBlocked?: boolean;
     onChange: (changes: SceneChanges) => void;
 };
 
-/** Members, rating, keywords and description of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, keywords, savedDescription = "", onChange }: SceneDetailFieldsProps) {
+type ScenePictureProps = {
+    image: string | null;
+    hasSavedPicture: boolean;
+    captureFrame: () => string | null;
+    framesBlocked: boolean;
+    onChange: (image: string) => void;
+};
+
+/**
+ * The scene's picture (ADR 0027). The first frame of a scene is often a cut or
+ * a blur, so the user can take the frame shown now instead.
+ */
+function ScenePicture({ image, hasSavedPicture, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
+    // The last "Use current frame" found no frame, e.g. during an ad.
+    const [noFrame, setNoFrame] = useState(false);
+
+    function takeFrame() {
+        const frame = captureFrame();
+        setNoFrame(frame === null);
+        if (frame) {
+            onChange(frame);
+        }
+    }
+
+    let hint = "No picture yet.";
+    if (hasSavedPicture) {
+        hint = "The saved picture stays.";
+    }
+    if (framesBlocked) {
+        hint = "No picture possible: protected video.";
+    }
+    return (
+        <FieldSet className="gap-2">
+            <FieldLegend variant="label">Picture</FieldLegend>
+            <div className="flex flex-wrap items-center gap-2">
+                {image && <img src={image} alt="Picture of the scene" className="aspect-video w-20 shrink-0 rounded-md object-cover" />}
+                {!image && <p className="text-sm text-muted-foreground">{hint}</p>}
+                <Button type="button" size="sm" variant="outline" disabled={framesBlocked} onClick={takeFrame}>
+                    <ImageIcon data-icon="inline-start" />
+                    Use current frame
+                </Button>
+            </div>
+            {noFrame && !framesBlocked && <p className="text-sm text-muted-foreground">No frame to take now: wait for the video, or for the ad to end.</p>}
+        </FieldSet>
+    );
+}
+
+/** Members, rating, keywords, description and picture of a scene or a saved highlight. */
+export function SceneDetailFields({ scene, members, keywords, savedDescription = "", hasSavedPicture = false, captureFrame, framesBlocked = false, onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
     const ratingId = useId();
 
@@ -124,6 +177,15 @@ export function SceneDetailFields({ scene, members, keywords, savedDescription =
                     onValueChange={(description) => onChange({ description })}
                 />
             </Field>
+
+            <ScenePicture
+                // Drafts kept from before pictures existed have none.
+                image={scene.image ?? null}
+                hasSavedPicture={hasSavedPicture}
+                captureFrame={captureFrame}
+                framesBlocked={framesBlocked}
+                onChange={(image) => onChange({ image })}
+            />
         </>
     );
 }

@@ -1,6 +1,6 @@
 import { originPattern } from "./settings";
 
-const METHODS = ["GET", "POST", "PATCH", "DELETE"] as const;
+const METHODS = ["GET", "POST", "PUT", "PATCH", "DELETE"] as const;
 
 /** What the content script asks the background to send to Mediamanager. */
 export type ApiRequest = {
