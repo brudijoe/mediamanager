@@ -116,6 +116,30 @@ describe("VideoHighlightDialog", () => {
         }, expect.any(Function));
     });
 
+    test("brings back the saved description of a highlight after it was cleared", async ({ worker }) => {
+        const { user, openDialog } = renderDialog(worker, { highlight });
+
+        const dialog = await openDialog("Edit highlight Funny face");
+        const description = within(dialog).getByLabelText("Description");
+        const restore = within(dialog).getByRole("button", { name: "Restore saved description" });
+        expect(restore).toBeDisabled();
+
+        await user.clear(description);
+        await user.click(restore);
+
+        expect(description).toHaveValue("Funny face");
+        expect(restore).toBeDisabled();
+    });
+
+    test("offers nothing to restore for a new highlight", async ({ worker }) => {
+        const { user, openDialog } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await user.type(within(dialog).getByLabelText("Description"), "Dance break");
+
+        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+    });
+
     test("adds a scene from start to end, named after its members and keywords", async ({ worker }) => {
         const { onSave, user, openDialog } = renderDialog(worker);
 

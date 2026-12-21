@@ -2,7 +2,7 @@ import { useId } from "react";
 import { Clock } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Textarea } from "@/components/ui/textarea";
+import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "@/routes/artists/components/videos/highlight-label";
 import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
@@ -54,11 +54,13 @@ type SceneDetailFieldsProps = {
     /** The members to offer; empty until the artist is known. */
     members: Member[];
     keywords: string[];
+    /** The saved highlight's description, to bring it back; empty for a new scene. */
+    savedDescription?: string;
     onChange: (changes: SceneChanges) => void;
 };
 
 /** Members, keywords and description of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, keywords, onChange }: SceneDetailFieldsProps) {
+export function SceneDetailFields({ scene, members, keywords, savedDescription = "", onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
 
     function titleOf(memberIds: number[], chosenKeywords: string[]): string {
@@ -99,13 +101,14 @@ export function SceneDetailFields({ scene, members, keywords, onChange }: SceneD
 
             <Field className="gap-2">
                 <FieldLabel htmlFor={descriptionId}>Description</FieldLabel>
-                {/* Two lines, so members and keywords fit; it grows a little with longer text, then scrolls, to keep the overlay low. */}
-                <Textarea
+                {/* As high as its text; it grows a little with longer text, then scrolls, to keep the overlay low. */}
+                <DescriptionTextarea
                     id={descriptionId}
                     className="max-h-24 resize-none"
                     value={scene.description}
+                    savedValue={savedDescription}
                     placeholder={fallbackTitle}
-                    onChange={(event) => onChange({ description: event.target.value })}
+                    onValueChange={(description) => onChange({ description })}
                 />
             </Field>
         </>

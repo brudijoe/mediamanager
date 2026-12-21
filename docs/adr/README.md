@@ -30,6 +30,7 @@ choice is not undone by accident.
 | [0022](./0022-extension-version-counted-from-commits.md) | The extension's version is counted from the commits | 2026-12-20 |
 | [0023](./0023-description-starts-as-the-youtube-title.md) | A video's description starts as the YouTube title (superseded by 0024) | 2026-12-21 |
 | [0024](./0024-video-description-is-optional.md) | A video's description is optional | 2026-12-21 |
+| [0025](./0025-video-takes-over-its-only-highlight-title.md) | A video can take over the title of its only highlight | 2026-12-21 |
 
 ## Adding a record
 

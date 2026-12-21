@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { KeywordChips } from "@/components/common/keyword-chips";
 import { getHighlightKeywords } from "@/lib/video-keywords";
+import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import {
     Field,
     FieldDescription,
@@ -324,6 +325,7 @@ export function DialogVideoDetails({
                         placeholder={getTitleDescription(video)}
                         value={description}
                         savedValue={getSavedDescription(video)}
+                        highlightTitle={onlyHighlightTitle(video.highlights)}
                         onValueChange={setDescription}
                         className="resize-y"
                     />

@@ -9,6 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { getHighlightKeywords } from "@/lib/video-keywords";
+import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
@@ -321,7 +322,7 @@ export function VideoDetailsPanel({
                 {openSection === "description" && (
                     <Field>
                         <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
-                        {/* Two lines, so a long YouTube title fits; it grows a little, then scrolls, to keep the overlay low. Empty shows the title. */}
+                        {/* As high as its text or the YouTube title it shows when empty; it grows a little, then scrolls, to keep the overlay low. */}
                         <DescriptionTextarea
                             id={descriptionId}
                             className="max-h-24 resize-none"
@@ -329,6 +330,7 @@ export function VideoDetailsPanel({
                             placeholder={video ? getTitleDescription(video) : undefined}
                             value={description}
                             savedValue={savedDescription}
+                            highlightTitle={video ? onlyHighlightTitle(video.highlights) : undefined}
                             onValueChange={setDescription}
                         />
                     </Field>

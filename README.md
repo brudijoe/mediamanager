@@ -72,7 +72,8 @@ and description, also as Watched with the same required fields. The details
 are one row of buttons with their names only, with the save button at its
 end; one opens below it at a time (the members first). The publication date
 comes from YouTube; when it is missing, a link leads to the video's page in
-Mediamanager.
+Mediamanager. A video with a single highlight can take over its title as the
+description ("Use highlight title").
 
 ### Highlights
 

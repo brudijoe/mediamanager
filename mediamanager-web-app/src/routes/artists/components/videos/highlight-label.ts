@@ -34,6 +34,19 @@ export function highlightTitle({ description, members, keywords }: HighlightLabe
 }
 
 /**
+ * The title of a video's only highlight, offered as the video's description
+ * (ADR 0025). "" with several highlights, which would need a choice, or when
+ * the highlight has no name of its own.
+ */
+export function onlyHighlightTitle(highlights: HighlightLabelParts[]): string {
+    if (highlights.length !== 1) {
+        return "";
+    }
+    const [highlight] = highlights;
+    return highlight.description?.trim() || membersAndKeywordsTitle(highlight.members, highlight.keywords);
+}
+
+/**
  * The description after the chosen members or keywords changed. While it is
  * empty or still their old name, it follows them, so their name is saved as
  * real text the user can edit; text the user typed stays.

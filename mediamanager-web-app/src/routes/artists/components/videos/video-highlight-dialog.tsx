@@ -12,7 +12,7 @@ import {
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
+import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
@@ -229,13 +229,14 @@ export function VideoHighlightDialog({
                     <FieldLabel htmlFor={`highlight-description-${idSuffix}`}>
                         Description
                     </FieldLabel>
-                    <Textarea
+                    <DescriptionTextarea
                         id={`highlight-description-${idSuffix}`}
                         maxLength={5000}
                         placeholder={fallbackTitle}
                         value={description}
-                        onChange={(event) => {
-                            setDescription(event.target.value);
+                        savedValue={highlight?.description?.trim() ?? ""}
+                        onValueChange={(value) => {
+                            setDescription(value);
                             setValidationError("");
                         }}
                         className="resize-y"

@@ -90,6 +90,7 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
         return (
             <HighlightEditor
                 scene={editing}
+                savedDescription={highlight.description?.trim() ?? ""}
                 members={members}
                 keywords={keywords}
                 currentTime={currentTime}
@@ -147,6 +148,7 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
 
 type HighlightEditorProps = {
     scene: Scene;
+    savedDescription: string;
     members: Member[];
     keywords: string[];
     currentTime: () => number;
@@ -157,7 +159,7 @@ type HighlightEditorProps = {
 };
 
 /** A saved highlight with the fields of a new scene; cancel and save take the place of its actions. */
-function HighlightEditor({ scene, members, keywords, currentTime, onChange, onCancel, onSave }: HighlightEditorProps) {
+function HighlightEditor({ scene, savedDescription, members, keywords, currentTime, onChange, onCancel, onSave }: HighlightEditorProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
     const problem = sceneProblem(scene);
@@ -192,6 +194,7 @@ function HighlightEditor({ scene, members, keywords, currentTime, onChange, onCa
                 scene={scene}
                 members={members}
                 keywords={keywords}
+                savedDescription={savedDescription}
                 onChange={(changes) => onChange({ ...scene, ...changes })}
             />
             <FieldError>{error}</FieldError>

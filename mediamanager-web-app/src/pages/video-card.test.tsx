@@ -547,6 +547,36 @@ describe("VideoCard", () => {
         expect(description).toHaveValue("My note");
     });
 
+    test("takes over the title of the video's only highlight as its description", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 5, videoId: 1, description: "Dance break", positionSeconds: 30, endSeconds: null, keywords: [], members: [],
+            createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
+        };
+        renderCard({ video: { ...video, description: null, rating: null, status: "watching", highlights: [highlight] } });
+
+        await chooseWatched(user);
+        await user.click(screen.getByRole("button", { name: "Use highlight title" }));
+
+        expect(screen.getByRole("textbox", { name: "Description" })).toHaveValue("Dance break");
+        expect(screen.getByRole("button", { name: "Use highlight title" })).toBeDisabled();
+    });
+
+    test("offers no highlight title while the video has several highlights", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 5, videoId: 1, description: "Dance break", positionSeconds: 30, endSeconds: null, keywords: [], members: [],
+            createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
+        };
+        renderCard({
+            video: { ...video, rating: null, status: "watching", highlights: [highlight, { ...highlight, id: 6, positionSeconds: 90 }] },
+        });
+
+        await chooseWatched(user);
+
+        expect(screen.queryByRole("button", { name: "Use highlight title" })).not.toBeInTheDocument();
+    });
+
     test("asks for the publication date when YouTube did not provide one", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ video: { ...video, publishedAt: null } });

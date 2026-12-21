@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { followMembersAndKeywords, formatHighlightTime, highlightTitle } from "./highlight-label";
+import { followMembersAndKeywords, formatHighlightTime, highlightTitle, onlyHighlightTitle } from "./highlight-label";
 
 const hayeon = { name: "HaYeon" };
 const chaewon = { name: "ChaeWon" };
@@ -47,5 +47,22 @@ describe("formatHighlightTime", () => {
 
     it("shows only the start of a highlight without an end", () => {
         expect(formatHighlightTime({ positionSeconds: 565, endSeconds: null })).toBe("09:25");
+    });
+});
+
+describe("onlyHighlightTitle", () => {
+    it("offers the description of the only highlight", () => {
+        expect(onlyHighlightTitle([{ description: " Dance break ", members: [hayeon], keywords: [] }])).toBe("Dance break");
+    });
+
+    it("offers members and keywords when the only highlight has no description", () => {
+        expect(onlyHighlightTitle([{ description: null, members: [hayeon], keywords: ["funny"] }])).toBe("HaYeon · funny");
+    });
+
+    it("offers nothing without a name, without highlights, or with several", () => {
+        const highlight = { description: "Dance break", members: [], keywords: [] };
+        expect(onlyHighlightTitle([{ description: null, members: [], keywords: [] }])).toBe("");
+        expect(onlyHighlightTitle([])).toBe("");
+        expect(onlyHighlightTitle([highlight, highlight])).toBe("");
     });
 });

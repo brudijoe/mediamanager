@@ -550,6 +550,20 @@ describe("ScenesOverlay", () => {
         expect(backend.videos[0].highlights[0]).toMatchObject({ positionSeconds: 560, description: "Mochiz teasing" });
     });
 
+    it("brings back the saved description of a highlight while editing it", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        const description = within(editor).getByRole("textbox", { name: "Description" });
+        await user.clear(description);
+        await user.click(within(editor).getByRole("button", { name: "Restore saved description" }));
+
+        expect(description).toHaveValue("Mochiz bickering");
+    });
+
     it("names a member in a saved highlight who is not in the video yet, and adds her to the video", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [videoWithHighlight()] });
@@ -858,6 +872,19 @@ describe("ScenesOverlay video details", () => {
         expect(description).toHaveValue(saved);
         expect(description).toHaveFocus();
         expect(restore).toBeDisabled();
+    });
+
+    it("takes over the title of the only highlight as the description and saves it", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [videoWithHighlight()] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Description");
+
+        await user.click(within(panel).getByRole("button", { name: "Use highlight title" }));
+        expect(within(panel).getByRole("textbox", { name: "Description" })).toHaveValue("Mochiz bickering");
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].description).toBe("Mochiz bickering");
     });
 
     it("saves a cleared description as none", async () => {
