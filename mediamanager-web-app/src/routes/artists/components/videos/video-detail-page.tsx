@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { cn } from "cn";
 import { useNavigate, useOutletContext, useParams } from "react-router";
-import { CircleAlert } from "lucide-react";
+import { CircleAlert, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { DetailMediaCard, DetailRow } from "@/components/common/detail-card";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { playerControlClassName } from "@/components/common/player-control";
 import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { StatusBoard } from "@/components/layout/status-board";
+import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { FieldError } from "@/components/ui/field";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,16 +33,16 @@ import { VideoDetailThumbnail } from "./video-detail-thumbnail";
 
 type VideoStatus = VideoDto["status"];
 
-/** The video card while loading: title, thumbnail and six fact rows, like the real card. */
+/** The video card while loading: thumbnail, beside it the title and six fact rows, like the real card. */
 function VideoCardSkeleton() {
     return (
-        <Card>
-            <CardContent className="space-y-4">
-                <Skeleton className="h-8 w-2/3" />
-                {/* Wraps like DetailFacts: the rows sit beside the thumbnail when they fit. */}
+        <Card size="sm">
+            <CardContent>
+                {/* Wraps like DetailMediaCard: title and rows sit beside the thumbnail when they fit. */}
                 <div className="flex flex-wrap items-start gap-4">
                     <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
-                    <div className="min-w-0 flex-1 basis-44 space-y-3">
+                    <div className="min-w-44 flex-1 space-y-3">
+                        <Skeleton className="h-8 w-2/3" />
                         {Array.from({ length: 6 }, (_, index) => (
                             <Skeleton key={index} className="h-5 w-3/4" />
                         ))}
@@ -53,12 +53,14 @@ function VideoCardSkeleton() {
     );
 }
 
-/** One compact highlight card while loading: description, then the time button. */
+/** One highlight card while loading: its picture, with the title beside or below it like the real card. */
 function HighlightCardSkeleton() {
     return (
-        <Card className="gap-3 p-3">
-            <Skeleton className="h-5 w-2/3" />
-            <Skeleton className="h-7 w-16" />
+        <Card size="sm">
+            <CardContent className="flex flex-wrap items-start gap-3">
+                <Skeleton className="aspect-video w-full rounded-md sm:w-80 lg:w-full" />
+                <Skeleton className="h-5 min-w-44 flex-1" />
+            </CardContent>
         </Card>
     );
 }
@@ -66,16 +68,15 @@ function HighlightCardSkeleton() {
 function VideoDetailSkeleton() {
     return (
         <div className="space-y-3" role="status" aria-label="Loading video">
-            <Skeleton className="h-5 w-1/2" />
+            <Skeleton className="h-8 w-1/2" />
             <StatusBoard
-                current={<VideoCardSkeleton />}
-                queue={
-                    <div className="space-y-3">
-                        <Skeleton className="h-7 w-32" />
+                current={<StatusSectionSkeleton><VideoCardSkeleton /></StatusSectionSkeleton>}
+                queue={(
+                    <StatusSectionSkeleton>
                         <HighlightCardSkeleton />
                         <HighlightCardSkeleton />
-                    </div>
-                }
+                    </StatusSectionSkeleton>
+                )}
             />
         </div>
     );
@@ -168,58 +169,62 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                 current={name}
             />
 
-            {/* Like the Videos page: the video on the left, its highlights as the 320px column on the right from lg:. */}
+            {/* Like the Videos page: "Video" on the left, its highlights as the 320px column on the right
+                from lg:. Both headings share the first row, so the thumbnail and the first highlight's
+                picture start at the same height. */}
             <StatusBoard
                 current={(
-                    <DetailCard
-                        title={name}
-                        media={(
-                            <VideoDetailThumbnail
-                                video={video}
-                                // Edit and delete sit on the thumbnail too, like delete on the Watching card.
-                                actions={(
-                                    <>
-                                        {/* Outlined like copy link next to it. */}
-                                        <EditIconButton
-                                            thing="video"
-                                            variant="outline"
-                                            className={cn("text-muted-foreground", playerControlClassName)}
-                                            onClick={() => openEditDialog()}
+                    <StatusSection title="Video" icon={<Video aria-hidden="true" className="size-4 text-section-videos" />}>
+                        <DetailMediaCard
+                            title={name}
+                            media={(
+                                <VideoDetailThumbnail
+                                    video={video}
+                                    // Edit and delete sit on the thumbnail too, like delete on the Watching card.
+                                    actions={(
+                                        <>
+                                            {/* Outlined like copy link next to it. */}
+                                            <EditIconButton
+                                                thing="video"
+                                                variant="outline"
+                                                className={cn("text-muted-foreground", playerControlClassName)}
+                                                onClick={() => openEditDialog()}
+                                            />
+                                            <DeleteArtistVideoButton
+                                                video={video}
+                                                onThumbnail
+                                                onDeleted={() => navigate(artistYearPath(artist.name, "videos", getPublishedYear(video.publishedAt)), { replace: true })}
+                                            />
+                                        </>
+                                    )}
+                                    statusSelect={(
+                                        <VideoStatusSelect
+                                            videoId={video.id}
+                                            status={video.status}
+                                            disabled={statusMutation.isPending}
+                                            onChange={changeStatus}
+                                            className={playerControlClassName}
                                         />
-                                        <DeleteArtistVideoButton
-                                            video={video}
-                                            onThumbnail
-                                            onDeleted={() => navigate(artistYearPath(artist.name, "videos", getPublishedYear(video.publishedAt)), { replace: true })}
-                                        />
-                                    </>
-                                )}
-                                statusSelect={(
-                                    <VideoStatusSelect
-                                        videoId={video.id}
-                                        status={video.status}
-                                        disabled={statusMutation.isPending}
-                                        onChange={changeStatus}
-                                        className={playerControlClassName}
-                                    />
-                                )}
-                            />
-                        )}
-                        // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
-                        status={statusMutation.isError ? <FieldError>{statusMutation.error.message}</FieldError> : undefined}
-                    >
-                        <DetailRow label="Rating">
-                            <RatingBadge rating={video.rating} skipped={video.skipped} />
-                        </DetailRow>
-                        <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
-                        <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
-                        <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
-                        <DetailRow label="Members">
-                            <MemberBadges video={video} artistMembers={artist.members} />
-                        </DetailRow>
-                        <DetailRow label="Keywords">
-                            <KeywordBadges artistName={artist.name} keywords={getVideoKeywords(video)} />
-                        </DetailRow>
-                    </DetailCard>
+                                    )}
+                                />
+                            )}
+                            // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
+                            footer={<FieldError>{statusMutation.error?.message}</FieldError>}
+                        >
+                            <DetailRow label="Rating">
+                                <RatingBadge rating={video.rating} skipped={video.skipped} />
+                            </DetailRow>
+                            <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
+                            <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
+                            <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
+                            <DetailRow label="Members">
+                                <MemberBadges video={video} artistMembers={artist.members} />
+                            </DetailRow>
+                            <DetailRow label="Keywords">
+                                <KeywordBadges artistName={artist.name} keywords={getVideoKeywords(video)} />
+                            </DetailRow>
+                        </DetailMediaCard>
+                    </StatusSection>
                 )}
                 queue={<VideoHighlights video={video} />}
             />

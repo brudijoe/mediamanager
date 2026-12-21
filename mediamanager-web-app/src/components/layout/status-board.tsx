@@ -29,7 +29,8 @@ type StatusSectionProps = {
     title: string;
     /** Shown before the title in its content's color, e.g. the yellow star of "Highlights". */
     icon?: ReactNode;
-    count: number;
+    /** How many items it has; left out for a section of one thing, e.g. "Video" on the video page. */
+    count?: number;
     children: ReactNode;
 };
 
@@ -43,7 +44,10 @@ export function StatusSection({ title, icon, count, children }: StatusSectionPro
         <section aria-labelledby={headingId} className="min-w-0 space-y-3">
             <h2 id={headingId} className="flex min-h-8 items-center gap-2 text-xl font-semibold">
                 {icon}
-                {title} <Badge variant="secondary">{count}</Badge>
+                {title}
+                {/* The space only comes with the count, so screen readers say "Highlights 1", not
+                    "Highlights1"; a section of one thing ("Video") shows no count at all. */}
+                {count !== undefined && <>{" "}<Badge variant="secondary">{count}</Badge></>}
             </h2>
             {children}
         </section>

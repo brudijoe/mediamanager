@@ -3,8 +3,8 @@ import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { videoPath } from "@/lib/slug";
 import { formatHighlightTime, highlightTitle } from "../videos/highlight-label";
+import { HighlightPicture } from "../videos/highlight-picture";
 import { videoName } from "../videos/video-name";
-import { VideoThumbnail } from "../videos/video-thumbnail";
 import type { HighlightWithVideo } from "./highlight-with-video";
 
 /** Best rating first, unrated last. A copy, so the cached list keeps its order. */
@@ -38,7 +38,7 @@ function HighlightRowContent({ item }: { item: HighlightWithVideo }) {
     const { highlight, video } = item;
     return (
         <>
-            <VideoThumbnail url={video.thumbnailUrl} title={video.title || "video"} className="w-20" />
+            <HighlightPicture highlight={highlight} framesBlocked={video.framesBlocked} title={highlightTitle(highlight)} compact className="w-20 rounded-md" />
             <span className="min-w-0 flex-1">
                 <span className="block break-words font-semibold leading-snug">{highlightTitle(highlight)}</span>
                 <MetaLine

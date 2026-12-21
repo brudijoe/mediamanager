@@ -138,6 +138,35 @@ describe("VideoDetailPage", () => {
         expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
     });
 
+    test("shows a placeholder for a highlight without a picture of its scene, not the video's thumbnail", async ({ worker }) => {
+        const [savedHighlight] = video.highlights ?? [];
+        startBackend(worker, [{
+            ...video,
+            highlights: [
+                { ...savedHighlight, id: 1, description: "Without frame", imageFile: null },
+                { ...savedHighlight, id: 2, description: "With frame", positionSeconds: 90, imageFile: "highlights/frame.webp" },
+            ],
+        }]);
+        renderVideoPage();
+
+        const highlights = await screen.findByRole("list", { name: "Highlights" });
+        const [withoutFrame, withFrame] = within(highlights).getAllByRole("listitem");
+        expect(within(withoutFrame).getByRole("img", { name: "No picture of this scene yet" })).toBeInTheDocument();
+        expect(within(withoutFrame).queryByRole("img", { name: /^Thumbnail for/ })).not.toBeInTheDocument();
+        expect(within(withFrame).getByRole("img", { name: "Thumbnail for With frame" })).toHaveAttribute("src", "/api/images/highlights/frame.webp");
+        expect(within(withFrame).queryByRole("img", { name: "No picture of this scene yet" })).not.toBeInTheDocument();
+    });
+
+    test("says that no picture is possible for a highlight of a protected video", async ({ worker }) => {
+        const [savedHighlight] = video.highlights ?? [];
+        startBackend(worker, [{ ...video, framesBlocked: true, highlights: [{ ...savedHighlight, imageFile: null }] }]);
+        renderVideoPage();
+
+        const highlights = await screen.findByRole("list", { name: "Highlights" });
+        expect(within(highlights).getByRole("img", { name: "No picture possible: protected video" })).toBeInTheDocument();
+        expect(within(highlights).queryByRole("img", { name: "No picture of this scene yet" })).not.toBeInTheDocument();
+    });
+
     test("shows a highlight's rating on its card", async ({ worker }) => {
         const [savedHighlight] = video.highlights ?? [];
         startBackend(worker, [{ ...video, highlights: [{ ...savedHighlight, rating: 9 }] }]);

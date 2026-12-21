@@ -1,5 +1,7 @@
 import { useState, type SubmitEvent } from "react";
+import { cn } from "cn";
 import { PendingLabel } from "@/components/common/pending-label";
+import { playerControlClassName } from "@/components/common/player-control";
 import { Plus, Pencil } from "lucide-react";
 import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
@@ -29,6 +31,19 @@ type VideoHighlightDialogProps = {
         input: HighlightInput,
         onSuccess: () => void,
     ) => void;
+    /** The edit icon sits on the highlight's picture: outlined on the player background, like the video's. */
+    onThumbnail?: boolean;
+}
+
+/** The trigger's look: "Add" is the column's main button, "Edit" a small icon next to delete. */
+function triggerLook(isEdit: boolean, onThumbnail: boolean) {
+    if (!isEdit) {
+        return { variant: "default", size: "sm", className: "w-full" } as const;
+    }
+    if (onThumbnail) {
+        return { variant: "outline", size: "icon-sm", className: cn("text-muted-foreground", playerControlClassName) } as const;
+    }
+    return { variant: "ghost", size: "icon-sm", className: undefined } as const;
 }
 
 function formatOptionalTimestamp(seconds: number | null | undefined) {
@@ -65,6 +80,7 @@ export function VideoHighlightDialog({
     isPending,
     error,
     onSave,
+    onThumbnail = false,
 }: VideoHighlightDialogProps) {
     const [open, setOpen] = useState(false);
     const [description, setDescription] = useState(highlight?.description ?? "");
@@ -138,9 +154,7 @@ export function VideoHighlightDialog({
             <Button
                 type="button"
                 // "Add" sits at the end of the Highlights column like "Add link" in To-Watch; "Edit" is a small icon next to delete.
-                variant={highlight ? "ghost" : "default"}
-                size={highlight ? "icon-sm" : "sm"}
-                className={highlight ? undefined : "w-full"}
+                {...triggerLook(highlight !== undefined, onThumbnail)}
                 aria-label={highlight
                     ? `Edit highlight ${title}`
                     : `Add highlight to ${video.title || "video"}`}

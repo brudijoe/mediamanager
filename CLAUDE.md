@@ -57,7 +57,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -277,10 +277,22 @@ old code.
   of the last fact row instead, still at the bottom right, so they do not
   take a row of their own. A video shows them like the Watching card instead: play on the
   thumbnail, status, copy link, edit and delete in the bar at its bottom
-  (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its highlights
-  are the right column of a `StatusBoard`, like To-Watch: "Highlights"
-  with the count (no limit shown), compact cards, an `EmptyState`, and
-  "Add highlight" at the end.
+  (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
+  `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without
+  a count) with a `DetailMediaCard`, the title and facts beside the
+  thumbnail like an album's header; "Highlights" on the right, like
+  To-Watch: the count (no limit shown), cards with the highlight's picture
+  (`HighlightPicture`: its own frame, ADR 0027, else a placeholder like
+  the section cards, the yellow `ImageOff` circle and "No picture of this
+  scene yet", or for a protected video (ADR 0028) a gray `ShieldOff` and
+  "No picture possible: protected video"; never the video's thumbnail,
+  which shows another moment;
+  time, edit and delete in the bar on it), an `EmptyState`,
+  and "Add highlight" at the end. The picture behaves like the video's
+  thumbnail: full width on phones, 320px with the text beside it below
+  `lg:` (wider would be blurry and fill the screen), the whole 320px
+  column with the text below from `lg:`. Both columns use `Card size="sm"`, so the thumbnail and the
+  first highlight's picture start at the same height.
   An album's page and the album cards on Music all use `AlbumHeader`
   from `@/components/music/album-header`: the cover, and beside it the release type as a
   plain `Badge`, the title, and one `MetaLine` with the artist's picture and

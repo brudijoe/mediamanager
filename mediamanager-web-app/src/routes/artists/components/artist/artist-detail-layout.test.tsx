@@ -492,6 +492,31 @@ describe("ArtistDetailLayout", () => {
         expect(within(list).queryByText("Long ago")).not.toBeInTheDocument();
     });
 
+    test("shows a highlight's own picture, and a placeholder for one without", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({
+                    id: 31,
+                    title: "Mochiz",
+                    thumbnailUrl: "https://i.ytimg.com/vi/abc/hqdefault.jpg",
+                    publishedAt: "2026-03-01T00:00:00.000Z",
+                    highlights: [
+                        highlight({ id: 1, videoId: 31, description: "With frame", imageFile: "highlights/frame.webp" }),
+                        highlight({ id: 2, videoId: 31, description: "Without frame" }),
+                    ],
+                }),
+            ],
+        });
+        await renderRoute("/artists/triples/highlights/2026");
+
+        const list = await screen.findByRole("list", { name: "tripleS highlights from 2026" });
+        expect(within(list).getByRole("img", { name: "Thumbnail for With frame" })).toHaveAttribute("src", "/api/images/highlights/frame.webp");
+        // Not the video's thumbnail: it shows another moment than where the scene starts.
+        // The placeholder is decorative in a row, so the link still starts with the title.
+        expect(within(list).queryByRole("img", { name: "Thumbnail for Mochiz" })).not.toBeInTheDocument();
+        expect(within(list).getByRole("link", { name: /^Without frame/ })).toBeInTheDocument();
+    });
+
     test("says when a year has no highlights", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples/highlights/2020");

@@ -1,4 +1,5 @@
 import { CirclePlay } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 
 type TimestampButtonProps = {
@@ -8,16 +9,18 @@ type TimestampButtonProps = {
     label: string;
     title?: string;
     onClick: () => void;
+    /** E.g. the player background on a thumbnail. */
+    className?: string;
 };
 
 /** Play button that shows where the video starts, e.g. a watch position or a highlight. */
-export function TimestampButton({ time, label, title, onClick }: TimestampButtonProps) {
+export function TimestampButton({ time, label, title, onClick, className }: TimestampButtonProps) {
     return (
         <Button
             type="button"
             variant="outline"
             size="sm"
-            className="tabular-nums"
+            className={cn("tabular-nums", className)}
             aria-label={label}
             title={title}
             onClick={onClick}

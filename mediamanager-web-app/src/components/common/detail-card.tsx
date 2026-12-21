@@ -45,6 +45,40 @@ export function DetailCard({ title, actions, status, children, media }: DetailCa
     );
 }
 
+type DetailMediaCardProps = {
+    /** The page title, beside the picture. */
+    title: string;
+    /** The picture, which also carries the actions (e.g. the video's thumbnail with its bar). */
+    media: ReactNode;
+    /** The rows, as DetailRow elements. */
+    children: ReactNode;
+    /** Below picture and facts, e.g. the error of a status change. */
+    footer?: ReactNode;
+};
+
+/**
+ * A detail page whose picture carries its actions (a video): the title and facts sit
+ * beside the picture, like an album's header, and move below it only when they would
+ * get less than 176px. The small card padding (12px) matches the cards of a
+ * `StatusBoard` column, so the picture starts level with theirs.
+ */
+export function DetailMediaCard({ title, media, children, footer }: DetailMediaCardProps) {
+    return (
+        <Card size="sm">
+            <CardContent className="space-y-3">
+                <div className="flex flex-wrap items-start gap-4">
+                    {media}
+                    <div className="min-w-44 flex-1 space-y-3">
+                        <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
+                        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+                    </div>
+                </div>
+                {footer}
+            </CardContent>
+        </Card>
+    );
+}
+
 type FactsCardProps = {
     /** The rows, as DetailRow elements. */
     children: ReactNode;
