@@ -28,9 +28,11 @@ lost when it was cleared or overwritten by mistake. The app's dialog has
   instead.
 - A migration (`description_title_to_null`) turns descriptions that are only
   the title into `null`. Descriptions written or changed by hand stay.
-- While the field differs from the saved description, a reset button in the
-  field (`DescriptionTextarea`) brings the saved text back, in the app's
-  dialog and in the extension.
+- "Restore saved description", a button below the field
+  (`DescriptionTextarea`), brings the saved text back, in the app's dialog
+  and in the extension. It is there whenever a description is saved and
+  disabled until the text changes: an icon that appeared inside the field
+  made the text wrap anew while typing.
 
 ## Consequences
 

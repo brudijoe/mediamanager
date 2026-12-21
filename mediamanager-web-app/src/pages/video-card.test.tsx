@@ -540,8 +540,9 @@ describe("VideoCard", () => {
         const description = screen.getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue("My note");
 
+        expect(screen.getByRole("button", { name: "Restore saved description" })).toBeDisabled();
         await user.clear(description);
-        await user.click(screen.getByRole("button", { name: "Restore the saved description" }));
+        await user.click(screen.getByRole("button", { name: "Restore saved description" }));
 
         expect(description).toHaveValue("My note");
     });

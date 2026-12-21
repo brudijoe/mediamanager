@@ -837,7 +837,7 @@ describe("ScenesOverlay video details", () => {
         expect(description).toHaveAttribute("placeholder", "tripleS Mochiz");
         // Nothing saved, so nothing to restore.
         await userEvent.type(description, "Mochiz");
-        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
     });
 
     it("brings back a description cleared by mistake", async () => {
@@ -848,14 +848,16 @@ describe("ScenesOverlay video details", () => {
         await openSection(panel, "Description");
         const description = within(panel).getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue(saved);
-        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+        const restore = within(panel).getByRole("button", { name: "Restore saved description" });
+        // Always there, so nothing moves while typing; only usable after a change.
+        expect(restore).toBeDisabled();
 
         await user.clear(description);
-        await user.click(within(panel).getByRole("button", { name: "Restore the saved description" }));
+        await user.click(restore);
 
         expect(description).toHaveValue(saved);
         expect(description).toHaveFocus();
-        expect(within(panel).queryByRole("button", { name: "Restore the saved description" })).not.toBeInTheDocument();
+        expect(restore).toBeDisabled();
     });
 
     it("saves a cleared description as none", async () => {

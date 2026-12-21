@@ -324,7 +324,7 @@ export function VideoDetailsPanel({
                         {/* Two lines, so a long YouTube title fits; it grows a little, then scrolls, to keep the overlay low. Empty shows the title. */}
                         <DescriptionTextarea
                             id={descriptionId}
-                            className="max-h-24"
+                            className="max-h-24 resize-none"
                             maxLength={5000}
                             placeholder={video ? getTitleDescription(video) : undefined}
                             value={description}
