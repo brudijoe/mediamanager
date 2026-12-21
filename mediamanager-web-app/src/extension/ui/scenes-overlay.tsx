@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Blend, Send, Sparkles, X } from "lucide-react";
+import { Blend, Send, Sparkles, Video as VideoIcon, X } from "lucide-react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { AppLogo } from "@/components/layout/app-logo";
 import { Badge } from "@/components/ui/badge";
@@ -466,13 +466,15 @@ export function ScenesOverlay({
                             <>
                                 <PanelToggle
                                     title="Video"
+                                    // The same camera as "Videos" in the app's header.
+                                    icon={<VideoIcon data-icon="inline-start" />}
                                     open={shownPanel === "details"}
                                     onClick={() => togglePanel("details")}
                                 />
                                 <PanelToggle
                                     title="Highlights"
-                                    // Yellow like everywhere in the app, so highlights are found at a glance.
-                                    icon={<Sparkles data-icon="inline-start" className="text-section-highlights" />}
+                                    // The star of highlights in the app; uncolored, so the overlay over the video stays calm.
+                                    icon={<Sparkles data-icon="inline-start" />}
                                     count={loaded.video?.highlights.length ?? 0}
                                     open={shownPanel === "highlights"}
                                     onClick={() => togglePanel("highlights")}

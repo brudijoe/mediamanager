@@ -6,7 +6,7 @@ type PanelToggleProps = {
     title: string;
     /** Shown after the title, e.g. "Highlights (3)": the header has no room for it elsewhere. */
     count?: number;
-    /** Before the title, e.g. the yellow star of "Highlights". */
+    /** Before the title, e.g. the camera of "Video" or the star of "Highlights". */
     icon?: ReactNode;
     open: boolean;
     onClick: () => void;

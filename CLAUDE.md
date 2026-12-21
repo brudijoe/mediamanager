@@ -168,7 +168,9 @@ old code.
   (`color` of `EmptyState`). The header's main links color only their icon
   (`text-logo-*`); the active one sits on its color at 15 % with white text
   instead of the light `primary` block, on which the icon would fade, and highlights carry the yellow `Sparkles` (the
-  "Highlights" heading on a video page, the extension's "Highlights" button).
+  "Highlights" heading on a video page). The extension's "Video" and
+  "Highlights" buttons show the camera and the star uncolored, so the overlay
+  over the video stays calm.
   Text stays uncolored, and statuses or keywords get no section color: green
   and red already mean the traffic light and the ratings.
   Ratings (videos, songs, album averages) are always a `RatingBadge` from
