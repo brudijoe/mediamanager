@@ -85,8 +85,11 @@ async function waitForVideo(page, minimumSeconds) {
             return false;
         }
         // Headless Chrome starts small (144p–360p); the picture should be sharp.
-        // The best level the video has: asking for one it lacks kept it from playing.
-        const best = player.getAvailableQualityLevels?.().find((level) => level !== "auto");
+        // The best level the video has up to 1080p: asking for one it lacks kept it
+        // from playing, and 4K gave empty frames.
+        const sharpFirst = ["hd1080", "hd720", "large", "medium"];
+        const levels = player.getAvailableQualityLevels?.() ?? [];
+        const best = sharpFirst.find((level) => levels.includes(level));
         if (best) {
             player.setPlaybackQualityRange?.(best, best);
         }
