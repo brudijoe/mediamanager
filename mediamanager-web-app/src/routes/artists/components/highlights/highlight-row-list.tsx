@@ -16,32 +16,45 @@ function sortByRating(items: HighlightWithVideo[]): HighlightWithVideo[] {
  * One highlight in a box, like a video row: the title, then its video, time and rating.
  * The whole row opens the video page, where the highlight can be played, edited or deleted.
  */
-// artistName is our artist's name, because the URL needs it.
 function HighlightRow({ artistName, item }: { artistName: string; item: HighlightWithVideo }) {
-    const { highlight, video } = item;
+    const { video } = item;
+    // The video's own artist: on a member's page, a collaboration may belong to another artist.
+    // Videos with highlights here always have one; the page's artist is only the fallback the type needs.
+    const videoArtistName = video.artistName ?? artistName;
     return (
         <li>
             <Link
-                to={videoPath(artistName, video.publishedAt, video.id)}
+                to={videoPath(videoArtistName, video.publishedAt, video.id)}
                 className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
             >
-                <VideoThumbnail url={video.thumbnailUrl} title={video.title || "video"} className="w-20" />
-                <span className="min-w-0 flex-1">
-                    <span className="block break-words font-semibold leading-snug">{highlightTitle(highlight)}</span>
-                    <MetaLine
-                        items={[
-                            <span key="video" className="break-words">{videoName(video)}</span>,
-                            formatHighlightTime(highlight),
-                            highlight.rating !== null && <RatingBadge key="rating" rating={highlight.rating} />,
-                        ]}
-                    />
-                </span>
+                <HighlightRowContent item={item} />
             </Link>
         </li>
     );
 }
 
+/** Thumbnail, title and the info line of a highlight row. */
+function HighlightRowContent({ item }: { item: HighlightWithVideo }) {
+    const { highlight, video } = item;
+    return (
+        <>
+            <VideoThumbnail url={video.thumbnailUrl} title={video.title || "video"} className="w-20" />
+            <span className="min-w-0 flex-1">
+                <span className="block break-words font-semibold leading-snug">{highlightTitle(highlight)}</span>
+                <MetaLine
+                    items={[
+                        <span key="video" className="break-words">{videoName(video)}</span>,
+                        formatHighlightTime(highlight),
+                        highlight.rating !== null && <RatingBadge key="rating" rating={highlight.rating} />,
+                    ]}
+                />
+            </span>
+        </>
+    );
+}
+
 type HighlightRowListProps = {
+    /** The artist of the page. */
     artistName: string;
     items: HighlightWithVideo[];
     /** Names the list for screen readers, e.g. "tripleS highlights from 2026". */

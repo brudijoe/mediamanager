@@ -8,7 +8,7 @@ import { useVideos } from "@/hooks/useVideos";
 import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
-import { watchedHighlightsOf } from "../highlights/highlight-with-video";
+import { artistHighlightsOf } from "../highlights/highlight-with-video";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { ArtistSectionHeader } from "./artist-section-header";
@@ -45,9 +45,9 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
         const watched = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
-        const highlightCount = watchedHighlightsOf(videos, artist.id).length;
-        videoMeta = `${countLabel(watched.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
-        highlightMeta = countLabel(highlightCount, "highlight", "highlights");
+        videoMeta = countLabel(watched.length, "video", "videos");
+        // Every highlight of the artist's videos, like the Highlights page: scenes are mostly marked while watching.
+        highlightMeta = countLabel(artistHighlightsOf(videos, artist.id).length, "highlight", "highlights");
     }
 
     let musicMeta = "";

@@ -57,12 +57,12 @@ async function renderMemberPage(worker: SetupWorker, width: number, path = "/art
     );
 }
 
-/** The card with the member's name and picture on the member page. */
-async function findMemberCard() {
-    const link = await screen.findByRole("link", { name: /^ChaeWon\s*4 details$/ });
-    // The highlights arrive with the videos, a moment after the member.
-    await screen.findByRole("button", { name: "2026 highlights (1)" });
-    return link.getBoundingClientRect();
+/** The cards of the member page: name and picture, then the highlights, once their count is loaded. */
+async function findMemberCards() {
+    const member = await screen.findByRole("link", { name: /^ChaeWon\s*4 details$/ });
+    // The count arrives with the videos, a moment after the member.
+    const highlights = await screen.findByRole("link", { name: /^Highlights\s*1 highlight$/ });
+    return { member: member.getBoundingClientRect(), highlights: highlights.getBoundingClientRect() };
 }
 
 /** The card with the member's facts on the details page. */
@@ -73,17 +73,22 @@ async function findFactsCard() {
 
 describe("MemberDetailPage layout", () => {
     test.for([
-        { width: 320, cardWidth: 288 },
-        { width: 432, cardWidth: 400 },
+        { width: 320, cardWidth: 288, sideBySide: false },
+        { width: 432, cardWidth: 400, sideBySide: false },
         // A third of the 1440px content, like the cards on the artist page.
-        { width: 1920, cardWidth: 451 },
-    ])("shows the member's card as wide as an artist page card, the highlights below, at $width px", async ({ width, cardWidth }, { worker }) => {
+        { width: 1920, cardWidth: 451, sideBySide: true },
+    ])("shows the member's cards as wide as artist page cards at $width px", async ({ width, cardWidth, sideBySide }, { worker }) => {
         await renderMemberPage(worker, width);
 
-        const card = await findMemberCard();
-        expect(Math.round(card.width)).toBe(cardWidth);
-        const highlights = screen.getByRole("heading", { level: 2, name: "Highlights by Year" }).getBoundingClientRect();
-        expect(highlights.top).toBeGreaterThan(card.bottom);
+        const { member, highlights } = await findMemberCards();
+        expect(Math.round(member.width)).toBe(cardWidth);
+        expect(Math.round(highlights.width)).toBe(cardWidth);
+        expect(highlights.height).toBe(member.height);
+        if (sideBySide) {
+            expect(highlights.top).toBe(member.top);
+        } else {
+            expect(highlights.top).toBeGreaterThan(member.bottom);
+        }
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 

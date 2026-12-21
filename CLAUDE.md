@@ -324,16 +324,19 @@ old code.
   `@/components/layout/profile-layout` with the content right of it from
   `md:` (still an "Under construction" `EmptyState`); phones stack both. A
   card as wide as the page would stay mostly empty, because a few facts are
-  narrow. The member page shows its card in the artist page's grid, the
-  highlights below.
+  narrow. The member page shows its card in the artist page's grid, next
+  to a "Highlights" card that opens the member's highlights
+  (`memberHighlightsPath`), built like the artist's (`HighlightsOverview`,
+  `HighlightsOfYear` from `highlights/highlight-list-pages.tsx`).
 - **Artist pages:** the artist page (`/artists/triples`) shows only
   `ArtistSectionCard`s (`sr-only` h1), laid out like the cards on the
   artists page (round 48px picture or icon, name, info line; same grid):
   first the artist's card (official channel picture, name, "4 details"),
   which opens the details
   (`artistPath(name, "details")`: debut, type, gender, status and edit,
-  `sr-only` h1), then one card per section with its counts: Videos, Highlights (of the
-  watched videos, `Sparkles`), Music, Channels, Members, and Related only when an artist shares members. Each
+  `sr-only` h1), then one card per section with its counts: Videos, Highlights (of all
+  the artist's videos, whatever their status: scenes are mostly marked while
+  watching), Music, Channels, Members, and Related only when an artist shares members. Each
   section is its own page (`artistPath(name, "music")`) with
   `ArtistSectionHeader` (breadcrumb, `sr-only` h1). A page without a
   search passes its filters and action to the header (`filters`, `action`),

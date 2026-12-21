@@ -5,8 +5,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { ProfileLayout } from "@/components/layout/profile-layout";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
-import { memberDetailsPath, memberPath, slugify } from "@/lib/slug";
-import { artistSectionParents } from "../artist/artist-breadcrumb";
+import { memberDetailsPath, slugify } from "@/lib/slug";
+import { memberParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { MemberFormDialog } from "../member/member-form-dialog";
 import { countMemberVideosAndHighlights } from "./member-counts";
@@ -56,7 +56,7 @@ export function MemberDetailsPage() {
     return (
         <div className="space-y-3">
             <ArtistSectionHeader
-                parents={[...artistSectionParents(artist.name, "members"), { label: member.name, to: memberPath(artist.name, member.name) }]}
+                parents={memberParents(artist.name, member.name)}
                 current="Details"
                 title={`${member.name} details`}
             />

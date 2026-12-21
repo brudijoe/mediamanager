@@ -1,6 +1,6 @@
 import type { BreadcrumbParent } from "@/components/layout/detail-breadcrumb";
 import { getPublishedYear } from "@/lib/published-year";
-import { artistPath, artistYearPath, type ArtistSection } from "@/lib/slug";
+import { artistPath, artistYearPath, memberPath, type ArtistSection } from "@/lib/slug";
 
 /** Names of the artist's sections, as the cards and the breadcrumb show them. */
 export const artistSectionLabels: Record<ArtistSection, string> = {
@@ -26,6 +26,14 @@ export function artistSectionParents(artistName: string, section: ArtistSection)
     return [
         ...artistBreadcrumbParents(artistName),
         { label: artistSectionLabels[section], to: artistPath(artistName, section) },
+    ];
+}
+
+/** "Artists › <artist> › Members › <member>": the start of the breadcrumb on every page of a member. */
+export function memberParents(artistName: string, memberName: string): BreadcrumbParent[] {
+    return [
+        ...artistSectionParents(artistName, "members"),
+        { label: memberName, to: memberPath(artistName, memberName) },
     ];
 }
 

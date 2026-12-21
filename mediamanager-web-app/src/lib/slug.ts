@@ -67,6 +67,16 @@ export function memberDetailsPath(artistName: string, memberName: string): strin
     return `${memberPath(artistName, memberName)}/details`;
 }
 
+/** URL of a member's highlights, e.g. "/artists/triples/members/chae-won/highlights". */
+export function memberHighlightsPath(artistName: string, memberName: string): string {
+    return `${memberPath(artistName, memberName)}/highlights`;
+}
+
+/** URL of a member's highlights of one year, e.g. "/artists/triples/members/chae-won/highlights/2026". */
+export function memberHighlightYearPath(artistName: string, memberName: string, year: string): string {
+    return `${memberHighlightsPath(artistName, memberName)}/${yearSegment(year)}`;
+}
+
 /** URL of an album page, e.g. "/artists/triples/music/2026/12". */
 export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
     return `${artistYearPath(artistName, "music", String(releaseYear))}/${albumId}`;
