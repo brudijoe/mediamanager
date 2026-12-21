@@ -160,8 +160,22 @@ function mountControls() {
     const container = document.createElement("span");
     container.id = CONTROLS_ID;
     // flex-shrink 0: YouTube shrinks the chapter title next to it instead of the buttons.
-    // The margin keeps that title ("Die Schlagzeilen") off "MM", like the 8px between the buttons.
-    Object.assign(container.style, { display: "flex", flexShrink: "0", marginRight: "8px" });
+    // One pill for all three, like YouTube's right controls (.ytp-right-controls), with its
+    // own variables: they belong together and stay readable on a white video. The margins
+    // keep it off the time display and the chapter title ("Die Schlagzeilen").
+    Object.assign(container.style, {
+        display: "flex",
+        flexShrink: "0",
+        height: "var(--yt-delhi-pill-height, 48px)",
+        marginTop: "var(--yt-delhi-pill-top-height, 12px)",
+        marginLeft: "8px",
+        marginRight: "8px",
+        padding: "0 4px",
+        borderRadius: "28px",
+        background: "var(--yt-sys-color-baseline--overlay-background-medium-light, rgba(0, 0, 0, 0.3))",
+        backdropFilter: "var(--yt-frosted-glass-backdrop-filter-override, blur(16px))",
+        textShadow: "0 0 2px #000",
+    });
     // A click here must not reach the player, which would pause the video.
     container.addEventListener("click", (event) => event.stopPropagation());
     if (!placeControls(container)) {
