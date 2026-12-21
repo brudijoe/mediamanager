@@ -26,9 +26,9 @@ type ControlButtonProps = {
 };
 
 /**
- * YouTube's own class gives the button the height and hover of the other
- * controls; the name sits next to the icon, because the extension only runs
- * on the desktop, where there is room for it.
+ * YouTube's own class gives the button the hover of the other controls; the
+ * name sits next to the icon, because the extension only runs on the desktop,
+ * where there is room for it.
  */
 function ControlButton({ label, title, pressed, disabled, onClick, children }: ControlButtonProps) {
     return (
@@ -40,21 +40,32 @@ function ControlButton({ label, title, pressed, disabled, onClick, children }: C
             disabled={disabled}
             // Spaced like the app's buttons with an icon ("+ Add YouTube channel"):
             // 16px icon, 6px gap, 8px before the icon and 10px after the text.
+            // The pill (height, dark frosted background, text shadow) copies
+            // YouTube's play button with its own variables, so the buttons stay
+            // readable on a white video like the other controls.
             style={{
                 display: "flex",
                 alignItems: "center",
-                gap: "6px",
                 width: "auto",
+                height: "var(--yt-delhi-pill-height, 48px)",
+                marginTop: "var(--yt-delhi-pill-top-height, 12px)",
+                marginLeft: "8px",
                 padding: "0 10px 0 8px",
+                borderRadius: "9999px",
+                background: "var(--yt-sys-color-baseline--overlay-background-medium-light, rgba(0, 0, 0, 0.3))",
+                backdropFilter: "var(--yt-frosted-glass-backdrop-filter-override, blur(16px))",
+                textShadow: "0 0 2px #000",
                 fontSize: "14px",
                 fontWeight: 500,
                 whiteSpace: "nowrap",
-                opacity: disabled ? 0.4 : 1,
             }}
             onClick={onClick}
         >
-            {children}
-            {label}
+            {/* Only the content fades while disabled; the pill stays, so it is still seen on white. */}
+            <span style={{ display: "flex", alignItems: "center", gap: "6px", opacity: disabled ? 0.4 : 1 }}>
+                {children}
+                {label}
+            </span>
         </button>
     );
 }

@@ -154,8 +154,6 @@ export function DialogVideoDetails({
         }, () => onOpenChange(false));
     }
 
-    let saveLabel = "Save details";
-    if (status === "watched") saveLabel = "Save as watched";
     const isCompletingWatchedVideo = status === "watched" && video.status !== "watched";
 
     return (
@@ -172,7 +170,7 @@ export function DialogVideoDetails({
                             Cancel
                         </Button>
                         <Button type="submit" disabled={isPending || (status === "watched" && artists.length === 0)}>
-                            <PendingLabel pending={isPending} label={saveLabel} pendingLabel="Saving…" />
+                            <PendingLabel pending={isPending} label="Save video" pendingLabel="Saving…" />
                         </Button>
                     </>
                 }

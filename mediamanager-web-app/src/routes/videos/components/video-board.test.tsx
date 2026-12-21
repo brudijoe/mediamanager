@@ -265,7 +265,7 @@ describe("VideoBoard", () => {
             await user.clear(screen.getByRole("textbox", { name: "Description" }));
             await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
             await user.click(screen.getByRole("radio", { name: "8" }));
-            await user.click(screen.getByRole("button", { name: "Save as watched" }));
+            await user.click(screen.getByRole("button", { name: "Save video" }));
 
             // Watched videos leave the page.
             expect(await screen.findByText("No videos yet")).toBeInTheDocument();

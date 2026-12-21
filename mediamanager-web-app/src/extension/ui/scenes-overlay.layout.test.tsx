@@ -135,7 +135,7 @@ describe("ScenesOverlay position", () => {
         await user.click(within(panel).getByRole("button", { name: "Watched" }));
 
         const members = within(panel).getByRole("button", { name: /^Members/ }).getBoundingClientRect();
-        const save = within(panel).getByRole("button", { name: "Save as watched" }).getBoundingClientRect();
+        const save = within(panel).getByRole("button", { name: "Save video" }).getBoundingClientRect();
         expect(save.top).toBe(members.top);
     });
 

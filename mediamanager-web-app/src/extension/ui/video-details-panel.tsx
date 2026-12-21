@@ -191,10 +191,6 @@ export function VideoDetailsPanel({
         </Field>
     );
 
-    let saveLabel = "Save details";
-    if (status === "watched") {
-        saveLabel = "Save as watched";
-    }
     function buttonProps(section: DetailSection) {
         return {
             open: openSection === section,
@@ -246,7 +242,7 @@ export function VideoDetailsPanel({
                     {...buttonProps("description")}
                 />
                 <Button type="button" size="sm" className="ml-auto" disabled={saving} onClick={() => void save()}>
-                    <PendingLabel pending={saving} label={saveLabel} pendingLabel="Saving…" />
+                    <PendingLabel pending={saving} label="Save video" pendingLabel="Saving…" />
                 </Button>
             </div>
 

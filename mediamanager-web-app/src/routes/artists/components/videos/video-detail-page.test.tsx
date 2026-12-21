@@ -158,7 +158,7 @@ describe("VideoDetailPage", () => {
 
         await user.click(await screen.findByRole("button", { name: "Edit video" }));
         await pickDate(user, "Published on", "2025-12-24");
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2025/1"));
         expect(backend.videos[0].publishedAt).toBe("2025-12-24");
@@ -186,7 +186,7 @@ describe("VideoDetailPage", () => {
         const dialog = await screen.findByRole("dialog", { name: "Complete watched video details" });
         // Nothing is saved before the details are confirmed.
         expect(backend.videos[0].status).toBe("watching");
-        await user.click(within(dialog).getByRole("button", { name: "Save as watched" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save video" }));
 
         await waitFor(() => expect(backend.videos[0].status).toBe("watched"));
     });

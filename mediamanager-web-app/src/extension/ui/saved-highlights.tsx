@@ -15,7 +15,7 @@ type Highlight = Video["highlights"][number];
 
 type SavedHighlightsProps = {
     highlights: Video["highlights"];
-    /** The members a highlight can name: those of the video in Mediamanager. */
+    /** The members a highlight can name: all of the artist's and the others in the video. */
     members: Member[];
     keywords: string[];
     /** Controls the video for one highlight, from its start to its end. */

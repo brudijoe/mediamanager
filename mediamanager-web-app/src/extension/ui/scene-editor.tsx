@@ -11,7 +11,7 @@ import { SceneDetailFields, SceneTimes, type SceneChanges } from "./scene-fields
 
 type SceneEditorProps = {
     scene: Scene;
-    /** The members in the video (or all of the artist's); empty until the artist is known. */
+    /** All of the artist's members and the others in the video; empty until the artist is known. */
     members: Member[];
     keywords: string[];
     onChange: (changes: SceneChanges) => void;

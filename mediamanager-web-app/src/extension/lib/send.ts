@@ -31,7 +31,7 @@ function unique(ids: number[]): number[] {
  * picked for a scene (and the "Members in the video") are added to the video
  * first. Members are never removed here; that stays in the app.
  */
-async function addMissingMembers(api: Api, video: Video, artistId: number | null, memberIds: number[]): Promise<void> {
+export async function addMissingMembers(api: Api, video: Video, artistId: number | null, memberIds: number[]): Promise<void> {
     const videoMemberIds = video.members.map((member) => member.id);
     const missing = memberIds.filter((id) => !videoMemberIds.includes(id));
     const artistChanges = video.artistId === null && artistId !== null;

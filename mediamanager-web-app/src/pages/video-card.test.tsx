@@ -301,7 +301,7 @@ describe("VideoCard", () => {
         });
 
         await chooseWatched(user);
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
         expect(props.onSaveDetails).toHaveBeenCalledWith(
@@ -317,7 +317,7 @@ describe("VideoCard", () => {
         await chooseWatched(user);
         await user.click(screen.getByRole("radio", { name: "Skip" }));
         expect(screen.getByRole("radio", { name: "9" })).not.toBeChecked();
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ rating: null, skipped: true }),
@@ -333,7 +333,7 @@ describe("VideoCard", () => {
         expect(screen.getByRole("radio", { name: "9" })).toBeChecked();
         await user.click(screen.getByRole("radio", { name: "9" }));
         expect(screen.getByRole("radio", { name: "9" })).not.toBeChecked();
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ rating: null }),
@@ -364,7 +364,7 @@ describe("VideoCard", () => {
         await user.click(selectAll);
         expect(selectAll).toHaveAttribute("aria-checked", "false");
         await user.click(selectAll);
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ memberIds: [1, 2, 3, 4, 5] }),
@@ -383,7 +383,7 @@ describe("VideoCard", () => {
         expect(screen.getByRole("checkbox", { name: "Select all members (2)" })).toBeInTheDocument();
 
         await user.click(screen.getByRole("button", { name: "Gaeul" }));
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ isCollaboration: true, memberIds: [1, 10] }),
@@ -411,7 +411,7 @@ describe("VideoCard", () => {
         await user.click(screen.getByRole("button", { name: "Remove IVE" }));
         expect(screen.queryByRole("button", { name: "Gaeul" })).not.toBeInTheDocument();
 
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ memberIds: [1] }),
             expect.any(Function),
@@ -436,7 +436,7 @@ describe("VideoCard", () => {
         await user.clear(screen.getByRole("textbox", { name: "Description" }));
         await user.type(screen.getByRole("textbox", { name: "Description" }), "Updated description");
         await user.click(screen.getByRole("radio", { name: "9" }));
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith({
             description: "Updated description",
@@ -478,7 +478,7 @@ describe("VideoCard", () => {
 
         await user.click(screen.getByRole("button", { name: "cute" }));
         await user.click(screen.getByRole("radio", { name: "9" }));
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ keywords: ["funny", "cute"] }),
@@ -526,7 +526,7 @@ describe("VideoCard", () => {
 
         await user.type(description, " (part 1)");
         await user.click(screen.getByRole("radio", { name: "7" }));
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ description: "Example Channel - First video (part 1)" }),
@@ -561,14 +561,14 @@ describe("VideoCard", () => {
         expect(within(screen.getByRole("note")).getByRole("link", { name: "Open on YouTube" }))
             .toHaveAttribute("href", video.url);
 
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
         expect(props.onSaveDetails).not.toHaveBeenCalled();
         expect(screen.getByRole("alert")).toHaveTextContent("Pick the date the video was published.");
         expect(screen.getByRole("button", { name: "Published on" })).toHaveFocus();
 
         await pickDate(user, "Published on", "2025-12-01");
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
             expect.objectContaining({ publishedAt: "2025-12-01" }),
@@ -584,7 +584,7 @@ describe("VideoCard", () => {
         });
 
         await chooseWatched(user);
-        await user.click(screen.getByRole("button", { name: "Save as watched" }));
+        await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).not.toHaveBeenCalled();
         expect(screen.getByText("Choose an artist.")).toBeInTheDocument();

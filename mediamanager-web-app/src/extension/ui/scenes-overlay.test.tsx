@@ -201,7 +201,7 @@ describe("ScenesOverlay", () => {
         expect(screen.queryByRole("listitem")).not.toBeInTheDocument();
     });
 
-    it("offers only the members in the video in each scene", async () => {
+    it("offers all of the artist's members in each scene, not only those in the video", async () => {
         const user = userEvent.setup();
         const { backend, saved } = setup({ scenes: [scene] });
         // Scenes wait to be sent, so their panel is open.
@@ -221,12 +221,13 @@ describe("ScenesOverlay", () => {
         const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
         expect(within(row).getByRole("button", { name: "HaYeon" })).toBeInTheDocument();
         expect(within(row).getByRole("button", { name: "ChaeWon" })).toBeInTheDocument();
-        expect(within(row).queryByRole("button", { name: "SeoYeon" })).not.toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "SeoYeon" })).toBeInTheDocument();
 
-        // The members in the video are added to it, also those no scene names.
-        await user.click(within(row).getByRole("button", { name: "HaYeon" }));
+        // The members in the video are added to it, also those no scene names, and so is a scene's member.
+        await user.click(within(row).getByRole("button", { name: "SeoYeon" }));
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
-        await expect.poll(() => backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon"]);
+        await expect.poll(() => backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon", "SeoYeon"]);
+        expect(backend.videos[0].highlights[0].members.map((member) => member.name)).toEqual(["SeoYeon"]);
     });
 
     it("lists the saved highlights and jumps to one", async () => {
@@ -549,6 +550,21 @@ describe("ScenesOverlay", () => {
         expect(backend.videos[0].highlights[0]).toMatchObject({ positionSeconds: 560, description: "Mochiz teasing" });
     });
 
+    it("names a member in a saved highlight who is not in the video yet, and adds her to the video", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        await user.click(within(editor).getByRole("button", { name: "HaYeon" }));
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        await waitFor(() => expect(screen.queryByRole("listitem", { name: "Edit highlight" })).not.toBeInTheDocument());
+        expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
+        expect(backend.videos[0].highlights[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
+    });
+
     it("keeps a saved highlight as it was when editing is cancelled", async () => {
         const user = userEvent.setup();
         setup({ videos: [videoWithHighlight()] });
@@ -680,7 +696,7 @@ describe("ScenesOverlay video details", () => {
         await openSection(panel, "Description");
         await user.clear(within(panel).getByRole("textbox", { name: "Description" }));
         await user.type(within(panel).getByRole("textbox", { name: "Description" }), "Mochiz bickering");
-        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await expect.poll(() => backend.videos[0].status).toBe("watched");
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: 9, description: "Mochiz bickering", keywords: ["funny"] });
@@ -695,7 +711,7 @@ describe("ScenesOverlay video details", () => {
         await openSection(panel, "Status");
         await user.click(within(panel).getByRole("button", { name: "Watched" }));
 
-        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         expect(within(panel).getByText("Enter a description.")).toBeInTheDocument();
         expect(within(panel).getByRole("textbox", { name: "Description" })).toHaveFocus();
@@ -713,7 +729,7 @@ describe("ScenesOverlay video details", () => {
         await openSection(panel, "Status");
         await user.click(within(panel).getByRole("button", { name: "Watched" }));
 
-        await user.click(within(panel).getByRole("button", { name: "Save as watched" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await expect.poll(() => backend.videos[0].status).toBe("watched");
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: null, members: [] });
@@ -728,12 +744,12 @@ describe("ScenesOverlay video details", () => {
         await user.click(within(panel).getByRole("button", { name: "To-Watch" }));
         await user.click(within(panel).getByRole("button", { name: /^Status/ }));
 
-        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await expect.poll(() => backend.videos[0].status).toBe("to-watch");
         // The saved video builds the panel anew; it must not open the members again.
         const saved = screen.getByRole("group", { name: "Video details" });
-        await waitFor(() => expect(within(saved).getByRole("button", { name: "Save details" })).toBeEnabled());
+        await waitFor(() => expect(within(saved).getByRole("button", { name: "Save video" })).toBeEnabled());
         for (const name of ["Members", "Status", "Rating", "Keywords"]) {
             expect(within(saved).getByRole("button", { name })).toHaveAttribute("aria-expanded", "false");
         }
@@ -746,7 +762,7 @@ describe("ScenesOverlay video details", () => {
 
         await openSection(panel, "Rating");
         await user.click(within(panel).getByRole("radio", { name: "Skip" }));
-        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await waitFor(() => expect(backend.videos[0]).toMatchObject({ rating: null, skipped: true }));
     });
@@ -784,7 +800,7 @@ describe("ScenesOverlay video details", () => {
         const panel = screen.getByRole("group", { name: "Video details" });
 
         await user.click(within(panel).getByRole("button", { name: "ChaeWon" }));
-        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         expect(await screen.findByRole("button", { name: "Highlights (0)" })).toBeInTheDocument();
         expect(backend.videos).toHaveLength(1);
@@ -801,7 +817,7 @@ describe("ScenesOverlay video details", () => {
         await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
         await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
         await user.click(within(panel).getByRole("button", { name: "HeeJin" }));
-        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         await openPanel("Highlights");
         const row = screen.getByRole("listitem", { name: "Scene 09:25–09:50" });
@@ -863,7 +879,7 @@ describe("ScenesOverlay video details", () => {
         setup({ failing: { method: "PATCH", error: "The database is unavailable." } });
         const panel = await detailsPanel();
 
-        await user.click(within(panel).getByRole("button", { name: "Save details" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
 
         expect(await within(panel).findByRole("alert")).toHaveTextContent("The database is unavailable.");
     });

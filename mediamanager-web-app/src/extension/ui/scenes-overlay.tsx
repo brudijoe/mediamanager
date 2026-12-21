@@ -11,7 +11,7 @@ import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
 import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
 import { saveDetails, type EditedDetails } from "../lib/save-details";
-import { sendScenes } from "../lib/send";
+import { addMissingMembers, sendScenes } from "../lib/send";
 import type { DraftStore, VideoDraft } from "../lib/storage";
 import type { Artist, HighlightInput, Member, Video } from "../lib/types";
 import type { SceneCommand } from "../view-state";
@@ -105,18 +105,24 @@ function withScenes(change: (scenes: Scene[]) => Scene[]) {
     });
 }
 
-/** The chosen members of all artists (a member can be in several), else all of the video's artist. */
-function membersForScenes(artists: Artist[], artistId: number | null, memberIds: number[]): Member[] {
-    if (memberIds.length === 0) {
-        return artists.find((artist) => artist.id === artistId)?.members ?? [];
+/**
+ * All members of the video's artist, then the members in the video from other
+ * artists (a collaboration). Not only those in the video: a highlight often
+ * names a member the user has not added to the video yet; sending or saving it
+ * adds her (see addMissingMembers).
+ */
+function membersForHighlights(artists: Artist[], artistId: number | null, memberIds: number[]): Member[] {
+    const offered = new Map<number, Member>();
+    for (const member of artists.find((artist) => artist.id === artistId)?.members ?? []) {
+        offered.set(member.id, member);
     }
-    const chosen = new Map<number, Member>();
+    // A member can be in several artists; the map keeps her once.
     for (const member of artists.flatMap((artist) => artist.members)) {
         if (memberIds.includes(member.id)) {
-            chosen.set(member.id, member);
+            offered.set(member.id, member);
         }
     }
-    return [...chosen.values()];
+    return [...offered.values()];
 }
 
 /** The members in the video: chosen in the overlay, else the ones Mediamanager already has. */
@@ -278,15 +284,13 @@ export function ScenesOverlay({
     const video = loaded?.video ?? null;
     const artistId = video?.artistId ?? chosenArtistId;
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
-    const sceneMembers = membersForScenes(loaded?.artists ?? [], artistId, chosenMemberIds);
+    const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
     let videoPageUrl: string | null = null;
     if (appUrl && video?.artistName) {
         videoPageUrl = `${appUrl}${videoPath(video.artistName, video.publishedAt, video.id)}`;
     }
     const readyCount = scenes.filter((scene) => sceneProblem(scene) === null).length;
     const savedHighlights = video?.highlights ?? [];
-    // A saved highlight may only name members of the saved video (the backend checks it).
-    const highlightMembers = membersForScenes(loaded?.artists ?? [], artistId, video?.members.map((member) => member.id) ?? []);
 
     // Until the user decides, scenes that wait to be sent are shown; else only
     // the header, so the overlay takes as little of the video as possible.
@@ -323,6 +327,8 @@ export function ScenesOverlay({
         if (!video) {
             return;
         }
+        // The highlight may name a member who is not in the video yet; the backend only accepts those in it.
+        await addMissingMembers(api, video, artistId, highlight.memberIds);
         await api.updateHighlight(video.id, highlightId, highlight);
         // The new times and title show at once; the reload confirms them.
         const saved = await api.findVideo(youtubeId);
@@ -545,7 +551,7 @@ export function ScenesOverlay({
                                     <SceneEditor
                                         key={scene.id}
                                         scene={scene}
-                                        members={sceneMembers}
+                                        members={highlightMembers}
                                         keywords={loaded?.keywords ?? []}
                                         onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
