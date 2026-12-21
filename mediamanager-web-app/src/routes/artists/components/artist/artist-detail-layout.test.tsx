@@ -14,7 +14,7 @@ import { ArtistHighlightsPage, ArtistHighlightYearPage } from "../highlights/art
 import { MemberDetailPage } from "../members/member-detail-page";
 import { MemberDetailsPage } from "../members/member-details-page";
 import { MemberHighlightsPage, MemberHighlightYearPage } from "../members/member-highlights-page";
-import { KeywordDetailPage } from "../keywords/keyword-detail-page";
+import { OldKeywordPageRedirect } from "../keywords/old-keyword-page-redirect";
 import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
@@ -121,7 +121,7 @@ function renderRouteWithoutWaiting(path: string) {
                     <Route path="members/:memberSlug/highlights" element={<MemberHighlightsPage />} />
                     <Route path="members/:memberSlug/highlights/:year" element={<MemberHighlightYearPage />} />
                     <Route path="related" element={<ArtistRelatedPage />} />
-                    <Route path="keywords/:keyword" element={<KeywordDetailPage />} />
+                    <Route path="keywords/:keyword" element={<OldKeywordPageRedirect />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -377,6 +377,8 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("button", { name: "All videos (2)" })).toHaveAttribute("aria-expanded", "false");
 
         await user.type(screen.getByRole("searchbox", { name: "Search videos" }), "funny");
+        // Kept in the URL, so "Back" from a video and the year links keep it.
+        expect(screen.getByTestId("current-search").textContent).toBe("?q=funny");
         // The search opens "All videos", so its results show right away.
         expect(screen.getByRole("button", { name: "All videos (1)" })).toHaveAttribute("aria-expanded", "true");
         const list = screen.getByRole("list", { name: "All tripleS videos" });
@@ -759,7 +761,7 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("No highlights featuring YeonJi yet")).toBeInTheDocument();
     });
 
-    test("opens the member and keyword pages from the badges on the video page", async ({ worker }) => {
+    test("opens the member page and the searches for a keyword from the badges on the video page", async ({ worker }) => {
         const chaeWon = member({ id: 22, name: "ChaeWon" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [chaeWon] }],
@@ -779,39 +781,37 @@ describe("ArtistDetailLayout", () => {
         const { user, unmount } = await renderRoute("/artists/triples/videos/2026/21");
 
         // "sad" is only on the highlight, but still shown as a keyword of the video.
-        expect(screen.getAllByRole("link", { name: "sad" })[0]).toHaveAttribute("href", "/artists/triples/keywords/sad");
+        expect(screen.getAllByRole("link", { name: "sad" })[0]).toHaveAttribute("href", "/artists/triples/videos?q=sad");
         await user.click(screen.getAllByRole("link", { name: "ChaeWon" })[0]);
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/chaewon");
         expect(screen.getByRole("heading", { name: "ChaeWon" })).toBeInTheDocument();
-
         unmount();
-        const { user: secondUser } = await renderRoute("/artists/triples/videos/2026/21");
-        await secondUser.click(screen.getAllByRole("link", { name: "funny" })[0]);
-        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/keywords/funny");
 
-        // The keyword page has its own header instead of the artist's.
-        expect(screen.getByRole("heading", { level: 1, name: "funny" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "Edit artist" })).not.toBeInTheDocument();
-        expect(detailValue("Videos")).toHaveTextContent("1");
-        expect(detailValue("Highlights")).toHaveTextContent("1");
+        // A keyword of the video searches the videos, with the results open.
+        const second = await renderRoute("/artists/triples/videos/2026/21");
+        const [videoKeyword, highlightKeyword] = screen.getAllByRole("link", { name: "funny" });
+        expect(highlightKeyword).toHaveAttribute("href", "/artists/triples/highlights?q=funny");
+        await second.user.click(videoKeyword);
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos");
+        expect(screen.getByTestId("current-search").textContent).toBe("?q=funny");
+        expect(screen.getByRole("searchbox", { name: "Search videos" })).toHaveValue("funny");
+        expect(screen.getByRole("button", { name: "All videos (1)" })).toHaveAttribute("aria-expanded", "true");
+        second.unmount();
 
-        // Same rows as on the videos page, leading to the same video page.
-        await secondUser.click(screen.getByRole("button", { name: "2026 videos (1)" }));
-        const list = screen.getByRole("list", { name: "tripleS videos from 2026" });
-        expect(within(list).getByRole("link", { name: /Video description/ })).toHaveAttribute("href", "/artists/triples/videos/2026/21");
-        await secondUser.click(screen.getByRole("button", { name: "2026 highlights (1)" }));
-        expect(screen.getByText("Funny Face")).toBeInTheDocument();
+        // A keyword of a highlight searches the highlights.
+        const third = await renderRoute("/artists/triples/videos/2026/21");
+        await third.user.click(screen.getAllByRole("link", { name: "funny" })[1]);
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/highlights");
+        expect(screen.getByRole("searchbox", { name: "Search highlights" })).toHaveValue("funny");
+        expect(within(screen.getByRole("list", { name: "All tripleS highlights" })).getByText("Funny Face")).toBeInTheDocument();
     });
 
-    test("shows an empty state for a keyword without videos", async ({ worker }) => {
+    test("sends an old keyword page to the videos searched for the keyword", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples/keywords/bickering");
 
-        expect(screen.getByRole("heading", { level: 1, name: "bickering" })).toBeInTheDocument();
-        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
-        expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
-        expect(within(breadcrumb).getByText("bickering")).toHaveAttribute("aria-current", "page");
-        expect(screen.getByText("No videos with this keyword")).toBeInTheDocument();
+        await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos"));
+        expect(screen.getByTestId("current-search").textContent).toBe("?q=bickering");
     });
 
     test("links members by name and opens them from that URL", async ({ worker }) => {

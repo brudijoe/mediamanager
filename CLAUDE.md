@@ -256,7 +256,7 @@ old code.
   Render both texts with `PendingLabel` from
   `@/components/common/pending-label`, so the button keeps its width while
   it runs (also the extension's "Send 2 scenes" → "Sending…").
-- **Detail pages** (one artist, member, album, video, channel, keyword) start with
+- **Detail pages** (one artist, member, album, video, channel) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
   (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its
   own, also the year of a video or album (`Artists › tripleS › Videos › 2026 › …`,
@@ -345,7 +345,10 @@ old code.
   highlights) keeps its `Toolbar` below the breadcrumb. Videos, Highlights
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
-  use `unknown`). Filters live in the URL and the year links keep them.
+  use `unknown`). Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
+  keep them. A keyword badge opens that search (`artistSearchPath`): a video's
+  keywords the videos, a highlight's the highlights; there is no keyword page
+  (old `/keywords/…` links go to the videos' search).
   Music's "Import releases" is the header's action left of "Filters";
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.

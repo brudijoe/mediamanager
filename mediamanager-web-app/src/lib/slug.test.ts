@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UNKNOWN_YEAR } from "./published-year";
-import { albumPath, artistYearPath, keywordPath, artistPath, memberPath, slugify, videoPath, yearFromSegment } from "./slug";
+import { albumPath, artistYearPath, artistSearchPath, artistPath, memberPath, slugify, videoPath, yearFromSegment } from "./slug";
 
 describe("slugify", () => {
     it.each([
@@ -35,8 +35,9 @@ describe("paths", () => {
         expect(videoPath("tripleS", null, 21)).toBe("/artists/triples/videos/unknown/21");
     });
 
-    it("builds keyword URLs from artist and keyword", () => {
-        expect(keywordPath("tripleS", "funny")).toBe("/artists/triples/keywords/funny");
+    it("builds search URLs from artist, section and search", () => {
+        expect(artistSearchPath("tripleS", "videos", "funny")).toBe("/artists/triples/videos?q=funny");
+        expect(artistSearchPath("tripleS", "highlights", "dance break")).toBe("/artists/triples/highlights?q=dance+break");
     });
 
     it("encodes non-Latin slugs so the URL stays valid", () => {

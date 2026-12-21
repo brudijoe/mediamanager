@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { Sparkles } from "lucide-react";
 import { CardActions } from "@/components/common/card-actions";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
@@ -11,6 +12,7 @@ import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideos";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
+import { artistSearchPath } from "@/lib/slug";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
 import { formatHighlightTime, highlightTitle } from "./highlight-label";
 import { HighlightMembers } from "./highlight-members";
@@ -89,7 +91,15 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                             <DetailRow label="Keywords">
                                 <span className="flex flex-wrap gap-1">
                                     {highlight.keywords.map((keyword) => (
-                                        <Badge key={keyword} variant="secondary">{keyword}</Badge>
+                                        // Opens the artist's highlights searched for it, like a video's keyword opens its videos.
+                                        // A video on its page always has an artist; the check only satisfies the type.
+                                        <Badge
+                                            key={keyword}
+                                            variant="secondary"
+                                            render={video.artistName ? <Link to={artistSearchPath(video.artistName, "highlights", keyword)} /> : undefined}
+                                        >
+                                            {keyword}
+                                        </Badge>
                                     ))}
                                 </span>
                             </DetailRow>

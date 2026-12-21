@@ -95,7 +95,7 @@ export function channelPath(artistName: string, channelId: number): string {
     return `${artistPath(artistName)}/channels/${channelId}`;
 }
 
-/** URL of a keyword page, e.g. "/artists/triples/keywords/funny". */
-export function keywordPath(artistName: string, keyword: string): string {
-    return `${artistPath(artistName)}/keywords/${encodeURIComponent(keyword)}`;
+/** The videos or highlights of an artist searched for a word, e.g. "/artists/triples/videos?q=funny". */
+export function artistSearchPath(artistName: string, section: "videos" | "highlights", query: string): string {
+    return `${artistPath(artistName, section)}?${new URLSearchParams({ q: query })}`;
 }

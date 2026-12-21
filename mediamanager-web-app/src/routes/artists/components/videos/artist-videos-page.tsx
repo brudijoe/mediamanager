@@ -18,6 +18,7 @@ import { artistBreadcrumbParents, artistSectionParents } from "../artist/artist-
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { RatingFilters } from "../rating-filter";
 import { useRatingParam } from "../rating-filter-params";
+import { useSearchParam } from "../search-param";
 import { matchesVideoSearch } from "./video-search";
 import { VideoRowList } from "./video-row-list";
 
@@ -72,8 +73,9 @@ function useMatchingVideos(artistId: number, search: string) {
 export function ArtistVideosPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const location = useLocation();
-    const [allOpen, setAllOpen] = useState(false);
-    const [search, setSearch] = useState("");
+    const { search, setSearch } = useSearchParam();
+    // Open right away when the page starts with a search, e.g. from a keyword badge.
+    const [allOpen, setAllOpen] = useState(search.trim() !== "");
     const { watchedVideos, matchingVideos, isPending } = useMatchingVideos(artist.id, search);
 
     // A search wants to see its results, not a closed box: it opens "All videos", and
@@ -109,7 +111,7 @@ export function ArtistVideosPage() {
                         title={year}
                         meta={videoMeta(items)}
                         label={`${year} videos (${items.length})`}
-                        // The search keeps the rating filter, so the year opens filtered the same way.
+                        // The URL keeps the search and the rating filter, so the year opens filtered the same way.
                         to={artistYearPath(artist.name, "videos", year) + location.search}
                     />
                 ))}
@@ -135,7 +137,7 @@ export function ArtistVideoYearPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { year: yearParam = "" } = useParams<{ year: string }>();
     const year = yearFromSegment(yearParam);
-    const [search, setSearch] = useState("");
+    const { search, setSearch } = useSearchParam();
     const { watchedVideos, matchingVideos, isPending } = useMatchingVideos(artist.id, search);
 
     const isInYear = (video: VideoDto) => getPublishedYear(video.publishedAt) === year;

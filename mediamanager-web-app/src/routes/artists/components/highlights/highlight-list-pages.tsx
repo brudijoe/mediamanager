@@ -12,6 +12,7 @@ import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
 import { matchesRatingFilter } from "@/lib/rating";
 import { RatingFilters } from "../rating-filter";
 import { useRatingParam } from "../rating-filter-params";
+import { useSearchParam } from "../search-param";
 import { HighlightRowList } from "./highlight-row-list";
 import { matchesHighlightSearch } from "./highlight-search";
 import type { HighlightWithVideo } from "./highlight-with-video";
@@ -74,8 +75,9 @@ type HighlightsOverviewProps = {
  */
 export function HighlightsOverview({ artistName, items, isPending, header, emptyTitle, listLabel, yearPath }: HighlightsOverviewProps) {
     const location = useLocation();
-    const [allOpen, setAllOpen] = useState(false);
-    const [search, setSearch] = useState("");
+    const { search, setSearch } = useSearchParam();
+    // Open right away when the page starts with a search, e.g. from a keyword badge.
+    const [allOpen, setAllOpen] = useState(search.trim() !== "");
     const matching = useMatchingHighlights(items, search);
 
     // A search wants to see its results, not a closed box: it opens "All highlights", and
@@ -111,7 +113,7 @@ export function HighlightsOverview({ artistName, items, isPending, header, empty
                         title={year}
                         meta={highlightCountLabel(yearItems.length)}
                         label={`${year} highlights (${yearItems.length})`}
-                        // The search keeps the rating filter, so the year opens filtered the same way.
+                        // The URL keeps the search and the rating filter, so the year opens filtered the same way.
                         to={yearPath(year) + location.search}
                     />
                 ))}
@@ -141,7 +143,7 @@ type HighlightsOfYearProps = {
 
 /** The highlights of the videos published in one year, with the same search and filter. */
 export function HighlightsOfYear({ artistName, items, isPending, year, header, listLabel }: HighlightsOfYearProps) {
-    const [search, setSearch] = useState("");
+    const { search, setSearch } = useSearchParam();
     const matching = useMatchingHighlights(items, search);
 
     const isInYear = (item: HighlightWithVideo) => getPublishedYear(publishedAtOf(item)) === year;

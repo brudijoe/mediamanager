@@ -104,7 +104,7 @@ describe("VideoDetailPage", () => {
         expect(detailValue("YouTube title")).toHaveTextContent("Dance Practice");
         expect(within(detailValue("Members") as HTMLElement).getByText("SooMin")).toBeInTheDocument();
         expect(within(detailValue("Keywords") as HTMLElement).getByRole("link", { name: "funny" }))
-            .toHaveAttribute("href", "/artists/triples/keywords/funny");
+            .toHaveAttribute("href", "/artists/triples/videos?q=funny");
     });
 
     test("plays the video on YouTube from the thumbnail after asking", async ({ worker }) => {
