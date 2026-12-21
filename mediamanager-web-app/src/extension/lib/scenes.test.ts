@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { endScene, startScene, sceneProblem, toHighlightInput, toggleItem, type Scene } from "./scenes";
 
 function scene(overrides: Partial<Scene> = {}): Scene {
-    return { id: "a", start: 565, end: 590, description: "", memberIds: [], keywords: [], ...overrides };
+    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], ...overrides };
 }
 
 const ids = () => "new";
@@ -52,9 +52,16 @@ describe("toHighlightInput", () => {
             description: null,
             positionSeconds: 565,
             endSeconds: 590,
+            rating: null,
             memberIds: [4, 1],
             keywords: ["funny"],
         });
+    });
+
+    it("sends the rating, and none for a draft kept from before ratings existed", () => {
+        expect(toHighlightInput(scene({ rating: 9 })).rating).toBe(9);
+        const oldDraft = { ...scene(), rating: undefined } as unknown as Scene;
+        expect(toHighlightInput(oldDraft).rating).toBeNull();
     });
 
     it("trims the description", () => {

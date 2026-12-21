@@ -129,6 +129,7 @@ describe("videos API", () => {
             description: "Funny thing happened",
             positionSeconds: 325,
             endSeconds: null,
+            rating: null,
             memberIds: [21, 22],
             keywords: ["funny", "cute"],
         }
@@ -138,6 +139,7 @@ describe("videos API", () => {
             description: highlight.description,
             positionSeconds: highlight.positionSeconds,
             endSeconds: highlight.endSeconds,
+            rating: highlight.rating,
             members: [],
             keywords: highlight.keywords,
             createdAt: "2026-03-10T00:00:00.000Z",

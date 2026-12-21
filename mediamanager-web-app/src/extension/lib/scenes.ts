@@ -7,6 +7,8 @@ export type Scene = {
     /** Null until the user marks the end. */
     end: number | null;
     description: string;
+    /** 1 to 10 or none; a scene is never skipped (ADR 0026). */
+    rating: number | null;
     memberIds: number[];
     keywords: string[];
     /** Why sending failed, shown on the scene until the next attempt. */
@@ -24,7 +26,7 @@ export function startScene(scenes: Scene[], seconds: number, createId = newScene
     if (open) {
         return updateScene(scenes, open.id, { start: second });
     }
-    return [...scenes, { id: createId(), start: second, end: null, description: "", memberIds: [], keywords: [] }];
+    return [...scenes, { id: createId(), start: second, end: null, description: "", rating: null, memberIds: [], keywords: [] }];
 }
 
 /** Ends the open scene at this second; nothing happens without one or before its start. */
@@ -66,6 +68,8 @@ export function toHighlightInput(scene: Scene): HighlightInput {
         description: scene.description.trim() || null,
         positionSeconds: scene.start,
         endSeconds: scene.end,
+        // Drafts kept from before ratings existed have none.
+        rating: scene.rating ?? null,
         memberIds: scene.memberIds,
         keywords: scene.keywords,
     };

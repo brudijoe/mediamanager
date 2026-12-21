@@ -73,6 +73,7 @@ describe('adding a highlight', () => {
             description: '  First laugh  ',
             positionSeconds: 95,
             endSeconds: null,
+            rating: null,
             // Duplicates are saved only once.
             memberIds: [yujin.id, yujin.id],
             keywords: ['funny', 'funny', 'cute'],
@@ -95,6 +96,7 @@ describe('adding a highlight', () => {
             description: 'First laugh',
             positionSeconds: 95,
             endSeconds: null,
+            rating: null,
             memberIds: [yujin.id],
             keywords: ['funny'],
         });
@@ -112,6 +114,7 @@ describe('adding a highlight', () => {
             description: 'First laugh',
             positionSeconds: 95,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -127,6 +130,7 @@ describe('adding a highlight', () => {
             description: 'First laugh',
             positionSeconds: 95,
             endSeconds: null,
+            rating: null,
             memberIds: [wonyoung.id],
             keywords: [],
         });
@@ -143,6 +147,7 @@ describe('adding a highlight', () => {
             description: 'First laugh',
             positionSeconds: 95,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: ['funny', 'sleepy'],
         });
@@ -167,6 +172,7 @@ describe('adding a highlight', () => {
             description: 'One too many',
             positionSeconds: 500,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -185,6 +191,7 @@ describe('saving a scene', () => {
             description: '   ',
             positionSeconds: 565,
             endSeconds: 590,
+            rating: null,
             memberIds: [yujin.id],
             keywords: ['funny'],
         });
@@ -207,6 +214,7 @@ describe('saving a scene', () => {
             description: 'First laugh',
             positionSeconds: 30,
             endSeconds: 45,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -224,10 +232,54 @@ describe('saving a scene', () => {
                 description: null,
                 positionSeconds: 565,
                 endSeconds,
+                rating: null,
                 memberIds: [],
                 keywords: [],
             });
             assert.equal(response.status, 400, `end ${endSeconds}`);
+        }
+        assert.deepEqual(await savedHighlights(), []);
+    });
+});
+
+describe('rating a highlight', () => {
+    it('saves a rating from 1 to 10', async () => {
+        const { video } = await addVideoWithMembers();
+
+        const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', {
+            description: 'First laugh',
+            positionSeconds: 30,
+            endSeconds: null,
+            rating: 9,
+            memberIds: [],
+            keywords: [],
+        });
+
+        assert.equal(response.status, 201);
+        assert.equal((await response.json()).rating, 9);
+        const [saved] = await savedHighlights();
+        assert.equal(saved.rating, 9);
+    });
+
+    it('changes and removes the rating of a saved highlight', async () => {
+        const { video } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id);
+        const details = { description: 'First laugh', positionSeconds: 30, endSeconds: null, memberIds: [], keywords: [] };
+
+        await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', { ...details, rating: 7 });
+        assert.equal((await savedHighlights())[0].rating, 7);
+
+        await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', { ...details, rating: null });
+        assert.equal((await savedHighlights())[0].rating, null);
+    });
+
+    it('rejects a rating outside 1 to 10, a fraction, or none sent', async () => {
+        const { video } = await addVideoWithMembers();
+        const details = { description: null, positionSeconds: 30, endSeconds: null, memberIds: [], keywords: [] };
+
+        for (const rating of [0, 11, 7.5, undefined]) {
+            const response = await jsonRequest(`/videos/${video.id}/highlights`, 'POST', { ...details, rating });
+            assert.equal(response.status, 400, `rating ${rating}`);
         }
         assert.deepEqual(await savedHighlights(), []);
     });
@@ -243,6 +295,7 @@ describe('editing a highlight', () => {
             description: ' Second laugh ',
             positionSeconds: 120,
             endSeconds: null,
+            rating: null,
             memberIds: [wonyoung.id],
             keywords: ['cute'],
         });
@@ -267,6 +320,7 @@ describe('editing a highlight', () => {
             description: 'First laugh',
             positionSeconds: 30,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -284,6 +338,7 @@ describe('editing a highlight', () => {
             description: 'Changed',
             positionSeconds: 30,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -299,6 +354,7 @@ describe('editing a highlight', () => {
             description: 'Changed',
             positionSeconds: 30,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: [],
         });
@@ -315,6 +371,7 @@ describe('editing a highlight', () => {
             description: 'Changed',
             positionSeconds: 30,
             endSeconds: null,
+            rating: null,
             memberIds: [wonyoung.id],
             keywords: [],
         });
@@ -333,6 +390,7 @@ describe('editing a highlight', () => {
             description: 'Changed',
             positionSeconds: 30,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: ['sleepy'],
         });

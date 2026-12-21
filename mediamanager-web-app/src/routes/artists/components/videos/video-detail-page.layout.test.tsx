@@ -74,6 +74,7 @@ describe("VideoDetailPage layout", () => {
             description: `Highlight ${index + 1}`,
             positionSeconds: index * 10,
             endSeconds: null,
+            rating: null,
             keywords: [],
             members: [],
             createdAt: "2026-01-01T00:00:00.000Z",

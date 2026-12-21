@@ -118,6 +118,8 @@ export const videoHighlightsTable = pgTable('video_highlights', {
     positionSeconds: integer('position_seconds').notNull(),
     // End of the scene; null for highlights saved before ranges existed.
     endSeconds: integer('end_seconds'),
+    // Optional 1 to 10, without "skipped": whoever marks a scene liked it (ADR 0026).
+    rating: integer(),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,

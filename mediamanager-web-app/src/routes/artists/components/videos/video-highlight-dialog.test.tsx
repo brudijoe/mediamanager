@@ -46,6 +46,7 @@ const highlight: VideoHighlightDto = {
     description: "Funny face",
     positionSeconds: 325,
     endSeconds: null,
+    rating: null,
     keywords: ["funny"],
     members: [soomin],
     createdAt: "2026-01-01T00:00:00.000Z",
@@ -83,6 +84,7 @@ describe("VideoHighlightDialog", () => {
             description: "Dance break",
             positionSeconds: 325,
             endSeconds: null,
+            rating: null,
             memberIds: [2],
             keywords: ["cute"],
         }, expect.any(Function));
@@ -111,9 +113,34 @@ describe("VideoHighlightDialog", () => {
             description: "Funny face",
             positionSeconds: 325,
             endSeconds: null,
+            rating: null,
             memberIds: [],
             keywords: ["funny"],
         }, expect.any(Function));
+    });
+
+    test("rates a highlight from 1 to 10 without a skip", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker, { highlight: { ...highlight, rating: 7 } });
+
+        const dialog = await openDialog("Edit highlight Funny face");
+        const rating = within(dialog).getByRole("radiogroup", { name: "Rating" });
+        expect(within(rating).getByRole("radio", { name: "7" })).toBeChecked();
+        expect(within(rating).queryByRole("radio", { name: "Skip" })).not.toBeInTheDocument();
+
+        await user.click(within(rating).getByRole("radio", { name: "9" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
+
+        expect(onSave).toHaveBeenLastCalledWith(7, 3, expect.objectContaining({ rating: 9 }), expect.any(Function));
+    });
+
+    test("takes the rating away with a second click", async ({ worker }) => {
+        const { onSave, user, openDialog } = renderDialog(worker, { highlight: { ...highlight, rating: 7 } });
+
+        const dialog = await openDialog("Edit highlight Funny face");
+        await user.click(within(dialog).getByRole("radio", { name: "7" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
+
+        expect(onSave).toHaveBeenLastCalledWith(7, 3, expect.objectContaining({ rating: null }), expect.any(Function));
     });
 
     test("brings back the saved description of a highlight after it was cleared", async ({ worker }) => {
@@ -155,6 +182,7 @@ describe("VideoHighlightDialog", () => {
             description: "SooMin, NaKyoung · funny",
             positionSeconds: 565,
             endSeconds: 590,
+            rating: null,
             memberIds: [1, 2],
             keywords: ["funny"],
         }, expect.any(Function));

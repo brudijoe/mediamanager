@@ -122,7 +122,7 @@ function videoWithHighlight(): Video {
         artistId: 1,
         artistName: "tripleS",
         highlights: [{
-            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
             keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
         }],
     });
@@ -137,7 +137,7 @@ async function openPanel(name: "Video" | "Highlights"): Promise<HTMLElement> {
     return document.body;
 }
 
-const scene: Scene = { id: "a", start: 565, end: 590, description: "", memberIds: [], keywords: [] };
+const scene: Scene = { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [] };
 
 describe("ScenesOverlay", () => {
     it("shows no status or artist in the header for a saved video", async () => {
@@ -194,7 +194,7 @@ describe("ScenesOverlay", () => {
 
         expect(await screen.findByRole("button", { name: "Highlights (1)" })).toBeInTheDocument();
         expect(backend.videos[0].highlights).toMatchObject([
-            { description: "ChaeWon, HaYeon · funny, bickering", positionSeconds: 565, endSeconds: 590, keywords: ["funny", "bickering"] },
+            { description: "ChaeWon, HaYeon · funny, bickering", positionSeconds: 565, endSeconds: 590, rating: null, keywords: ["funny", "bickering"] },
         ]);
         expect(backend.videos[0].highlights[0].members.map((member) => member.name)).toEqual(["ChaeWon", "HaYeon"]);
         await expect.poll(() => saved.draft).toEqual({ scenes: [], memberIds: null });
@@ -236,7 +236,7 @@ describe("ScenesOverlay", () => {
             artistId: 1,
             artistName: "tripleS",
             highlights: [{
-                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
                 keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
@@ -262,7 +262,7 @@ describe("ScenesOverlay", () => {
             artistId: 1,
             artistName: "tripleS",
             highlights: [{
-                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
                 keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
@@ -326,7 +326,7 @@ describe("ScenesOverlay", () => {
             artistId: 1,
             artistName: "tripleS",
             highlights: [{
-                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590,
+                id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
                 keywords: [], members: [], createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
             }],
         });
@@ -528,6 +528,34 @@ describe("ScenesOverlay", () => {
 
         expect(screen.getByText('No highlights yet. Mark one with "Start scene" next to play.')).toBeInTheDocument();
         expect(screen.queryByRole("button", { name: /^Send/ })).not.toBeInTheDocument();
+    });
+
+    it("sends a scene with its rating, which offers no skip", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ scenes: [scene] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        await screen.findByRole("button", { name: "Highlights (0)" });
+
+        const rating = within(row).getByRole("radiogroup", { name: "Rating" });
+        expect(within(rating).queryByRole("radio", { name: "Skip" })).not.toBeInTheDocument();
+        await user.click(within(rating).getByRole("radio", { name: "9" }));
+        await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
+
+        expect(await screen.findByRole("button", { name: "Highlights (1)" })).toBeInTheDocument();
+        expect(backend.videos[0].highlights[0]).toMatchObject({ rating: 9 });
+    });
+
+    it("changes the rating of a saved highlight in its row", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        await user.click(within(editor).getByRole("radio", { name: "8" }));
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        await waitFor(() => expect(backend.videos[0].highlights[0]).toMatchObject({ rating: 8 }));
     });
 
     it("edits a saved highlight in its row", async () => {

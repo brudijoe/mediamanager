@@ -664,6 +664,8 @@ export interface components {
             positionSeconds: number;
             /** @description End of the scene in seconds, after positionSeconds. */
             endSeconds: number | null;
+            /** @description Optional; a highlight is never skipped (ADR 0026). */
+            rating: number | null;
             memberIds: number[];
             keywords: string[];
         };
@@ -674,6 +676,7 @@ export interface components {
             positionSeconds: number;
             /** @description Null for highlights saved before ranges existed. */
             endSeconds: number | null;
+            rating: number | null;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
             /** Format: date-time */

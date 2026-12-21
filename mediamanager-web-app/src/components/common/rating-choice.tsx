@@ -55,27 +55,29 @@ type RatingChoiceProps = {
     idPrefix: string;
     value: RatingChoiceValue;
     onValueChange: (value: RatingChoiceValue) => void;
+    /** False for highlights: whoever marks a scene liked it, so there is nothing to skip (ADR 0026). */
+    withSkip?: boolean;
 };
 
 /**
- * "Skip" and the ratings 1 to 10 as chips like the members and keywords
+ * "Skip" (unless `withSkip` is false) and the ratings 1 to 10 as chips like the members and keywords
  * (ChoiceChips), in one wrapping row. Used by the app's video dialog and the
  * extension's overlay. Unchosen chips are outlined with the number in its
  * rating color; the chosen one is filled. A second click on it takes the
  * choice away, because the rating is optional. Still a radio group, so at
  * most one is chosen and the arrow keys move between them.
  */
-export function RatingChoice({ idPrefix, value, onValueChange }: RatingChoiceProps) {
+export function RatingChoice({ idPrefix, value, onValueChange, withSkip = true }: RatingChoiceProps) {
     const chosen = radioValueOf(value);
-    const options = [
-        { value: SKIP_VALUE, label: "Skip", className: skipChipClassName },
-        ...ratingNumbers.map((number) => ({
-            value: String(number),
-            label: String(number),
-            // One width for all numbers, so "10" is not wider than "9".
-            className: cn("w-8 tabular-nums", ratingChipClassNames[number]),
-        })),
-    ];
+    const options = ratingNumbers.map((number) => ({
+        value: String(number),
+        label: String(number),
+        // One width for all numbers, so "10" is not wider than "9".
+        className: cn("w-8 tabular-nums", ratingChipClassNames[number]),
+    }));
+    if (withSkip) {
+        options.unshift({ value: SKIP_VALUE, label: "Skip", className: skipChipClassName });
+    }
 
     return (
         <RadioGroup

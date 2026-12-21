@@ -34,6 +34,7 @@ const video: VideoDto = {
         description: "Funny Face",
         positionSeconds: 65,
         endSeconds: null,
+        rating: null,
         keywords: [],
         members: [],
         createdAt: "2026-01-01T00:00:00.000Z",
@@ -136,13 +137,22 @@ describe("VideoDetailPage", () => {
         expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
     });
 
+    test("shows a highlight's rating on its card", async ({ worker }) => {
+        const [savedHighlight] = video.highlights ?? [];
+        startBackend(worker, [{ ...video, highlights: [{ ...savedHighlight, rating: 9 }] }]);
+        renderVideoPage();
+
+        const highlights = await screen.findByRole("list", { name: "Highlights" });
+        expect(within(highlights).getByLabelText("Rating 9")).toBeInTheDocument();
+    });
+
     test("shows a scene without description by its members and keywords", async ({ worker }) => {
         const soomin = { id: 1, name: "SooMin", status: "active" as const, aliases: [], artistName: "tripleS" };
         const [savedHighlight] = video.highlights ?? [];
         startBackend(worker, [{
             ...video,
             members: [soomin],
-            highlights: [{ ...savedHighlight, description: null, positionSeconds: 565, endSeconds: 590, members: [soomin], keywords: ["funny"] }],
+            highlights: [{ ...savedHighlight, description: null, positionSeconds: 565, endSeconds: 590, rating: null, members: [soomin], keywords: ["funny"] }],
         }]);
         renderVideoPage();
 

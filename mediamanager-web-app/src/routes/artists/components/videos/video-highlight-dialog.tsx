@@ -5,6 +5,7 @@ import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types"
 import { Button } from "@/components/ui/button";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { KeywordChips } from "@/components/common/keyword-chips";
+import { RatingChoice } from "@/components/common/rating-choice";
 import {
     Dialog,
     DialogClose,
@@ -56,7 +57,7 @@ function endError(endInput: string, startSeconds: number | null, endSeconds: num
 
 /**
  * Dialog for creating or editing a video highlight: a scene from start to end,
- * with members, keywords, and an optional description.
+ * with members, an optional rating, keywords, and an optional description.
  */
 export function VideoHighlightDialog({
     video,
@@ -71,6 +72,7 @@ export function VideoHighlightDialog({
     const [endTimestamp, setEndTimestamp] = useState(formatOptionalTimestamp(highlight?.endSeconds));
     const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
     const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
+    const [rating, setRating] = useState(highlight?.rating ?? null);
     const [validationError, setValidationError] = useState("");
     const positionSeconds = parseYouTubeTimestamp(timestamp);
     const endSeconds = parseYouTubeTimestamp(endTimestamp);
@@ -104,6 +106,7 @@ export function VideoHighlightDialog({
             description: description.trim() || null,
             positionSeconds,
             endSeconds,
+            rating,
             memberIds,
             keywords,
         }, () => setOpen(false));
@@ -127,6 +130,7 @@ export function VideoHighlightDialog({
                     setEndTimestamp(formatOptionalTimestamp(highlight?.endSeconds));
                     setMemberIds(highlight?.members.map((member) => member.id) ?? []);
                     setKeywords(highlight?.keywords ?? []);
+                    setRating(highlight?.rating ?? null);
                     setValidationError("");
                 }
             }}
@@ -217,6 +221,16 @@ export function VideoHighlightDialog({
                             Add them in the video details first, then assign them to a highlight.
                         </WarningAlert>
                     )}
+                </FieldSet>
+                {/* Rating before keywords, like in the video dialog: keywords and description belong together. */}
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label">Rating</FieldLegend>
+                    <RatingChoice
+                        idPrefix={`highlight-rating-${idSuffix}`}
+                        value={{ rating, skipped: false }}
+                        onValueChange={(next) => setRating(next.rating)}
+                        withSkip={false}
+                    />
                 </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>

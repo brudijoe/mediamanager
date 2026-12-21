@@ -3,6 +3,7 @@ import { CardActions } from "@/components/common/card-actions";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { DetailFacts, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { StatusSection } from "@/components/layout/status-board";
 import { Badge } from "@/components/ui/badge";
@@ -36,7 +37,7 @@ type HighlightCardProps = {
 
 /**
  * One highlight, built like the cards in the To-Watch column: the description on top, then
- * members and keywords, and the time at the bottom left with edit and delete at the right.
+ * rating, members and keywords, and the time at the bottom left with edit and delete at the right.
  */
 function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
     const time = formatHighlightTime(highlight);
@@ -56,6 +57,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                 description: highlight.description,
                 positionSeconds,
                 endSeconds,
+                rating: highlight.rating,
                 memberIds: highlight.members.map((member) => member.id),
                 keywords: highlight.keywords,
             },
@@ -70,8 +72,14 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                     {title}
                 </h3>
                 {/* Only what was saved: empty rows would make the narrow column long. */}
-                {(highlight.members.length > 0 || highlight.keywords.length > 0) && (
+                {(highlight.rating !== null || highlight.members.length > 0 || highlight.keywords.length > 0) && (
                     <DetailFacts>
+                        {/* First, like on the video's own card. */}
+                        {highlight.rating !== null && (
+                            <DetailRow label="Rating">
+                                <RatingBadge rating={highlight.rating} />
+                            </DetailRow>
+                        )}
                         {highlight.members.length > 0 && (
                             <DetailRow label="Members">
                                 <HighlightMembers members={highlight.members} videoArtistName={video.artistName} />

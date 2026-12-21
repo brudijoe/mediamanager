@@ -13,6 +13,7 @@ function highlight(id: number, members: VideoDto["members"]): NonNullable<VideoD
         description: "Highlight",
         positionSeconds: 0,
         endSeconds: null,
+        rating: null,
         keywords: [],
         members,
         createdAt: "2026-01-01T00:00:00.000Z",

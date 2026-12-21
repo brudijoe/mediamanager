@@ -1,0 +1,1 @@
+ALTER TABLE "video_highlights" ADD COLUMN "rating" integer;

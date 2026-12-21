@@ -9,6 +9,7 @@ function highlight(id: number, keywords: VideoHighlightDto["keywords"]): VideoHi
         description: `Highlight ${id}`,
         positionSeconds: 10,
         endSeconds: null,
+        rating: null,
         keywords,
         members: [],
         createdAt: "2026-01-01T00:00:00.000Z",

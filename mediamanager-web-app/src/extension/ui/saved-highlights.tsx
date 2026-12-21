@@ -56,6 +56,7 @@ function toScene(highlight: Highlight): Scene {
         start: highlight.positionSeconds,
         end: highlight.endSeconds,
         description: highlight.description ?? "",
+        rating: highlight.rating,
         memberIds: highlight.members.map((member) => member.id),
         keywords: highlight.keywords,
     };

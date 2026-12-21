@@ -7,6 +7,7 @@ import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } fro
 import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
 import { ChoiceChips } from "@/components/common/choice-chips";
+import { RatingChoice } from "@/components/common/rating-choice";
 import { KeywordPicker } from "./keyword-picker";
 import { TimeInput } from "./time-input";
 
@@ -59,9 +60,10 @@ type SceneDetailFieldsProps = {
     onChange: (changes: SceneChanges) => void;
 };
 
-/** Members, keywords and description of a scene or a saved highlight. */
+/** Members, rating, keywords and description of a scene or a saved highlight. */
 export function SceneDetailFields({ scene, members, keywords, savedDescription = "", onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
+    const ratingId = useId();
 
     function titleOf(memberIds: number[], chosenKeywords: string[]): string {
         const chosenMembers = members.filter((member) => memberIds.includes(member.id));
@@ -90,6 +92,17 @@ export function SceneDetailFields({ scene, members, keywords, savedDescription =
                     options={members.map((member) => ({ value: member.id, label: member.name }))}
                     selected={scene.memberIds}
                     onToggle={(id) => changeChoice(toggleItem(scene.memberIds, id), scene.keywords)}
+                />
+            </FieldSet>
+
+            {/* Rating before keywords, like in the app's dialogs: keywords and description belong together. */}
+            <FieldSet className="gap-2">
+                <FieldLegend variant="label">Rating</FieldLegend>
+                <RatingChoice
+                    idPrefix={ratingId}
+                    value={{ rating: scene.rating ?? null, skipped: false }}
+                    onValueChange={(next) => onChange({ rating: next.rating, error: undefined })}
+                    withSkip={false}
                 />
             </FieldSet>
 

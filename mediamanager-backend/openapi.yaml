@@ -1741,6 +1741,7 @@ components:
         - description
         - positionSeconds
         - endSeconds
+        - rating
         - memberIds
         - keywords
       properties:
@@ -1760,6 +1761,12 @@ components:
           minimum: 0
           maximum: 2147483647
           description: End of the scene in seconds, after positionSeconds.
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
+          description: Optional; a highlight is never skipped (ADR 0026).
         memberIds:
           type: array
           uniqueItems: true
@@ -1782,6 +1789,7 @@ components:
         - description
         - positionSeconds
         - endSeconds
+        - rating
         - keywords
         - members
         - createdAt
@@ -1804,6 +1812,11 @@ components:
           minimum: 0
           maximum: 2147483647
           description: Null for highlights saved before ranges existed.
+        rating:
+          type: integer
+          minimum: 1
+          maximum: 10
+          nullable: true
         keywords:
           type: array
           items:

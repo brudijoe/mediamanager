@@ -7,7 +7,7 @@ import { createArtist, createFakeBackend, createVideo } from "../testing/fake-ba
 const triples = createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }, { id: 4, name: "HaYeon" }]);
 
 function scene(overrides: Partial<Scene> = {}): Scene {
-    return { id: "a", start: 565, end: 590, description: "", memberIds: [4, 1], keywords: ["funny", "bickering"], ...overrides };
+    return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [4, 1], keywords: ["funny", "bickering"], ...overrides };
 }
 
 function setup(videos = [createVideo({ artistId: 1, artistName: "tripleS" })]) {

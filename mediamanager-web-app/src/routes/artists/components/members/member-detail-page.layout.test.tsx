@@ -31,6 +31,7 @@ const video = {
         description: "Funny Face",
         positionSeconds: 30,
         endSeconds: null,
+        rating: null,
         keywords: [],
         members: [onVideo],
         createdAt: "2026-01-01T00:00:00.000Z",

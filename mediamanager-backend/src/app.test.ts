@@ -260,6 +260,7 @@ describe('Request limits', () => {
         description: 'A highlight',
         positionSeconds: 30,
         endSeconds: null,
+        rating: null,
         memberIds: [],
         keywords: [],
     };

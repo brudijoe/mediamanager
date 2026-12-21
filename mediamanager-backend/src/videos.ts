@@ -93,6 +93,7 @@ const highlightSchema = z.object({
         .transform((description) => description?.trim() || null),
     positionSeconds,
     endSeconds: positionSeconds.nullable(),
+    rating: z.int().min(1).max(10).nullable(),
     memberIds: memberIdList,
     keywords: keywordList,
 }).refine(
@@ -435,6 +436,7 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
             description: body.description,
             positionSeconds: body.positionSeconds,
             endSeconds: body.endSeconds,
+            rating: body.rating,
             keywords: uniqueKeywords,
         }).returning();
         if (uniqueMemberIds.length > 0) {
@@ -502,6 +504,7 @@ app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please prov
             description: body.description,
             positionSeconds: body.positionSeconds,
             endSeconds: body.endSeconds,
+            rating: body.rating,
             keywords: uniqueKeywords,
         }).where(and(
             eq(videoHighlightsTable.id, highlightId),
