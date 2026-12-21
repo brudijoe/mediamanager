@@ -61,6 +61,18 @@ describe("matchesVideoSearch", () => {
         expect(matchesVideoSearch(video({ highlights: [highlight] }), "bicker")).toBe(true);
     });
 
+    it("finds a copied highlight title with commas and the middle dot", () => {
+        const highlight = { keywords: ["bickering", "funny"] } as NonNullable<VideoDto["highlights"]>[number];
+        const withHighlight = video({ highlights: [highlight] });
+        expect(matchesVideoSearch(withHighlight, "Yooyeon, Nakyoung · bickering, funny")).toBe(true);
+        expect(matchesVideoSearch(withHighlight, "Yooyeon, Nakyoung")).toBe(true);
+        expect(matchesVideoSearch(withHighlight, "Yooyeon, Nakyoung · cooking")).toBe(false);
+    });
+
+    it("matches every video for a search of only punctuation", () => {
+        expect(matchesVideoSearch(video(), " , · ")).toBe(true);
+    });
+
     it("finds words of the video's description", () => {
         const described = video({ description: "Behind the scenes of the Seoul concert" });
         expect(matchesVideoSearch(described, "seoul")).toBe(true);

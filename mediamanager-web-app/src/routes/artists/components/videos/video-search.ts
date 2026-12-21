@@ -24,12 +24,24 @@ function getSearchText(video: VideoDto): string {
 }
 
 /**
+ * The words of a search, lowercase. Everything that is not a letter or digit separates words,
+ * so a copied highlight title ("ChaeWon, HaYeon · bickering, funny") searches for its names
+ * and keywords instead of "chaewon," with the comma.
+ */
+function getSearchWords(query: string): string[] {
+    return query
+        .toLowerCase()
+        .split(/[^\p{L}\p{N}]+/u)
+        .filter((word) => word !== "");
+}
+
+/**
  * True if every word of the query appears in the video's members, keywords or descriptions
  * (the video's own and those of its highlights).
  * Example: "nana dance" finds videos with Nana and the keyword "dance".
  */
 export function matchesVideoSearch(video: VideoDto, query: string): boolean {
-    const words = query.toLowerCase().split(/\s+/).filter((word) => word !== "");
+    const words = getSearchWords(query);
     if (words.length === 0) {
         return true;
     }
