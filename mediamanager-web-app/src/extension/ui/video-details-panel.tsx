@@ -84,7 +84,7 @@ export function VideoDetailsPanel({
     const contentId = useId();
     const [status, setStatus] = useState<Status>(video?.status ?? "watching");
     const [rating, setRating] = useState({ rating: video?.rating ?? null, skipped: video?.skipped ?? false });
-    // "Channel - Title" until the user types their own.
+    // The YouTube title until the user types their own.
     const [description, setDescription] = useState(video ? getInitialDescription(video) : "");
     const [isCollaboration, setIsCollaboration] = useState(video?.isCollaboration ?? false);
     // Artists added to the collaboration here; artists of chosen members are shown anyway.
@@ -330,7 +330,7 @@ export function VideoDetailsPanel({
                     <div ref={descriptionField}>
                         <Field>
                             <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
-                            {/* Two lines, so "Channel - Title" fits; it grows a little, then scrolls, to keep the overlay low. */}
+                            {/* Two lines, so a long YouTube title fits; it grows a little, then scrolls, to keep the overlay low. */}
                             <Textarea
                                 id={descriptionId}
                                 className="max-h-24 resize-none"

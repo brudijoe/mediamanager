@@ -54,26 +54,19 @@ export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistI
     return errors;
 }
 
-// Same "Channel - Title" text the user sees on the card, so many imported
-// videos can be completed without typing a description by hand. Also the
-// description field's placeholder, so it still shows after the user cleared it.
-export function getTitleDescription(video: { title: string | null; channelName: string | null }): string {
-    const title = video.title?.trim();
-    if (!title) {
-        return "";
-    }
-    const channelName = video.channelName?.trim();
-    if (!channelName) {
-        return title;
-    }
-    return `${channelName} - ${title}`;
+// The YouTube title, so many imported videos can be completed without typing a
+// description by hand. Without the channel: the video page shows it in its own
+// row. Also the description field's placeholder, so it still shows after the
+// user cleared it.
+export function getTitleDescription(video: { title: string | null }): string {
+    return video.title?.trim() ?? "";
 }
 
 /**
- * The description the details form starts with: the saved one, else
- * "Channel - Title". The user can still type their own.
+ * The description the details form starts with: the saved one, else the
+ * YouTube title. The user can still type their own.
  */
-export function getInitialDescription(video: { description: string | null; title: string | null; channelName: string | null }): string {
+export function getInitialDescription(video: { description: string | null; title: string | null }): string {
     if (video.description?.trim()) {
         return video.description;
     }

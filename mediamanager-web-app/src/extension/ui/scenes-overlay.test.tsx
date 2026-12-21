@@ -841,15 +841,15 @@ describe("ScenesOverlay video details", () => {
         expect(within(panel).queryByRole("heading", { name: "ARTMS" })).not.toBeInTheDocument();
     });
 
-    it("starts with channel and title as the description", async () => {
+    it("starts with the YouTube title as the description", async () => {
         setup();
         const panel = await detailsPanel();
 
         await openSection(panel, "Description");
 
         const description = within(panel).getByRole("textbox", { name: "Description" });
-        expect(description).toHaveValue("tripleS official - tripleS Mochiz");
-        expect(description).toHaveAttribute("placeholder", "tripleS official - tripleS Mochiz");
+        expect(description).toHaveValue("tripleS Mochiz");
+        expect(description).toHaveAttribute("placeholder", "tripleS Mochiz");
     });
 
     it("shows the keywords of highlights as set, but only changeable on the highlight", async () => {

@@ -261,7 +261,7 @@ describe("VideoBoard", () => {
             const dialog = await screen.findByRole("dialog", { name: "Complete watched video details" });
             expect(within(dialog).queryByRole("combobox", { name: "Status" })).not.toBeInTheDocument();
             await pickDate(user, "Published on", "2025-12-01");
-            // The description starts as "Channel - Title"; this one is typed by hand.
+            // The description starts as the YouTube title; this one is typed by hand.
             await user.clear(screen.getByRole("textbox", { name: "Description" }));
             await user.type(screen.getByRole("textbox", { name: "Description" }), "Funny moment");
             await user.click(screen.getByRole("radio", { name: "8" }));

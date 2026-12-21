@@ -514,22 +514,22 @@ describe("VideoCard", () => {
         }
     });
 
-    test("starts with channel and title as the description, which the user can change", async () => {
+    test("starts with the YouTube title as the description, which the user can change", async () => {
         const user = userEvent.setup();
         const { props } = renderCard({ video: { ...video, description: null, rating: null, status: "watching" } });
 
         await chooseWatched(user);
         const description = screen.getByRole("textbox", { name: "Description" });
-        expect(description).toHaveValue("Example Channel - First video");
+        expect(description).toHaveValue("First video");
         // Also the placeholder, so the suggestion stays visible after clearing the field.
-        expect(description).toHaveAttribute("placeholder", "Example Channel - First video");
+        expect(description).toHaveAttribute("placeholder", "First video");
 
         await user.type(description, " (part 1)");
         await user.click(screen.getByRole("radio", { name: "7" }));
         await user.click(screen.getByRole("button", { name: "Save video" }));
 
         expect(props.onSaveDetails).toHaveBeenCalledWith(
-            expect.objectContaining({ description: "Example Channel - First video (part 1)" }),
+            expect.objectContaining({ description: "First video (part 1)" }),
             expect.any(Function),
         );
     });
