@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { CardActions } from "@/components/common/card-actions";
 import { Card, CardContent } from "@/components/ui/card";
+import { cn } from "cn";
 
 type DetailFactsProps = {
     /** The rows, as DetailRow elements. */
@@ -22,7 +23,7 @@ export function DetailFacts({ children, media }: DetailFactsProps) {
     return (
         <div className="flex flex-wrap items-start gap-4">
             {media}
-            <dl className="grid min-w-44 flex-1 grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+            <DetailList className="min-w-44 flex-1">{children}</DetailList>
         </div>
     );
 }
@@ -70,7 +71,7 @@ export function DetailMediaCard({ title, media, children, footer }: DetailMediaC
                     {media}
                     <div className="min-w-44 flex-1 space-y-3">
                         <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
-                        <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+                        <DetailList>{children}</DetailList>
                     </div>
                 </div>
                 {footer}
@@ -92,7 +93,7 @@ export function FactsCard({ children, actions }: FactsCardProps) {
         <Card>
             <CardContent>
                 <DetailCardBody actions={actions}>
-                    <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>
+                    <DetailList>{children}</DetailList>
                 </DetailCardBody>
             </CardContent>
         </Card>
@@ -150,6 +151,15 @@ function DetailCardBody({ status, actions, children }: Pick<DetailTitleCardProps
             <div className="-mr-1 flex shrink-0 items-center">{actions}</div>
         </div>
     );
+}
+
+/**
+ * The list that holds DetailRows: labels in one column, values in the other. Each label sits on
+ * the first line of its value (baseline), so a value that wraps (a long title, path or sentence)
+ * hangs below and the labels keep the same distance as in rows of one line.
+ */
+export function DetailList({ children, className }: { children: ReactNode; className?: string }) {
+    return <dl className={cn("grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2", className)}>{children}</dl>;
 }
 
 type DetailRowProps = {

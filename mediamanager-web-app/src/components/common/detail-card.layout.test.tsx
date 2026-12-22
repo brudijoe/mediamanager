@@ -3,7 +3,7 @@ import "@/index.css";
 import { render, screen } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { describe, expect, it } from "vitest";
-import { DetailCard, DetailRow } from "./detail-card";
+import { DetailCard, DetailRow, FactsCard } from "./detail-card";
 
 function AlbumLikeCard() {
     return (
@@ -100,5 +100,26 @@ describe("DetailCard", () => {
         expect(edit.bottom).toBeLessThanOrEqual(lastRow.bottom + 4);
         expect(edit.top).toBeLessThan(lastRow.bottom);
         expect(card.right - edit.right).toBeLessThan(20);
+    });
+
+    it("keeps the labels evenly spaced and at the first line when a value wraps", async () => {
+        await page.viewport(432, 900);
+        render(
+            <FactsCard>
+                <DetailRow label="Used">12.3 GB</DetailRow>
+                <DetailRow label="Device">/dev/sda1</DetailRow>
+                <DetailRow label="Folder">/var/lib/docker/volumes/mediamanager_pictures/_data/members/and/more/folders</DetailRow>
+                <DetailRow label="Total">58.0 GB</DetailRow>
+            </FactsCard>,
+        );
+
+        const label = (name: string) => screen.getByText(name, { selector: "dt" }).getBoundingClientRect();
+        const folderValue = screen.getByText(/^\/var\/lib/).getBoundingClientRect();
+        // The path really wraps, else the test proves nothing.
+        expect(folderValue.height).toBeGreaterThan(label("Folder").height * 1.5);
+        // The label sits at the first line of its value, not in the middle of it.
+        expect(Math.abs(label("Folder").top - folderValue.top)).toBeLessThanOrEqual(1);
+        // So Device → Folder is as far as Used → Device.
+        expect(label("Folder").top - label("Device").top).toBeCloseTo(label("Device").top - label("Used").top, 0);
     });
 });

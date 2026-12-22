@@ -280,7 +280,9 @@ old code.
   its facts stay in one card. The facts (status, type, counts, aliases, …)
   are `DetailRow`s in that card (`media` for a cover), not badges next to
   the title. Cards elsewhere that show the same facts use `DetailFacts`
-  with the same rows. Deleting and the status are not part of the edit
+  with the same rows. Every list of rows is a `DetailList`: each label
+  sits on the first line of its value, so a long value (a title, a path)
+  hangs below and the labels stay evenly spaced. Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a
   fact row, and edit (`EditIconButton`) and the trash icon at the bottom

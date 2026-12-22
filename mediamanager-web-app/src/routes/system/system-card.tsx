@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { DetailList } from "@/components/common/detail-card";
 import { Card, CardContent } from "@/components/ui/card";
 
 type SystemCardProps = {
@@ -20,5 +21,5 @@ export function SystemCard({ title, children }: SystemCardProps) {
 
 /** The label/value rows of a `SystemCard`, built from `DetailRow`s. */
 export function SystemFacts({ children }: { children: ReactNode }) {
-    return <dl className="grid grid-cols-[auto_1fr] items-center gap-x-4 gap-y-2">{children}</dl>;
+    return <DetailList>{children}</DetailList>;
 }
