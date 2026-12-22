@@ -1,6 +1,5 @@
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
-import { isDateOnly } from './youtube.js';
 
 /**
  * Validates the JSON body of a route. Invalid input is answered with
@@ -23,7 +22,7 @@ export const MAX_URL_LENGTH = 2048;
 export const databaseId = z.int().positive();
 
 /** A calendar date like "2026-12-31", as the date columns store it. */
-export const dateOnly = z.string().refine(isDateOnly);
+export const dateOnly = z.iso.date();
 
 // Upper bound of a PostgreSQL integer column.
 export const positionSeconds = z.int().min(0).max(2_147_483_647);

@@ -1,6 +1,6 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, arrayContains, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import {
@@ -87,13 +87,13 @@ app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) =
                 // A keyword rename is not an edit of the video, so its date stays.
                 updatedAt: sql`${videosTable.updatedAt}`,
             })
-            .where(sql`${oldName}::text = any(${videosTable.keywords})`);
+            .where(arrayContains(videosTable.keywords, [oldName]));
         await transaction.update(videoHighlightsTable)
             .set({
                 keywords: sql`array_replace(${videoHighlightsTable.keywords}, ${oldName}::text, ${newName}::text)`,
                 updatedAt: sql`${videoHighlightsTable.updatedAt}`,
             })
-            .where(sql`${oldName}::text = any(${videoHighlightsTable.keywords})`);
+            .where(arrayContains(videoHighlightsTable.keywords, [oldName]));
     });
 
     return context.json({ id, name: newName });

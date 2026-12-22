@@ -1,3 +1,5 @@
+import { z } from 'zod';
+
 // Parse common YouTube URL formats so checks and previews use the same video ID.
 export function getYouTubeVideoId(link: string): string | null {
     try {
@@ -57,9 +59,10 @@ export function getYouTubeThumbnailUrl(link: string): string | null {
     return videoId ? `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg` : null;
 }
 
+// Knows the length of each month and leap years, so "2026-02-30" is no date.
+const isoDate = z.iso.date();
+
+/** A calendar date like "2026-12-31", as the date columns store it. */
 export function isDateOnly(value: unknown): value is string {
-    return typeof value === 'string'
-        && /^\d{4}-\d{2}-\d{2}$/.test(value)
-        && !Number.isNaN(Date.parse(`${value}T00:00:00.000Z`))
-        && new Date(`${value}T00:00:00.000Z`).toISOString().slice(0, 10) === value;
+    return isoDate.safeParse(value).success;
 }
