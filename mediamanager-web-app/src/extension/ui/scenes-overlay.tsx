@@ -439,11 +439,13 @@ export function ScenesOverlay({
                     }
                 }}
             >
-                {/* The grip sits left of close, not in the middle: centered, it made both
-                    halves as wide as the wider one, and the overlay wider than its content. */}
+                {/* Three columns: logo and status left, the panel buttons in the middle, grip, solid
+                    background and close right. The outer two share the rest equally, so the middle
+                    stays centered and the header looks balanced; minmax(0, …) keeps the overlay
+                    as wide as before instead of growing with its content. */}
                 {/* Grabbed anywhere but on its buttons, like a window's title bar: the overlay is moved often. */}
                 <header
-                    className={cn("flex touch-none items-center gap-2 p-3 select-none", (shownPanel || loadError) && "border-b")}
+                    className={cn("grid touch-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 p-3 select-none", (shownPanel || loadError) && "border-b")}
                     style={headerDrag.style}
                     onPointerDown={(event) => {
                         if (!isOnControl(event.target)) {
@@ -459,7 +461,7 @@ export function ScenesOverlay({
                         }
                     }}
                 >
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
                         <AppLogo className="size-6 shrink-0" />
                         {/* "MM" leaves room for the badge; screen readers hear the full name. */}
                         <h2 className="shrink-0 text-lg font-semibold">
@@ -470,7 +472,8 @@ export function ScenesOverlay({
                             <VideoStatus loaded={loaded} />
                         </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    {/* Close together, like one control: the badge of a new video needs the room on the left. */}
+                    <div className="flex items-center gap-1">
                         {loaded && (
                             <>
                                 <PanelToggle
@@ -490,6 +493,8 @@ export function ScenesOverlay({
                                 />
                             </>
                         )}
+                    </div>
+                    <div className="flex items-center justify-end gap-2">
                         <MoveHandle {...moveOptions} />
                         <Button
                             type="button"

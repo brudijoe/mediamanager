@@ -115,6 +115,17 @@ describe("ScenesOverlay position", () => {
         expect(solid.top).toBe(close.top);
     });
 
+    it("puts Video and Highlights in the middle of the header", async () => {
+        renderInRoom({ x: 0, y: 0 });
+        await screen.findByRole("button", { name: "Highlights (0)" });
+
+        const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
+        const video = screen.getByRole("button", { name: "Video" }).getBoundingClientRect();
+        const highlights = screen.getByRole("button", { name: "Highlights (0)" }).getBoundingClientRect();
+        const middle = (video.left + highlights.right) / 2;
+        expect(middle).toBeCloseTo(overlay.left + overlay.width / 2, 0);
+    });
+
     it("keeps the header in one row, also with the badge of a new video", async () => {
         renderInRoom({ x: 0, y: 0 }, () => {}, false, []);
         await screen.findByText("Not saved yet");
