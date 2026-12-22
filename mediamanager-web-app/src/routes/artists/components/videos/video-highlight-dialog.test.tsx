@@ -137,6 +137,36 @@ describe("VideoHighlightDialog", () => {
         }, expect.any(Function));
     });
 
+    test("drops unsaved changes when the dialog is cancelled and opened again", async ({ worker }) => {
+        const { user, openDialog } = renderDialog(worker, { highlight });
+
+        const dialog = await openDialog("Edit highlight Funny face");
+        await user.clear(within(dialog).getByLabelText("Description"));
+        await user.type(within(dialog).getByLabelText("Description"), "Changed");
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+        const reopened = await openDialog("Edit highlight Funny face");
+        expect(within(reopened).getByLabelText("Description")).toHaveValue("Funny face");
+        expect(within(reopened).getByRole("button", { name: "SooMin" })).toBePressed();
+    });
+
+    test("starts empty when the next highlight is added", async ({ worker }) => {
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await user.type(within(dialog).getByLabelText("Description"), "Dance break");
+        await typeTime(dialog, "Start", "0525");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
+        act(() => (onSave.mock.calls[0][3] as () => void)());
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+
+        const next = await openDialog("Add highlight to First video");
+        expect(within(next).getByLabelText("Description")).toHaveValue("");
+        expect(shownTime(next, "Start")).toBe("");
+    });
+
     test("rates a highlight from 1 to 10 without a skip", async ({ worker }) => {
         const { onSave, user, openDialog } = renderDialog(worker, { highlight: { ...highlight, rating: 7 } });
 

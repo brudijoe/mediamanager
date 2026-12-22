@@ -102,7 +102,6 @@ export function VideoHighlightDialog({
     const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
     const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
     const [rating, setRating] = useState(highlight?.rating ?? null);
-    const [validationError, setValidationError] = useState("");
     // Null while a box is still empty.
     const positionSeconds = timestampDigitsToSeconds(startDigits.join(""), hourDigits);
     const endSeconds = timestampDigitsToSeconds(endDigits.join(""), hourDigits);
@@ -126,11 +125,8 @@ export function VideoHighlightDialog({
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (positionSeconds === null) {
-            setValidationError("Enter the start of the scene.");
-            return;
-        }
-        if (!endComplete || endMessage) {
+        // The button stays disabled until the times can be saved, so this only tells TypeScript.
+        if (positionSeconds === null || !canSave) {
             return;
         }
 
@@ -144,6 +140,17 @@ export function VideoHighlightDialog({
         }, () => setOpen(false));
     }
 
+    /** Opens with the saved highlight, or empty for a new one, never with changes left from last time. */
+    function openDialog() {
+        setDescription(highlight?.description ?? "");
+        setStartDigits(toDigits(highlight?.positionSeconds, hourDigits));
+        setEndDigits(toDigits(highlight?.endSeconds, hourDigits));
+        setMemberIds(highlight?.members.map((member) => member.id) ?? []);
+        setKeywords(highlight?.keywords ?? []);
+        setRating(highlight?.rating ?? null);
+        setOpen(true);
+    }
+
     const idSuffix = `${video.id}-${highlight?.id ?? "new"}`;
     const title = highlight ? highlightTitle(highlight) : "";
 
@@ -152,21 +159,7 @@ export function VideoHighlightDialog({
     const pendingLabel = highlight ? "Saving…" : "Adding…";
 
     return (
-        <Dialog
-            open={open}
-            onOpenChange={(nextOpen) => {
-                setOpen(nextOpen);
-                if (nextOpen) {
-                    setDescription(highlight?.description ?? "");
-                    setStartDigits(toDigits(highlight?.positionSeconds, hourDigits));
-                    setEndDigits(toDigits(highlight?.endSeconds, hourDigits));
-                    setMemberIds(highlight?.members.map((member) => member.id) ?? []);
-                    setKeywords(highlight?.keywords ?? []);
-                    setRating(highlight?.rating ?? null);
-                    setValidationError("");
-                }
-            }}
-        >
+        <Dialog open={open} onOpenChange={setOpen}>
             <Button
                 type="button"
                 // "Add" sits at the end of the Highlights column like "Add link" in To-Watch; "Edit" is a small icon next to delete.
@@ -175,7 +168,7 @@ export function VideoHighlightDialog({
                     ? `Edit highlight ${title}`
                     : `Add highlight to ${video.title || "video"}`}
                 title={highlight ? "Edit highlight" : "Add highlight"}
-                onClick={() => setOpen(true)}
+                onClick={openDialog}
             >
                 {highlight
                     ? <Pencil aria-hidden="true" />
@@ -204,12 +197,9 @@ export function VideoHighlightDialog({
                             digits={startDigits}
                             hourDigits={hourDigits}
                             maxSeconds={video.durationSeconds}
-                            invalid={validationError !== ""}
+                            invalid={false}
                             compact
-                            onChange={(digits) => {
-                                setStartDigits(digits);
-                                setValidationError("");
-                            }}
+                            onChange={setStartDigits}
                         />
                     </Field>
                     <Field className="w-auto gap-2">
@@ -274,14 +264,11 @@ export function VideoHighlightDialog({
                         placeholder={fallbackTitle}
                         value={description}
                         savedValue={highlight?.description?.trim() ?? ""}
-                        onValueChange={(value) => {
-                            setDescription(value);
-                            setValidationError("");
-                        }}
+                        onValueChange={setDescription}
                         className="resize-y"
                     />
                 </Field>
-                <FieldError>{validationError || error}</FieldError>
+                <FieldError>{error}</FieldError>
             </ScrollableDialogContent>
         </Dialog>
     );
