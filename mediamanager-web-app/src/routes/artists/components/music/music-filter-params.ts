@@ -1,7 +1,7 @@
-import { useSearchParams } from "react-router";
 import { releaseTypes } from "@/lib/album";
 import { readRatingFilter } from "@/lib/rating";
 import type { ReleaseType } from "@/types/types";
+import { useUrlParams } from "../url-params";
 
 export type MusicView = "releases" | "songs";
 
@@ -48,53 +48,37 @@ function readMinRating(value: string | null): string {
  * Default values are left out, so a plain artist link stays short.
  */
 export function useMusicFilterParams() {
-    const [searchParams, setSearchParams] = useSearchParams();
-
-    function update(name: string, value: string | null) {
-        setSearchParams(
-            (current) => {
-                const next = new URLSearchParams(current);
-                if (value === null) {
-                    next.delete(name);
-                } else {
-                    next.set(name, value);
-                }
-                return next;
-            },
-            // replace: changing a filter should not fill the browser history.
-            { replace: true },
-        );
-    }
+    const { searchParams, setParam } = useUrlParams();
 
     function setView(view: MusicView) {
         if (view === "releases") {
-            update("view", null);
+            setParam("view", null);
         } else {
-            update("view", view);
+            setParam("view", view);
         }
     }
 
     function setVisibleTypes(types: ReleaseType[]) {
         if (types.length === releaseTypes.length) {
-            update("types", null);
+            setParam("types", null);
         } else {
-            update("types", types.join(","));
+            setParam("types", types.join(","));
         }
     }
 
     function setMinRating(minRating: string) {
         if (minRating === defaultMinRating) {
-            update("rating", null);
+            setParam("rating", null);
         } else {
-            update("rating", minRating);
+            setParam("rating", minRating);
         }
     }
 
     function setReleaseRating(value: string) {
         if (value === "all") {
-            update("releaseRating", null);
+            setParam("releaseRating", null);
         } else {
-            update("releaseRating", value);
+            setParam("releaseRating", value);
         }
     }
 

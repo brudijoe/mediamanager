@@ -1,5 +1,5 @@
-import { useSearchParams } from "react-router";
 import { readRatingFilter } from "@/lib/rating";
+import { useUrlParams } from "./url-params";
 
 /**
  * Each list keeps its own rating filter in the URL (?videoRating=9, ?highlightRating=8), because
@@ -10,22 +10,14 @@ export type RatingParamName = "videoRating" | "highlightRating";
 
 /** The chosen minimum rating, "all" at first, so a list never looks emptier than it is. */
 export function useRatingParam(paramName: RatingParamName) {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const { searchParams, setParam } = useUrlParams();
 
     function setRating(value: string) {
-        setSearchParams(
-            (current) => {
-                const next = new URLSearchParams(current);
-                if (value === "all") {
-                    next.delete(paramName);
-                } else {
-                    next.set(paramName, value);
-                }
-                return next;
-            },
-            // replace: changing a filter should not fill the browser history.
-            { replace: true },
-        );
+        if (value === "all") {
+            setParam(paramName, null);
+        } else {
+            setParam(paramName, value);
+        }
     }
 
     return { rating: readRatingFilter(searchParams.get(paramName)), setRating };

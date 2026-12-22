@@ -151,9 +151,8 @@ describe("VideoCard", () => {
     ])("colors the subtitle status like a traffic light: $name", ({ englishSubtitles, subtitleCheckFailed, name, color }) => {
         renderCard({ video: { ...video, englishSubtitles, subtitleCheckFailed } });
 
-        const pill = screen.getByTestId("video-card-actions").querySelector(`[aria-label^="${name}"]`);
-        // The status icon is the second icon, after the captions icon.
-        expect(pill?.querySelectorAll("svg")[1]).toHaveClass(color);
+        const pill = screen.getByTestId("video-card-actions").querySelector(`[aria-label^="${name}"]`) as HTMLElement;
+        expect(within(pill).getByTestId("subtitle-status-icon")).toHaveClass(color);
     });
 
     test("copies the video link from the action row", async () => {

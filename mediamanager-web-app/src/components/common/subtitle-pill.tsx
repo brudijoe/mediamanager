@@ -1,7 +1,8 @@
-import { useEffect, useState } from "react";
 import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { useCooldownSeconds } from "@/hooks/useCooldownSeconds";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "cn";
 
 type SubtitlePillProps = {
@@ -43,27 +44,6 @@ function getSubtitleStatus(
     return { label: "Subtitle status not checked yet", icon: CircleDashed, className: "text-muted-foreground" };
 }
 
-function formatTime(seconds: number) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
-}
-
-// Counts down the server-side refresh cooldown. The parent remounts the pill (via `key`)
-// when the backend sends a new value, so `now` always starts fresh.
-function useCooldownSeconds(refreshAvailableAt: number) {
-    const [now, setNow] = useState(() => Date.now());
-
-    useEffect(() => {
-        if (refreshAvailableAt <= now) return;
-
-        const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
-        return () => window.clearInterval(intervalId);
-    }, [refreshAvailableAt, now]);
-
-    return Math.max(0, Math.ceil((refreshAvailableAt - now) / 1000));
-}
-
 /** Shows the subtitle status and, while subtitles are missing, lets the user check again. */
 export function SubtitlePill({
     englishSubtitles,
@@ -89,7 +69,7 @@ export function SubtitlePill({
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-muted-foreground", className)}
             >
                 <Captions aria-hidden="true" />
-                <StatusIcon aria-hidden="true" className={status.className} />
+                <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.className} />
             </span>
         );
     }
@@ -102,7 +82,7 @@ export function SubtitlePill({
         title = `${status.label}. Check subtitles anyway and refresh video metadata`;
     }
     // No `size-*` on the icons: the button size (or the thumbnail controls) decides it.
-    let icon = <StatusIcon aria-hidden="true" className={status.className} />;
+    let icon = <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.className} />;
     let countdown: string | null = null;
 
     if (isRefreshing) {
@@ -110,7 +90,7 @@ export function SubtitlePill({
         title = "Checking subtitles";
         icon = <LoaderCircle aria-hidden="true" className="animate-spin" />;
     } else if (remainingSeconds > 0) {
-        countdown = formatTime(remainingSeconds);
+        countdown = formatYouTubeTimestamp(remainingSeconds);
         label = `${label}, available in ${countdown}`;
         title = `${title}, available in ${countdown}`;
     }

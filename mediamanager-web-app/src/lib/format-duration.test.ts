@@ -21,6 +21,7 @@ describe("formatTotalDuration", () => {
     it("rounds to whole minutes", () => {
         expect(formatTotalDuration(1026)).toBe("17 minutes");
         expect(formatTotalDuration(50)).toBe("1 minute");
+        expect(formatTotalDuration(20)).toBe("0 minutes");
     });
 
     it("adds hours for long albums", () => {

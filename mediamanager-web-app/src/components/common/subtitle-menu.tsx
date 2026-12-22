@@ -1,4 +1,3 @@
-import { useEffect, useState } from "react";
 import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, RefreshCw, type LucideIcon } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
@@ -13,6 +12,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { CopyStateIcon } from "@/components/common/copy-link-button";
 import { useCopyToClipboard, type CopyState } from "@/hooks/useCopyToClipboard";
+import { useCooldownSeconds } from "@/hooks/useCooldownSeconds";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "cn";
 
 type SubtitleMenuProps = {
@@ -81,30 +82,9 @@ function getSubtitleStatus(
     };
 }
 
-function formatTime(seconds: number) {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
-}
-
-// Counts down the server-side refresh cooldown. The parent remounts the menu (via `key`)
-// when the backend sends a new value, so `now` always starts fresh.
-function useCooldownSeconds(refreshAvailableAt: number) {
-    const [now, setNow] = useState(() => Date.now());
-
-    useEffect(() => {
-        if (refreshAvailableAt <= now) return;
-
-        const intervalId = window.setInterval(() => setNow(Date.now()), 1000);
-        return () => window.clearInterval(intervalId);
-    }, [refreshAvailableAt, now]);
-
-    return Math.max(0, Math.ceil((refreshAvailableAt - now) / 1000));
-}
-
 function getRefreshLabel(isRefreshing: boolean, remainingSeconds: number, subtitlesNeeded: boolean) {
     if (isRefreshing) return "Checking subtitles…";
-    if (remainingSeconds > 0) return `Check again in ${formatTime(remainingSeconds)}`;
+    if (remainingSeconds > 0) return `Check again in ${formatYouTubeTimestamp(remainingSeconds)}`;
     // YouTube may send a translated title, so a Korean video can look foreign.
     if (!subtitlesNeeded) return "Check subtitles anyway";
     return "Check subtitles again";

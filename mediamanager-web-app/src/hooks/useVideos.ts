@@ -22,10 +22,9 @@ export function useVideos() {
     return useQuery({
         queryKey: queryKeys.videos,
         queryFn: fetchVideos,
-        refetchOnMount: false,
-        refetchOnWindowFocus: false,
-        refetchOnReconnect: false,
-        staleTime: Infinity
+        // Never stale, so it is not reloaded on mount, focus or reconnect;
+        // live updates (useLiveUpdates) reload it after every change.
+        staleTime: Infinity,
     });
 }
 

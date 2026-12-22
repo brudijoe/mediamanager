@@ -1,26 +1,18 @@
-import { useSearchParams } from "react-router";
+import { useUrlParams } from "./url-params";
 
 /**
  * The search of a videos or highlights page, kept in the URL (?q=funny) like the rating filter:
  * "Back" from a video brings it back, a year link keeps it, and a keyword badge can link to it.
  */
 export function useSearchParam() {
-    const [searchParams, setSearchParams] = useSearchParams();
+    const { searchParams, setParam } = useUrlParams();
 
     function setSearch(value: string) {
-        setSearchParams(
-            (current) => {
-                const next = new URLSearchParams(current);
-                if (value === "") {
-                    next.delete("q");
-                } else {
-                    next.set("q", value);
-                }
-                return next;
-            },
-            // replace: every typed letter should not become a step in the browser history.
-            { replace: true },
-        );
+        if (value === "") {
+            setParam("q", null);
+        } else {
+            setParam("q", value);
+        }
     }
 
     return { search: searchParams.get("q") ?? "", setSearch };
