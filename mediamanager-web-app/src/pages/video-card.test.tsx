@@ -542,11 +542,13 @@ describe("VideoCard", () => {
         const description = screen.getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue("My note");
 
-        expect(screen.getByRole("button", { name: "Restore saved description" })).toBeDisabled();
+        // Nothing changed yet, so nothing to restore.
+        expect(screen.queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
         await user.clear(description);
         await user.click(screen.getByRole("button", { name: "Restore saved description" }));
 
         expect(description).toHaveValue("My note");
+        expect(screen.queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
     });
 
     test("takes over the title of the video's only highlight as its description", async () => {

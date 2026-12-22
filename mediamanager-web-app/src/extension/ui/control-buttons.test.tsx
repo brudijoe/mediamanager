@@ -25,7 +25,6 @@ describe("ControlButtons", () => {
 
         expect(screen.getByRole("button", { name: "End scene" })).toBeDisabled();
         expect(screen.getByRole("button", { name: "MM" })).toHaveAttribute("aria-pressed", "false");
-        expect(screen.getByRole("button", { name: "MM" })).toHaveAttribute("title", "Mediamanager");
         expect(calls).toEqual(["start"]);
     });
 

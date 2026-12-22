@@ -20,13 +20,15 @@ type SceneEditorProps = {
     playback: Playback;
     /** Where the video is now, for the "set to current time" buttons. */
     currentTime: () => number;
-    /** The frame shown now, for "Use current frame". */
+    /** The video's length, so a typed time stays within it; null while unknown. */
+    durationSeconds: number | null;
+    /** The frame shown now, for "Replace thumbnail". */
     captureFrame: () => string | null;
     /** No frame of this video can be taken (DRM, ADR 0028). */
     framesBlocked: boolean;
 };
 
-export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime, captureFrame, framesBlocked }: SceneEditorProps) {
+export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime, durationSeconds, captureFrame, framesBlocked }: SceneEditorProps) {
     const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const timeLabel = formatHighlightTime({ positionSeconds: scene.start, endSeconds: scene.end });
@@ -39,7 +41,7 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, play
         <li className="space-y-3 rounded-lg border p-3" aria-label={`Scene ${timeLabel}`}>
             {/* What the user sets on the left, what they do with the scene on the right, like a card's action row. */}
             <div className="flex flex-wrap items-center gap-2">
-                {open && <SceneTimes scene={scene} onChange={onChange} currentTime={currentTime} />}
+                {open && <SceneTimes scene={scene} onChange={onChange} currentTime={currentTime} durationSeconds={durationSeconds} />}
                 {!open && (
                     <p className="min-w-0 flex-1 text-sm break-words">
                         <span className="font-mono tabular-nums">{timeLabel}</span>

@@ -9,6 +9,11 @@ export type ApiRequest = {
     /** API path as in openapi.yaml, e.g. "/videos/youtube/abc". */
     path: string;
     body?: unknown;
+    /**
+     * The answer is a picture: a success comes back as `{ dataUrl }`, because a
+     * message can carry no bytes and the YouTube page may not load it itself.
+     */
+    image?: boolean;
 };
 
 /** Status 0 means Mediamanager was not reached; `body.error` then says why. */
@@ -32,6 +37,17 @@ export function isApiRequest(message: unknown): message is ApiRequest {
         && METHODS.includes(request.method as ApiRequest["method"])
         && typeof request.path === "string"
         && request.path.startsWith("/");
+}
+
+/** The picture as a `data:` URL, e.g. "data:image/webp;base64,UklGR…". */
+async function toDataUrl(response: Response): Promise<string> {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    let binary = "";
+    for (const byte of bytes) {
+        binary += String.fromCharCode(byte);
+    }
+    const type = response.headers.get("Content-Type") ?? "image/webp";
+    return `data:${type};base64,${btoa(binary)}`;
 }
 
 function notReached(error: string): ApiResponse {
@@ -59,6 +75,10 @@ export async function forwardApiRequest(request: ApiRequest, dependencies: Forwa
         response = await dependencies.fetch(`${baseUrl}/api${request.path}`, init);
     } catch {
         return notReached(`Mediamanager is not reachable at ${baseUrl}. Is it running? The address can be changed in the extension options.`);
+    }
+
+    if (request.image && response.ok) {
+        return { status: response.status, body: { dataUrl: await toDataUrl(response) } };
     }
 
     const text = await response.text();

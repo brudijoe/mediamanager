@@ -17,6 +17,7 @@ const ROOM_WIDTH = 1200;
 
 const player: Player = {
     currentTime: () => 0,
+    duration: () => 600,
     play: () => {},
     playRange: () => {},
     pause: () => {},
@@ -124,6 +125,24 @@ describe("ScenesOverlay position", () => {
         expect(highlights.top + highlights.height / 2).toBeCloseTo(logo.top + logo.height / 2, 0);
         // The badge's text is not cut off.
         expect(badge.scrollWidth).toBeLessThanOrEqual(badge.clientWidth);
+    });
+
+    it("keeps the text on a chosen rating and on the main button sharp while see-through", async () => {
+        const user = userEvent.setup();
+        renderInRoom({ x: 0, y: 0 });
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        await user.click(screen.getByRole("button", { name: "Video" }));
+        const panel = screen.getByRole("group", { name: "Video details" });
+        await user.click(within(panel).getByRole("button", { name: /^Rating/ }));
+        await user.click(within(panel).getByRole("radio", { name: "9" }));
+        // Like leaving the overlay: no focus keeps it solid, so its text gets the shadow.
+        (document.activeElement as HTMLElement).blur();
+        const section = screen.getByRole("region", { name: "Mediamanager" });
+        expect(getComputedStyle(section).textShadow).not.toBe("none");
+
+        // The dark shadow that keeps light text readable over the video would blur dark text on a fill.
+        expect(getComputedStyle(within(panel).getByRole("radio", { name: "9" })).textShadow).toBe("none");
+        expect(getComputedStyle(within(panel).getByRole("button", { name: /^Save/ })).textShadow).toBe("none");
     });
 
     it("shows every video detail and the save button in one row", async () => {

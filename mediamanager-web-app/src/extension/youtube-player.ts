@@ -133,6 +133,14 @@ export const youtubePlayer: Player = {
     currentTime() {
         return videoElement()?.currentTime ?? 0;
     },
+    duration() {
+        // NaN before the metadata has loaded, Infinity for a live stream.
+        const duration = videoElement()?.duration ?? NaN;
+        if (!Number.isFinite(duration) || duration <= 0) {
+            return null;
+        }
+        return Math.floor(duration);
+    },
     playRange(start, end) {
         const video = videoElement();
         if (!video) {

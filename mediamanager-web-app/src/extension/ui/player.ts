@@ -10,6 +10,8 @@ export type TimelineRange = {
 /** What the panel needs from YouTube's player; the tests pass a fake one. */
 export type Player = {
     currentTime(): number;
+    /** The video's length in whole seconds; null until it is known. */
+    duration(): number | null;
     /** Jumps to the start and plays; pauses at the end, if there is one. */
     playRange(start: number, end: number | null): void;
     /** Plays from where the video is. */

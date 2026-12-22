@@ -47,6 +47,16 @@ describe("youtubePlayer", () => {
         return { video, calls, moveTo };
     }
 
+    it("gives the video's length, and none before it is known", () => {
+        // createPlayer gives a video of 20 minutes.
+        createPlayer();
+        expect(youtubePlayer.duration()).toBe(1200);
+
+        document.body.innerHTML = '<video class="html5-main-video"></video>';
+        // No metadata loaded yet.
+        expect(youtubePlayer.duration()).toBeNull();
+    });
+
     it("plays a highlight from its start and pauses at its end", () => {
         const { calls, moveTo } = createControlledPlayer();
 

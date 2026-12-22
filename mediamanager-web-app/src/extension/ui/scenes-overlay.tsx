@@ -69,6 +69,9 @@ function isOnControl(target: EventTarget): boolean {
 const seeThroughClassName = cn(
     "border-transparent bg-background/30 shadow-none",
     "not-hover:not-has-focus-visible:text-shadow-md not-hover:not-has-focus-visible:text-shadow-background",
+    // The dark shadow keeps light text readable over the video, but blurs dark text on a
+    // filled surface: a chosen rating or chip, and the main button.
+    "[&_[data-checked]]:text-shadow-none [&_[aria-pressed=true]]:text-shadow-none [&_.bg-primary]:text-shadow-none",
     "hover:border-border hover:bg-background/95 hover:shadow-lg",
     "has-focus-visible:border-border has-focus-visible:bg-background/95 has-focus-visible:shadow-lg",
 );
@@ -494,7 +497,6 @@ export function ScenesOverlay({
                             // Ghost buttons show no pressed state, so a filled one marks "on".
                             variant={solid ? "secondary" : "ghost"}
                             aria-label="Solid background"
-                            title="Solid background"
                             aria-pressed={solid}
                             onClick={() => onSolidChange?.(!solid)}
                         >
@@ -543,19 +545,21 @@ export function ScenesOverlay({
                             <p className="text-sm text-muted-foreground">No highlights yet. Mark one with &quot;Start scene&quot; next to play.</p>
                         )}
                         {savedHighlights.length > 0 && (
-                            <div className="rounded-lg border p-2">
-                                <SavedHighlights
-                                    highlights={savedHighlights}
-                                    playbackFor={(highlight) => playbackFor(`highlight-${highlight.id}`, highlight.positionSeconds, highlight.endSeconds)}
-                                    members={highlightMembers}
-                                    keywords={loaded?.keywords ?? []}
-                                    currentTime={() => player.currentTime()}
-                                    captureFrame={() => player.captureFrame()}
-                                    framesBlocked={player.framesBlocked()}
-                                    onSave={saveHighlight}
-                                    onDelete={deleteHighlight}
-                                />
-                            </div>
+                            // No frame of their own: the panel already sets them apart, and a border cost room.
+                            <SavedHighlights
+                                highlights={savedHighlights}
+                                playbackFor={(highlightId, start, end) => playbackFor(`highlight-${highlightId}`, start, end)}
+                                members={highlightMembers}
+                                keywords={loaded?.keywords ?? []}
+                                currentTime={() => player.currentTime()}
+                                durationSeconds={player.duration()}
+                                // The client's own function, the same on every render, so the picture loads once.
+                                loadImage={api.getImage}
+                                captureFrame={() => player.captureFrame()}
+                                framesBlocked={player.framesBlocked()}
+                                onSave={saveHighlight}
+                                onDelete={deleteHighlight}
+                            />
                         )}
                         {scenes.length > 0 && (
                             <ol className="space-y-3">
@@ -569,6 +573,7 @@ export function ScenesOverlay({
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
                                         playback={playbackFor(`scene-${scene.id}`, scene.start, scene.end)}
                                         currentTime={() => player.currentTime()}
+                                        durationSeconds={player.duration()}
                                         captureFrame={() => player.captureFrame()}
                                         framesBlocked={player.framesBlocked()}
                                     />
@@ -607,7 +612,7 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
     if (!video) {
         // Amber like a warning: the user still has to add the video (CLAUDE.md, status colors).
         return (
-            <Badge variant="secondary" className="max-w-full bg-warning/10 text-warning" title="Saving the details or sending scenes adds it.">
+            <Badge variant="secondary" className="max-w-full bg-warning/10 text-warning">
                 <span className="truncate">Not saved yet</span>
             </Badge>
         );

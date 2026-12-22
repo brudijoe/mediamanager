@@ -56,6 +56,24 @@ describe("forwardApiRequest", () => {
 
         expect(await forwardApiRequest(request, dependencies(fetch))).toEqual({ status: 204, body: null });
     });
+
+    it("answers a picture as a data: URL", async () => {
+        const bytes = new Uint8Array([82, 73, 70, 70]);
+        const fetch = vi.fn(async () => new Response(bytes, { status: 200, headers: { "Content-Type": "image/webp" } }));
+        const imageRequest: ApiRequest = { type: "api", method: "GET", path: "/images/highlights/1.webp", image: true };
+
+        const response = await forwardApiRequest(imageRequest, dependencies(fetch));
+
+        expect(response).toEqual({ status: 200, body: { dataUrl: "data:image/webp;base64,UklGRg==" } });
+        expect(fetch).toHaveBeenCalledWith("http://localhost:5173/api/images/highlights/1.webp", { method: "GET" });
+    });
+
+    it("passes on the error when a picture is missing", async () => {
+        const fetch = vi.fn(async () => new Response(JSON.stringify({ error: "Image not found." }), { status: 404 }));
+        const imageRequest: ApiRequest = { type: "api", method: "GET", path: "/images/highlights/1.webp", image: true };
+
+        expect(await forwardApiRequest(imageRequest, dependencies(fetch))).toEqual({ status: 404, body: { error: "Image not found." } });
+    });
 });
 
 describe("isApiRequest", () => {

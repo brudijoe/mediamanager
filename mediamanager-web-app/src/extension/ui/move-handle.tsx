@@ -43,7 +43,6 @@ export function MoveHandle(props: MoveHandleProps) {
             size="icon-sm"
             variant="ghost"
             aria-label="Move Mediamanager"
-            title="Drag to move; double-click puts it back at the bottom left"
             // touch-none: a drag on a touch screen moves the overlay instead of scrolling the page.
             className="touch-none"
             {...dragHandlers}

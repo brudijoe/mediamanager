@@ -24,9 +24,13 @@ export function DescriptionTextarea({ value, savedValue, highlightTitle = "", on
 
     function use(text: string) {
         onValueChange(text);
-        // The button turns disabled with the click; keep the focus in the field.
+        // The button disappears or turns disabled with the click; keep the focus in the field.
         textarea.current?.focus();
     }
+
+    // Only once the text differs: an unchanged description has nothing to bring back,
+    // and a button that is always there costs a line (most of all in the low extension overlay).
+    const canRestore = savedValue !== "" && value !== savedValue;
 
     return (
         <>
@@ -38,12 +42,11 @@ export function DescriptionTextarea({ value, savedValue, highlightTitle = "", on
                 className={cn("min-h-0", className)}
                 {...props}
             />
-            {/* Below the field and always there while they apply: appearing inside the
-                field made the text wrap anew while typing. */}
-            {(savedValue !== "" || highlightTitle !== "") && (
+            {/* Below the field: appearing inside the field made the text wrap anew while typing. */}
+            {(canRestore || highlightTitle !== "") && (
                 <div className="flex flex-wrap gap-1">
-                    {savedValue !== "" && (
-                        <Button type="button" size="sm" variant="ghost" disabled={value === savedValue} onClick={() => use(savedValue)}>
+                    {canRestore && (
+                        <Button type="button" size="sm" variant="ghost" onClick={() => use(savedValue)}>
                             <RotateCcw />
                             Restore saved description
                         </Button>

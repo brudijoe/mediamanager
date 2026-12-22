@@ -95,6 +95,15 @@ export function createApi(transport: Transport) {
             return send("PUT", `/videos/${videoId}/frames-blocked`);
         },
 
+        /** A saved picture (`imageFile` of a highlight) as a `data:` URL, to show it on YouTube. */
+        async getImage(imageFile: string): Promise<string> {
+            const response = await transport({ type: "api", method: "GET", path: `/images/${imageFile}`, image: true });
+            if (response.status < 200 || response.status >= 300) {
+                throw new ApiError(response.status, errorMessage(response));
+            }
+            return (response.body as { dataUrl: string }).dataUrl;
+        },
+
         /** Saves a frame (a `data:` URL from the player) as the highlight's picture (ADR 0027). */
         setHighlightImage(videoId: number, highlightId: number, frame: string): Promise<unknown> {
             // The API takes the bare base64, without "data:image/webp;base64,".

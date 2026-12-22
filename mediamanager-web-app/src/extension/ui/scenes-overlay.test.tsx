@@ -6,7 +6,7 @@ import type { Scene } from "../lib/scenes";
 import type { DraftStore, VideoDraft } from "../lib/storage";
 import type { ApiRequest } from "../lib/forward";
 import type { Artist, Video } from "../lib/types";
-import { createArtist, createFakeBackend, createVideo } from "../testing/fake-backend";
+import { createArtist, createFakeBackend, createVideo, SAVED_PICTURE } from "../testing/fake-backend";
 import type { SceneCommand } from "../view-state";
 import type { Player, TimelineRange } from "./player";
 import { ScenesOverlay } from "./scenes-overlay";
@@ -28,6 +28,13 @@ function createStore(initial: VideoDraft) {
     return { store, saved };
 }
 
+/** Replaces the time in the field named "Start" or "End" and applies it with Enter. */
+async function typeTime(user: ReturnType<typeof userEvent.setup>, container: HTMLElement, name: string, time: string) {
+    const field = within(container).getByRole("textbox", { name });
+    await user.clear(field);
+    await user.type(field, `${time}{Enter}`);
+}
+
 /** A frame as the player gives it; the image itself does not matter here. */
 const FRAME = "data:image/webp;base64,UklGRg==";
 
@@ -44,6 +51,9 @@ function createPlayer(time = 565) {
         playedRange: null as [number, number | null] | null,
         played: 0,
         currentTime: () => player.time,
+        /** The video's length; 20 minutes, so the times need no hour boxes. */
+        durationSeconds: 1200 as number | null,
+        duration: () => player.durationSeconds,
         play: () => {
             player.played++;
             setPaused(false);
@@ -84,7 +94,7 @@ type SetupOptions = {
     open?: boolean;
     artists?: Artist[];
     /** Every request with this method fails with the message (e.g. the database is offline). */
-    failing?: { method: ApiRequest["method"]; error: string };
+    failing?: { method: ApiRequest["method"]; error: string; path?: RegExp };
 };
 
 function setup({
@@ -92,7 +102,8 @@ function setup({
 }: SetupOptions = {}) {
     const backend = createFakeBackend({ videos, artists, keywords: ["bickering", "funny"] });
     const transport: Transport = async (request) => {
-        if (failing && request.method === failing.method) {
+        const pathFails = !failing?.path || failing.path.test(request.path);
+        if (failing && request.method === failing.method && pathFails) {
             return { status: 503, body: { error: failing.error } };
         }
         return backend.transport(request);
@@ -394,13 +405,59 @@ describe("ScenesOverlay", () => {
     it("changes a time typed into the scene", async () => {
         const user = userEvent.setup();
         const { saved } = setup({ scenes: [scene] });
-        const start = await screen.findByRole("textbox", { name: "Start" });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
 
-        await user.clear(start);
-        await user.type(start, "9:20{Enter}");
+        await typeTime(user, row, "Start", "9:20");
 
         await expect.poll(() => saved.draft.scenes[0].start).toBe(560);
         expect(await screen.findByRole("listitem", { name: "Scene 09:20–09:50" })).toBeInTheDocument();
+    });
+
+    it("moves a time by a second with the buttons and the arrow keys", async () => {
+        const user = userEvent.setup();
+        const { saved } = setup({ scenes: [scene] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        await user.click(within(row).getByRole("button", { name: "Start one second earlier" }));
+        expect(await within(row).findByRole("textbox", { name: "Start" })).toHaveValue("09:24");
+        await user.click(within(row).getByRole("button", { name: "End one second later" }));
+        expect(within(row).getByRole("textbox", { name: "End" })).toHaveValue("09:51");
+
+        await user.click(within(row).getByRole("textbox", { name: "Start" }));
+        await user.keyboard("{ArrowUp}{ArrowUp}");
+        expect(within(row).getByRole("textbox", { name: "Start" })).toHaveValue("09:26");
+
+        await expect.poll(() => [saved.draft.scenes[0].start, saved.draft.scenes[0].end]).toEqual([566, 591]);
+    });
+
+    it("cannot move the end of a scene that has none yet", async () => {
+        setup({ scenes: [{ ...scene, end: null }] });
+        const row = await screen.findByRole("listitem", { name: /^Scene/ });
+
+        expect(within(row).getByRole("button", { name: "End one second later" })).toBeDisabled();
+        expect(within(row).getByRole("button", { name: "Start one second later" })).toBeEnabled();
+    });
+
+    it("marks a time that cannot be read", async () => {
+        const user = userEvent.setup();
+        setup({ scenes: [scene] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        await typeTime(user, row, "Start", "9:75");
+
+        expect(within(row).getByRole("textbox", { name: "Start" })).toHaveAttribute("aria-invalid", "true");
+    });
+
+    it("keeps a typed time within the video's length", async () => {
+        const user = userEvent.setup();
+        const { saved, player } = setup({ scenes: [scene] });
+        player.durationSeconds = 610;
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+
+        // 19:59 would be after the end of the 10:10 video, so it becomes 10:10.
+        await typeTime(user, row, "End", "19:59");
+
+        await expect.poll(() => saved.draft.scenes[0].end).toBe(610);
     });
 
     it("sets a scene's start and end to the current time", async () => {
@@ -574,9 +631,7 @@ describe("ScenesOverlay", () => {
 
         await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
         const editor = screen.getByRole("listitem", { name: "Edit highlight" });
-        const start = within(editor).getByRole("textbox", { name: "Start" });
-        await user.clear(start);
-        await user.type(start, "9:20{Enter}");
+        await typeTime(user, editor, "Start", "9:20");
         const description = within(editor).getByRole("textbox", { name: "Description" });
         await user.clear(description);
         await user.type(description, "Mochiz teasing");
@@ -591,7 +646,7 @@ describe("ScenesOverlay", () => {
         const user = userEvent.setup();
         const { backend } = setup({ scenes: [{ ...scene, image: FRAME }] });
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(within(row).getByRole("img", { name: "Picture of the scene" })).toHaveAttribute("src", FRAME);
+        expect(within(row).getByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", FRAME);
 
         await user.click(await screen.findByRole("button", { name: "Send 1 scene" }));
 
@@ -603,16 +658,56 @@ describe("ScenesOverlay", () => {
         const user = userEvent.setup();
         const { player, saved } = setup({ scenes: [scene] });
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(within(row).getByText("No picture yet.")).toBeInTheDocument();
+        expect(within(row).getByText("No thumbnail yet.")).toBeInTheDocument();
 
         player.frame = null;
-        await user.click(within(row).getByRole("button", { name: "Use current frame" }));
+        await user.click(within(row).getByRole("button", { name: "Take thumbnail" }));
         expect(within(row).getByText(/No frame to take now/)).toBeInTheDocument();
 
         player.frame = FRAME;
-        await user.click(within(row).getByRole("button", { name: "Use current frame" }));
+        await user.click(within(row).getByRole("button", { name: "Take thumbnail" }));
         expect(within(row).queryByText(/No frame to take now/)).not.toBeInTheDocument();
         await expect.poll(() => saved.draft.scenes[0].image).toBe(FRAME);
+        // Now there is one to replace.
+        expect(within(row).getByRole("button", { name: "Replace thumbnail" })).toBeInTheDocument();
+    });
+
+    it("undoes a taken frame and brings back the scene's first one", async () => {
+        const user = userEvent.setup();
+        const { player, saved } = setup({ scenes: [{ ...scene, image: FRAME }] });
+        const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
+        expect(within(row).queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+
+        player.frame = "data:image/webp;base64,b3RoZXI=";
+        await user.click(within(row).getByRole("button", { name: "Replace thumbnail" }));
+        await user.click(within(row).getByRole("button", { name: "Replace thumbnail" }));
+        await expect.poll(() => saved.draft.scenes[0].image).toBe(player.frame);
+
+        await user.click(within(row).getByRole("button", { name: "Undo" }));
+
+        await expect.poll(() => saved.draft.scenes[0].image).toBe(FRAME);
+        expect(within(row).getByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", FRAME);
+        expect(within(row).queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+    });
+
+    it("keeps a saved highlight's thumbnail when the new frame is undone", async () => {
+        const user = userEvent.setup();
+        const video = videoWithHighlight();
+        video.highlights[0].imageFile = "highlights/old.webp";
+        const { backend } = setup({ videos: [video] });
+        await openPanel("Highlights");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+
+        await user.click(within(editor).getByRole("button", { name: "Replace thumbnail" }));
+        expect(within(editor).getByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", FRAME);
+        await user.click(within(editor).getByRole("button", { name: "Undo" }));
+        expect(await within(editor).findByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", `data:image/webp;base64,${SAVED_PICTURE}`);
+        await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
+
+        await waitFor(() => expect(screen.queryByRole("listitem", { name: "Edit highlight" })).not.toBeInTheDocument());
+        expect(backend.pictures.has(29)).toBe(false);
+        expect(backend.videos[0].highlights[0].imageFile).toBe("highlights/old.webp");
     });
 
     it("says that a protected video allows no picture, and marks the video when sending", async () => {
@@ -622,11 +717,39 @@ describe("ScenesOverlay", () => {
         player.frame = null;
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
 
-        expect(within(row).getByText("No picture possible: protected video.")).toBeInTheDocument();
-        expect(within(row).getByRole("button", { name: "Use current frame" })).toBeDisabled();
+        expect(within(row).getByText("No thumbnail possible: protected video.")).toBeInTheDocument();
+        expect(within(row).getByRole("button", { name: "Take thumbnail" })).toBeDisabled();
 
         await user.click(screen.getByRole("button", { name: "Send 1 scene" }));
         await expect.poll(() => backend.videos[0].framesBlocked).toBe(true);
+    });
+
+    it("shows a saved highlight's thumbnail while editing it", async () => {
+        const user = userEvent.setup();
+        const video = videoWithHighlight();
+        video.highlights[0].imageFile = "highlights/old.webp";
+        setup({ videos: [video] });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+
+        expect(await within(editor).findByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", `data:image/webp;base64,${SAVED_PICTURE}`);
+        expect(within(editor).getByRole("button", { name: "Replace thumbnail" })).toBeInTheDocument();
+    });
+
+    it("says when the saved thumbnail cannot be loaded", async () => {
+        const user = userEvent.setup();
+        const video = videoWithHighlight();
+        // The backend has no such file.
+        video.highlights[0].imageFile = "highlights/old.webp";
+        setup({ videos: [video], failing: { method: "GET", error: "Image not found.", path: /^\/images\// } });
+        await openPanel("Highlights");
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+
+        expect(await within(editor).findByText("The saved thumbnail could not be loaded.")).toBeInTheDocument();
     });
 
     it("gives a saved highlight a new picture while editing it", async () => {
@@ -638,8 +761,7 @@ describe("ScenesOverlay", () => {
 
         await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
         const editor = screen.getByRole("listitem", { name: "Edit highlight" });
-        expect(within(editor).getByText("The saved picture stays.")).toBeInTheDocument();
-        await user.click(within(editor).getByRole("button", { name: "Use current frame" }));
+        await user.click(within(editor).getByRole("button", { name: "Replace thumbnail" }));
         await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
 
         await expect.poll(() => backend.pictures.get(29)).toBe("UklGRg==");
@@ -689,16 +811,41 @@ describe("ScenesOverlay", () => {
         expect(screen.queryByRole("listitem", { name: "Edit highlight" })).not.toBeInTheDocument();
     });
 
+    it("explains itself without tooltips", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+
+        // A title shows only after waiting on hover; the overlay must be clear without it.
+        expect(document.body.querySelectorAll("[title]")).toHaveLength(0);
+        await openPanel("Video");
+        expect(document.body.querySelectorAll("[title]")).toHaveLength(0);
+    });
+
+    it("plays the times being edited, to try a start a second earlier", async () => {
+        const user = userEvent.setup();
+        const { player } = setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+
+        await user.click(within(editor).getByRole("button", { name: "Start one second earlier" }));
+        await user.click(within(editor).getByRole("button", { name: "Play highlight from the start" }));
+
+        expect(player.playedRange).toEqual([564, 590]);
+        await user.click(within(editor).getByRole("button", { name: "Pause video" }));
+        expect(player.paused).toBe(true);
+    });
+
     it("cannot save a highlight whose end is before its start", async () => {
         const user = userEvent.setup();
         setup({ videos: [videoWithHighlight()] });
         await openPanel("Highlights");
         await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
         const editor = screen.getByRole("listitem", { name: "Edit highlight" });
-        const end = within(editor).getByRole("textbox", { name: "End" });
 
-        await user.clear(end);
-        await user.type(end, "9:00{Enter}");
+        await typeTime(user, editor, "End", "9:00");
 
         expect(within(editor).getByText("The end must be after the start.")).toBeInTheDocument();
         expect(within(editor).getByRole("button", { name: "Save highlight" })).toBeDisabled();
@@ -958,16 +1105,15 @@ describe("ScenesOverlay video details", () => {
         await openSection(panel, "Description");
         const description = within(panel).getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue(saved);
-        const restore = within(panel).getByRole("button", { name: "Restore saved description" });
-        // Always there, so nothing moves while typing; only usable after a change.
-        expect(restore).toBeDisabled();
+        // Only after a change, so an unchanged description costs no line.
+        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
 
         await user.clear(description);
-        await user.click(restore);
+        await user.click(within(panel).getByRole("button", { name: "Restore saved description" }));
 
         expect(description).toHaveValue(saved);
         expect(description).toHaveFocus();
-        expect(restore).toBeDisabled();
+        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
     });
 
     it("takes over the title of the only highlight as the description and saves it", async () => {

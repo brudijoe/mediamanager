@@ -1,6 +1,7 @@
-import { useId, useState } from "react";
-import { Clock, Image as ImageIcon } from "lucide-react";
+import { useId, useState, type ReactNode } from "react";
+import { Clock, Image as ImageIcon, Undo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "@/routes/artists/components/videos/highlight-label";
@@ -18,34 +19,40 @@ type SceneTimesProps = {
     onChange: (changes: SceneChanges) => void;
     /** Where the video is now, for the "set to current time" buttons. */
     currentTime: () => number;
+    /** The video's length, so a typed time stays within it; null while unknown. */
+    durationSeconds: number | null;
 };
 
-/** Start and end with their clock buttons, all in one line. Used for new scenes and saved highlights. */
-export function SceneTimes({ scene, onChange, currentTime }: SceneTimesProps) {
+/** Start and end, each with its buttons, all in one line. Used for new scenes and saved highlights. */
+export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: SceneTimesProps) {
     return (
         <>
-            <TimeInput label="Start" seconds={scene.start} onChange={(start) => onChange({ start, error: undefined })} />
-            <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Set start to current time"
-                title="Set start to current time"
-                onClick={() => onChange({ start: Math.floor(currentTime()), error: undefined })}
-            >
-                <Clock />
-            </Button>
-            <TimeInput label="End" seconds={scene.end} onChange={(end) => onChange({ end, error: undefined })} />
-            <Button
-                type="button"
-                size="icon-sm"
-                variant="ghost"
-                aria-label="Set end to current time"
-                title="Set end to current time"
-                onClick={() => onChange({ end: Math.floor(currentTime()), error: undefined })}
-            >
-                <Clock />
-            </Button>
+            <div className="flex items-center">
+                <TimeInput label="Start" seconds={scene.start} durationSeconds={durationSeconds} onChange={(start) => onChange({ start, error: undefined })} />
+                <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Set start to current time"
+                    onClick={() => onChange({ start: Math.floor(currentTime()), error: undefined })}
+                >
+                    <Clock />
+                </Button>
+            </div>
+            {/* "from – to", like "09:25–09:50" in the list, so the two times read as one scene. */}
+            <span aria-hidden="true" className="text-muted-foreground">–</span>
+            <div className="flex items-center">
+                <TimeInput label="End" seconds={scene.end} durationSeconds={durationSeconds} onChange={(end) => onChange({ end, error: undefined })} />
+                <Button
+                    type="button"
+                    size="icon-sm"
+                    variant="ghost"
+                    aria-label="Set end to current time"
+                    onClick={() => onChange({ end: Math.floor(currentTime()), error: undefined })}
+                >
+                    <Clock />
+                </Button>
+            </div>
         </>
     );
 }
@@ -57,56 +64,109 @@ type SceneDetailFieldsProps = {
     keywords: string[];
     /** The saved highlight's description, to bring it back; empty for a new scene. */
     savedDescription?: string;
-    /** The saved highlight already has a picture, which stays unless a new frame is taken. */
-    hasSavedPicture?: boolean;
-    /** The frame shown now, for "Use current frame"; null when there is none. */
+    /** The saved highlight's picture, which stays unless a new frame is taken; left out without one. */
+    savedPicture?: SavedPicture;
+    /** The frame shown now, for "Replace thumbnail"; null when there is none. */
     captureFrame: () => string | null;
-    /** No frame of this video can be taken (DRM, ADR 0028), so "Use current frame" is off. */
+    /** No frame of this video can be taken (DRM, ADR 0028), so no thumbnail can be taken. */
     framesBlocked?: boolean;
+    /** Buttons right of the thumbnail, e.g. "Cancel" and "Save highlight", so they need no row of their own. */
+    footer?: ReactNode;
     onChange: (changes: SceneChanges) => void;
 };
 
+/** A saved highlight's picture, loaded from Mediamanager through the background. */
+export type SavedPicture =
+    | { status: "loading" }
+    | { status: "loaded"; url: string }
+    | { status: "failed" };
+
 type ScenePictureProps = {
     image: string | null;
-    hasSavedPicture: boolean;
+    savedPicture: SavedPicture | undefined;
+    footer: ReactNode;
     captureFrame: () => string | null;
     framesBlocked: boolean;
-    onChange: (image: string) => void;
+    /** A taken frame, or null to go back to no new picture (a saved highlight keeps its own). */
+    onChange: (image: string | null) => void;
 };
+
+/** "Undo" has nothing to bring back; a frame taken before may itself be null. */
+const NOTHING_TO_UNDO = undefined;
 
 /**
  * The scene's picture (ADR 0027). The first frame of a scene is often a cut or
- * a blur, so the user can take the frame shown now instead.
+ * a blur, so the user can take the frame shown now instead, and undo that.
  */
-function ScenePicture({ image, hasSavedPicture, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
+function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
     // The last "Use current frame" found no frame, e.g. during an ad.
     const [noFrame, setNoFrame] = useState(false);
+    // The picture before the first "Use current frame", so "Undo" brings it back: the
+    // scene's first frame, or for a saved highlight null, which keeps its saved one.
+    const [before, setBefore] = useState<string | null | undefined>(NOTHING_TO_UNDO);
 
     function takeFrame() {
         const frame = captureFrame();
         setNoFrame(frame === null);
-        if (frame) {
-            onChange(frame);
+        if (!frame) {
+            return;
         }
+        // Several frames in a row: "Undo" still goes back to the picture from the start.
+        if (before === NOTHING_TO_UNDO) {
+            setBefore(image);
+        }
+        onChange(frame);
     }
 
-    let hint = "No picture yet.";
-    if (hasSavedPicture) {
-        hint = "The saved picture stays.";
+    function undo() {
+        if (before === NOTHING_TO_UNDO) {
+            return;
+        }
+        onChange(before);
+        setBefore(NOTHING_TO_UNDO);
+        setNoFrame(false);
     }
-    if (framesBlocked) {
-        hint = "No picture possible: protected video.";
+
+    // The newly taken frame, else the saved picture: always the one that will be kept.
+    let shown: string | null = image;
+    if (!shown && savedPicture?.status === "loaded") {
+        shown = savedPicture.url;
     }
+
+    let current: ReactNode = <p className="text-sm text-muted-foreground">No thumbnail yet.</p>;
+    if (shown) {
+        current = <img src={shown} alt="Thumbnail of the scene" className="aspect-video w-20 shrink-0 rounded-md object-cover" />;
+    } else if (savedPicture?.status === "loading") {
+        current = <Skeleton role="status" aria-label="Loading thumbnail" className="aspect-video w-20 shrink-0 rounded-md" />;
+    } else if (savedPicture?.status === "failed") {
+        current = <p className="text-sm text-muted-foreground">The saved thumbnail could not be loaded.</p>;
+    } else if (framesBlocked) {
+        current = <p className="text-sm text-muted-foreground">No thumbnail possible: protected video.</p>;
+    }
+
+    // "Replace" only says the truth when there is one; a saved one that is still loading counts.
+    let takeLabel = "Take thumbnail";
+    if (shown || savedPicture) {
+        takeLabel = "Replace thumbnail";
+    }
+
     return (
         <FieldSet className="gap-2">
-            <FieldLegend variant="label">Picture</FieldLegend>
+            {/* The picture speaks for itself; a visible title would cost a line. */}
+            <FieldLegend className="sr-only">Thumbnail</FieldLegend>
             <div className="flex flex-wrap items-center gap-2">
-                {image && <img src={image} alt="Picture of the scene" className="aspect-video w-20 shrink-0 rounded-md object-cover" />}
-                {!image && <p className="text-sm text-muted-foreground">{hint}</p>}
+                {current}
                 <Button type="button" size="sm" variant="outline" disabled={framesBlocked} onClick={takeFrame}>
                     <ImageIcon data-icon="inline-start" />
-                    Use current frame
+                    {takeLabel}
                 </Button>
+                {before !== NOTHING_TO_UNDO && (
+                    <Button type="button" size="sm" variant="ghost" onClick={undo}>
+                        <Undo2 data-icon="inline-start" />
+                        Undo
+                    </Button>
+                )}
+                {footer && <div className="ml-auto flex gap-2">{footer}</div>}
             </div>
             {noFrame && !framesBlocked && <p className="text-sm text-muted-foreground">No frame to take now: wait for the video, or for the ad to end.</p>}
         </FieldSet>
@@ -114,7 +174,7 @@ function ScenePicture({ image, hasSavedPicture, captureFrame, framesBlocked, onC
 }
 
 /** Members, rating, keywords, description and picture of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, keywords, savedDescription = "", hasSavedPicture = false, captureFrame, framesBlocked = false, onChange }: SceneDetailFieldsProps) {
+export function SceneDetailFields({ scene, members, keywords, savedDescription = "", savedPicture, captureFrame, framesBlocked = false, footer, onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
     const ratingId = useId();
 
@@ -181,7 +241,8 @@ export function SceneDetailFields({ scene, members, keywords, savedDescription =
             <ScenePicture
                 // Drafts kept from before pictures existed have none.
                 image={scene.image ?? null}
-                hasSavedPicture={hasSavedPicture}
+                savedPicture={savedPicture}
+                footer={footer}
                 captureFrame={captureFrame}
                 framesBlocked={framesBlocked}
                 onChange={(image) => onChange({ image })}

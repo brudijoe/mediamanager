@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { EditIconButton } from "@/components/common/edit-icon-button";
@@ -9,7 +9,7 @@ import { formatHighlightTime, highlightTitle } from "@/routes/artists/components
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
 import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
-import { SceneDetailFields, SceneTimes } from "./scene-fields";
+import { SceneDetailFields, SceneTimes, type SavedPicture } from "./scene-fields";
 
 type Highlight = Video["highlights"][number];
 
@@ -18,11 +18,18 @@ type SavedHighlightsProps = {
     /** The members a highlight can name: all of the artist's and the others in the video. */
     members: Member[];
     keywords: string[];
-    /** Controls the video for one highlight, from its start to its end. */
-    playbackFor: (highlight: Highlight) => Playback;
+    /**
+     * Controls the video for one highlight, from its start to its end. While it is
+     * edited, the times being edited, so a changed start or end can be tried at once.
+     */
+    playbackFor: (highlightId: number, start: number, end: number | null) => Playback;
     /** Where the video is now, for the "set to current time" buttons while editing. */
     currentTime: () => number;
-    /** The frame shown now, for "Use current frame" while editing. */
+    /** The video's length, so a typed time stays within it; null while unknown. */
+    durationSeconds: number | null;
+    /** A saved picture as a `data:` URL, to show it while editing; throws when it cannot be loaded. */
+    loadImage: (imageFile: string) => Promise<string>;
+    /** The frame shown now, for "Replace thumbnail" while editing. */
     captureFrame: () => string | null;
     /** No frame of this video can be taken (DRM, ADR 0028). */
     framesBlocked: boolean;
@@ -39,7 +46,9 @@ type SavedHighlightsProps = {
 export function SavedHighlights({ highlights, ...rowProps }: SavedHighlightsProps) {
     const sorted = [...highlights].sort((a, b) => a.positionSeconds - b.positionSeconds);
     return (
-        <ul className="space-y-1">
+        // Pulled into the panel's padding by the rows' own, so their text lines up with the panel's
+        // and only the hover background reaches out.
+        <ul className="-mx-2 space-y-1">
             {sorted.map((highlight) => (
                 <SavedHighlightRow key={highlight.id} highlight={highlight} {...rowProps} />
             ))}
@@ -76,8 +85,8 @@ function toScene(highlight: Highlight): Scene {
  * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
  * happen in the row.
  */
-function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
-    const playback = playbackFor(highlight);
+function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, durationSeconds, loadImage, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
+    const playback = playbackFor(highlight.id, highlight.positionSeconds, highlight.endSeconds);
     const [confirming, setConfirming] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -101,10 +110,13 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
             <HighlightEditor
                 scene={editing}
                 savedDescription={highlight.description?.trim() ?? ""}
-                hasSavedPicture={highlight.imageFile !== null}
+                imageFile={highlight.imageFile}
+                loadImage={loadImage}
                 members={members}
                 keywords={keywords}
+                playback={playbackFor(highlight.id, editing.start, editing.end)}
                 currentTime={currentTime}
+                durationSeconds={durationSeconds}
                 captureFrame={captureFrame}
                 framesBlocked={framesBlocked}
                 onChange={setEditing}
@@ -120,7 +132,8 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
     let actions = (
         <>
             <PlaybackButtons name={time} playback={playback} />
-            <EditIconButton thing="highlight" label={`Edit highlight ${time}`} onClick={() => setEditing(toScene(highlight))} />
+            {/* No tooltip: the extension explains itself (the shared button brings one). */}
+            <EditIconButton thing="highlight" label={`Edit highlight ${time}`} title={undefined} onClick={() => setEditing(toScene(highlight))} />
             <Button
                 type="button"
                 size="icon-sm"
@@ -162,10 +175,15 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
 type HighlightEditorProps = {
     scene: Scene;
     savedDescription: string;
-    hasSavedPicture: boolean;
+    /** The saved picture, shown until a new frame is taken; null without one. */
+    imageFile: string | null;
+    loadImage: (imageFile: string) => Promise<string>;
     members: Member[];
     keywords: string[];
+    /** Plays the times being edited. */
+    playback: Playback;
     currentTime: () => number;
+    durationSeconds: number | null;
     captureFrame: () => string | null;
     framesBlocked: boolean;
     onChange: (scene: Scene) => void;
@@ -174,10 +192,46 @@ type HighlightEditorProps = {
     onSave: () => Promise<void>;
 };
 
-/** A saved highlight with the fields of a new scene; cancel and save take the place of its actions. */
-function HighlightEditor({ scene, savedDescription, hasSavedPicture, members, keywords, currentTime, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
+/** Loads the saved picture once, when editing starts; undefined without one. */
+function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string) => Promise<string>): SavedPicture | undefined {
+    const [loaded, setLoaded] = useState<{ file: string; picture: SavedPicture } | null>(null);
+
+    useEffect(() => {
+        if (imageFile === null) {
+            return;
+        }
+        let active = true;
+        loadImage(imageFile).then(
+            (url) => {
+                if (active) setLoaded({ file: imageFile, picture: { status: "loaded", url } });
+            },
+            () => {
+                if (active) setLoaded({ file: imageFile, picture: { status: "failed" } });
+            },
+        );
+        return () => {
+            active = false;
+        };
+    }, [imageFile, loadImage]);
+
+    if (imageFile === null) {
+        return undefined;
+    }
+    // Still the answer for an older file while the new one loads.
+    if (loaded === null || loaded.file !== imageFile) {
+        return { status: "loading" };
+    }
+    return loaded.picture;
+}
+
+/**
+ * A saved highlight with the fields of a new scene, cancel and save at the bottom right.
+ * Restart and play sit right of the times, to try a start or end a second earlier or later.
+ */
+function HighlightEditor({ scene, savedDescription, imageFile, loadImage, members, keywords, playback, currentTime, durationSeconds, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
     const [saving, setSaving] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const savedPicture = useSavedPicture(imageFile, loadImage);
     const problem = sceneProblem(scene);
 
     async function save() {
@@ -195,14 +249,15 @@ function HighlightEditor({ scene, savedDescription, hasSavedPicture, members, ke
         // Already inside the bordered list: a background instead of a second border.
         <li className="space-y-3 rounded-md bg-muted/50 p-2" aria-label="Edit highlight">
             <div className="flex flex-wrap items-center gap-2">
-                <SceneTimes scene={scene} onChange={(changes) => onChange({ ...scene, ...changes })} currentTime={currentTime} />
-                <div className="ml-auto flex gap-2">
-                    <Button type="button" size="sm" variant="outline" disabled={saving} onClick={onCancel}>
-                        Cancel
-                    </Button>
-                    <Button type="button" size="sm" disabled={saving || problem !== null} onClick={() => void save()}>
-                        <PendingLabel pending={saving} label="Save highlight" pendingLabel="Saving…" />
-                    </Button>
+                <SceneTimes
+                    scene={scene}
+                    onChange={(changes) => onChange({ ...scene, ...changes })}
+                    currentTime={currentTime}
+                    durationSeconds={durationSeconds}
+                />
+                <div className="ml-auto flex items-center gap-1">
+                    <PlaybackProgress playback={playback} end={scene.end} />
+                    <PlaybackButtons name="highlight" playback={playback} />
                 </div>
             </div>
             {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
@@ -211,9 +266,20 @@ function HighlightEditor({ scene, savedDescription, hasSavedPicture, members, ke
                 members={members}
                 keywords={keywords}
                 savedDescription={savedDescription}
-                hasSavedPicture={hasSavedPicture}
+                savedPicture={savedPicture}
                 captureFrame={captureFrame}
                 framesBlocked={framesBlocked}
+                // At the end, like a dialog's buttons, but beside the thumbnail to keep the overlay low.
+                footer={(
+                    <>
+                        <Button type="button" size="sm" variant="outline" disabled={saving} onClick={onCancel}>
+                            Cancel
+                        </Button>
+                        <Button type="button" size="sm" disabled={saving || problem !== null} onClick={() => void save()}>
+                            <PendingLabel pending={saving} label="Save highlight" pendingLabel="Saving…" />
+                        </Button>
+                    </>
+                )}
                 onChange={(changes) => onChange({ ...scene, ...changes })}
             />
             <FieldError>{error}</FieldError>

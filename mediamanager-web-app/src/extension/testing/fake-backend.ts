@@ -10,6 +10,9 @@ type FakeBackendData = {
     pictureError?: string;
 };
 
+/** The base64 of a highlight's picture that was saved before the test started. */
+export const SAVED_PICTURE = "c2F2ZWQ=";
+
 function json(status: number, body: unknown): ApiResponse {
     return { status, body };
 }
@@ -154,6 +157,14 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             if (!video || index === -1) return json(404, { error: "Highlight not found." });
             video.highlights.splice(index, 1);
             return { status: 204, body: null };
+        }
+
+        match = route.match(/^GET \/images\/(.+)$/);
+        if (match) {
+            const highlight = videos.flatMap((video) => video.highlights).find((saved) => saved.imageFile === match![1]);
+            if (!highlight) return json(404, { error: "Image not found." });
+            // An uploaded picture comes back as sent; one saved before the test gets a stand-in.
+            return json(200, { dataUrl: `data:image/webp;base64,${pictures.get(highlight.id) ?? SAVED_PICTURE}` });
         }
 
         if (route === "GET /artists") {
