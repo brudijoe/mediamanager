@@ -455,8 +455,10 @@ old code.
   `<input type="date">` (browser format and a light calendar). Format and
   compare dates and times with date-fns (`format(date, "dd.MM.yyyy")`,
   `formatDistanceStrict`, `differenceInHours`, `formatDuration`), not with
-  `Intl.DateTimeFormat` or hand-made millisecond math. Older code
-  (`lib/format-date.ts`) still uses `Intl`.
+  `Intl.DateTimeFormat` or hand-made millisecond math. Dates without a
+  time from the backend ("2026-06-01") go through `lib/format-date.ts`
+  (`formatGermanDate`, `parseIsoDate`, `toIsoDate`), which reads them as
+  local midnight so the day never shifts.
 - **Inputs with an icon** (search, URL fields): use `InputGroup` with
   `InputGroupInput` and `InputGroupAddon` from `@/components/ui/input-group`,
   no absolutely positioned icons.
