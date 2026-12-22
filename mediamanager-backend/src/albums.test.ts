@@ -7,6 +7,7 @@ import { albumsTable, albumTracksTable, artistsTable, youtubeChannelsTable } fro
 import { parseDiscographyShelves } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
+import { setYouTubeApiKey } from './testing/youtube-api-key.js';
 
 beforeEach(resetTestDatabase);
 
@@ -99,22 +100,6 @@ async function savedAlbums() {
 async function savedTracks() {
     const tracks = await testDb.select().from(albumTracksTable);
     return tracks.sort((first, second) => first.id - second.id);
-}
-
-function setYouTubeApiKey(t: TestContext, value: string | undefined) {
-    const previousApiKey = process.env.YOUTUBE_API_KEY;
-    if (value === undefined) {
-        delete process.env.YOUTUBE_API_KEY;
-    } else {
-        process.env.YOUTUBE_API_KEY = value;
-    }
-    t.after(() => {
-        if (previousApiKey === undefined) {
-            delete process.env.YOUTUBE_API_KEY;
-        } else {
-            process.env.YOUTUBE_API_KEY = previousApiKey;
-        }
-    });
 }
 
 // Answers YouTube Music requests with the album fixtures and the Data API with
