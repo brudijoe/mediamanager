@@ -52,9 +52,8 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
 
     let musicMeta = "";
     if (albums) {
-        const listened = listenedAlbumsOf(albums, artist.id);
-        const songCount = listened.reduce((sum, album) => sum + album.trackCount, 0);
-        musicMeta = `${countLabel(listened.length, "release", "releases")} · ${countLabel(songCount, "song", "songs")}`;
+        // One count like the other cards; the songs are on the music page.
+        musicMeta = countLabel(listenedAlbumsOf(albums, artist.id).length, "release", "releases");
     }
 
     const formerCount = artist.members.filter((member) => member.status === "former").length;

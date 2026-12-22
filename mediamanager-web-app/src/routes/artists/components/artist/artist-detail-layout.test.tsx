@@ -550,8 +550,9 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("2 videos");
         // Also the highlights of a video still being watched: scenes are mostly marked while watching.
         expect(screen.getByRole("link", { name: /^Highlights/ })).toHaveTextContent("2 highlights");
-        // The album fixture has 7 songs.
-        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release · 7 songs");
+        // Only the releases, like one count on every card; the songs are on the music page.
+        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release");
+        expect(screen.getByRole("link", { name: /^Music/ })).not.toHaveTextContent("song");
         expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("2 channels");
         expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("3 members · 1 former");
     });
@@ -562,7 +563,7 @@ describe("ArtistDetailLayout", () => {
 
         expect(screen.getByRole("link", { name: /^Videos/ })).toHaveTextContent("0 videos");
         expect(screen.getByRole("link", { name: /^Highlights/ })).toHaveTextContent("0 highlights");
-        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("0 releases · 0 songs");
+        expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("0 releases");
         expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("0 channels");
         expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("0 members");
     });
