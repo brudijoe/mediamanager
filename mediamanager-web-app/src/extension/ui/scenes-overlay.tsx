@@ -441,11 +441,12 @@ export function ScenesOverlay({
             >
                 {/* Three columns: logo and status left, the panel buttons in the middle, grip, solid
                     background and close right. The outer two share the rest equally, so the middle
-                    stays centered and the header looks balanced; minmax(0, …) keeps the overlay
-                    as wide as before instead of growing with its content. */}
+                    stays centered and the header looks balanced. The left one never gets narrower than
+                    its content (max-content), so the badge of a new video is not cut off where the font
+                    is wider (Linux): then the middle moves right by those few pixels instead. */}
                 {/* Grabbed anywhere but on its buttons, like a window's title bar: the overlay is moved often. */}
                 <header
-                    className={cn("grid touch-none grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 p-3 select-none", (shownPanel || loadError) && "border-b")}
+                    className={cn("grid touch-none grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)] items-center gap-1 p-3 select-none", (shownPanel || loadError) && "border-b")}
                     style={headerDrag.style}
                     onPointerDown={(event) => {
                         if (!isOnControl(event.target)) {
