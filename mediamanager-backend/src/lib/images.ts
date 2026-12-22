@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
 // Member and channel pictures are downloaded once and kept on the Pi, so they stay
@@ -8,6 +8,8 @@ import path from 'node:path';
 // Video thumbnails and album covers still load from YouTube.
 
 export type ImageKind = 'members' | 'channels' | 'highlights';
+
+export const imageKinds: ImageKind[] = ['members', 'channels', 'highlights'];
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
 
@@ -54,7 +56,7 @@ function findImageType(bytes: Buffer): ImageType | undefined {
 }
 
 /** Where the pictures are kept. In Docker this folder is a volume, so a new image keeps them. */
-function getImagesDir(): string {
+export function getImagesDir(): string {
     return path.resolve(process.env.IMAGES_DIR ?? 'data/images');
 }
 
@@ -149,4 +151,35 @@ export async function readStoredImage(file: string): Promise<{ bytes: Buffer; co
         }
         throw error;
     }
+}
+
+/** A stored picture with its size, e.g. { file: "members/0b5e….jpg", bytes: 48213 }. */
+export type StoredImageFile = { kind: ImageKind; file: string; bytes: number };
+
+/**
+ * Every picture kept on the Pi, for the storage overview. Half-written files and anything
+ * writeImage did not create are left out; a missing folder simply holds no pictures yet.
+ */
+export async function listStoredImages(): Promise<StoredImageFile[]> {
+    const files: StoredImageFile[] = [];
+    for (const kind of imageKinds) {
+        let names: string[] = [];
+        try {
+            names = await readdir(path.join(getImagesDir(), kind));
+        } catch (error) {
+            if (error instanceof Error && 'code' in error && error.code === 'ENOENT') {
+                continue;
+            }
+            throw error;
+        }
+        for (const name of names) {
+            const file = `${kind}/${name}`;
+            if (!storedFilePattern.test(file)) {
+                continue;
+            }
+            const info = await stat(path.join(getImagesDir(), file));
+            files.push({ kind, file, bytes: info.size });
+        }
+    }
+    return files;
 }

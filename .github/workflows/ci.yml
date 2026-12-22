@@ -70,7 +70,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-backend
-          path: mediamanager-backend/lcov.info
+          # test-results.tap: how many tests ran, also saved in the history.
+          path: |
+            mediamanager-backend/lcov.info
+            mediamanager-backend/test-results.tap
           retention-days: 1
 
       # Fails when schema.ts changed but no migration was generated; the Pi would
@@ -134,7 +137,10 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: coverage-frontend
-          path: mediamanager-web-app/coverage/coverage-summary.json
+          # test-results.json: how many tests ran, also saved in the history.
+          path: |
+            mediamanager-web-app/coverage/coverage-summary.json
+            mediamanager-web-app/coverage/test-results.json
           retention-days: 1
 
       - name: Find unused files, exports and dependencies

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isExtensionFile, isoWeek, recordMeasurement, summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
+import { isExtensionFile, isoWeek, recordMeasurement, summaryMarkdown, testCountFromTap, testCountsFromVitestReport, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
 function fileSummary(lines, branches, functions) {
     return {
@@ -81,4 +81,38 @@ test("writes the totals as a table for the summary of a CI run", () => {
 
     assert.match(markdown, /^### Coverage extension$/m);
     assert.match(markdown, /^\| 95.26 % \| 88.76 % \| 96.31 % \|$/m);
+});
+
+test("counts the tests of the app and the extension apart from Vitest's JSON report", () => {
+    const report = {
+        testResults: [
+            {
+                name: "/repo/mediamanager-web-app/src/lib/album.test.ts",
+                assertionResults: [{ status: "passed" }, { status: "passed" }, { status: "skipped" }],
+            },
+            {
+                name: "/repo/mediamanager-web-app/src/extension/lib/api.test.ts",
+                assertionResults: [{ status: "passed" }, { status: "failed" }, { status: "todo" }],
+            },
+        ],
+    };
+
+    assert.deepEqual(testCountsFromVitestReport(report), { app: 2, extension: 2 });
+});
+
+test("counts the tests that ran from the summary of a TAP report", () => {
+    const tap = [
+        "TAP version 13",
+        "# Subtest: GET /system",
+        "ok 1 - GET /system",
+        "1..1",
+        "# tests 7",
+        "# suites 2",
+        "# pass 6",
+        "# fail 1",
+        "# skipped 2",
+        "# duration_ms 2738.6",
+    ].join("\r\n");
+
+    assert.equal(testCountFromTap(tap), 7);
 });

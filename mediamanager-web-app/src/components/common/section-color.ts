@@ -1,9 +1,21 @@
 /**
  * One color per kind of content, the same everywhere: videos red, highlights yellow (the star),
  * music teal, channels blue, members violet, related artists pink. Videos, music and members
- * (artists) take the logo's colors. Tokens `--section-*` in theme.css.
+ * (artists) take the logo's colors. The System page's parts have their own: status cyan, storage
+ * orange, Raspberry Pi magenta, coverage lime, tests indigo. Tokens `--section-*` in theme.css.
  */
-export type SectionColor = "videos" | "highlights" | "music" | "channels" | "members" | "related";
+export type SectionColor =
+    | "videos"
+    | "highlights"
+    | "music"
+    | "channels"
+    | "members"
+    | "related"
+    | "status"
+    | "storage"
+    | "pi"
+    | "coverage"
+    | "tests";
 
 /**
  * An icon in its color on a circle of the same color at 15 %, so both always match
@@ -16,4 +28,9 @@ export const sectionIconClassNames: Record<SectionColor, string> = {
     channels: "bg-section-channels/15 text-section-channels",
     members: "bg-section-members/15 text-section-members",
     related: "bg-section-related/15 text-section-related",
+    status: "bg-section-status/15 text-section-status",
+    storage: "bg-section-storage/15 text-section-storage",
+    pi: "bg-section-pi/15 text-section-pi",
+    coverage: "bg-section-coverage/15 text-section-coverage",
+    tests: "bg-section-tests/15 text-section-tests",
 };

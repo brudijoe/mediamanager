@@ -56,6 +56,13 @@
   --section-channels: oklch(0.7 0.13 245);
   --section-members: var(--logo-artists);
   --section-related: oklch(0.72 0.14 350);
+  /* The parts of the System page, in hues the artist sections do not use: never shown next to
+     them, but each part keeps its own color. Lime needs more lightness, like yellow. */
+  --section-status: oklch(0.74 0.12 215);
+  --section-storage: oklch(0.74 0.15 55);
+  --section-pi: oklch(0.7 0.17 330);
+  --section-coverage: oklch(0.82 0.16 125);
+  --section-tests: oklch(0.68 0.14 268);
   /* Text selection uses the main button color (e.g. "+ Add link") instead of the browser's blue. */
   --selection: var(--primary);
   --selection-foreground: var(--primary-foreground);
@@ -121,6 +128,11 @@
   --color-section-channels: var(--section-channels);
   --color-section-members: var(--section-members);
   --color-section-related: var(--section-related);
+  --color-section-status: var(--section-status);
+  --color-section-storage: var(--section-storage);
+  --color-section-pi: var(--section-pi);
+  --color-section-coverage: var(--section-coverage);
+  --color-section-tests: var(--section-tests);
   --color-selection: var(--selection);
   --color-selection-foreground: var(--selection-foreground);
   --color-accent-foreground: var(--accent-foreground);

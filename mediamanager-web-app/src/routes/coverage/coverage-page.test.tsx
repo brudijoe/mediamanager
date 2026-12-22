@@ -40,8 +40,8 @@ function renderAt(path: string) {
         <MemoryRouter initialEntries={[path]}>
             <Location />
             <Routes>
-                <Route path="/coverage" element={<CoveragePage />} />
-                <Route path="/coverage/:year" element={<CoverageYearPage />} />
+                <Route path="/system/coverage" element={<CoveragePage />} />
+                <Route path="/system/coverage/:year" element={<CoverageYearPage />} />
             </Routes>
         </MemoryRouter>,
     );
@@ -57,15 +57,15 @@ describe("CoveragePage", () => {
 
     it("tells how to measure when there is no measurement yet", () => {
         history.splice(0, history.length);
-        renderAt("/coverage");
+        renderAt("/system/coverage");
 
-        expect(screen.getByRole("heading", { level: 1, name: "Coverage" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "Coverage" })).toHaveClass("sr-only");
         expect(screen.getByText("No coverage measured yet")).toBeInTheDocument();
         expect(screen.getByText("The weekly workflow coverage-history.yml measures it on Sunday evening.")).toBeInTheDocument();
     });
 
     it("shows all weeks in one box that opens", async () => {
-        renderAt("/coverage");
+        renderAt("/system/coverage");
 
         await userEvent.click(screen.getByRole("button", { name: "All coverage (3)" }));
 
@@ -73,13 +73,14 @@ describe("CoveragePage", () => {
     });
 
     it("links each year, newest first, to its own page", async () => {
-        renderAt("/coverage");
+        renderAt("/system/coverage");
 
+        // The breadcrumb (System › Coverage) comes first, then the years.
         const links = screen.getAllByRole("link");
-        expect(links.map((link) => link.getAttribute("aria-label"))).toEqual(["Coverage 2027 (1)", "Coverage 2026 (2)"]);
+        expect(links.map((link) => link.getAttribute("aria-label") ?? link.textContent)).toEqual(["System", "Coverage", "Coverage 2027 (1)", "Coverage 2026 (2)"]);
 
         await userEvent.click(screen.getByRole("link", { name: "Coverage 2026 (2)" }));
-        expect(screen.getByTestId("path").textContent).toBe("/coverage/2026");
+        expect(screen.getByTestId("path").textContent).toBe("/system/coverage/2026");
     });
 });
 
@@ -87,7 +88,7 @@ describe("CoverageYearPage", () => {
     beforeEach(measureThreeWeeks);
 
     it("shows only the weeks of that year, with a breadcrumb back to all coverage", async () => {
-        renderAt("/coverage/2026");
+        renderAt("/system/coverage/2026");
 
         expect(screen.getByRole("heading", { level: 1, name: "Coverage 2026" })).toHaveClass("sr-only");
         const rows = weekRows("Coverage 2026");
@@ -95,11 +96,11 @@ describe("CoverageYearPage", () => {
         expect(rows[0]).toHaveTextContent("Week 52");
 
         await userEvent.click(screen.getByRole("link", { name: "Coverage" }));
-        expect(screen.getByTestId("path").textContent).toBe("/coverage");
+        expect(screen.getByTestId("path").textContent).toBe("/system/coverage");
     });
 
     it("says so when nothing was measured in that year", () => {
-        renderAt("/coverage/2025");
+        renderAt("/system/coverage/2025");
 
         expect(screen.getByText("No coverage measured in 2025")).toBeInTheDocument();
     });

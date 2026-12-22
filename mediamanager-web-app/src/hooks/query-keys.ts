@@ -6,5 +6,6 @@ export const queryKeys = {
     discography: ["discography"],
     health: ["health"],
     keywords: ["keywords"],
+    system: ["system"],
     videos: ["videos"],
 } as const;

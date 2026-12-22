@@ -5,8 +5,9 @@ export const GITHUB_URL = "https://github.com/brudijoe/mediamanager";
 // Keywords are used by videos and artists, but rarely, so they sit next to the utilities, not in the main navigation.
 export const KEYWORDS_PATH = "/keywords";
 
-// Only for development (how much the tests cover), so it sits with the utilities too.
-export const COVERAGE_PATH = "/coverage";
+// Facts for the developer (status, storage, the Pi, coverage, tests), not for daily use, so it
+// sits with the utilities too. Its sections are in routes/system/system-paths.ts.
+export const SYSTEM_PATH = "/system";
 
 // The same icons as the sections on an artist's page, so a page looks the same everywhere.
 // Videos and Music look alike (in progress and queue side by side), so they sit next to each

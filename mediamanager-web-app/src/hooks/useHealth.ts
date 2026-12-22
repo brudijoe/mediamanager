@@ -8,6 +8,8 @@ export type HealthResponse = {
         database: "ok" | "error"
     }
     timestamp: string
+    /** The commit the running backend image was built from; null in development. */
+    commit: string | null
 }
 
 async function fetchHealth(): Promise<HealthResponse> {
@@ -71,6 +73,7 @@ export function useHealth(enabled = true) {
         isError: query.isError,
         isOperational,
         checks: query.data?.checks,
+        commit: query.data?.commit,
         refetch: query.refetch,
     }
 }

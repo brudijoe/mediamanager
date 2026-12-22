@@ -4,14 +4,11 @@ import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { page } from "vitest/browser";
 import { describe, expect, it, vi } from "vitest";
-import { buttonVariants } from "@/components/ui/button";
 import { Header } from "./header";
 
-// Same size as the real button, without the health check it would start.
+// The real dot's size (size-3), without the health check it would start.
 vi.mock("@/components/system-status", () => ({
-    SystemStatus: () => <button type="button" className={buttonVariants({ variant: "ghost" })}>System status ●</button>,
-    SystemStatusDot: () => null,
-    SystemStatusDialog: () => null,
+    SystemStatusDot: () => <span className="flex size-3 shrink-0 rounded-full" />,
 }));
 
 describe("Header layout", () => {
@@ -25,8 +22,8 @@ describe("Header layout", () => {
         );
 
         const artists = screen.getByRole("link", { name: "Artists" }).getBoundingClientRect();
-        const coverage = screen.getByRole("link", { name: "Coverage" }).getBoundingClientRect();
-        expect(Math.abs(coverage.top + coverage.height / 2 - (artists.top + artists.height / 2))).toBeLessThan(2);
+        const system = screen.getByRole("link", { name: "System" }).getBoundingClientRect();
+        expect(Math.abs(system.top + system.height / 2 - (artists.top + artists.height / 2))).toBeLessThan(2);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 

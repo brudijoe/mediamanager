@@ -1,4 +1,4 @@
-import { COVERAGE_PATH } from "@/components/layout/header-links";
+import { COVERAGE_PATH } from "@/routes/system/system-paths";
 import history from "./coverage-history.json";
 
 /** Covered share in percent, e.g. 82.33. */
@@ -24,6 +24,15 @@ export type CoverageMeasurement = {
     /** The Chrome extension (src/extension/). Missing in weeks measured before the two were apart. */
     extension?: CoverageTotals;
     backend: CoverageTotals;
+    /** How many tests ran in each part. Missing in weeks before they were counted (2026-W52). */
+    tests?: TestCounts;
+};
+
+/** How many tests ran, per part, e.g. { app: 812, extension: 240, backend: 301 }. */
+export type TestCounts = {
+    app: number;
+    extension: number;
+    backend: number;
 };
 
 /** One week of the history together with the week before it, which its changes are compared with. */
@@ -79,7 +88,7 @@ export function weekCountLabel(count: number): string {
     return `${count} weeks`;
 }
 
-/** "/coverage/2026": the page with the weeks of one year. */
+/** "/system/coverage/2026": the page with the weeks of one year. */
 export function coverageYearPath(year: number): string {
     return `${COVERAGE_PATH}/${year}`;
 }

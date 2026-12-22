@@ -34,6 +34,7 @@ choice is not undone by accident.
 | [0026](./0026-highlights-rated-1-to-10-without-skip.md) | Highlights are rated from 1 to 10, without a skip | 2026-12-21 |
 | [0027](./0027-highlight-pictures-from-the-video.md) | A highlight gets a picture from its own scene (no picture possible added by 0028) | 2026-12-21 |
 | [0028](./0028-video-remembers-when-no-picture-is-possible.md) | A video remembers when no picture of a scene is possible | 2026-12-21 |
+| [0029](./0029-system-page-for-the-developer.md) | A System page for the developer | 2026-12-22 |
 
 ## Adding a record
 

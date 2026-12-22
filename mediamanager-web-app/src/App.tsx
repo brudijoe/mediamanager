@@ -4,6 +4,12 @@ import { VideosPage } from "@/routes/videos/videos-page";
 import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { CoverageYearPage } from "@/routes/coverage/coverage-year-page";
+import { OldCoverageRedirect } from "@/routes/system/old-coverage-redirect";
+import { RaspberryPiPage } from "@/routes/system/raspberry-pi-page";
+import { StoragePage } from "@/routes/system/storage-page";
+import { SystemPage } from "@/routes/system/system-page";
+import { SystemStatusPage } from "@/routes/system/system-status-page";
+import { TestsPage } from "@/routes/system/tests-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
@@ -29,8 +35,16 @@ function App() {
         <Route index element={<Navigate to="/videos" replace />} />
         <Route path="videos" element={<VideosPage />} />
         <Route path="keywords" element={<KeywordsPage />} />
-        <Route path="coverage" element={<CoveragePage />} />
-        <Route path="coverage/:year" element={<CoverageYearPage />} />
+        <Route path="system" element={<SystemPage />} />
+        <Route path="system/status" element={<SystemStatusPage />} />
+        <Route path="system/storage" element={<StoragePage />} />
+        <Route path="system/raspberry-pi" element={<RaspberryPiPage />} />
+        <Route path="system/coverage" element={<CoveragePage />} />
+        <Route path="system/coverage/:year" element={<CoverageYearPage />} />
+        <Route path="system/tests" element={<TestsPage />} />
+        {/* Coverage moved below System; old bookmarks still work. */}
+        <Route path="coverage" element={<OldCoverageRedirect />} />
+        <Route path="coverage/:year" element={<OldCoverageRedirect />} />
         {/* Old URL, kept so bookmarks still work. */}
         <Route path="videos/keywords" element={<Navigate to="/keywords" replace />} />
 

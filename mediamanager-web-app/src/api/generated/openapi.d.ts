@@ -415,6 +415,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Storage, database and host facts of the Pi for the System page
+         * @description Read from inside the backend container: the disk that holds the pictures, the stored pictures per folder (and those no row uses any more), the database's size, and the host's memory, load, uptime and CPU temperature.
+         */
+        get: operations["getSystem"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -843,6 +863,54 @@ export interface components {
             error: string;
             refreshRemainingMs?: number;
         };
+        FileTotals: {
+            count: number;
+            bytes: number;
+        };
+        SystemInfo: {
+            /** Format: date-time */
+            measuredAt: string;
+            host: {
+                uptimeSeconds: number;
+                cpuCount: number;
+                loadAverage: {
+                    oneMinute: number;
+                    fiveMinutes: number;
+                    fifteenMinutes: number;
+                };
+                memory: {
+                    totalBytes: number;
+                    availableBytes: number;
+                };
+                /** @description Null where the host has no thermal zone (e.g. Windows). */
+                cpuTemperatureCelsius: number | null;
+            };
+            disk: {
+                totalBytes: number;
+                freeBytes: number;
+                /** @description The folder that was measured, inside the container (the images folder). */
+                folder: string;
+                /** @description The disk it lies on, e.g. "/dev/sda2" (USB drive), "/dev/mmcblk0p2" (SD card), or the drive in development on Windows, e.g. "C:\\". */
+                device: string | null;
+                /** @description E.g. "ext4"; null where it is not known (Windows). */
+                filesystem: string | null;
+                /** @description The folder on the Pi behind a Docker volume; null for a whole disk. */
+                hostPath: string | null;
+            };
+            pictures: {
+                members: components["schemas"]["FileTotals"];
+                channels: components["schemas"]["FileTotals"];
+                highlights: components["schemas"]["FileTotals"];
+                unused: components["schemas"]["FileTotals"];
+            };
+            database: {
+                bytes: number;
+                tables: {
+                    name: string;
+                    bytes: number;
+                }[];
+            };
+        };
         Health: {
             /** @enum {string} */
             status: "operational" | "degraded";
@@ -854,6 +922,8 @@ export interface components {
             };
             /** Format: date-time */
             timestamp: string;
+            /** @description The commit the Docker image was built from; null in development. */
+            commit: string | null;
         };
     };
     responses: {
@@ -2467,6 +2537,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Health"];
+                };
+            };
+        };
+    };
+    getSystem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The current facts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
         };

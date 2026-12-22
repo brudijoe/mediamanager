@@ -41,6 +41,11 @@ COPY drizzle ./drizzle
 ENV IMAGES_DIR=/app/data/images
 RUN mkdir -p /app/data/images && chown -R node:node /app/data
 
+# The commit this image was built from (docker-images.yml), shown on the System
+# page. Declared this late, so a new commit does not invalidate the cached layers.
+ARG COMMIT=""
+ENV APP_COMMIT=$COMMIT
+
 # Run the application as the non-root node user
 USER node
 

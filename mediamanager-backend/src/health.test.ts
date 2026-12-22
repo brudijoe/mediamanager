@@ -35,4 +35,23 @@ describe('health check', () => {
         assert.equal(body.status, 'degraded');
         assert.deepEqual(body.checks, { api: 'ok', database: 'error' });
     });
+
+    it('names the commit the Docker image was built from', async (t) => {
+        const previousCommit = process.env.APP_COMMIT;
+        t.after(() => {
+            if (previousCommit === undefined) {
+                delete process.env.APP_COMMIT;
+            } else {
+                process.env.APP_COMMIT = previousCommit;
+            }
+        });
+
+        process.env.APP_COMMIT = '928437d5';
+        const built = await (await app.request('/health')).json();
+        assert.equal(built.commit, '928437d5');
+
+        delete process.env.APP_COMMIT;
+        const development = await (await app.request('/health')).json();
+        assert.equal(development.commit, null);
+    });
 });

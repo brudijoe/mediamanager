@@ -1,13 +1,13 @@
 import { Link, NavLink } from "react-router";
-import { Gauge, Tags } from "lucide-react";
+import { Tags } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
-import { SystemStatus } from "@/components/system-status";
+import { SystemStatusDot } from "@/components/system-status";
 import { buttonVariants } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { COVERAGE_PATH, GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES } from "./header-links";
+import { GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES, SYSTEM_PATH } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
 /**
@@ -16,7 +16,7 @@ import { pageContainerClassName } from "./page-container";
  */
 function navLinkClassName(isActive: boolean, activeClassName: string) {
   return cn(
-    // Icon right of the label, like Keywords and Coverage on the right side of the header.
+    // Icon right of the label, like Keywords and System on the right side of the header.
     // px-2 below lg: with the icons, px-3 would not fit the 320px phone or the 768px header.
     "inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium transition-colors lg:px-3",
     isActive
@@ -71,11 +71,11 @@ export function Header() {
             Keywords
             <Tags aria-hidden="true" />
           </NavLink>
-          <NavLink to={COVERAGE_PATH} className={keywordsLinkClassName}>
-            Coverage
-            <Gauge aria-hidden="true" />
+          {/* The status dot takes the place of an icon: it shows at a glance whether everything is online. */}
+          <NavLink to={SYSTEM_PATH} className={keywordsLinkClassName}>
+            System
+            <SystemStatusDot />
           </NavLink>
-          <SystemStatus />
           {/* data-vertical: is needed to beat the separator's own data-vertical:self-stretch. */}
           <Separator
             orientation="vertical"

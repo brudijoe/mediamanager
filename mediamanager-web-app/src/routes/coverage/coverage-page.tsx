@@ -3,8 +3,8 @@ import { Gauge } from "lucide-react";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
-import { PageHeader } from "@/components/layout/page-header";
 import { coverageHistory, coverageWeeks, coverageYearPath, groupWeeksByYear, weekCountLabel } from "./coverage-history";
+import { SystemPageHeader } from "@/routes/system/system-page-header";
 import { CoverageTable } from "./coverage-table";
 
 /** All weeks in one box, then one link per year, like an artist's music. */
@@ -38,18 +38,18 @@ function CoverageYears() {
 }
 
 /**
- * "/coverage": how much of the app, the extension and the backend the tests cover, one measurement per calendar
+ * "/system/coverage": how much of the app, the extension and the backend the tests cover, one measurement per calendar
  * week, so the weeks can be compared. Single runs differ too little to say anything.
  */
 export function CoveragePage() {
     let content = <CoverageYears />;
     if (coverageHistory.length === 0) {
-        content = <EmptyState icon={Gauge} title="No coverage measured yet" description="The weekly workflow coverage-history.yml measures it on Sunday evening." />;
+        content = <EmptyState icon={Gauge} color="coverage" title="No coverage measured yet" description="The weekly workflow coverage-history.yml measures it on Sunday evening." />;
     }
 
     return (
         <section className="space-y-3">
-            <PageHeader title="Coverage" />
+            <SystemPageHeader current="Coverage" title="Coverage" />
             {content}
         </section>
     );

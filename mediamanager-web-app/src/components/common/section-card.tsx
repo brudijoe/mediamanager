@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { sectionIconClassNames, type SectionColor } from "@/components/common/section-color";
 import { Card } from "@/components/ui/card";
 
-type ArtistSectionCardProps = {
+type SectionCardProps = {
     /** Icon of the section, e.g. Video. */
     icon?: LucideIcon;
     /** Color of the icon and its circle; gray without one. */
@@ -19,10 +19,11 @@ type ArtistSectionCardProps = {
 };
 
 /**
- * A card on the artist page that opens one section, e.g. the videos. Same layout as the cards
- * on the artists page: a round picture or icon on the left, the name and a short info line beside it.
+ * A card that opens one section of a page, e.g. an artist's videos or the System page's storage.
+ * Same layout as the cards on the artists page: a round picture or icon on the left, the name and
+ * a short info line beside it.
  */
-export function ArtistSectionCard({ icon: Icon, color, picture, label, meta, to }: ArtistSectionCardProps) {
+export function SectionCard({ icon: Icon, color, picture, label, meta, to }: SectionCardProps) {
     let iconClassName = "bg-muted text-muted-foreground";
     if (color) {
         iconClassName = sectionIconClassNames[color];

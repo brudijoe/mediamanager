@@ -1,5 +1,5 @@
-// Turns the coverage reports of both packages into the totals that `coverage-history.json` keeps:
-// the web app's report gives the app and the Chrome extension apart, the backend's report the backend.
+// Turns the coverage and test reports of both packages into the totals that `coverage-history.json` keeps:
+// the web app's reports give the app and the Chrome extension apart, the backend's reports the backend.
 
 /** Rounds to two decimals, so the history file stays short and readable. */
 function round(value) {
@@ -74,6 +74,43 @@ export function totalsFromLcov(lcov) {
         branches: percent(sums.BRH, sums.BRF),
         functions: percent(sums.FNH, sums.FNF),
     };
+}
+
+/** True for a test that ran: skipped and todo tests are not counted. */
+function testRan(assertion) {
+    return assertion.status === "passed" || assertion.status === "failed";
+}
+
+/**
+ * How many tests of the app and of the extension ran, from Vitest's JSON report
+ * (`coverage/test-results.json`). The report lists every test file with its tests.
+ */
+export function testCountsFromVitestReport(report) {
+    const counts = { app: 0, extension: 0 };
+    for (const file of report.testResults) {
+        const ran = file.assertionResults.filter(testRan).length;
+        if (isExtensionFile(file.name)) {
+            counts.extension += ran;
+        } else {
+            counts.app += ran;
+        }
+    }
+    return counts;
+}
+
+/**
+ * How many tests ran, from the TAP report of Node's test runner (backend, `test-results.tap`):
+ * its last lines say "# pass 312" and "# fail 0". Suites are not counted, skipped tests neither.
+ */
+export function testCountFromTap(tap) {
+    let count = 0;
+    for (const line of tap.split(/\r?\n/)) {
+        const match = /^# (pass|fail) (\d+)$/.exec(line.trim());
+        if (match) {
+            count += Number(match[2]);
+        }
+    }
+    return count;
 }
 
 /**

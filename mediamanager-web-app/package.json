@@ -12,7 +12,7 @@
     "lint": "oxlint",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage",
+    "test:coverage": "vitest run --coverage --reporter=default --reporter=github-actions --reporter=json --outputFile.json=coverage/test-results.json",
     "preview": "vite preview",
     "knip": "knip"
   },

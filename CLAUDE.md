@@ -57,7 +57,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -162,9 +162,11 @@ old code.
   `@/components/common/section-color`, tokens `--section-*`): videos red,
   highlights yellow (the star), music teal, channels blue, members and
   artists violet, related artists pink; videos, music and artists are the
-  logo's colors. An icon in a circle takes the token for the icon and the
+  logo's colors. The System page's parts have their own hues, unused by the
+  artist sections: status cyan, storage orange, Raspberry Pi magenta,
+  coverage lime, tests indigo. An icon in a circle takes the token for the icon and the
   same token at 15 % for the circle (`sectionIconClassNames`), so both always
-  match: the section cards (`color` of `ArtistSectionCard`) and empty states
+  match: the section cards (`color` of `SectionCard`) and empty states
   (`color` of `EmptyState`). The header's main links color only their icon
   (`text-logo-*`); the active one sits on its color at 15 % with white text
   instead of the light `primary` block, on which the icon would fade, and highlights carry the yellow `Sparkles` (the
@@ -208,7 +210,7 @@ old code.
   navigation or the active tab already says.
 - **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. Keywords and Coverage keep a visible `h1` (`PageHeader`),
+  the name. Keywords and System keep a visible `h1` (`PageHeader`),
   because on a phone they are only in the menu. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
@@ -330,7 +332,7 @@ old code.
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
 - **Artist and member pages** show the name and picture only on an
-  `ArtistSectionCard` (round 48px picture, name, "N details"; `sr-only` h1)
+  `SectionCard` from `@/components/common/section-card` (round 48px picture, name, "N details"; `sr-only` h1)
   that opens their details page (`artistPath(name, "details")`,
   `memberDetailsPath`). The details show only a `FactsCard` from
   `@/components/common/detail-card` (facts, edit right of the last fact,
@@ -343,7 +345,7 @@ old code.
   (`memberHighlightsPath`), built like the artist's (`HighlightsOverview`,
   `HighlightsOfYear` from `highlights/highlight-list-pages.tsx`).
 - **Artist pages:** the artist page (`/artists/triples`) shows only
-  `ArtistSectionCard`s (`sr-only` h1), laid out like the cards on the
+  `SectionCard`s (`sr-only` h1), laid out like the cards on the
   artists page (round 48px picture or icon, name, info line; same grid):
   first the artist's card (official channel picture, name, "4 details"),
   which opens the details
@@ -366,13 +368,24 @@ old code.
   Music's "Import releases" is the header's action left of "Filters";
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.
+- **System page** (`/system`, ADR 0029): facts for the developer, not for
+  daily use, built like an artist's page: a visible `PageHeader` and one
+  colored `SectionCard` per part (Status, Storage, Raspberry Pi, Coverage, Tests),
+  each its own page under `routes/system/` with `SystemPageHeader`
+  (breadcrumb `System › …`, `sr-only` h1). Storage and Raspberry Pi load
+  `GET /system` (`useSystem`); the overview passes `throwOnError: false`,
+  so Status still opens while the database is down. Disk space and CPU
+  temperature use the traffic light (`system-format.ts`). Storage stacks its
+  cards (Disk, Pictures, Database) on every screen; the disk names its device
+  and folder from `/proc/self/mountinfo`. Old `/coverage`
+  links are sent to `/system/coverage`.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
   The main pages are in the order Videos, Music, Artists: Videos and Music
   look alike, and Artists links to both. Every header link has its icon
   right of the label (`size-4`): the main pages the same icons as the
-  artist's sections (`Video`, `Music`, `Users`), like Keywords, Coverage and
-  System status.
+  artist's sections (`Video`, `Music`, `Users`), like Keywords; System shows
+  the status dot (traffic light) in place of an icon.
 - **First row:** the first row of every page is 32px high, as high as a
   search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
   a button or a search all start the content at the same height and
@@ -380,7 +393,7 @@ old code.
   first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
   like the toolbar's `space-y-3`); their loading state keeps its place with
   `StatusSectionSkeleton`. Pages outside the main navigation (Keywords,
-  Coverage) show a visible title with `PageHeader`: the same style and
+  System) show a visible title with `PageHeader`: the same style and
   32px row as the status headings, with an optional count badge. Keep it that way: no
   taller control (`size="lg"`, a second line) in the first row on desktop.
 - **Spacing:** pages use `space-y-3` between their rows (first row, cards,
@@ -591,12 +604,15 @@ needs no error code of its own.
   without new commits is skipped. **One entry per calendar week**, a second
   run in the same week replaces it (single runs differ only by a few
   hundredths). The new entry reaches the Pi with the next image build. The
-  `/coverage` page shows "All coverage" as a `CollapsibleBox`, then one
-  `LinkBox` per year (`/coverage/2026`), like an artist's music; each row is
+  `/system/coverage` page shows "All coverage" as a `CollapsibleBox`, then one
+  `LinkBox` per year (`/system/coverage/2026`), like an artist's music; each row is
   a week with the change since the week before, only from ±0.5 (smaller is
   noise). Below `sm:` the four columns do not fit, so a week shows its
   parts below each other (week, App, Extension, Backend, each naming
-  itself), not side by side. The minimums below stay per package (app and extension together). Pull before pushing on Monday, the workflow may have added a
+  itself), not side by side. The same run counts the tests that ran
+  (`tests` per part, from Vitest's `coverage/test-results.json` and the
+  backend's `test-results.tap`); `/system/tests` shows them per week, weeks
+  before 2026-W52 have none. The minimums below stay per package (app and extension together). Pull before pushing on Monday, the workflow may have added a
   commit. Every other CI run only writes the totals into its summary
   (`write-summary.mjs`).
 - **Coverage minimums:** CI fails when the coverage falls below a minimum:

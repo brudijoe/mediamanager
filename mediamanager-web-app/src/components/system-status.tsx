@@ -3,26 +3,22 @@ import {
     CircleCheck,
     CircleHelp,
     Database,
+    GitCommitHorizontal,
     LoaderCircle,
     RefreshCw,
     Server,
     ShieldCheck,
     type LucideIcon,
 } from "lucide-react"
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 
+import { GITHUB_URL } from "@/components/layout/header-links"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import {
-    Dialog,
-    DialogContent,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
+import { Card } from "@/components/ui/card"
 import { useHealth } from "@/hooks/useHealth"
+import { getStatusTitle, isHealthChecking, type Health } from "@/hooks/useSystemStatusTitle"
 import { cn } from "cn"
-
-type Health = ReturnType<typeof useHealth>
 
 // A local health check answers in a few milliseconds. Without a minimum the
 // spinner only flickers and the button looks like it does nothing.
@@ -54,13 +50,6 @@ function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError:
     if (isOperational) return "bg-success"
     if (isError) return "bg-destructive"
     return "bg-warning"
-}
-
-function getStatusTitle(isChecking: boolean, isOperational: boolean, isError: boolean) {
-    if (isChecking) return "Checking systems"
-    if (isOperational) return "All systems operational"
-    if (isError) return "Connection unavailable"
-    return "System partially unavailable"
 }
 
 function getStatusDescription(
@@ -142,14 +131,14 @@ function ServiceBadge({ state }: { state: ServiceState }) {
     )
 }
 
-function ServiceRow({
+function StatusRow({
     icon: Icon,
     name,
-    state,
+    children,
 }: {
     icon: LucideIcon
     name: string
-    state: ServiceState
+    children: ReactNode
 }) {
     return (
         <li className="flex items-center justify-between gap-3 px-4 py-3">
@@ -157,16 +146,33 @@ function ServiceRow({
                 <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 {name}
             </span>
-            <ServiceBadge state={state} />
+            {children}
         </li>
     )
 }
 
-function isHealthChecking(health: Health) {
-    return health.isPending || (health.isFetching && !health.data)
+/** The commit the backend image was built from, linked to GitHub, so it is clear whether the Pi runs the latest code. */
+function CommitValue({ commit }: { commit: string | null | undefined }) {
+    if (commit === undefined) {
+        return <span className="text-sm text-muted-foreground">Unknown</span>
+    }
+    if (commit === null) {
+        // Only images from docker-images.yml know their commit.
+        return <span className="text-sm text-muted-foreground">Development</span>
+    }
+    return (
+        <a
+            href={`${GITHUB_URL}/commit/${commit}`}
+            target="_blank"
+            rel="noreferrer"
+            className="font-mono text-sm underline-offset-4 hover:underline"
+        >
+            {commit.slice(0, 7)}
+        </a>
+    )
 }
 
-/** The traffic-light dot. Also used inside the mobile header menu. */
+/** The traffic-light dot next to "System" in the header and the mobile menu. */
 export function SystemStatusDot() {
     const health = useHealth()
     const indicatorColor = getIndicatorColor(
@@ -183,34 +189,8 @@ export function SystemStatusDot() {
     )
 }
 
-/** "System status" button with the dot that opens the status dialog (desktop header). */
-export function SystemStatus() {
-    const [open, setOpen] = useState(false)
-
-    return (
-        <>
-            <Button
-                type="button"
-                variant="ghost"
-                className="text-muted-foreground"
-                onClick={() => setOpen(true)}
-            >
-                System status
-                <SystemStatusDot />
-            </Button>
-            <SystemStatusDialog open={open} onOpenChange={setOpen} />
-        </>
-    )
-}
-
-// Controlled, so the dialog can be opened from different triggers (button or menu item).
-export function SystemStatusDialog({
-    open,
-    onOpenChange,
-}: {
-    open: boolean
-    onOpenChange: (open: boolean) => void
-}) {
+/** The status of the backend and the database, and which commit runs, on the System status page. */
+export function SystemStatusCard() {
     const health = useHealth()
     const isChecking = isHealthChecking(health)
     const isOperational = health.isOperational
@@ -224,51 +204,42 @@ export function SystemStatusDialog({
     )
 
     return (
-        <Dialog open={open} onOpenChange={onOpenChange}>
-            <DialogContent className="sm:max-w-lg">
-                <DialogHeader>
-                    <DialogTitle>System status</DialogTitle>
-                </DialogHeader>
-
-                <div role="status" aria-live="polite" className="rounded-xl border">
-                    <div className="flex items-start gap-3 p-4">
-                        <div
-                            className={cn(
-                                "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted",
-                                getSummaryColor(isChecking, isOperational, health.isError),
-                            )}
-                        >
-                            {getSummaryIcon(isChecking, isOperational)}
-                        </div>
-
-                        <div className="min-w-0 flex-1 space-y-1">
-                            <p className="text-sm font-semibold">{statusTitle}</p>
-                            <p className="text-sm text-muted-foreground">
-                                {statusDescription}
-                            </p>
-                        </div>
-
-                        <RefreshButton
-                            isRefreshing={health.isFetching || manualRefresh.isRefreshing}
-                            onRefresh={() => void manualRefresh.refresh()}
-                        />
-                    </div>
-
-                    <ul className="divide-y border-t">
-                        <ServiceRow
-                            icon={Server}
-                            name="Backend API"
-                            state={getApiState(health, isChecking)}
-                        />
-                        <ServiceRow
-                            icon={Database}
-                            name="Database"
-                            state={getDatabaseState(health, isChecking)}
-                        />
-                    </ul>
+        <Card role="status" aria-live="polite" className="gap-0 py-0">
+            <div className="flex items-start gap-3 p-4">
+                <div
+                    className={cn(
+                        "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted",
+                        getSummaryColor(isChecking, isOperational, health.isError),
+                    )}
+                >
+                    {getSummaryIcon(isChecking, isOperational)}
                 </div>
-            </DialogContent>
-        </Dialog>
+
+                <div className="min-w-0 flex-1 space-y-1">
+                    <p className="text-sm font-semibold">{statusTitle}</p>
+                    <p className="text-sm text-muted-foreground">
+                        {statusDescription}
+                    </p>
+                </div>
+
+                <RefreshButton
+                    isRefreshing={health.isFetching || manualRefresh.isRefreshing}
+                    onRefresh={() => void manualRefresh.refresh()}
+                />
+            </div>
+
+            <ul className="divide-y border-t">
+                <StatusRow icon={Server} name="Backend API">
+                    <ServiceBadge state={getApiState(health, isChecking)} />
+                </StatusRow>
+                <StatusRow icon={Database} name="Database">
+                    <ServiceBadge state={getDatabaseState(health, isChecking)} />
+                </StatusRow>
+                <StatusRow icon={GitCommitHorizontal} name="Version">
+                    <CommitValue commit={health.commit} />
+                </StatusRow>
+            </ul>
+        </Card>
     )
 }
 

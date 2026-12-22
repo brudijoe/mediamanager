@@ -1,11 +1,11 @@
-import { screen, waitFor, within } from "@testing-library/react"
+import { screen, waitFor } from "@testing-library/react"
 import type { SetupWorker } from "msw/browser"
 import { describe, expect } from "vitest"
 import { queryKeys } from "@/hooks/query-keys"
 import { degraded, healthFailureHandler, healthHandler, healthPendingHandler, operational } from "@/testing/msw/health"
 import { test } from "@/testing/msw/test"
 import { renderWithQueryClient } from "@/testing/render-with-query-client"
-import { SystemStatus } from "./system-status"
+import { SystemStatusCard, SystemStatusDot } from "./system-status"
 
 /** Renders the status and waits until the first health check has answered. */
 async function renderStatus(worker: SetupWorker, health: Parameters<typeof healthHandler>[0] | "failure") {
@@ -14,30 +14,29 @@ async function renderStatus(worker: SetupWorker, health: Parameters<typeof healt
     } else {
         worker.use(healthHandler(health))
     }
-    const result = renderWithQueryClient(<SystemStatus />)
+    const result = renderWithQueryClient(
+        <>
+            <SystemStatusDot />
+            <SystemStatusCard />
+        </>,
+    )
     await waitFor(() => expect(result.queryClient.isFetching()).toBe(0))
     return result
 }
 
-describe("SystemStatus", () => {
+describe("SystemStatusCard", () => {
     test("shows healthy API and database status", async ({ worker }) => {
-        const { user } = await renderStatus(worker, operational)
-
-        await user.click(screen.getByRole("button", { name: "System status" }))
+        await renderStatus(worker, operational)
 
         expect(screen.getByText("All systems operational")).toBeInTheDocument()
-        const dialog = screen.getByRole("dialog")
-        expect(within(dialog).getAllByText("Online")).toHaveLength(2)
+        expect(screen.getAllByText("Online")).toHaveLength(2)
     })
 
     test("shows a degraded database status", async ({ worker }) => {
-        const { user } = await renderStatus(worker, degraded)
+        await renderStatus(worker, degraded)
 
-        await user.click(screen.getByRole("button", { name: "System status" }))
-
-        const dialog = screen.getByRole("dialog")
-        expect(within(dialog).getByText("System partially unavailable")).toBeInTheDocument()
-        expect(within(dialog).getByText("Offline")).toBeInTheDocument()
+        expect(screen.getByText("System partially unavailable")).toBeInTheDocument()
+        expect(screen.getByText("Offline")).toBeInTheDocument()
     })
 
     test("shows green when all systems are operational", async ({ worker }) => {
@@ -53,20 +52,17 @@ describe("SystemStatus", () => {
     })
 
     test("shows red when the backend cannot be reached", async ({ worker }) => {
-        const { user } = await renderStatus(worker, "failure")
+        await renderStatus(worker, "failure")
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
-        await user.click(screen.getByRole("button", { name: "System status" }))
-        const dialog = screen.getByRole("dialog")
-        expect(within(dialog).getByText("Connection unavailable")).toBeInTheDocument()
-        expect(within(dialog).getByText("Offline")).toBeInTheDocument()
-        // The database cannot be checked without the backend.
-        expect(within(dialog).getByText("Unknown")).toBeInTheDocument()
+        expect(screen.getByText("Connection unavailable")).toBeInTheDocument()
+        expect(screen.getByText("Offline")).toBeInTheDocument()
+        // Neither the database nor the version can be asked without the backend.
+        expect(screen.getAllByText("Unknown")).toHaveLength(2)
     })
 
     test("shows a spinner and disables refresh while checking again", async ({ worker }) => {
-        const { user, queryClient } = await renderStatus(worker, degraded)
-        await user.click(screen.getByRole("button", { name: "System status" }))
+        const { queryClient } = await renderStatus(worker, degraded)
 
         // The next check, e.g. from polling while the database is offline, never answers.
         worker.use(healthPendingHandler())
@@ -79,21 +75,18 @@ describe("SystemStatus", () => {
 
     test("checks again when the refresh control is activated", async ({ worker }) => {
         const { user } = await renderStatus(worker, degraded)
-        await user.click(screen.getByRole("button", { name: "System status" }))
-        const dialog = screen.getByRole("dialog")
-        expect(within(dialog).getByText("System partially unavailable")).toBeInTheDocument()
+        expect(screen.getByText("System partially unavailable")).toBeInTheDocument()
 
         // The database is back online.
         worker.use(healthHandler(operational))
-        await user.click(within(dialog).getByRole("button", { name: "Refresh system status" }))
+        await user.click(screen.getByRole("button", { name: "Refresh system status" }))
 
-        expect(await within(dialog).findByText("All systems operational")).toBeInTheDocument()
+        expect(await screen.findByText("All systems operational")).toBeInTheDocument()
     })
 
     test("keeps the spinner for about a second, even when the check answers at once", async ({ worker }) => {
         const { user, queryClient } = await renderStatus(worker, operational)
 
-        await user.click(screen.getByRole("button", { name: "System status" }))
         const refreshButton = screen.getByRole("button", { name: "Refresh system status" })
         await user.click(refreshButton)
 
@@ -103,5 +96,18 @@ describe("SystemStatus", () => {
         expect(refreshButton.querySelector(".animate-spin")).not.toBeNull()
 
         await waitFor(() => expect(refreshButton).toBeEnabled(), { timeout: 2000 })
+    })
+
+    test("links the commit the backend runs to GitHub", async ({ worker }) => {
+        await renderStatus(worker, operational)
+
+        const commit = screen.getByRole("link", { name: "928437d" })
+        expect(commit).toHaveAttribute("href", `https://github.com/brudijoe/mediamanager/commit/${operational.commit}`)
+    })
+
+    test("names a backend without a commit as development", async ({ worker }) => {
+        await renderStatus(worker, { ...operational, commit: null })
+
+        expect(screen.getByText("Development")).toBeInTheDocument()
     })
 })

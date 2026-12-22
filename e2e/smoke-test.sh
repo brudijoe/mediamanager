@@ -103,6 +103,12 @@ else
     failures=$((failures + 1))
 fi
 
+# Reads the disk and the images volume from inside the container (ADR 0029).
+request GET /api/system
+expect "the System page counts the stored member picture" 200 '"members":{"count":1,'
+# The images volume is a mount of its own, so the page can name its device.
+expect "the System page names the disk of the images volume" 200 '"folder":"/app/data/images","device":"/dev/'
+
 # The connection stays open, so curl stops after 3 s; only the switch to the WebSocket counts.
 status_code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 --http1.1 \
     --header 'Connection: Upgrade' --header 'Upgrade: websocket' \

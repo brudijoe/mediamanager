@@ -12,7 +12,7 @@ import { artistHighlightsOf } from "../highlights/highlight-with-video";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { ArtistSectionHeader } from "./artist-section-header";
-import { ArtistSectionCard } from "./artist-section-card";
+import { SectionCard } from "@/components/common/section-card";
 
 // Facts on the details page (debut, type, gender, status).
 const ARTIST_DETAIL_COUNT = 4;
@@ -101,7 +101,7 @@ export function ArtistDetailPage() {
             <ArtistSectionHeader parents={[{ label: "Artists", to: "/artists" }]} current={artist.name} title={artist.name} />
             {/* The same grid as the artists page, so both look alike. */}
             <ul aria-label={`${artist.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-                <ArtistSectionCard
+                <SectionCard
                     // The link already says the name, so the picture is only decoration.
                     picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-12" />}
                     label={artist.name}
@@ -109,13 +109,13 @@ export function ArtistDetailPage() {
                     meta={countLabel(ARTIST_DETAIL_COUNT, "detail", "details")}
                     to={artistPath(artist.name, "details")}
                 />
-                <ArtistSectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
-                <ArtistSectionCard icon={Sparkles} color="highlights" label={artistSectionLabels.highlights} meta={meta.highlights} to={artistPath(artist.name, "highlights")} />
-                <ArtistSectionCard icon={Music} color="music" label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
-                <ArtistSectionCard icon={Tv} color="channels" label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
-                <ArtistSectionCard icon={Users} color="members" label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
+                <SectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
+                <SectionCard icon={Sparkles} color="highlights" label={artistSectionLabels.highlights} meta={meta.highlights} to={artistPath(artist.name, "highlights")} />
+                <SectionCard icon={Music} color="music" label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
+                <SectionCard icon={Tv} color="channels" label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
+                <SectionCard icon={Users} color="members" label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
                 {relatedCount > 0 && (
-                    <ArtistSectionCard
+                    <SectionCard
                         icon={Network}
                         color="related"
                         label={artistSectionLabels.related}

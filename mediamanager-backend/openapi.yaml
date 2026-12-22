@@ -1079,6 +1079,28 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/Health"
+  /system:
+    get:
+      operationId: getSystem
+      summary: Storage, database and host facts of the Pi for the System page
+      description: >
+        Read from inside the backend container: the disk that holds the
+        pictures, the stored pictures per folder (and those no row uses any
+        more), the database's size, and the host's memory, load, uptime and
+        CPU temperature.
+      responses:
+        "200":
+          description: The current facts
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SystemInfo"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /events:
     get:
       operationId: getLiveEvents
@@ -2169,12 +2191,111 @@ components:
         refreshRemainingMs:
           type: integer
           minimum: 0
+    FileTotals:
+      type: object
+      required: [count, bytes]
+      properties:
+        count:
+          type: integer
+        bytes:
+          type: integer
+    SystemInfo:
+      type: object
+      required: [measuredAt, host, disk, pictures, database]
+      properties:
+        measuredAt:
+          type: string
+          format: date-time
+        host:
+          type: object
+          required: [uptimeSeconds, cpuCount, loadAverage, memory, cpuTemperatureCelsius]
+          properties:
+            uptimeSeconds:
+              type: integer
+            cpuCount:
+              type: integer
+            loadAverage:
+              type: object
+              required: [oneMinute, fiveMinutes, fifteenMinutes]
+              properties:
+                oneMinute:
+                  type: number
+                fiveMinutes:
+                  type: number
+                fifteenMinutes:
+                  type: number
+            memory:
+              type: object
+              required: [totalBytes, availableBytes]
+              properties:
+                totalBytes:
+                  type: integer
+                availableBytes:
+                  type: integer
+            cpuTemperatureCelsius:
+              type: number
+              nullable: true
+              description: Null where the host has no thermal zone (e.g. Windows).
+        disk:
+          type: object
+          required: [totalBytes, freeBytes, folder, device, filesystem, hostPath]
+          properties:
+            totalBytes:
+              type: integer
+            freeBytes:
+              type: integer
+            folder:
+              type: string
+              description: The folder that was measured, inside the container (the images folder).
+            device:
+              type: string
+              nullable: true
+              description: >
+                The disk it lies on, e.g. "/dev/sda2" (USB drive), "/dev/mmcblk0p2"
+                (SD card), or the drive in development on Windows, e.g. "C:\\".
+            filesystem:
+              type: string
+              nullable: true
+              description: E.g. "ext4"; null where it is not known (Windows).
+            hostPath:
+              type: string
+              nullable: true
+              description: The folder on the Pi behind a Docker volume; null for a whole disk.
+        pictures:
+          type: object
+          required: [members, channels, highlights, unused]
+          properties:
+            members:
+              $ref: "#/components/schemas/FileTotals"
+            channels:
+              $ref: "#/components/schemas/FileTotals"
+            highlights:
+              $ref: "#/components/schemas/FileTotals"
+            unused:
+              $ref: "#/components/schemas/FileTotals"
+        database:
+          type: object
+          required: [bytes, tables]
+          properties:
+            bytes:
+              type: integer
+            tables:
+              type: array
+              items:
+                type: object
+                required: [name, bytes]
+                properties:
+                  name:
+                    type: string
+                  bytes:
+                    type: integer
     Health:
       type: object
       required:
         - status
         - checks
         - timestamp
+        - commit
       properties:
         status:
           type: string
@@ -2199,3 +2320,7 @@ components:
         timestamp:
           type: string
           format: date-time
+        commit:
+          type: string
+          nullable: true
+          description: The commit the Docker image was built from; null in development.

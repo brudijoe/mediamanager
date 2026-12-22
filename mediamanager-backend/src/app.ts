@@ -8,6 +8,7 @@ import artists, { idols, members } from './artists.js';
 import health from './health.js';
 import images from './images.js';
 import keywords from './keywords.js';
+import system from './system.js';
 import { announceChanges, liveEvents } from './lib/live-updates.js';
 
 const app = new Hono();
@@ -63,6 +64,7 @@ app.route('/members', members);
 app.route('/idols', idols);
 app.route('/images', images);
 app.route('/keywords', keywords);
+app.route('/system', system);
 app.get('/events', liveEvents);
 
 export default app;

@@ -21,6 +21,9 @@ app.get('/', async (context) => {
             database,
         },
         timestamp: new Date().toISOString(),
+        // Set by the Docker image build (docker-images.yml), so the status page tells which
+        // commit runs on the Pi. Here and not in /system, so it shows while the database is down.
+        commit: process.env.APP_COMMIT || null,
     }, responseStatus);
 });
 

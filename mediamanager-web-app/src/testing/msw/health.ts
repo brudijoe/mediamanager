@@ -11,12 +11,14 @@ export const operational: Health = {
     status: "operational",
     checks: { api: "ok", database: "ok" },
     timestamp: "2026-10-31T12:00:00.000Z",
+    commit: "928437d5b0c1e2f3a4b5c6d7e8f9a0b1c2d3e4f5",
 };
 
 export const degraded: Health = {
     status: "degraded",
     checks: { api: "ok", database: "error" },
     timestamp: "2026-10-31T12:00:00.000Z",
+    commit: "928437d5b0c1e2f3a4b5c6d7e8f9a0b1c2d3e4f5",
 };
 
 /** A health check that fails without an answer, e.g. a proxy error. */
