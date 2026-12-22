@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { cn } from "cn";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { weekNumber, type CoverageTotals, type CoverageWeek } from "./coverage-history";
@@ -10,7 +11,6 @@ const metricLabels: Record<keyof CoverageTotals, string> = {
 
 const metrics = Object.keys(metricLabels) as Array<keyof CoverageTotals>;
 
-const dateFormat = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /**
  * Smaller changes are left out: two runs on the same code already differ by a few tenths (which
@@ -111,7 +111,7 @@ export function CoverageTable({ weeks, label }: CoverageTableProps) {
                         <TableCell className={stackedCellClassName}>
                             <div>Week {weekNumber(measurement.week)}</div>
                             {/* The day of the last run in that week, which also tells the year. */}
-                            <div className="text-sm text-muted-foreground">{dateFormat.format(new Date(measurement.date))}</div>
+                            <div className="text-sm text-muted-foreground">{format(new Date(measurement.date), "dd.MM.yyyy")}</div>
                             <div className="text-sm text-muted-foreground">{measurement.commit}</div>
                         </TableCell>
                         <TotalsCell label="App" totals={measurement.app} previous={previous?.app} />

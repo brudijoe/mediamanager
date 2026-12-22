@@ -1101,6 +1101,33 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /system/backups:
+    post:
+      operationId: recordBackup
+      summary: Record a finished backup
+      description: >
+        Called by scripts/backup/invoke-backup.ps1 on the PC once the
+        database dump and the pictures are saved there (ADR 0030). Needs no
+        body; the server notes the current time. GET /health returns the
+        newest as lastBackupAt.
+      responses:
+        "201":
+          description: The backup was recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [finishedAt]
+                properties:
+                  finishedAt:
+                    type: string
+                    format: date-time
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /events:
     get:
       operationId: getLiveEvents
@@ -2296,6 +2323,7 @@ components:
         - checks
         - timestamp
         - commit
+        - lastBackupAt
       properties:
         status:
           type: string
@@ -2324,3 +2352,10 @@ components:
           type: string
           nullable: true
           description: The commit the Docker image was built from; null in development.
+        lastBackupAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            When the newest backup reached the PC (ADR 0030); null before the
+            first one and while the database is down.

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Hono } from 'hono';
 import { isNotNull, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { membersTable, videoHighlightsTable, youtubeChannelsTable } from './db/schema.js';
+import { backupsTable, membersTable, videoHighlightsTable, youtubeChannelsTable } from './db/schema.js';
 import { getImagesDir, imageKinds, listStoredImages, type ImageKind } from './lib/images.js';
 
 // What the System page shows about the Pi, so nobody has to log in there to check it.
@@ -189,6 +189,15 @@ function readHost(cpuTemperatureCelsius: number | null) {
 }
 
 const app = new Hono();
+
+// invoke-backup.ps1 on the PC calls this once the dump and the pictures are saved there. The PC
+// reports it, not the Pi, because only the PC knows that the backup arrived whole (ADR 0030).
+// GET /health returns the newest, so the header's status dot can warn on every page.
+app.post('/backups', async (context) => {
+    // Set here rather than by the database's now(), so the time is UTC whatever the database's time zone.
+    const [backup] = await db.insert(backupsTable).values({ finishedAt: new Date() }).returning();
+    return context.json({ finishedAt: backup.finishedAt.toISOString() }, 201);
+});
 
 app.get('/', async (context) => {
     const [disk, pictures, database, cpuTemperature] = await Promise.all([

@@ -61,12 +61,14 @@ describe("SystemPage", () => {
         expect(within(sections).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
             "/system/status",
             "/system/storage",
+            "/system/backup",
             "/system/raspberry-pi",
             "/system/coverage",
             "/system/tests",
         ]);
         expect(await within(card("Status")).findByText("All systems operational")).toBeInTheDocument();
         expect(await within(card("Storage")).findByText("40 GB free of 64 GB")).toBeInTheDocument();
+        expect(within(card("Backup")).getByText("3 hours ago")).toBeInTheDocument();
         expect(within(card("Raspberry Pi")).getByText("48.3 °C · Up 12 days, 5 hours")).toBeInTheDocument();
         expect(within(card("Coverage")).getByText("1 week")).toBeInTheDocument();
         expect(within(card("Tests")).getByText("1,353 tests")).toBeInTheDocument();

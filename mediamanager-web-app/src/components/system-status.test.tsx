@@ -2,7 +2,7 @@ import { screen, waitFor } from "@testing-library/react"
 import type { SetupWorker } from "msw/browser"
 import { describe, expect } from "vitest"
 import { queryKeys } from "@/hooks/query-keys"
-import { degraded, healthFailureHandler, healthHandler, healthPendingHandler, operational } from "@/testing/msw/health"
+import { degraded, healthFailureHandler, healthHandler, healthPendingHandler, operational, operationalWithBackupDaysAgo } from "@/testing/msw/health"
 import { test } from "@/testing/msw/test"
 import { renderWithQueryClient } from "@/testing/render-with-query-client"
 import { SystemStatusCard, SystemStatusDot } from "./system-status"
@@ -57,8 +57,8 @@ describe("SystemStatusCard", () => {
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
         expect(screen.getByText("Connection unavailable")).toBeInTheDocument()
         expect(screen.getByText("Offline")).toBeInTheDocument()
-        // Neither the database nor the version can be asked without the backend.
-        expect(screen.getAllByText("Unknown")).toHaveLength(2)
+        // Neither the database, the last backup nor the version can be asked without the backend.
+        expect(screen.getAllByText("Unknown")).toHaveLength(3)
     })
 
     test("shows a spinner and disables refresh while checking again", async ({ worker }) => {
@@ -109,5 +109,34 @@ describe("SystemStatusCard", () => {
         await renderStatus(worker, { ...operational, commit: null })
 
         expect(screen.getByText("Development")).toBeInTheDocument()
+    })
+
+    test("shows the last backup next to the systems", async ({ worker }) => {
+        await renderStatus(worker, operational)
+
+        expect(screen.getByText("3 hours ago")).toHaveClass("text-success")
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")
+    })
+
+    test("turns the dot amber when the last backup is more than 2 days old", async ({ worker }) => {
+        await renderStatus(worker, operationalWithBackupDaysAgo(3))
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-warning")
+        expect(screen.getByText("Backup overdue")).toBeInTheDocument()
+        expect(screen.getByText("3 days ago")).toHaveClass("text-warning")
+    })
+
+    test("turns the dot red when there was no backup for a week", async ({ worker }) => {
+        await renderStatus(worker, operationalWithBackupDaysAgo(8))
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-destructive")
+        expect(screen.getByText(/no backup for more than a week/)).toBeInTheDocument()
+    })
+
+    test("keeps the dot green before the first backup report, e.g. in development", async ({ worker }) => {
+        await renderStatus(worker, { ...operational, lastBackupAt: null })
+
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")
+        expect(screen.getByText("None yet")).toHaveClass("text-destructive")
     })
 })

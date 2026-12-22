@@ -109,6 +109,13 @@ expect "the System page counts the stored member picture" 200 '"members":{"count
 # The images volume is a mount of its own, so the page can name its device.
 expect "the System page names the disk of the images volume" 200 '"folder":"/app/data/images","device":"/dev/'
 
+# What invoke-backup.ps1 sends once a backup is saved on the PC (ADR 0030).
+request POST /api/system/backups
+expect "a finished backup can be recorded" 201 '"finishedAt":"'
+finished_at=$(printf '%s' "$body" | grep -o '"finishedAt":"[^"]*"' | cut -d'"' -f4)
+request GET /health
+expect "the health check returns the last backup for the header's dot" 200 "\"lastBackupAt\":\"$finished_at\""
+
 # The connection stays open, so curl stops after 3 s; only the switch to the WebSocket counts.
 status_code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 --http1.1 \
     --header 'Connection: Upgrade' --header 'Upgrade: websocket' \

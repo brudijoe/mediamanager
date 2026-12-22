@@ -1,9 +1,9 @@
+import { format } from "date-fns";
 import { cn } from "cn";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { weekNumber, type TestCounts } from "@/routes/coverage/coverage-history";
 import { formatCount, totalTests, type TestWeek } from "./test-history";
 
-const dateFormat = new Intl.DateTimeFormat("de-DE", { day: "2-digit", month: "2-digit", year: "numeric" });
 
 /** "+12" in green, "−3" in red, nothing without a change or a week to compare with. */
 function Change({ current, previous }: { current: number; previous: number | undefined }) {
@@ -65,7 +65,7 @@ export function TestsTable({ weeks }: { weeks: TestWeek[] }) {
                     <TableRow key={week} className="block sm:table-row">
                         <TableCell className={stackedCellClassName}>
                             <div>Week {weekNumber(week)}</div>
-                            <div className="text-sm text-muted-foreground">{dateFormat.format(new Date(date))}</div>
+                            <div className="text-sm text-muted-foreground">{format(new Date(date), "dd.MM.yyyy")}</div>
                             <div className="text-sm text-muted-foreground">{commit}</div>
                         </TableCell>
                         {parts.map((part) => (

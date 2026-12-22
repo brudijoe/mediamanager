@@ -201,6 +201,13 @@ export const albumTracksTable = pgTable('album_tracks', {
     check('album_tracks_skipped_without_rating', sql`NOT (${table.skipped} AND ${table.rating} IS NOT NULL)`),
 ]);
 
+// One row per finished backup: invoke-backup.ps1 on the PC reports it once the dump and the
+// pictures are saved there, so the System page can tell when a backup is overdue (ADR 0030).
+export const backupsTable = pgTable('backups', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    finishedAt: timestamp('finished_at').defaultNow().notNull(),
+});
+
 // Legacy category tables, no longer used by the app. They stay here because
 // removing them would make `db:generate` create a migration that drops them
 // together with their rows.

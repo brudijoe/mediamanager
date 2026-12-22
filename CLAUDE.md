@@ -57,7 +57,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -73,7 +73,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 - `.github/workflows/coverage-history.yml` – every Sunday evening: runs
   `ci.yml` and commits the week's coverage to `main` (see "Coverage history").
 - `scripts/backup/` – PowerShell scripts that download daily database dumps
-  from the Pi. The restore to the Pi is a playbook in the homelab repo
+  from the Pi and report each finished backup to the app
+  (`POST /api/system/backups`, ADR 0030), shown on System › Backup and in
+  the header's status dot. The restore to the Pi is a playbook in the homelab repo
   (`restore-mediamanager.yml`).
 
 ## Commands (from the repository root)
@@ -163,7 +165,7 @@ old code.
   highlights yellow (the star), music teal, channels blue, members and
   artists violet, related artists pink; videos, music and artists are the
   logo's colors. The System page's parts have their own hues, unused by the
-  artist sections: status cyan, storage orange, Raspberry Pi magenta,
+  artist sections: status cyan, storage orange, backup mint, Raspberry Pi magenta,
   coverage lime, tests indigo. An icon in a circle takes the token for the icon and the
   same token at 15 % for the circle (`sectionIconClassNames`), so both always
   match: the section cards (`color` of `SectionCard`) and empty states
@@ -370,14 +372,16 @@ old code.
   Old `?tab=` links are sent to the section's page.
 - **System page** (`/system`, ADR 0029): facts for the developer, not for
   daily use, built like an artist's page: a visible `PageHeader` and one
-  colored `SectionCard` per part (Status, Storage, Raspberry Pi, Coverage, Tests),
+  colored `SectionCard` per part (Status, Storage, Backup, Raspberry Pi, Coverage, Tests),
   each its own page under `routes/system/` with `SystemPageHeader`
   (breadcrumb `System › …`, `sr-only` h1). Storage and Raspberry Pi load
   `GET /system` (`useSystem`); the overview passes `throwOnError: false`,
   so Status still opens while the database is down. Disk space and CPU
   temperature use the traffic light (`system-format.ts`). Storage stacks its
   cards (Disk, Pictures, Database) on every screen; the disk names its device
-  and folder from `/proc/self/mountinfo`. Old `/coverage`
+  and folder from `/proc/self/mountinfo`. Backup reads `lastBackupAt` from
+  `GET /health` (ADR 0030); the header's status dot turns amber after 2 days
+  without a backup and red after a week (`useSystemState`). Old `/coverage`
   links are sent to `/system/coverage`.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
@@ -448,7 +452,11 @@ old code.
   so the label and its `(required)` hint keep one color. Errors appear after the first save attempt and vanish
   as soon as the field is fixed. Example: `dialog-video-details.tsx`.
 - **Dates:** `DatePicker` from `@/components/common/date-picker`, never
-  `<input type="date">` (browser format and a light calendar).
+  `<input type="date">` (browser format and a light calendar). Format and
+  compare dates and times with date-fns (`format(date, "dd.MM.yyyy")`,
+  `formatDistanceStrict`, `differenceInHours`, `formatDuration`), not with
+  `Intl.DateTimeFormat` or hand-made millisecond math. Older code
+  (`lib/format-date.ts`) still uses `Intl`.
 - **Inputs with an icon** (search, URL fields): use `InputGroup` with
   `InputGroupInput` and `InputGroupAddon` from `@/components/ui/input-group`,
   no absolutely positioned icons.

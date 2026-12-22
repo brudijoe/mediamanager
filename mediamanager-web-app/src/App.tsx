@@ -4,6 +4,7 @@ import { VideosPage } from "@/routes/videos/videos-page";
 import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { CoverageYearPage } from "@/routes/coverage/coverage-year-page";
+import { BackupPage } from "@/routes/system/backup-page";
 import { OldCoverageRedirect } from "@/routes/system/old-coverage-redirect";
 import { RaspberryPiPage } from "@/routes/system/raspberry-pi-page";
 import { StoragePage } from "@/routes/system/storage-page";
@@ -38,6 +39,7 @@ function App() {
         <Route path="system" element={<SystemPage />} />
         <Route path="system/status" element={<SystemStatusPage />} />
         <Route path="system/storage" element={<StoragePage />} />
+        <Route path="system/backup" element={<BackupPage />} />
         <Route path="system/raspberry-pi" element={<RaspberryPiPage />} />
         <Route path="system/coverage" element={<CoveragePage />} />
         <Route path="system/coverage/:year" element={<CoverageYearPage />} />

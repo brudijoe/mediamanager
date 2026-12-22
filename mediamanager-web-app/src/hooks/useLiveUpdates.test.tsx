@@ -67,13 +67,14 @@ describe("useLiveUpdates", () => {
         expect(FakeWebSocket.latest().url).toBe(`ws://${location.host}/api/events`)
     })
 
-    it("reloads the data, not the health check, when the server reports a change", async () => {
+    it("reloads the data and the health check when the server reports a change", async () => {
         const { loadVideos, loadHealth } = await renderWithDataLoaded()
 
         act(() => FakeWebSocket.latest().onmessage?.())
 
         await waitFor(() => expect(loadVideos).toHaveBeenCalledTimes(2))
-        expect(loadHealth).toHaveBeenCalledOnce()
+        // The health check carries the last backup, so the header's dot turns green after a new one.
+        await waitFor(() => expect(loadHealth).toHaveBeenCalledTimes(2))
     })
 
     it("reconnects after the connection dropped and reloads what it missed", async () => {

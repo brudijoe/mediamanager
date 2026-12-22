@@ -35,6 +35,7 @@ choice is not undone by accident.
 | [0027](./0027-highlight-pictures-from-the-video.md) | A highlight gets a picture from its own scene (no picture possible added by 0028) | 2026-12-21 |
 | [0028](./0028-video-remembers-when-no-picture-is-possible.md) | A video remembers when no picture of a scene is possible | 2026-12-21 |
 | [0029](./0029-system-page-for-the-developer.md) | A System page for the developer | 2026-12-22 |
+| [0030](./0030-backups-reported-by-the-pc.md) | The PC reports each backup to the app | 2026-12-22 |
 
 ## Adding a record
 

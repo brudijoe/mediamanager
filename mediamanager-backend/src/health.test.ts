@@ -54,4 +54,15 @@ describe('health check', () => {
         const development = await (await app.request('/health')).json();
         assert.equal(development.commit, null);
     });
+
+    it('has no last backup before the PC reported one, and none while the database is down', async (t) => {
+        const body = await (await app.request('/health')).json();
+        assert.equal(body.lastBackupAt, null);
+
+        t.mock.method(db, 'execute', async () => {
+            throw new Error('database unavailable');
+        });
+        const degraded = await (await app.request('/health')).json();
+        assert.equal(degraded.lastBackupAt, null);
+    });
 });

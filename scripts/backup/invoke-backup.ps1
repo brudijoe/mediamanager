@@ -40,6 +40,24 @@ function Send-FailureNotification {
     }
 }
 
+# Tells the app that a backup arrived, so its System page can warn when one is
+# overdue (ADR 0030). Only a note in the log when it fails: the backup is saved.
+function Send-BackupReport {
+    if ([string]::IsNullOrWhiteSpace($settings.AppUrl)) {
+        Write-Output 'MEDIAMANAGER_URL is not set in .env, so the app does not learn about this backup.'
+        return
+    }
+
+    try {
+        $uri = '{0}/api/system/backups' -f $settings.AppUrl.TrimEnd('/')
+        Invoke-RestMethod -Method Post -Uri $uri -TimeoutSec 20 | Out-Null
+        Write-Output 'Reported the backup to the app.'
+    }
+    catch {
+        Write-Output "Could not report the backup to the app: $($_.Exception.Message)"
+    }
+}
+
 # The pictures are kept as one folder that only grows: a file name never gets
 # new content, and nothing is deleted, so a picture removed by mistake on the
 # Pi is still in the backup.
@@ -131,6 +149,7 @@ try {
     Write-Output "Backup saved: $backupPath"
 
     Save-Pictures -SshArguments $sshArguments
+    Send-BackupReport
 
     $oldBackups = Get-BackupFiles -BackupFolder $settings.BackupFolder | Select-Object -Skip $keepCount
     foreach ($oldBackup in $oldBackups) {

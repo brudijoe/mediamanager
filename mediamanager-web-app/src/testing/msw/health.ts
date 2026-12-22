@@ -12,6 +12,8 @@ export const operational: Health = {
     checks: { api: "ok", database: "ok" },
     timestamp: "2026-10-31T12:00:00.000Z",
     commit: "928437d5b0c1e2f3a4b5c6d7e8f9a0b1c2d3e4f5",
+    // Three hours before the check.
+    lastBackupAt: "2026-10-31T09:00:00.000Z",
 };
 
 export const degraded: Health = {
@@ -19,7 +21,23 @@ export const degraded: Health = {
     checks: { api: "ok", database: "error" },
     timestamp: "2026-10-31T12:00:00.000Z",
     commit: "928437d5b0c1e2f3a4b5c6d7e8f9a0b1c2d3e4f5",
+    // The backend cannot read it while the database is down.
+    lastBackupAt: null,
 };
+
+/**
+ * All systems online, but the last backup is this many days old. Checked in December, far from a
+ * switch to or from summer time: across one, date-fns counts calendar days, so 8 × 24 hours
+ * would read "7 days ago".
+ */
+export function operationalWithBackupDaysAgo(days: number): Health {
+    const timestamp = new Date("2026-12-22T12:00:00.000Z");
+    return {
+        ...operational,
+        timestamp: timestamp.toISOString(),
+        lastBackupAt: new Date(timestamp.getTime() - days * 86_400_000).toISOString(),
+    };
+}
 
 /** A health check that fails without an answer, e.g. a proxy error. */
 export function healthFailureHandler() {

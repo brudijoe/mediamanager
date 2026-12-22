@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import type { SystemInfoDto } from "@/api/system";
 import { DetailRow, FactsCard } from "@/components/common/detail-card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -6,7 +7,6 @@ import { SystemPageHeader } from "./system-page-header";
 import { formatBytes, formatTemperature, formatUptime, temperatureClassName } from "./system-format";
 
 const loadFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const timeFormat = new Intl.DateTimeFormat("de-DE", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
 function Temperature({ celsius }: { celsius: number | null }) {
     // Only a Raspberry Pi (Linux with a thermal zone) reports one; in development on Windows there is none.
@@ -34,7 +34,7 @@ function PiFacts({ system }: { system: SystemInfoDto }) {
             </DetailRow>
             <DetailRow label="Cores">{host.cpuCount}</DetailRow>
             <DetailRow label="Uptime">{formatUptime(host.uptimeSeconds)}</DetailRow>
-            <DetailRow label="Measured">{timeFormat.format(new Date(system.measuredAt))}</DetailRow>
+            <DetailRow label="Measured">{format(new Date(system.measuredAt), "HH:mm:ss")}</DetailRow>
         </FactsCard>
     );
 }

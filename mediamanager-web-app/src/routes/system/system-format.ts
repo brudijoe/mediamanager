@@ -1,3 +1,5 @@
+import { formatDuration } from "date-fns";
+
 const units = ["B", "KB", "MB", "GB", "TB"];
 
 const sizeFormat = new Intl.NumberFormat("en-US", { maximumFractionDigits: 1 });
@@ -13,25 +15,21 @@ export function formatBytes(bytes: number): string {
     return `${sizeFormat.format(value)} ${units[unit]}`;
 }
 
-function plural(count: number, singular: string): string {
-    if (count === 1) {
-        return `1 ${singular}`;
-    }
-    return `${count} ${singular}s`;
-}
-
 /** "12 days, 5 hours", "3 hours, 20 minutes", "4 minutes": the two largest units are enough. */
 export function formatUptime(seconds: number): string {
-    const days = Math.floor(seconds / 86_400);
-    const hours = Math.floor((seconds % 86_400) / 3600);
-    const minutes = Math.floor((seconds % 3600) / 60);
-    if (days > 0) {
-        return `${plural(days, "day")}, ${plural(hours, "hour")}`;
+    const duration = {
+        days: Math.floor(seconds / 86_400),
+        hours: Math.floor((seconds % 86_400) / 3600),
+        minutes: Math.floor((seconds % 3600) / 60),
+    };
+    let units: Array<keyof typeof duration> = ["minutes"];
+    if (duration.days > 0) {
+        units = ["days", "hours"];
+    } else if (duration.hours > 0) {
+        units = ["hours", "minutes"];
     }
-    if (hours > 0) {
-        return `${plural(hours, "hour")}, ${plural(minutes, "minute")}`;
-    }
-    return plural(minutes, "minute");
+    // zero: "1 day, 0 hours" instead of only "1 day", so the line keeps its two parts.
+    return formatDuration(duration, { format: units, delimiter: ", ", zero: true });
 }
 
 /** "40 GB free of 64 GB": the info line of the Storage card. */
@@ -83,7 +81,10 @@ export function formatTemperature(celsius: number): string {
 
 /** "1 picture", "120 pictures". */
 export function pictureCountLabel(count: number): string {
-    return plural(count, "picture");
+    if (count === 1) {
+        return "1 picture";
+    }
+    return `${count} pictures`;
 }
 
 /**

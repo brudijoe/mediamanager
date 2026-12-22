@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { after, before, beforeEach, describe, it } from 'node:test';
 import app from './app.js';
-import { artistsTable, membersTable, videoHighlightsTable, videosTable } from './db/schema.js';
+import { artistsTable, backupsTable, membersTable, videoHighlightsTable, videosTable } from './db/schema.js';
 import { findMount, readCpuTemperature, readMount } from './system.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 
@@ -169,5 +169,20 @@ describe('readMount', () => {
         const mount = await readMount('/app/data/images', file);
 
         assert.equal(mount?.device, '/dev/sda2');
+    });
+});
+
+describe('POST /system/backups', () => {
+    it('records a finished backup, which the health check then returns', async () => {
+        await testDb.insert(backupsTable).values({ finishedAt: new Date('2026-12-20T07:00:00.000Z') });
+
+        const before = Date.now();
+        const response = await app.request('/system/backups', { method: 'POST' });
+
+        assert.equal(response.status, 201);
+        const { finishedAt } = await response.json();
+        assert.ok(Date.parse(finishedAt) >= before - 1000);
+        const health = await (await app.request('/health')).json();
+        assert.equal(health.lastBackupAt, finishedAt);
     });
 });

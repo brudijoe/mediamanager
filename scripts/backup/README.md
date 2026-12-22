@@ -54,6 +54,7 @@ You only do this once per PC. Open PowerShell 7 in the repository root.
    | `MEDIAMANAGER_SSH_KEY_PATH` | Where the backup key is stored. Keep the example value. |
    | `MEDIAMANAGER_BACKUP_ROOT` | The folder for the backups, for example `D:\Backups\mediamanager`. Ideally on a different drive than Windows. |
    | `MEDIAMANAGER_BACKUP_NTFY_TOPIC` | Optional. An ntfy topic name. You get a phone notification if a backup fails. Leave it empty if you do not want this. |
+   | `MEDIAMANAGER_URL` | Optional. The app on the Pi: `http://192.168.0.9:5174`. After each backup the PC reports it there, and the app's System › Backup page shows when the last backup was made; the status dot in the app's header turns amber after 2 days without a backup. |
 
 2. **Create a backup key.** This is a separate SSH key that is used only for
    backups. Skip this step if the file

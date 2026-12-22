@@ -435,6 +435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/system/backups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Record a finished backup
+         * @description Called by scripts/backup/invoke-backup.ps1 on the PC once the database dump and the pictures are saved there (ADR 0030). Needs no body; the server notes the current time. GET /health returns the newest as lastBackupAt.
+         */
+        post: operations["recordBackup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/events": {
         parameters: {
             query?: never;
@@ -924,6 +944,11 @@ export interface components {
             timestamp: string;
             /** @description The commit the Docker image was built from; null in development. */
             commit: string | null;
+            /**
+             * Format: date-time
+             * @description When the newest backup reached the PC (ADR 0030); null before the first one and while the database is down.
+             */
+            lastBackupAt: string | null;
         };
     };
     responses: {
@@ -2557,6 +2582,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SystemInfo"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    recordBackup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The backup was recorded */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: date-time */
+                        finishedAt: string;
+                    };
                 };
             };
             /** @description Database is unavailable */

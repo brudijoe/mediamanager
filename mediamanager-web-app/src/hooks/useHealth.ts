@@ -10,6 +10,8 @@ export type HealthResponse = {
     timestamp: string
     /** The commit the running backend image was built from; null in development. */
     commit: string | null
+    /** When the newest backup reached the PC (ADR 0030); null before the first one. */
+    lastBackupAt: string | null
 }
 
 async function fetchHealth(): Promise<HealthResponse> {

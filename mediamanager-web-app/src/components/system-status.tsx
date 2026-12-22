@@ -4,6 +4,7 @@ import {
     CircleHelp,
     Database,
     GitCommitHorizontal,
+    HardDriveDownload,
     LoaderCircle,
     RefreshCw,
     Server,
@@ -17,7 +18,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { useHealth } from "@/hooks/useHealth"
-import { getStatusTitle, isHealthChecking, type Health } from "@/hooks/useSystemStatusTitle"
+import { getHealthBackupAge, getSystemState, isHealthChecking, systemStateTitles, type Health, type SystemState } from "@/hooks/useSystemState"
+import { backupAgeClassNames, formatAge } from "@/lib/backup-age"
 import { cn } from "cn"
 
 // A local health check answers in a few milliseconds. Without a minimum the
@@ -44,35 +46,38 @@ function useManualRefresh(refetch: Health["refetch"]) {
     return { isRefreshing, refresh }
 }
 
-// Traffic light: green = all online, amber = API reachable but a system is down, red = no connection.
-function getIndicatorColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
-    if (isChecking) return "bg-muted-foreground"
-    if (isOperational) return "bg-success"
-    if (isError) return "bg-destructive"
-    return "bg-warning"
+// Traffic light: green = all online and backed up, amber = API reachable but a system is down or
+// the backup is overdue, red = no connection or no backup for a week.
+const indicatorColors: Record<SystemState, string> = {
+    checking: "bg-muted-foreground",
+    offline: "bg-destructive",
+    degraded: "bg-warning",
+    backupOverdue: "bg-warning",
+    backupLongOverdue: "bg-destructive",
+    operational: "bg-success",
 }
 
-function getStatusDescription(
-    isChecking: boolean,
-    isOperational: boolean,
-    isError: boolean,
-) {
-    if (isChecking) return "Please wait while we verify the connection."
-    if (isOperational) return "The backend API and database are online."
-    if (isError) return "Unable to retrieve the system status. Check your backend connection."
-    return "One or more systems are unavailable. Please try again."
+const summaryColors: Record<SystemState, string> = {
+    checking: "text-muted-foreground",
+    offline: "text-destructive",
+    degraded: "text-warning",
+    backupOverdue: "text-warning",
+    backupLongOverdue: "text-destructive",
+    operational: "text-success",
 }
 
-function getSummaryColor(isChecking: boolean, isOperational: boolean, isError: boolean) {
-    if (isChecking) return "text-muted-foreground"
-    if (isOperational) return "text-success"
-    if (isError) return "text-destructive"
-    return "text-warning"
+const statusDescriptions: Record<SystemState, string> = {
+    checking: "Please wait while we verify the connection.",
+    offline: "Unable to retrieve the system status. Check your backend connection.",
+    degraded: "One or more systems are unavailable. Please try again.",
+    backupOverdue: "The backend API and database are online, but the last backup is more than 2 days old. Check the backup task on the PC.",
+    backupLongOverdue: "The backend API and database are online, but there was no backup for more than a week. Check the backup task on the PC.",
+    operational: "The backend API and database are online.",
 }
 
-function getSummaryIcon(isChecking: boolean, isOperational: boolean) {
-    if (isChecking) return <LoaderCircle className="size-6 animate-spin" />
-    if (isOperational) return <ShieldCheck className="size-6" />
+function SummaryIcon({ state }: { state: SystemState }) {
+    if (state === "checking") return <LoaderCircle className="size-6 animate-spin" />
+    if (state === "operational") return <ShieldCheck className="size-6" />
     return <CircleAlert className="size-6" />
 }
 
@@ -172,36 +177,40 @@ function CommitValue({ commit }: { commit: string | null | undefined }) {
     )
 }
 
+/**
+ * When the last backup reached the PC, in the traffic light's color. Nothing to say while the
+ * backend cannot be asked, or "None yet" before the PC reported its first one.
+ */
+function BackupValue({ health }: { health: Health }) {
+    if (!health.data || health.isError) {
+        return <span className="text-sm text-muted-foreground">Unknown</span>
+    }
+    const age = getHealthBackupAge(health)
+    let text = "None yet"
+    if (health.data.lastBackupAt) {
+        text = formatAge(new Date(health.data.lastBackupAt), new Date(health.data.timestamp))
+    }
+    return <span className={cn("text-sm", backupAgeClassNames[age])}>{text}</span>
+}
+
 /** The traffic-light dot next to "System" in the header and the mobile menu. */
 export function SystemStatusDot() {
-    const health = useHealth()
-    const indicatorColor = getIndicatorColor(
-        isHealthChecking(health),
-        health.isOperational,
-        health.isError,
-    )
+    const state = getSystemState(useHealth())
 
     return (
         <span
             data-testid="system-status-dot"
-            className={cn("flex size-3 shrink-0 rounded-full", indicatorColor)}
+            className={cn("flex size-3 shrink-0 rounded-full", indicatorColors[state])}
         />
     )
 }
 
-/** The status of the backend and the database, and which commit runs, on the System status page. */
+/** The status of the backend and the database, the last backup and which commit runs, on the System status page. */
 export function SystemStatusCard() {
     const health = useHealth()
     const isChecking = isHealthChecking(health)
-    const isOperational = health.isOperational
+    const state = getSystemState(health)
     const manualRefresh = useManualRefresh(health.refetch)
-
-    const statusTitle = getStatusTitle(isChecking, isOperational, health.isError)
-    const statusDescription = getStatusDescription(
-        isChecking,
-        isOperational,
-        health.isError,
-    )
 
     return (
         <Card role="status" aria-live="polite" className="gap-0 py-0">
@@ -209,16 +218,16 @@ export function SystemStatusCard() {
                 <div
                     className={cn(
                         "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted",
-                        getSummaryColor(isChecking, isOperational, health.isError),
+                        summaryColors[state],
                     )}
                 >
-                    {getSummaryIcon(isChecking, isOperational)}
+                    <SummaryIcon state={state} />
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-semibold">{statusTitle}</p>
+                    <p className="text-sm font-semibold">{systemStateTitles[state]}</p>
                     <p className="text-sm text-muted-foreground">
-                        {statusDescription}
+                        {statusDescriptions[state]}
                     </p>
                 </div>
 
@@ -234,6 +243,9 @@ export function SystemStatusCard() {
                 </StatusRow>
                 <StatusRow icon={Database} name="Database">
                     <ServiceBadge state={getDatabaseState(health, isChecking)} />
+                </StatusRow>
+                <StatusRow icon={HardDriveDownload} name="Last backup">
+                    <BackupValue health={health} />
                 </StatusRow>
                 <StatusRow icon={GitCommitHorizontal} name="Version">
                     <CommitValue commit={health.commit} />

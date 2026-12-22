@@ -1,6 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query"
 import { useEffect } from "react"
-import { queryKeys } from "@/hooks/query-keys"
 
 function liveUpdatesUrl(): string {
     const protocol = location.protocol === "https:" ? "wss:" : "ws:"
@@ -23,10 +22,9 @@ export function useLiveUpdates({ reconnectDelayMs = 2000 } = {}) {
         let wasConnected = false
 
         function reload() {
-            // Health has nothing to do with the saved data.
-            void queryClient.invalidateQueries({
-                predicate: (query) => query.queryKey[0] !== queryKeys.health[0],
-            })
+            // Health too: it carries the last backup (ADR 0030), so the header's dot turns green
+            // as soon as the PC reports a new one.
+            void queryClient.invalidateQueries()
         }
 
         function connect() {

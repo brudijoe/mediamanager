@@ -40,6 +40,7 @@ function Get-BackupSettings {
         SshKeyPath   = [IO.Path]::GetFullPath($sshKeyPath)
         BackupFolder = [IO.Path]::GetFullPath($backupFolder)
         NtfyTopic    = $values['MEDIAMANAGER_BACKUP_NTFY_TOPIC']
+        AppUrl       = $values['MEDIAMANAGER_URL']
     }
 }
 
