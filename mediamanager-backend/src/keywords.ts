@@ -9,19 +9,11 @@ import {
     findUnknownKeywords,
     normalizeKeywordName,
 } from './lib/keywords.js';
-import { jsonBody } from './lib/validation.js';
+import { idParams, jsonBody } from './lib/validation.js';
 
 const app = new Hono();
 
 const INVALID_NAME_ERROR = 'Please enter a keyword with 1 to 40 characters.';
-
-function parseId(value: string): number | null {
-    const id = Number(value);
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return null;
-    }
-    return id;
-}
 
 const keywordSchema = z.object({
     // pipe(z.string()) rejects the null that normalizeKeywordName returns for unusable names.
@@ -63,11 +55,8 @@ app.post('/', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
 });
 
 // Renaming also renames the keyword on every video and highlight.
-app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
-    const id = parseId(context.req.param('id'));
-    if (id === null) {
-        return context.json({ error: 'Keyword not found.' }, 404);
-    }
+app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
+    const { id } = context.req.valid('param');
     const newName = context.req.valid('json').name;
 
     const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);
@@ -102,11 +91,8 @@ app.patch('/:id', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) =
 // Only an unused keyword can be deleted (ADR 0015), so no video or highlight
 // changes. The check is part of the DELETE itself, so a video that gets the
 // keyword in the meantime cannot lose it.
-app.delete('/:id', async (context) => {
-    const id = parseId(context.req.param('id'));
-    if (id === null) {
-        return context.json({ error: 'Keyword not found.' }, 404);
-    }
+app.delete('/:id', idParams(['id'], 'Keyword not found.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const deleted = await db.delete(keywordsTable)
         .where(and(

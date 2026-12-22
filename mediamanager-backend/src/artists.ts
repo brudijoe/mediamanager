@@ -11,7 +11,7 @@ import {
 } from './db/schema.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
-import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { ImageDownloadError, downloadAndStoreImage, removeImage } from './lib/images.js';
 
@@ -281,11 +281,8 @@ app.post('/', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 ch
     }
 });
 
-app.patch('/:id', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid artist id.' }, 400);
-    }
+app.patch('/:id', idParams(['id'], 'Artist not found.'), jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const input = context.req.valid('json');
 
@@ -305,11 +302,8 @@ app.patch('/:id', jsonBody(artistSchema, 'Please provide an artist name (1 to 10
     }
 });
 
-app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
-    const artistId = Number(context.req.param('artistId'));
-    if (!Number.isSafeInteger(artistId) || artistId < 1) {
-        return context.json({ error: 'Please provide a valid artist id.' }, 400);
-    }
+app.post('/:artistId/youtube-channels', idParams(['artistId'], 'Artist not found.'), youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
+    const { artistId } = context.req.valid('param');
 
     const input = context.req.valid('json');
     let imageFile: string | null = null;
@@ -344,11 +338,8 @@ app.post('/:artistId/youtube-channels', youtubeRateLimit, jsonBody(youtubeChanne
     }
 });
 
-app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
-    }
+app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'), youtubeRateLimit, jsonBody(youtubeChannelSchema, 'Please provide a valid YouTube channel URL and type.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const input = context.req.valid('json');
 
@@ -386,11 +377,8 @@ app.patch('/youtube-channels/:id', youtubeRateLimit, jsonBody(youtubeChannelSche
     }
 });
 
-app.delete('/youtube-channels/:id', async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid YouTube channel id.' }, 400);
-    }
+app.delete('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const [channel] = await db
         .delete(youtubeChannelsTable)
@@ -404,11 +392,8 @@ app.delete('/youtube-channels/:id', async (context) => {
 });
 
 // No UI for this on purpose: members are imported from kprofiles profiles together with their artist.
-app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
-    const artistId = Number(context.req.param('artistId'));
-    if (!Number.isSafeInteger(artistId) || artistId < 1) {
-        return context.json({ error: 'Please provide a valid artist id.' }, 400);
-    }
+app.post('/:artistId/members', idParams(['artistId'], 'Artist not found.'), jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
+    const { artistId } = context.req.valid('param');
 
     const input = context.req.valid('json');
     let imageFile: string | null = null;
@@ -441,11 +426,8 @@ app.post('/:artistId/members', jsonBody(memberSchema, 'Please provide a member n
     }
 });
 
-members.patch('/:id', jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid member id.' }, 400);
-    }
+members.patch('/:id', idParams(['id'], 'Member not found.'), jsonBody(memberSchema, 'Please provide a member name, up to 20 aliases and a valid picture link.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const { imageSourceUrl, ...input } = context.req.valid('json');
 
@@ -511,11 +493,8 @@ idols.post('/', jsonBody(idolSchema, 'Please provide an idol name (1 to 100 char
 });
 
 // Releases from YouTube Music, so albums can be imported without copying links.
-app.get('/:id/discography', youtubeRateLimit, async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Please provide a valid artist id.' }, 400);
-    }
+app.get('/:id/discography', idParams(['id'], 'Artist not found.'), youtubeRateLimit, async (context) => {
+    const { id } = context.req.valid('param');
 
     const [artist] = await db
         .select({ id: artistsTable.id })

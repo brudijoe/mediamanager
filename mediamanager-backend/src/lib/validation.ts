@@ -21,6 +21,23 @@ export const MAX_URL_LENGTH = 2048;
 // z.int() only accepts safe integers, so no id can lose precision.
 export const databaseId = z.int().positive();
 
+// Path parameters arrive as text, so "12" becomes 12; "abc", "0" or "1.5" fail.
+const idInPath = z.coerce.number().pipe(databaseId);
+
+/**
+ * Validates the ids in the path, e.g. `idParams(['id'], 'Video not found.')` for `/videos/:id`.
+ * An id that is no whole positive number cannot exist, so it is answered like an unknown
+ * one: 404 with `{ error: message }`. Read the ids with `context.req.valid('param')`.
+ */
+export function idParams<const Name extends string>(names: Name[], message: string) {
+    const shape = Object.fromEntries(names.map((name) => [name, idInPath])) as Record<Name, typeof idInPath>;
+    return zValidator('param', z.object(shape), (result, context) => {
+        if (!result.success) {
+            return context.json({ error: message }, 404);
+        }
+    });
+}
+
 /** A calendar date like "2026-12-31", as the date columns store it. */
 export const dateOnly = z.iso.date();
 

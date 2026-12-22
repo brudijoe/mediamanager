@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { getYouTubeVideoId, isDateOnly } from './youtube.js';
 
 export type YouTubeDataApiVideoInfo = {
@@ -13,27 +14,88 @@ export type YouTubeDataApiChannelInfo = {
     thumbnailUrl: string | null;
 };
 
-export async function fetchYouTubeDataApiChannelInfo(url: string): Promise<YouTubeDataApiChannelInfo | null> {
-    const channel = await fetchYouTubeDataApiChannel(url);
-    const snippet = channel?.snippet;
-    if (!isRecord(snippet)) {
-        return null;
+// The answers are checked with Zod. A field YouTube leaves out, sends empty or in another
+// shape becomes null (`.catch`), so one odd field does not throw away the rest.
+const optionalText = z.string().trim().transform((value) => value || null).catch(null);
+
+const itemsResponse = z.object({ items: z.array(z.unknown()) });
+
+const channelSchema = z.object({
+    id: z.string().nullable().catch(null),
+    snippet: z.object({
+        title: optionalText,
+        thumbnails: z.record(z.string(), z.unknown()).catch({}),
+    }).nullable().catch(null),
+});
+
+const httpsThumbnail = z.object({ url: z.string().startsWith('https://') });
+
+const descriptionItem = z.object({
+    id: z.string(),
+    snippet: z.object({ description: z.string() }),
+});
+
+// Only the date part: "2026-06-01T09:00:00Z" → "2026-06-01".
+const publishedDate = z.string().transform((value) => value.slice(0, 10)).pipe(z.iso.date()).nullable().catch(null);
+
+const videoSchema = z.object({
+    snippet: z.object({
+        title: optionalText,
+        channelTitle: optionalText,
+        channelId: optionalText,
+        publishedAt: publishedDate,
+    }),
+    contentDetails: z.object({ duration: z.string() }).nullable().catch(null),
+});
+
+// Upper bound of the PostgreSQL integer column.
+const storableSeconds = z.int().min(0).max(2_147_483_647);
+
+/** Loads an endpoint of the YouTube Data API and returns its `items`. */
+async function fetchItems(endpoint: URL): Promise<unknown[]> {
+    let response: Response;
+    try {
+        response = await fetch(endpoint, {
+            signal: AbortSignal.timeout(10_000),
+        });
+    } catch {
+        throw new Error('YouTube Data API request failed.');
+    }
+    if (!response.ok) {
+        throw new Error(`YouTube Data API request failed (${response.status}).`);
     }
 
-    const name = typeof snippet.title === 'string' ? snippet.title.trim() || null : null;
-    return { name, thumbnailUrl: pickChannelThumbnailUrl(snippet.thumbnails) };
+    const result = itemsResponse.safeParse(await response.json());
+    if (!result.success) {
+        throw new Error('YouTube Data API returned an invalid response.');
+    }
+    return result.data.items;
+}
+
+function apiEndpoint(resource: 'channels' | 'videos', apiKey: string, parameters: Record<string, string>): URL {
+    const endpoint = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
+    for (const [name, value] of Object.entries(parameters)) {
+        endpoint.searchParams.set(name, value);
+    }
+    endpoint.searchParams.set('key', apiKey);
+    return endpoint;
+}
+
+export async function fetchYouTubeDataApiChannelInfo(url: string): Promise<YouTubeDataApiChannelInfo | null> {
+    const snippet = (await fetchYouTubeDataApiChannel(url))?.snippet;
+    if (!snippet) {
+        return null;
+    }
+    return { name: snippet.title, thumbnailUrl: pickChannelThumbnailUrl(snippet.thumbnails) };
 }
 
 // Channel avatars come as default (88px), medium (240px) and high (800px).
 // Medium is sharp enough for the list and the channel page without the big file.
-function pickChannelThumbnailUrl(thumbnails: unknown): string | null {
-    if (!isRecord(thumbnails)) {
-        return null;
-    }
+function pickChannelThumbnailUrl(thumbnails: Record<string, unknown>): string | null {
     for (const size of ['medium', 'high', 'default']) {
-        const thumbnail = thumbnails[size];
-        if (isRecord(thumbnail) && typeof thumbnail.url === 'string' && thumbnail.url.startsWith('https://')) {
-            return thumbnail.url;
+        const thumbnail = httpsThumbnail.safeParse(thumbnails[size]);
+        if (thumbnail.success) {
+            return thumbnail.data.url;
         }
     }
     return null;
@@ -48,50 +110,41 @@ export async function fetchYouTubeDataApiChannelId(url: string): Promise<string 
     }
 
     const channel = await fetchYouTubeDataApiChannel(url);
-    return typeof channel?.id === 'string' ? channel.id : null;
+    return channel?.id ?? null;
 }
 
-async function fetchYouTubeDataApiChannel(url: string): Promise<Record<string, unknown> | null> {
+/** Which lookup a channel URL needs: a handle (@name), a channel ID or an old user name. */
+function channelLookup(url: string): { key: string; value: string } | null {
+    const [first, second] = decodeURIComponent(new URL(url).pathname).split('/').filter(Boolean);
+    if (first?.startsWith('@')) {
+        return { key: 'forHandle', value: first };
+    }
+    if (!second) {
+        return null;
+    }
+    if (first === 'channel') {
+        return { key: 'id', value: second };
+    }
+    if (first === 'user') {
+        return { key: 'forUsername', value: second };
+    }
+    return null;
+}
+
+async function fetchYouTubeDataApiChannel(url: string): Promise<z.infer<typeof channelSchema> | null> {
     const apiKey = process.env.YOUTUBE_API_KEY?.trim();
     if (!apiKey) {
         return null;
     }
 
-    const [first, second] = decodeURIComponent(new URL(url).pathname).split('/').filter(Boolean);
-    const lookupKey = first?.startsWith('@')
-        ? 'forHandle'
-        : first === 'channel'
-            ? 'id'
-            : first === 'user'
-                ? 'forUsername'
-                : null;
-    const lookupValue = first?.startsWith('@') ? first : second;
-    if (!lookupKey || !lookupValue) {
+    const lookup = channelLookup(url);
+    if (!lookup) {
         return null;
     }
 
-    const endpoint = new URL('https://www.googleapis.com/youtube/v3/channels');
-    endpoint.searchParams.set('part', 'snippet');
-    endpoint.searchParams.set(lookupKey, lookupValue);
-    endpoint.searchParams.set('key', apiKey);
-
-    const response = await fetch(endpoint, {
-        signal: AbortSignal.timeout(10_000),
-    });
-    if (!response.ok) {
-        throw new Error(`YouTube Data API request failed (${response.status}).`);
-    }
-
-    const result: unknown = await response.json();
-    if (!isRecord(result) || !Array.isArray(result.items)) {
-        throw new Error('YouTube Data API returned an invalid response.');
-    }
-    const channel = result.items[0];
-    return isRecord(channel) ? channel : null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === 'object' && value !== null;
+    const items = await fetchItems(apiEndpoint('channels', apiKey, { part: 'snippet', [lookup.key]: lookup.value }));
+    const channel = channelSchema.safeParse(items[0]);
+    return channel.success ? channel.data : null;
 }
 
 // Auto-generated music tracks ("Provided to YouTube by …") contain a line like
@@ -110,34 +163,14 @@ export async function fetchYouTubeDataApiReleaseDate(videoIds: string[]): Promis
     }
 
     const firstVideoIds = videoIds.slice(0, 50);
-    const endpoint = new URL('https://www.googleapis.com/youtube/v3/videos');
-    endpoint.searchParams.set('part', 'snippet');
-    endpoint.searchParams.set('id', firstVideoIds.join(','));
-    endpoint.searchParams.set('key', apiKey);
-
-    let response: Response;
-    try {
-        response = await fetch(endpoint, {
-            signal: AbortSignal.timeout(10_000),
-        });
-    } catch {
-        throw new Error('YouTube Data API request failed.');
-    }
-    if (!response.ok) {
-        throw new Error(`YouTube Data API request failed (${response.status}).`);
-    }
-
-    const result: unknown = await response.json();
-    if (!isRecord(result) || !Array.isArray(result.items)) {
-        throw new Error('YouTube Data API returned an invalid response.');
-    }
+    const items = await fetchItems(apiEndpoint('videos', apiKey, { part: 'snippet', id: firstVideoIds.join(',') }));
 
     // The API does not promise to keep the requested order.
     const descriptionsById = new Map<string, string>();
-    for (const item of result.items) {
-        if (isRecord(item) && typeof item.id === 'string' && isRecord(item.snippet)
-            && typeof item.snippet.description === 'string') {
-            descriptionsById.set(item.id, item.snippet.description);
+    for (const item of items) {
+        const parsed = descriptionItem.safeParse(item);
+        if (parsed.success) {
+            descriptionsById.set(parsed.data.id, parsed.data.snippet.description);
         }
     }
 
@@ -148,6 +181,17 @@ export async function fetchYouTubeDataApiReleaseDate(videoIds: string[]): Promis
         }
     }
     return null;
+}
+
+/** An ISO 8601 duration like "PT1H2M3S" in seconds; null for anything else. */
+function parseDurationSeconds(duration: string | undefined): number | null {
+    const match = duration?.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/);
+    if (!match || !match.slice(1).some(Boolean)) {
+        return null;
+    }
+    const seconds = Number(match[1] ?? 0) * 3600 + Number(match[2] ?? 0) * 60 + Number(match[3] ?? 0);
+    const storable = storableSeconds.safeParse(seconds);
+    return storable.success ? storable.data : null;
 }
 
 export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTubeDataApiVideoInfo | null> {
@@ -161,62 +205,22 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
         throw new Error('Missing YouTube video ID.');
     }
 
-    const endpoint = new URL('https://www.googleapis.com/youtube/v3/videos');
-    endpoint.searchParams.set('part', 'snippet,contentDetails');
-    endpoint.searchParams.set('id', videoId);
-    endpoint.searchParams.set('key', apiKey);
-
-    let response: Response;
-    try {
-        response = await fetch(endpoint, {
-            signal: AbortSignal.timeout(10_000),
-        });
-    } catch {
-        throw new Error('YouTube Data API request failed.');
-    }
-    if (!response.ok) {
-        throw new Error(`YouTube Data API request failed (${response.status}).`);
-    }
-
-    const result: unknown = await response.json();
-    if (!isRecord(result) || !Array.isArray(result.items)) {
-        throw new Error('YouTube Data API returned an invalid response.');
-    }
-    if (result.items.length === 0) {
+    const items = await fetchItems(apiEndpoint('videos', apiKey, { part: 'snippet,contentDetails', id: videoId }));
+    if (items.length === 0) {
         return null;
     }
 
-    const video = result.items[0];
-    if (!isRecord(video) || !isRecord(video.snippet)) {
+    const video = videoSchema.safeParse(items[0]);
+    if (!video.success) {
         throw new Error('YouTube Data API returned an invalid video item.');
     }
 
-    const snippet = video.snippet;
-    const rawDuration = isRecord(video.contentDetails)
-        ? video.contentDetails.duration
-        : null;
-    const durationMatch = typeof rawDuration === 'string'
-        ? rawDuration.match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/)
-        : null;
-    const durationSeconds = durationMatch && durationMatch.slice(1).some(Boolean)
-        ? Number(durationMatch[1] ?? 0) * 3600
-            + Number(durationMatch[2] ?? 0) * 60
-            + Number(durationMatch[3] ?? 0)
-        : null;
-
-    const rawPublishedAt = typeof snippet.publishedAt === 'string'
-        ? snippet.publishedAt.slice(0, 10)
-        : null;
-
+    const { snippet, contentDetails } = video.data;
     return {
-        title: typeof snippet.title === 'string' ? snippet.title.trim() || null : null,
-        channelName: typeof snippet.channelTitle === 'string' ? snippet.channelTitle.trim() || null : null,
-        channelId: typeof snippet.channelId === 'string' ? snippet.channelId.trim() || null : null,
-        publishedAt: isDateOnly(rawPublishedAt) ? rawPublishedAt : null,
-        durationSeconds: durationSeconds !== null
-            && Number.isSafeInteger(durationSeconds)
-            && durationSeconds <= 2_147_483_647
-            ? durationSeconds
-            : null,
+        title: snippet.title,
+        channelName: snippet.channelTitle,
+        channelId: snippet.channelId,
+        publishedAt: snippet.publishedAt,
+        durationSeconds: parseDurationSeconds(contentDetails?.duration),
     };
 }

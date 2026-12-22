@@ -1,3 +1,4 @@
+import { addDays, differenceInMilliseconds, isAfter, set } from 'date-fns';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { videosTable } from '../db/schema.js';
@@ -158,12 +159,12 @@ const CHECK_HOUR = 6;
 
 // Uses the server's local time; the Pi sets TZ=Europe/Berlin, otherwise this would be UTC.
 export function millisecondsUntilNextCheck(now: Date): number {
-    const nextCheck = new Date(now);
-    nextCheck.setHours(CHECK_HOUR, 0, 0, 0);
-    if (nextCheck <= now) {
-        nextCheck.setDate(nextCheck.getDate() + 1);
+    let nextCheck = set(now, { hours: CHECK_HOUR, minutes: 0, seconds: 0, milliseconds: 0 });
+    if (!isAfter(nextCheck, now)) {
+        // addDays keeps the hour of the day, also over a change of daylight saving time.
+        nextCheck = addDays(nextCheck, 1);
     }
-    return nextCheck.getTime() - now.getTime();
+    return differenceInMilliseconds(nextCheck, now);
 }
 
 // A new timer for each day instead of setInterval(24 hours), so the check stays

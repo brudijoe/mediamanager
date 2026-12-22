@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
-import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
@@ -67,11 +67,6 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
 // ---------------------------------------------------------------------------
 // Input validation
 // ---------------------------------------------------------------------------
-
-function parseId(value: string | undefined): number | null {
-    const id = Number(value);
-    return Number.isSafeInteger(id) && id > 0 ? id : null;
-}
 
 const artistIdField = databaseId.nullish().transform((artistId) => artistId ?? null);
 
@@ -155,11 +150,8 @@ app.get('/', async (context) => {
     });
 });
 
-app.get('/:id', async (context) => {
-    const id = parseId(context.req.param('id'));
-    if (id === null) {
-        return context.json({ error: 'Album not found.' }, 404);
-    }
+app.get('/:id', idParams(['id'], 'Album not found.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const album = await findAlbum(id);
     if (!album) {
@@ -237,11 +229,8 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
     return context.json(savedAlbum, 201);
 });
 
-app.patch('/:id', jsonBody(albumUpdateSchema, 'Please provide valid album details.'), async (context) => {
-    const id = parseId(context.req.param('id'));
-    if (id === null) {
-        return context.json({ error: 'Album not found.' }, 404);
-    }
+app.patch('/:id', idParams(['id'], 'Album not found.'), jsonBody(albumUpdateSchema, 'Please provide valid album details.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const input = context.req.valid('json');
 
@@ -277,11 +266,8 @@ app.patch('/:id', jsonBody(albumUpdateSchema, 'Please provide valid album detail
     return context.json(toAlbumDto(updatedAlbum, await findAlbumTracks(id)));
 });
 
-app.delete('/:id', async (context) => {
-    const id = parseId(context.req.param('id'));
-    if (id === null) {
-        return context.json({ error: 'Album not found.' }, 404);
-    }
+app.delete('/:id', idParams(['id'], 'Album not found.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     // Tracks are deleted by the database (onDelete: 'cascade').
     const [deletedAlbum] = await db
@@ -294,12 +280,8 @@ app.delete('/:id', async (context) => {
     return context.body(null, 204);
 });
 
-app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null. A skipped track has no rating.'), async (context) => {
-    const albumId = parseId(context.req.param('id'));
-    const trackId = parseId(context.req.param('trackId'));
-    if (albumId === null || trackId === null) {
-        return context.json({ error: 'Track not found.' }, 404);
-    }
+app.patch('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'), jsonBody(trackRatingSchema, 'Please provide a rating from 1 to 10, or null. A skipped track has no rating.'), async (context) => {
+    const { id: albumId, trackId } = context.req.valid('param');
 
     const input = context.req.valid('json');
 
@@ -314,12 +296,8 @@ app.patch('/:id/tracks/:trackId', jsonBody(trackRatingSchema, 'Please provide a 
     return context.json(updatedTrack);
 });
 
-app.delete('/:id/tracks/:trackId', async (context) => {
-    const albumId = parseId(context.req.param('id'));
-    const trackId = parseId(context.req.param('trackId'));
-    if (albumId === null || trackId === null) {
-        return context.json({ error: 'Track not found.' }, 404);
-    }
+app.delete('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'), async (context) => {
+    const { id: albumId, trackId } = context.req.valid('param');
 
     const [deletedTrack] = await db
         .delete(albumTracksTable)

@@ -1,3 +1,4 @@
+import { addMinutes, differenceInMilliseconds } from 'date-fns';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
@@ -18,14 +19,23 @@ import {
 import { fetchYouTubeDataApiVideoInfo } from './lib/youtube-data-api.js';
 import { fetchYouTubeVideoInfo } from './lib/youtube-video-info.js';
 import { hasEnglishSubtitlesInTitle, needsSubtitles } from './lib/title-subtitles.js';
-import { MAX_URL_LENGTH, databaseId, dateOnly, jsonBody, positionSeconds } from './lib/validation.js';
+import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody, positionSeconds } from './lib/validation.js';
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { removeImage, storeImage } from './lib/images.js';
 
 const app = new Hono();
-const REFRESH_COOLDOWN_MS = 5 * 60 * 1000;
+const REFRESH_COOLDOWN_MINUTES = 5;
+
+/** How long until the video can be refreshed again; 0 when it can be now. */
+function refreshRemainingMsUntil(refreshAvailableAt: Date | null | undefined): number {
+    if (!refreshAvailableAt) {
+        return 0;
+    }
+    return Math.max(0, differenceInMilliseconds(refreshAvailableAt, new Date()));
+}
+
 const MAX_HIGHLIGHTS_PER_VIDEO = 100;
 
 function unknownKeywordsError(names: string[]) {
@@ -42,7 +52,7 @@ function addThumbnail<T extends {
     return {
         ...videoData,
         thumbnailUrl: getYouTubeThumbnailUrl(video.url),
-        refreshRemainingMs: Math.max(0, (refreshAvailableAt?.getTime() ?? 0) - Date.now()),
+        refreshRemainingMs: refreshRemainingMsUntil(refreshAvailableAt),
         subtitlesNeeded: needsSubtitles(video.title),
     };
 }
@@ -282,7 +292,7 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
 
     const values = {
         url,
-        refreshAvailableAt: new Date(Date.now() + REFRESH_COOLDOWN_MS),
+        refreshAvailableAt: addMinutes(new Date(), REFRESH_COOLDOWN_MINUTES),
         positionSeconds,
         artistId: null,
         description: null,
@@ -317,11 +327,8 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
 });
 
 // Update user-managed video details.
-app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video details.'), async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Video not found.' }, 404);
-    }
+app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSchema, 'Please provide valid video details.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     const body = context.req.valid('json');
     const { rating, skipped, status, artistId, memberIds, isCollaboration, keywords } = body;
@@ -403,11 +410,8 @@ app.patch('/:id', jsonBody(videoDetailsSchema, 'Please provide valid video detai
     });
 });
 
-app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
-    const videoId = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(videoId) || videoId < 1) {
-        return context.json({ error: 'Video not found.' }, 404);
-    }
+app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
+    const { id: videoId } = context.req.valid('param');
 
     const body = context.req.valid('json');
 
@@ -476,12 +480,8 @@ app.post('/:id/highlights', jsonBody(highlightSchema, 'Please provide valid high
     }, 201);
 });
 
-app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
-    const videoId = Number(context.req.param('id'));
-    const highlightId = Number(context.req.param('highlightId'));
-    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
-        return context.json({ error: 'Highlight not found.' }, 404);
-    }
+app.patch('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highlight not found.'), jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
+    const { id: videoId, highlightId } = context.req.valid('param');
 
     const body = context.req.valid('json');
 
@@ -546,12 +546,8 @@ app.patch('/:id/highlights/:highlightId', jsonBody(highlightSchema, 'Please prov
     });
 });
 
-app.delete('/:id/highlights/:highlightId', async (context) => {
-    const videoId = Number(context.req.param('id'));
-    const highlightId = Number(context.req.param('highlightId'));
-    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
-        return context.json({ error: 'Highlight not found.' }, 404);
-    }
+app.delete('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highlight not found.'), async (context) => {
+    const { id: videoId, highlightId } = context.req.valid('param');
 
     const deleted = await db.delete(videoHighlightsTable).where(and(
         eq(videoHighlightsTable.id, highlightId),
@@ -563,12 +559,8 @@ app.delete('/:id/highlights/:highlightId', async (context) => {
 });
 
 // Sets the picture of a highlight: a frame the extension took from the video (ADR 0027).
-app.put('/:id/highlights/:highlightId/image', jsonBody(highlightImageSchema, 'Please provide a picture as base64.'), async (context) => {
-    const videoId = Number(context.req.param('id'));
-    const highlightId = Number(context.req.param('highlightId'));
-    if (!Number.isSafeInteger(videoId) || videoId < 1 || !Number.isSafeInteger(highlightId) || highlightId < 1) {
-        return context.json({ error: 'Highlight not found.' }, 404);
-    }
+app.put('/:id/highlights/:highlightId/image', idParams(['id', 'highlightId'], 'Highlight not found.'), jsonBody(highlightImageSchema, 'Please provide a picture as base64.'), async (context) => {
+    const { id: videoId, highlightId } = context.req.valid('param');
     const highlightMatches = and(
         eq(videoHighlightsTable.id, highlightId),
         eq(videoHighlightsTable.videoId, videoId),
@@ -602,11 +594,8 @@ app.put('/:id/highlights/:highlightId/image', jsonBody(highlightImageSchema, 'Pl
 });
 
 // The extension cannot take frames of this video (DRM), so its highlights get no picture (ADR 0028).
-app.put('/:id/frames-blocked', async (context) => {
-    const videoId = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(videoId) || videoId < 1) {
-        return context.json({ error: 'Video not found.' }, 404);
-    }
+app.put('/:id/frames-blocked', idParams(['id'], 'Video not found.'), async (context) => {
+    const { id: videoId } = context.req.valid('param');
     const updated = await db.update(videosTable)
         .set({ framesBlocked: true })
         .where(eq(videosTable.id, videoId))
@@ -618,14 +607,11 @@ app.put('/:id/frames-blocked', async (context) => {
 });
 
 // Refresh metadata and subtitle status for a saved video.
-app.post('/:id/refresh', youtubeRateLimit, async (context) => {
-    const id = Number(context.req.param('id'));
-    if (!Number.isSafeInteger(id) || id < 1) {
-        return context.json({ error: 'Video not found.' }, 404);
-    }
+app.post('/:id/refresh', idParams(['id'], 'Video not found.'), youtubeRateLimit, async (context) => {
+    const { id } = context.req.valid('param');
 
     const now = new Date();
-    const refreshAvailableAt = new Date(now.getTime() + REFRESH_COOLDOWN_MS);
+    const refreshAvailableAt = addMinutes(now, REFRESH_COOLDOWN_MINUTES);
     const [video] = await db
         .update(videosTable)
         .set({ refreshAvailableAt })
@@ -648,10 +634,7 @@ app.post('/:id/refresh', youtubeRateLimit, async (context) => {
             return context.json({ error: 'Video not found.' }, 404);
         }
 
-        const refreshRemainingMs = Math.max(
-            0,
-            (existingVideo.refreshAvailableAt?.getTime() ?? 0) - Date.now(),
-        );
+        const refreshRemainingMs = refreshRemainingMsUntil(existingVideo.refreshAvailableAt);
         return context.json({
             error: 'Refresh cooldown active.',
             refreshRemainingMs,
@@ -698,8 +681,8 @@ app.post('/:id/refresh', youtubeRateLimit, async (context) => {
 });
 
 // Remove one video by its database ID.
-app.delete('/:id', async (context) => {
-    const id = Number(context.req.param('id'));
+app.delete('/:id', idParams(['id'], 'Video not found.'), async (context) => {
+    const { id } = context.req.valid('param');
 
     // The database removes the highlights with the video (cascade), but not their picture files.
     const highlightImages = await db

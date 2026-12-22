@@ -193,12 +193,6 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ReleaseList"
-        "400":
-          description: Invalid artist id
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
         "404":
           description: Artist not found or artist has no YouTube channel
           content:
@@ -608,6 +602,7 @@ paths:
           required: true
           schema:
             type: integer
+            minimum: 1
       requestBody:
         required: true
         content:
@@ -649,6 +644,7 @@ paths:
           required: true
           schema:
             type: integer
+            minimum: 1
       responses:
         "204":
           description: Highlight and its picture deleted
@@ -700,6 +696,7 @@ paths:
           required: true
           schema:
             type: integer
+            minimum: 1
       requestBody:
         required: true
         content:
@@ -1161,48 +1158,56 @@ components:
       required: true
       schema:
         type: integer
+        minimum: 1
     MemberId:
       name: id
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     YouTubeChannelId:
       name: id
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     ArtistPathId:
       name: artistId
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     VideoId:
       name: id
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     AlbumId:
       name: id
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     TrackId:
       name: trackId
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
     KeywordId:
       name: id
       in: path
       required: true
       schema:
         type: integer
+        minimum: 1
   schemas:
     KeywordInput:
       type: object

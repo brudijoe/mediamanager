@@ -588,4 +588,11 @@ describe('deleting a video', () => {
         assert.deepEqual(await testDb.select().from(videoHighlightsTable), []);
         assert.equal((await testDb.select().from(membersTable)).length, 1);
     });
+
+    it('answers an id that cannot exist with 404 instead of asking the database', async () => {
+        const response = await app.request('/videos/abc', { method: 'DELETE' });
+
+        assert.equal(response.status, 404);
+        assert.deepEqual(await response.json(), { error: 'Video not found.' });
+    });
 });
