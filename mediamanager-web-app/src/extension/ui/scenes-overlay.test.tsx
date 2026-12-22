@@ -1115,6 +1115,20 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["ChaeWon"]);
     });
 
+    it("asks for the artist before saving a new video as watched, and moves the focus there", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        expect(within(panel).getByRole("alert")).toHaveTextContent("Choose the artist above.");
+        expect(screen.getByRole("textbox", { name: "Artist" })).toHaveFocus();
+        expect(backend.videos).toHaveLength(0);
+    });
+
     it("adds an artist to a collaboration, whose members the scenes then offer", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ artists: [triples, artms], scenes: [scene] });
@@ -1147,6 +1161,23 @@ describe("ScenesOverlay video details", () => {
 
         expect(within(panel).queryByRole("button", { name: "HeeJin" })).not.toBeInTheDocument();
         expect(within(panel).queryByRole("heading", { name: "ARTMS" })).not.toBeInTheDocument();
+    });
+
+    it("keeps only the artist's own members when the collaboration is switched off", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ artists: [triples, artms] });
+        const panel = await detailsPanel();
+        await user.click(within(panel).getByRole("button", { name: "HaYeon" }));
+        await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
+        await user.type(within(panel).getByRole("textbox", { name: "Add artist to the collaboration" }), "art");
+        await user.click(within(panel).getByRole("button", { name: "ARTMS" }));
+        await user.click(within(panel).getByRole("button", { name: "HeeJin" }));
+
+        await user.click(within(panel).getByRole("checkbox", { name: "Crossover / collaboration" }));
+        expect(within(panel).queryByRole("button", { name: "HeeJin" })).not.toBeInTheDocument();
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
 
     it("starts the description empty, with the YouTube title as the placeholder", async () => {

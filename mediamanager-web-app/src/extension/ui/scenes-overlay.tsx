@@ -149,6 +149,7 @@ export function ScenesOverlay({
 }: ScenesOverlayProps) {
     const sectionRef = useRef<HTMLElement>(null);
     const spacerRef = useRef<HTMLDivElement>(null);
+    const artistField = useRef<HTMLDivElement>(null);
     // Where the overlay is while the user drags it; null otherwise.
     const [dragPosition, setDragPosition] = useState<OverlayPosition | null>(null);
     // Null until the stored draft is read, so an empty one does not overwrite it.
@@ -520,7 +521,9 @@ export function ScenesOverlay({
                     // Hidden instead of removed, so closing the panel keeps what the user typed.
                     <div hidden={shownPanel !== "details"} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
                         {showsArtistPicker && (
-                            <ArtistPicker artists={loaded.artists} artistId={chosenArtistId} onChange={setChosenArtistId} />
+                            <div ref={artistField}>
+                                <ArtistPicker artists={loaded.artists} artistId={chosenArtistId} onChange={setChosenArtistId} />
+                            </div>
                         )}
                         <VideoDetailsPanel
                             // A change saved elsewhere (or here) starts the form from the saved details.
@@ -528,6 +531,7 @@ export function ScenesOverlay({
                             video={video}
                             artists={loaded.artists}
                             artistId={artistId}
+                            artistField={artistField}
                             keywords={loaded.keywords}
                             memberIds={chosenMemberIds}
                             onMemberIdsChange={changeVideoMembers}

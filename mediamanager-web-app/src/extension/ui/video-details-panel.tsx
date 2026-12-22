@@ -39,6 +39,8 @@ type VideoDetailsPanelProps = {
     artists: Artist[];
     /** The video's artist, or the one chosen above the panel. */
     artistId: number | null;
+    /** The artist picker above the panel; a missing artist moves the focus there. */
+    artistField: RefObject<HTMLElement | null>;
     /** All keywords of Mediamanager. */
     keywords: string[];
     /** The members in the video; the scenes offer only these. */
@@ -79,7 +81,7 @@ function focusField(field: RefObject<HTMLElement | null>) {
  * the overlay).
  */
 export function VideoDetailsPanel({
-    video, artists, artistId, keywords, memberIds, onMemberIdsChange, videoPageUrl, onSave, openSection, onOpenSectionChange,
+    video, artists, artistId, artistField, keywords, memberIds, onMemberIdsChange, videoPageUrl, onSave, openSection, onOpenSectionChange,
 }: VideoDetailsPanelProps) {
     const descriptionId = useId();
     const collaborationId = useId();
@@ -104,8 +106,6 @@ export function VideoDetailsPanel({
     if (saving.error) {
         saveError = errorText(saving.error);
     }
-    // The artist is chosen above the panel; its error shows with the members.
-    const membersField = useRef<HTMLDivElement>(null);
     const publishedAtField = useRef<HTMLDivElement>(null);
     // The section that holds each required field, opened when the field is missing.
     const sectionOfField: Record<keyof DetailErrors, DetailSection | null> = {
@@ -162,7 +162,7 @@ export function VideoDetailsPanel({
             });
             const fields = {
                 publishedAt: publishedAtField,
-                artist: membersField,
+                artist: artistField,
             };
             focusField(fields[firstMissing]);
             return;
@@ -239,45 +239,43 @@ export function VideoDetailsPanel({
             {/* Inset on the left only, under the buttons' labels; on the right the fields end where "Save video" does. */}
             <div id={contentId} className="pl-2 pt-2 pb-1 empty:hidden">
                 {openSection === "members" && (
-                    <div ref={membersField}>
-                        <FieldSet className="gap-3">
-                            <FieldLegend className="sr-only">Members in the video</FieldLegend>
-                            <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
-                            {mainArtist && (
-                                <VideoMemberGroup
-                                    videoId={video?.id ?? 0}
-                                    artist={mainArtist}
-                                    showHeader={isCollaboration}
-                                    memberIds={memberIds}
-                                    videoCountByMemberId={NO_VIDEO_COUNTS}
-                                    onMemberIdsChange={onMemberIdsChange}
-                                    // Rarely used, so it shares the row of "select all" instead of taking its own.
-                                    action={collaborationCheckbox}
-                                />
-                            )}
-                            {collaborationArtists.map((artist) => (
-                                <VideoMemberGroup
-                                    key={artist.id}
-                                    videoId={video?.id ?? 0}
-                                    artist={artist}
-                                    showHeader
-                                    memberIds={memberIds}
-                                    videoCountByMemberId={NO_VIDEO_COUNTS}
-                                    onMemberIdsChange={onMemberIdsChange}
-                                    onRemove={() => removeCollaborationArtist(artist)}
-                                />
-                            ))}
-                            {isCollaboration && (
-                                <ArtistPicker
-                                    artists={addableArtists}
-                                    // Always empty: a chosen artist moves into the list above.
-                                    artistId={null}
-                                    label="Add artist to the collaboration"
-                                    onChange={(id) => setAddedArtistIds((current) => [...current, id])}
-                                />
-                            )}
-                        </FieldSet>
-                    </div>
+                    <FieldSet className="gap-3">
+                        <FieldLegend className="sr-only">Members in the video</FieldLegend>
+                        <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
+                        {mainArtist && (
+                            <VideoMemberGroup
+                                videoId={video?.id ?? 0}
+                                artist={mainArtist}
+                                showHeader={isCollaboration}
+                                memberIds={memberIds}
+                                videoCountByMemberId={NO_VIDEO_COUNTS}
+                                onMemberIdsChange={onMemberIdsChange}
+                                // Rarely used, so it shares the row of "select all" instead of taking its own.
+                                action={collaborationCheckbox}
+                            />
+                        )}
+                        {collaborationArtists.map((artist) => (
+                            <VideoMemberGroup
+                                key={artist.id}
+                                videoId={video?.id ?? 0}
+                                artist={artist}
+                                showHeader
+                                memberIds={memberIds}
+                                videoCountByMemberId={NO_VIDEO_COUNTS}
+                                onMemberIdsChange={onMemberIdsChange}
+                                onRemove={() => removeCollaborationArtist(artist)}
+                            />
+                        ))}
+                        {isCollaboration && (
+                            <ArtistPicker
+                                artists={addableArtists}
+                                // Always empty: a chosen artist moves into the list above.
+                                artistId={null}
+                                label="Add artist to the collaboration"
+                                onChange={(id) => setAddedArtistIds((current) => [...current, id])}
+                            />
+                        )}
+                    </FieldSet>
                 )}
                 {openSection === "status" && (
                     <FieldSet>
