@@ -55,6 +55,16 @@ const highlight: VideoHighlightDto = {
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
+/** The digit boxes of "Start" or "End". */
+function timeBoxes(dialog: HTMLElement, name: string) {
+    return within(within(dialog).getByRole("group", { name })).getAllByRole<HTMLInputElement>("textbox");
+}
+
+/** The time shown in the boxes, e.g. "0525"; empty boxes add nothing. */
+function shownTime(dialog: HTMLElement, name: string) {
+    return timeBoxes(dialog, name).map((box) => box.value).join("");
+}
+
 function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof VideoHighlightDialog>[0]> = {}) {
     worker.use(...createKeywordBackend(testKeywords).handlers);
     const onSave = vi.fn();
@@ -68,16 +78,22 @@ function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof Vide
         return dialog;
     }
 
-    return { onSave, user, openDialog };
+    /** Types digits like "0925" into the boxes of "Start" or "End", from the first box on. */
+    async function typeTime(dialog: HTMLElement, name: string, digits: string) {
+        await user.click(timeBoxes(dialog, name)[0]);
+        await user.keyboard(digits);
+    }
+
+    return { onSave, user, openDialog, typeTime };
 }
 
 describe("VideoHighlightDialog", () => {
     test("adds a highlight with description, start, members and keywords", async ({ worker }) => {
-        const { onSave, user, openDialog } = renderDialog(worker);
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Description"), "  Dance break  ");
-        await user.type(within(dialog).getByLabelText("Start (required)"), "05:25");
+        await typeTime(dialog, "Start", "0525");
         await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
         await user.click(within(dialog).getByRole("button", { name: "cute" }));
         await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
@@ -103,8 +119,8 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Edit highlight Funny face");
         expect(within(dialog).getByLabelText("Description")).toHaveValue("Funny face");
-        expect(within(dialog).getByLabelText("Start (required)")).toHaveValue("05:25");
-        expect(within(dialog).getByLabelText("End")).toHaveValue("");
+        expect(shownTime(dialog, "Start")).toBe("0525");
+        expect(shownTime(dialog, "End")).toBe("");
         expect(within(dialog).getByRole("button", { name: "SooMin" })).toBePressed();
         expect(within(dialog).getByRole("button", { name: "funny" })).toBePressed();
 
@@ -150,14 +166,14 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Edit highlight Funny face");
         const description = within(dialog).getByLabelText("Description");
-        const restore = within(dialog).getByRole("button", { name: "Restore saved description" });
-        expect(restore).toBeDisabled();
+        // Nothing changed yet, so nothing to restore.
+        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
 
         await user.clear(description);
-        await user.click(restore);
+        await user.click(within(dialog).getByRole("button", { name: "Restore saved description" }));
 
         expect(description).toHaveValue("Funny face");
-        expect(restore).toBeDisabled();
+        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
     });
 
     test("offers nothing to restore for a new highlight", async ({ worker }) => {
@@ -170,11 +186,11 @@ describe("VideoHighlightDialog", () => {
     });
 
     test("adds a scene from start to end, named after its members and keywords", async ({ worker }) => {
-        const { onSave, user, openDialog } = renderDialog(worker);
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
-        await user.type(within(dialog).getByLabelText("Start (required)"), "09:25");
-        await user.type(within(dialog).getByLabelText("End"), "09:50");
+        await typeTime(dialog, "Start", "0925");
+        await typeTime(dialog, "End", "0950");
         await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
         await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
         await user.click(within(dialog).getByRole("button", { name: "funny" }));
@@ -191,10 +207,10 @@ describe("VideoHighlightDialog", () => {
     });
 
     test("saves no description when the user clears it, and shows the name it gets instead", async ({ worker }) => {
-        const { onSave, user, openDialog } = renderDialog(worker);
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
-        await user.type(within(dialog).getByLabelText("Start (required)"), "09:25");
+        await typeTime(dialog, "Start", "0925");
         await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
         await user.clear(within(dialog).getByLabelText("Description"));
 
@@ -232,7 +248,7 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Add highlight to First video");
         const order = [
-            within(dialog).getByLabelText("Start (required)"),
+            within(dialog).getByRole("group", { name: "Start" }),
             within(dialog).getByRole("group", { name: "Members" }),
             within(dialog).getByRole("group", { name: "Keywords" }),
             within(dialog).getByLabelText("Description"),
@@ -248,52 +264,75 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Edit highlight SooMin · funny");
 
-        expect(within(dialog).getByLabelText("End")).toHaveValue("05:50");
+        expect(shownTime(dialog, "End")).toBe("0550");
         expect(within(dialog).getByLabelText("Description")).toHaveValue("");
     });
 
-    test("blocks saving while the start is invalid", async ({ worker }) => {
-        const { onSave, user, openDialog } = renderDialog(worker);
+    test("shows the hour boxes only for a video of an hour or more", async ({ worker }) => {
+        const { openDialog } = renderDialog(worker, { video: { ...video, durationSeconds: 3700 } });
 
         const dialog = await openDialog("Add highlight to First video");
-        await user.type(within(dialog).getByLabelText("Start (required)"), "05:61");
 
-        expect(within(dialog).getByLabelText("Start (required)")).toHaveAttribute("aria-invalid", "true");
-        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
-        expect(onSave).not.toHaveBeenCalled();
+        expect(within(dialog).getByRole("group", { name: "Start" })).toContainElement(
+            within(dialog).getAllByRole("textbox", { name: "Hours, digit 1" })[0],
+        );
+        expect(timeBoxes(dialog, "Start")).toHaveLength(5);
+    });
+
+    test("keeps a typed time within the video's length", async ({ worker }) => {
+        const { openDialog, typeTime } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        // The video is 26:33 long, so 29:59 becomes its end.
+        await typeTime(dialog, "End", "2959");
+
+        expect(shownTime(dialog, "End")).toBe("2633");
     });
 
     test("blocks saving while the start is empty", async ({ worker }) => {
-        const { user, openDialog } = renderDialog(worker);
+        const { openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
-        await user.type(within(dialog).getByLabelText("End"), "09:50");
+        await typeTime(dialog, "End", "0950");
 
         expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
     });
 
-    test("explains why an end cannot be saved", async ({ worker }) => {
-        const { onSave, user, openDialog } = renderDialog(worker);
+    test("blocks saving while the end is only half typed", async ({ worker }) => {
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
-        const end = within(dialog).getByLabelText("End");
-        await user.type(within(dialog).getByLabelText("Start (required)"), "09:25");
-
-        await user.type(end, "09:25");
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("The end must be after the start.");
-        expect(end).toHaveAttribute("aria-invalid", "true");
-
-        // The video is 26:33 long.
-        await user.clear(end);
-        await user.type(end, "30:00");
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("The video is only 26:33 long.");
-
-        await user.clear(end);
-        await user.type(end, "9:61");
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter minutes:seconds or hours:minutes:seconds.");
+        await typeTime(dialog, "Start", "0925");
+        await typeTime(dialog, "End", "09");
 
         expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
+
+        await user.keyboard("50");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
+        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ endSeconds: 590 }), expect.any(Function));
+    });
+
+    test("explains why an end cannot be saved", async ({ worker }) => {
+        const { onSave, openDialog, typeTime } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await typeTime(dialog, "Start", "0925");
+        await typeTime(dialog, "End", "0925");
+
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("The end must be after the start.");
+        expect(timeBoxes(dialog, "End")[0]).toHaveAttribute("aria-invalid", "true");
+        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
         expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test("explains an end saved after the video's length", async ({ worker }) => {
+        // E.g. saved before YouTube gave the right length.
+        const { openDialog } = renderDialog(worker, { highlight: { ...highlight, endSeconds: 1800 } });
+
+        const dialog = await openDialog("Edit highlight Funny face");
+
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("The video is only 26:33 long.");
+        expect(within(dialog).getByRole("button", { name: "Save highlight" })).toBeDisabled();
     });
 
     test("shows the save error from the server and the pending state", async ({ worker }) => {

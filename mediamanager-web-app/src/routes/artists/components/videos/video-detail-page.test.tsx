@@ -117,6 +117,19 @@ describe("VideoDetailPage", () => {
         expect(within(dialog).getByRole("link", { name: "Continue to YouTube" })).toHaveAttribute("href", video.url);
     });
 
+    test("opens a highlight on YouTube at its start after asking, like the video", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Open Funny Face at 01:05 on YouTube" }));
+        const dialog = await screen.findByRole("dialog");
+
+        expect(within(dialog).getByRole("heading", { name: "Open this link on YouTube?" })).toBeInTheDocument();
+        expect(within(dialog).queryByRole("group", { name: "Resume time" })).not.toBeInTheDocument();
+        const link = within(dialog).getByRole("link", { name: "Continue to YouTube" });
+        expect(new URL(link.getAttribute("href") ?? "").searchParams.get("t")).toBe("65");
+    });
+
     test("offers the copy link on the thumbnail instead of a YouTube row", async ({ worker }) => {
         startBackend(worker);
         renderVideoPage();

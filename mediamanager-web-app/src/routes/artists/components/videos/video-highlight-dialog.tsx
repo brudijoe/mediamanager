@@ -13,11 +13,16 @@ import {
     DialogClose,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { WarningAlert } from "@/components/common/warning-alert";
-import { formatYouTubeTimestamp, parseYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import {
+    formatYouTubeTimestamp,
+    secondsToTimestampDigits,
+    timestampDigitsToSeconds,
+    timestampHourDigits,
+} from "@/lib/youtube-timestamp";
+import { TimestampDigitsInput } from "@/pages/timestamp-digits-input";
 import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
 type VideoHighlightDialogProps = {
@@ -46,20 +51,22 @@ function triggerLook(isEdit: boolean, onThumbnail: boolean) {
     return { variant: "ghost", size: "icon-sm", className: undefined } as const;
 }
 
-function formatOptionalTimestamp(seconds: number | null | undefined) {
+/** One entry per digit box; no saved time gives empty boxes. */
+function toDigits(seconds: number | null | undefined, hourDigits: number): string[] {
     if (seconds === null || seconds === undefined) {
-        return "";
+        return [];
     }
-    return formatYouTubeTimestamp(seconds);
+    return secondsToTimestampDigits(seconds, hourDigits).split("");
 }
 
-/** Why the end cannot be saved, or "" when it is empty or fine. */
-function endError(endInput: string, startSeconds: number | null, endSeconds: number | null, durationSeconds: number | null) {
-    if (!endInput.trim()) {
-        return "";
-    }
+function isEmpty(digits: string[]) {
+    return digits.every((digit) => digit === "");
+}
+
+/** Why the end cannot be saved, or "" when it is empty, still being typed, or fine. */
+function endError(endSeconds: number | null, startSeconds: number | null, durationSeconds: number | null) {
     if (endSeconds === null) {
-        return "Enter minutes:seconds or hours:minutes:seconds.";
+        return "";
     }
     if (startSeconds !== null && endSeconds <= startSeconds) {
         return "The end must be after the start.";
@@ -84,16 +91,25 @@ export function VideoHighlightDialog({
 }: VideoHighlightDialogProps) {
     const [open, setOpen] = useState(false);
     const [description, setDescription] = useState(highlight?.description ?? "");
-    const [timestamp, setTimestamp] = useState(formatOptionalTimestamp(highlight?.positionSeconds));
-    const [endTimestamp, setEndTimestamp] = useState(formatOptionalTimestamp(highlight?.endSeconds));
+    // Hour boxes only for long videos; the saved times count too, in case the duration is unknown or wrong.
+    const hourDigits = timestampHourDigits(Math.max(
+        video.durationSeconds ?? 0,
+        highlight?.positionSeconds ?? 0,
+        highlight?.endSeconds ?? 0,
+    ));
+    const [startDigits, setStartDigits] = useState(toDigits(highlight?.positionSeconds, hourDigits));
+    const [endDigits, setEndDigits] = useState(toDigits(highlight?.endSeconds, hourDigits));
     const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
     const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
     const [rating, setRating] = useState(highlight?.rating ?? null);
     const [validationError, setValidationError] = useState("");
-    const positionSeconds = parseYouTubeTimestamp(timestamp);
-    const endSeconds = parseYouTubeTimestamp(endTimestamp);
-    const endMessage = endError(endTimestamp, positionSeconds, endSeconds, video.durationSeconds);
-    const canSave = positionSeconds !== null && !endMessage;
+    // Null while a box is still empty.
+    const positionSeconds = timestampDigitsToSeconds(startDigits.join(""), hourDigits);
+    const endSeconds = timestampDigitsToSeconds(endDigits.join(""), hourDigits);
+    const endMessage = endError(endSeconds, positionSeconds, video.durationSeconds);
+    // The end is optional, but a half typed one would be lost, so it must be complete or empty.
+    const endComplete = isEmpty(endDigits) || endSeconds !== null;
+    const canSave = positionSeconds !== null && endComplete && !endMessage;
     // Shows the name the highlight gets without a description, so the field can stay empty.
     const selectedMembers = video.members.filter((member) => memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords });
@@ -111,10 +127,10 @@ export function VideoHighlightDialog({
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         if (positionSeconds === null) {
-            setValidationError("Enter a valid start such as 09:25.");
+            setValidationError("Enter the start of the scene.");
             return;
         }
-        if (endMessage) {
+        if (!endComplete || endMessage) {
             return;
         }
 
@@ -142,8 +158,8 @@ export function VideoHighlightDialog({
                 setOpen(nextOpen);
                 if (nextOpen) {
                     setDescription(highlight?.description ?? "");
-                    setTimestamp(formatOptionalTimestamp(highlight?.positionSeconds));
-                    setEndTimestamp(formatOptionalTimestamp(highlight?.endSeconds));
+                    setStartDigits(toDigits(highlight?.positionSeconds, hourDigits));
+                    setEndDigits(toDigits(highlight?.endSeconds, hourDigits));
                     setMemberIds(highlight?.members.map((member) => member.id) ?? []);
                     setKeywords(highlight?.keywords ?? []);
                     setRating(highlight?.rating ?? null);
@@ -178,43 +194,38 @@ export function VideoHighlightDialog({
                     </>
                 }
             >
-                {/* Start and end side by side: both are short, and together they read as one scene. */}
-                <div className="grid grid-cols-2 gap-3">
-                    <Field>
-                        <FieldLabel htmlFor={`highlight-start-${idSuffix}`}>
-                            Start (required)
-                        </FieldLabel>
-                        <Input
-                            id={`highlight-start-${idSuffix}`}
-                            inputMode="numeric"
-                            placeholder="09:25"
-                            required
-                            value={timestamp}
-                            aria-invalid={timestamp.length > 0 && positionSeconds === null}
-                            onChange={(event) => {
-                                setTimestamp(event.target.value);
+                {/* Start and end side by side while they fit: together they read as one scene. */}
+                <div className="flex flex-wrap gap-x-6 gap-y-3">
+                    {/* The boxes are named by their group, so the visible title is not read twice. */}
+                    <Field className="w-auto gap-2">
+                        <FieldTitle aria-hidden="true">Start (required)</FieldTitle>
+                        <TimestampDigitsInput
+                            label="Start"
+                            digits={startDigits}
+                            hourDigits={hourDigits}
+                            maxSeconds={video.durationSeconds}
+                            invalid={validationError !== ""}
+                            compact
+                            onChange={(digits) => {
+                                setStartDigits(digits);
                                 setValidationError("");
                             }}
                         />
-                        {timestamp.length > 0 && positionSeconds === null && (
-                            <FieldError>Enter minutes:seconds or hours:minutes:seconds.</FieldError>
-                        )}
                     </Field>
-                    <Field>
-                        <FieldLabel htmlFor={`highlight-end-${idSuffix}`}>
-                            End
-                        </FieldLabel>
-                        <Input
-                            id={`highlight-end-${idSuffix}`}
-                            inputMode="numeric"
-                            placeholder="09:50"
-                            value={endTimestamp}
-                            aria-invalid={Boolean(endMessage)}
-                            onChange={(event) => setEndTimestamp(event.target.value)}
+                    <Field className="w-auto gap-2">
+                        <FieldTitle aria-hidden="true">End</FieldTitle>
+                        <TimestampDigitsInput
+                            label="End"
+                            digits={endDigits}
+                            hourDigits={hourDigits}
+                            maxSeconds={video.durationSeconds}
+                            invalid={Boolean(endMessage)}
+                            compact
+                            onChange={setEndDigits}
                         />
-                        <FieldError>{endMessage}</FieldError>
                     </Field>
                 </div>
+                <FieldError>{endMessage}</FieldError>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Members</FieldLegend>
                     {video.members.length > 0 ? (

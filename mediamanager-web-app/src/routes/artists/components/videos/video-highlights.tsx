@@ -14,6 +14,7 @@ import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideo
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { ThumbnailControls } from "@/pages/video-card";
 import { artistSearchPath } from "@/lib/slug";
+import { youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
 import { formatHighlightTime, highlightTitle } from "./highlight-label";
 import { HighlightPicture } from "./highlight-picture";
@@ -48,47 +49,19 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
     const time = formatHighlightTime(highlight);
     const title = highlightTitle(highlight);
 
-    // Saving a new start keeps everything else of the highlight. The end stays
-    // only while it is still after the new start.
-    function saveTime(positionSeconds: number, onSuccess: () => void) {
-        let endSeconds = highlight.endSeconds;
-        if (endSeconds !== null && endSeconds <= positionSeconds) {
-            endSeconds = null;
-        }
-        onSave(
-            video.id,
-            highlight.id,
-            {
-                description: highlight.description,
-                positionSeconds,
-                endSeconds,
-                rating: highlight.rating,
-                memberIds: highlight.members.map((member) => member.id),
-                keywords: highlight.keywords,
-            },
-            onSuccess,
-        );
-    }
-
+    // Asks before leaving the app, like the play button on the video's thumbnail; the link starts
+    // at the highlight. The time stays on the button instead of a play symbol on the picture,
+    // which would hide the scene. The start is changed in the edit dialog.
     function renderTimeButton() {
         return (
-            <DialogOpenYouTubeLink
-                url={video.url}
-                timestampInput={{
-                    positionSeconds: highlight.positionSeconds,
-                    durationSeconds: video.durationSeconds,
-                    isSaving,
-                    error: saveError ?? null,
-                    onSave: saveTime,
-                }}
-            >
+            <DialogOpenYouTubeLink url={youtubeUrlAtTimestamp(video.url, highlight.positionSeconds)}>
                 {(openDialog) => (
                     <TimestampButton
                         time={time}
                         label={`Open ${title} at ${time} on YouTube`}
-                        title="Open or save time on YouTube"
+                        title="Open on YouTube"
                         className={playerControlClassName}
-                        onClick={() => openDialog({ withTimestamp: true })}
+                        onClick={() => openDialog()}
                     />
                 )}
             </DialogOpenYouTubeLink>

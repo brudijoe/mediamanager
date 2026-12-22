@@ -1,3 +1,4 @@
+import { cn } from "cn";
 import { useRef, type ChangeEvent, type ClipboardEvent, type KeyboardEvent } from "react";
 
 import { Input } from "@/components/ui/input";
@@ -22,9 +23,14 @@ function typedDigit(value: string, oldDigit: string): string {
     return digits[0];
 }
 
-function Colon() {
-    return <span aria-hidden="true" className="text-lg font-semibold">:</span>;
+function Colon({ compact }: { compact: boolean }) {
+    return <span aria-hidden="true" className={compact ? "text-sm font-semibold" : "text-lg font-semibold"}>:</span>;
 }
+
+// Large boxes for the resume dialog, where the time is the only field. The compact
+// ones fit start and end side by side in a form and in the extension's one-line row.
+const boxClassName = "h-10 w-9 px-0 text-center text-base md:text-base";
+const compactBoxClassName = "h-8 w-6 px-0 text-center text-sm md:text-sm";
 
 /**
  * One box per digit with fixed colons, e.g. [1][5]:[3][8] or [1]:[0][2]:[0][5].
@@ -36,6 +42,7 @@ export function TimestampDigitsInput({
     hourDigits,
     maxSeconds = null,
     invalid,
+    compact = false,
     onChange,
 }: {
     /** Name for screen readers; the dialog shows no visible label, the boxes speak for themselves. */
@@ -45,6 +52,8 @@ export function TimestampDigitsInput({
     /** Latest allowed time, e.g. the video duration. Typed and pasted digits are lowered to stay within it. */
     maxSeconds?: number | null;
     invalid: boolean;
+    /** Smaller boxes, for a form with more fields than the time. */
+    compact?: boolean;
     onChange: (digits: string[]) => void;
 }) {
     const digitCount = hourDigits + 4;
@@ -171,7 +180,7 @@ export function TimestampDigitsInput({
                 value={digits[index] ?? ""}
                 // The digit stays selected so typing overwrites it, but the focus border is
                 // enough to show which box is active, so hide the selection color.
-                className="h-10 w-9 px-0 text-center text-base selection:bg-transparent selection:text-foreground md:text-base"
+                className={cn(compact ? compactBoxClassName : boxClassName, "selection:bg-transparent selection:text-foreground")}
                 onFocus={(event) => event.currentTarget.select()}
                 // A click places the cursor after focus already selected the digit, so select again.
                 onClick={(event) => event.currentTarget.select()}
@@ -187,19 +196,19 @@ export function TimestampDigitsInput({
         for (let offset = 0; offset < length; offset++) {
             boxes.push(renderDigit(firstIndex + offset));
         }
-        return <div className="flex gap-1.5">{boxes}</div>;
+        return <div className={compact ? "flex gap-1" : "flex gap-1.5"}>{boxes}</div>;
     }
 
     return (
-        <div role="group" aria-label={label} className="flex items-center gap-2">
+        <div role="group" aria-label={label} className={cn("flex items-center", compact ? "gap-1" : "gap-2")}>
             {hourDigits > 0 && (
                 <>
                     {renderDigitGroup(0, hourDigits)}
-                    <Colon />
+                    <Colon compact={compact} />
                 </>
             )}
             {renderDigitGroup(hourDigits, 2)}
-            <Colon />
+            <Colon compact={compact} />
             {renderDigitGroup(hourDigits + 2, 2)}
         </div>
     );
