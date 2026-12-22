@@ -1,6 +1,7 @@
 // Loads the real styles, so the overlay's place in the player can be measured.
 import "@/index.css";
-import { render, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { userEvent as browserUserEvent } from "vitest/browser";
 import { describe, expect, it } from "vitest";
@@ -10,6 +11,13 @@ import { createArtist, createFakeBackend, createVideo } from "../testing/fake-ba
 import type { Player } from "./player";
 import { ScenesOverlay } from "./scenes-overlay";
 import type { OverlayPosition } from "../lib/overlay-position";
+import { createOverlayQueryClient } from "../lib/query-client";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
+
+/** Renders with the overlay's own query setup (overlay-app.tsx): no retries, no reload on its own. */
+function renderOverlay(ui: ReactElement) {
+    return renderWithQueryClient(ui, createOverlayQueryClient());
+}
 
 const ROOM_HEIGHT = 600;
 // Wider than the overlay may get, like the player on a large screen.
@@ -45,7 +53,7 @@ function renderInRoom(
         artists: [createArtist(1, "tripleS", [{ id: 1, name: "ChaeWon" }])],
         keywords: [],
     });
-    render(
+    renderOverlay(
         <div data-testid="room" className="flex flex-col items-start justify-end" style={{ height: ROOM_HEIGHT, width: ROOM_WIDTH }}>
             <ScenesOverlay
                 youtubeId="hOavoHSG7qc"

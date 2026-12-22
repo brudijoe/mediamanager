@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { EditIconButton } from "@/components/common/edit-icon-button";
@@ -6,6 +7,7 @@ import { PendingLabel } from "@/components/common/pending-label";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
+import { overlayQueryKeys } from "../lib/query-client";
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
 import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
@@ -88,22 +90,16 @@ function toScene(highlight: Highlight): Scene {
 function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, durationSeconds, loadImage, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
     const playback = playbackFor(highlight.id, highlight.positionSeconds, highlight.endSeconds);
     const [confirming, setConfirming] = useState(false);
-    const [deleting, setDeleting] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    // On success the row goes away: the overlay drops the highlight from its list.
+    const deletion = useMutation({ mutationFn: () => onDelete(highlight.id) });
+    const deleting = deletion.isPending;
+    let error: string | null = null;
+    if (deletion.error) {
+        error = errorText(deletion.error, "Could not delete the highlight.");
+    }
     // The highlight being edited, null while it is only shown.
     const [editing, setEditing] = useState<Scene | null>(null);
     const time = formatHighlightTime(highlight);
-
-    async function confirmDelete() {
-        setDeleting(true);
-        setError(null);
-        try {
-            await onDelete(highlight.id);
-        } catch (deleteError) {
-            setError(errorText(deleteError, "Could not delete the highlight."));
-            setDeleting(false);
-        }
-    }
 
     if (editing) {
         return (
@@ -152,7 +148,7 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
                 <Button type="button" size="sm" variant="outline" disabled={deleting} onClick={() => setConfirming(false)}>
                     Cancel
                 </Button>
-                <Button type="button" size="sm" variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>
+                <Button type="button" size="sm" variant="destructive" disabled={deleting} onClick={() => deletion.mutate()}>
                     <PendingLabel pending={deleting} label="Delete highlight" pendingLabel="Deleting…" />
                 </Button>
             </>
@@ -192,36 +188,23 @@ type HighlightEditorProps = {
     onSave: () => Promise<void>;
 };
 
-/** Loads the saved picture once, when editing starts; undefined without one. */
+/** Loads the saved picture when editing starts (once per file); undefined without one. */
 function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string) => Promise<string>): SavedPicture | undefined {
-    const [loaded, setLoaded] = useState<{ file: string; picture: SavedPicture } | null>(null);
-
-    useEffect(() => {
-        if (imageFile === null) {
-            return;
-        }
-        let active = true;
-        loadImage(imageFile).then(
-            (url) => {
-                if (active) setLoaded({ file: imageFile, picture: { status: "loaded", url } });
-            },
-            () => {
-                if (active) setLoaded({ file: imageFile, picture: { status: "failed" } });
-            },
-        );
-        return () => {
-            active = false;
-        };
-    }, [imageFile, loadImage]);
+    const picture = useQuery({
+        queryKey: overlayQueryKeys.image(imageFile),
+        queryFn: imageFile === null ? skipToken : () => loadImage(imageFile),
+    });
 
     if (imageFile === null) {
         return undefined;
     }
-    // Still the answer for an older file while the new one loads.
-    if (loaded === null || loaded.file !== imageFile) {
+    if (picture.isError) {
+        return { status: "failed" };
+    }
+    if (picture.data === undefined) {
         return { status: "loading" };
     }
-    return loaded.picture;
+    return { status: "loaded", url: picture.data };
 }
 
 /**
@@ -229,21 +212,14 @@ function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string
  * Restart and play sit right of the times, to try a start or end a second earlier or later.
  */
 function HighlightEditor({ scene, savedDescription, imageFile, loadImage, members, keywords, playback, currentTime, durationSeconds, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
-    const [saving, setSaving] = useState(false);
-    const [error, setError] = useState<string | null>(null);
+    // On success the editor closes (onSave ends the editing).
+    const saving = useMutation({ mutationFn: onSave });
+    let error: string | null = null;
+    if (saving.error) {
+        error = errorText(saving.error, "Could not save the highlight.");
+    }
     const savedPicture = useSavedPicture(imageFile, loadImage);
     const problem = sceneProblem(scene);
-
-    async function save() {
-        setSaving(true);
-        setError(null);
-        try {
-            await onSave();
-        } catch (saveError) {
-            setError(errorText(saveError, "Could not save the highlight."));
-            setSaving(false);
-        }
-    }
 
     return (
         // Already inside the bordered list: a background instead of a second border.
@@ -272,11 +248,11 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
                 // At the end, like a dialog's buttons, but beside the thumbnail to keep the overlay low.
                 footer={(
                     <>
-                        <Button type="button" size="sm" variant="outline" disabled={saving} onClick={onCancel}>
+                        <Button type="button" size="sm" variant="outline" disabled={saving.isPending} onClick={onCancel}>
                             Cancel
                         </Button>
-                        <Button type="button" size="sm" disabled={saving || problem !== null} onClick={() => void save()}>
-                            <PendingLabel pending={saving} label="Save highlight" pendingLabel="Saving…" />
+                        <Button type="button" size="sm" disabled={saving.isPending || problem !== null} onClick={() => saving.mutate()}>
+                            <PendingLabel pending={saving.isPending} label="Save highlight" pendingLabel="Saving…" />
                         </Button>
                     </>
                 )}

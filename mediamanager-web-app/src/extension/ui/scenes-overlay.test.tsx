@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { act, render, screen, waitFor, within } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createApi, type Transport } from "../lib/api";
 import type { Scene } from "../lib/scenes";
@@ -10,6 +11,13 @@ import { createArtist, createFakeBackend, createVideo, SAVED_PICTURE } from "../
 import type { SceneCommand } from "../view-state";
 import type { Player, TimelineRange } from "./player";
 import { ScenesOverlay } from "./scenes-overlay";
+import { createOverlayQueryClient, reloadOverlayData } from "../lib/query-client";
+import { renderWithQueryClient } from "@/testing/render-with-query-client";
+
+/** Renders with the YouTube page's query setup (overlay-app.tsx): no retries, no reload on its own. */
+function renderOverlay(ui: ReactElement) {
+    return renderWithQueryClient(ui, createOverlayQueryClient());
+}
 
 const triples = createArtist(1, "tripleS", [
     { id: 1, name: "ChaeWon" },
@@ -113,7 +121,7 @@ function setup({
     const recording: boolean[] = [];
     const events = { closed: false, ended: 0 };
     let listener: (command: SceneCommand) => void = () => {};
-    render(
+    renderOverlay(
         <ScenesOverlay
             youtubeId="hOavoHSG7qc"
             api={createApi(transport)}
@@ -352,18 +360,13 @@ describe("ScenesOverlay", () => {
         });
         const backend = createFakeBackend({ videos: [video], artists: [triples], keywords: [] });
         const player = createPlayer();
-        let appChanged = () => {};
-        render(
+        const { queryClient } = renderOverlay(
             <ScenesOverlay
                 youtubeId="hOavoHSG7qc"
                 api={createApi(backend.transport)}
                 store={createStore({ scenes: [], memberIds: null }).store}
                 player={player}
                 subscribeToCommands={() => () => {}}
-                subscribeToDataChanges={(listener) => {
-                    appChanged = listener;
-                    return () => {};
-                }}
                 open
                 onClose={() => {}}
             />,
@@ -371,10 +374,44 @@ describe("ScenesOverlay", () => {
         await screen.findByRole("button", { name: "Highlights (1)" });
 
         backend.videos[0].highlights = [];
-        act(() => appChanged());
+        await act(() => reloadOverlayData(queryClient));
 
         expect(await screen.findByRole("button", { name: "Highlights (0)" })).toBeInTheDocument();
         await expect.poll(() => player.ranges).toEqual([]);
+    });
+
+    it("shows a change made while the video's overlay was not shown when it comes back", async () => {
+        const video = createVideo({ artistId: 1, artistName: "tripleS" });
+        const backend = createFakeBackend({ videos: [video], artists: [triples], keywords: [] });
+        const api = createApi(backend.transport);
+        const store = createStore({ scenes: [], memberIds: null }).store;
+        function overlayFor(youtubeId: string) {
+            return (
+                <ScenesOverlay
+                    youtubeId={youtubeId}
+                    api={api}
+                    store={store}
+                    player={createPlayer()}
+                    subscribeToCommands={() => () => {}}
+                    open
+                    onClose={() => {}}
+                />
+            );
+        }
+        // content.tsx mounts the overlay anew for every video; the page keeps one cache.
+        const { queryClient, rerender } = renderOverlay(overlayFor("hOavoHSG7qc"));
+        await screen.findByRole("button", { name: "Highlights (0)" });
+        rerender(overlayFor("other-video"));
+        expect(await screen.findByText("Not saved yet")).toBeInTheDocument();
+
+        backend.videos[0].highlights = [{
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
+            keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+        }];
+        await act(() => reloadOverlayData(queryClient));
+        rerender(overlayFor("hOavoHSG7qc"));
+
+        expect(await screen.findByRole("button", { name: "Highlights (1)" })).toBeInTheDocument();
     });
 
     it("saves a new video with the chosen artist", async () => {
@@ -907,7 +944,7 @@ describe("ScenesOverlay", () => {
     });
 
     it("shows when Mediamanager cannot be reached", async () => {
-        render(
+        renderOverlay(
             <ScenesOverlay
                 youtubeId="hOavoHSG7qc"
                 api={createApi(async () => ({ status: 0, body: { error: "Mediamanager is not reachable." } }))}
@@ -921,6 +958,35 @@ describe("ScenesOverlay", () => {
 
         expect(await screen.findByRole("alert")).toHaveTextContent("Mediamanager is not reachable.");
         expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+    });
+
+    it("loads once Mediamanager is back and the user tries again", async () => {
+        const user = userEvent.setup();
+        const backend = createFakeBackend({ videos: [], artists: [triples], keywords: [] });
+        let reachable = false;
+        renderOverlay(
+            <ScenesOverlay
+                youtubeId="hOavoHSG7qc"
+                api={createApi(async (request) => {
+                    if (!reachable) {
+                        return { status: 0, body: { error: "Mediamanager is not reachable." } };
+                    }
+                    return backend.transport(request);
+                })}
+                store={createStore({ scenes: [], memberIds: null }).store}
+                player={createPlayer()}
+                subscribeToCommands={() => () => {}}
+                open
+                onClose={() => {}}
+            />,
+        );
+        expect(await screen.findByRole("alert")).toHaveTextContent("Mediamanager is not reachable.");
+
+        reachable = true;
+        await user.click(screen.getByRole("button", { name: "Try again" }));
+
+        expect(await screen.findByText("Not saved yet")).toBeInTheDocument();
+        expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 });
 
@@ -1180,7 +1246,7 @@ describe("ScenesOverlay background toggle", () => {
         const changes: boolean[] = [];
         const backend = createFakeBackend({ videos: [], artists: [triples], keywords: [] });
         const { store } = createStore({ scenes: [], memberIds: null });
-        const { rerender } = render(
+        const { rerender } = renderOverlay(
             <ScenesOverlay
                 youtubeId="hOavoHSG7qc"
                 api={createApi(backend.transport)}

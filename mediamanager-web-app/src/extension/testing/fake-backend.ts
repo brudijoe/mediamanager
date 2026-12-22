@@ -13,8 +13,10 @@ type FakeBackendData = {
 /** The base64 of a highlight's picture that was saved before the test started. */
 export const SAVED_PICTURE = "c2F2ZWQ=";
 
+// A copy, like Chrome's message from the background: the overlay never holds the backend's own
+// objects, so a later change in the backend cannot change what the overlay already shows.
 function json(status: number, body: unknown): ApiResponse {
-    return { status, body };
+    return { status, body: structuredClone(body) };
 }
 
 function youtubeIdOf(url: string): string | null {

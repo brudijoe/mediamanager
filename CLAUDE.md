@@ -51,9 +51,13 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     the app reloads its data (`useLiveUpdates`), the extension's background
     (`lib/live-connection.ts`, ping every 20 s) tells the YouTube tabs and the
     overlay reloads. Not through the browser: Chrome hid the address of the
-    Mediamanager tab from the extension. Tests use a fake backend (`testing/fake-backend.ts`)
+    Mediamanager tab from the extension. The overlay loads and saves with
+    TanStack Query like the app, with one `QueryClient` for the YouTube
+    page (`lib/query-client.ts`: no retries, reloaded only by the server's
+    message, also while no overlay is shown). Tests use a fake backend (`testing/fake-backend.ts`)
     instead of MSW, because the extension talks to the background, not to
-    `fetch`. Build with `npm run build:extension` into `dist-extension/`.
+    `fetch`; it answers with copies, like Chrome's messages, and the tests
+    render with `renderOverlay` (the page's query setup, a client per test). Build with `npm run build:extension` into `dist-extension/`.
     Its version is counted from the commits at build time
     (`scripts/extension-version.mjs`, 1.0.0 at the commit that added it; a
     commit touching a file of its bundles raises it by type: `feat` minor,

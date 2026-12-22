@@ -1,5 +1,6 @@
 import { useId, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
+import { useMutation } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { PendingLabel } from "@/components/common/pending-label";
@@ -97,8 +98,12 @@ export function VideoDetailsPanel({
         (video?.keywords ?? []).filter((keyword) => !highlightKeywords.includes(keyword)),
     );
     const [showErrors, setShowErrors] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [saveError, setSaveError] = useState<string | null>(null);
+    // On success the overlay builds the panel anew from the saved video (its `key`).
+    const saving = useMutation({ mutationFn: onSave });
+    let saveError: string | null = null;
+    if (saving.error) {
+        saveError = errorText(saving.error);
+    }
     // The artist is chosen above the panel; its error shows with the members.
     const membersField = useRef<HTMLDivElement>(null);
     const publishedAtField = useRef<HTMLDivElement>(null);
@@ -144,7 +149,7 @@ export function VideoDetailsPanel({
         onMemberIdsChange(memberIds.filter((id) => !artist.members.some((member) => member.id === id)));
     }
 
-    async function save() {
+    function save() {
         const firstMissing = DETAIL_FIELD_ORDER.find((field) => errors[field]);
         if (firstMissing) {
             // Open the first missing detail at once, so the focus can move into it; the others turn red in the row.
@@ -162,24 +167,16 @@ export function VideoDetailsPanel({
             focusField(fields[firstMissing]);
             return;
         }
-        setSaving(true);
-        setSaveError(null);
-        try {
-            await onSave({
-                status,
-                rating: rating.rating,
-                skipped: rating.skipped,
-                description: description.trim() || null,
-                artistId,
-                isCollaboration,
-                memberIds,
-                keywords: videoKeywords,
-            });
-        } catch (error) {
-            setSaveError(errorText(error));
-        } finally {
-            setSaving(false);
-        }
+        saving.mutate({
+            status,
+            rating: rating.rating,
+            skipped: rating.skipped,
+            description: description.trim() || null,
+            artistId,
+            isCollaboration,
+            memberIds,
+            keywords: videoKeywords,
+        });
     }
 
     const collaborationCheckbox = (
@@ -234,8 +231,8 @@ export function VideoDetailsPanel({
                 <DetailButton title="Rating" {...buttonProps("rating")} />
                 <DetailButton title="Keywords" {...buttonProps("keywords")} />
                 <DetailButton title="Description" {...buttonProps("description")} />
-                <Button type="button" size="sm" className="ml-auto" disabled={saving} onClick={() => void save()}>
-                    <PendingLabel pending={saving} label="Save video" pendingLabel="Saving…" />
+                <Button type="button" size="sm" className="ml-auto" disabled={saving.isPending} onClick={save}>
+                    <PendingLabel pending={saving.isPending} label="Save video" pendingLabel="Saving…" />
                 </Button>
             </div>
 

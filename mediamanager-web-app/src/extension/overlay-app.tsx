@@ -1,5 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { createApi, messageTransport } from "./lib/api";
+import { createOverlayQueryClient, reloadOverlayData } from "./lib/query-client";
 import { loadBaseUrl, loadOverlayPosition, loadOverlaySolid, saveOverlayPosition, saveOverlaySolid } from "./lib/settings";
 import { chromeDraftStore } from "./lib/storage";
 import { BOTTOM_LEFT, type OverlayPosition } from "./lib/overlay-position";
@@ -9,6 +11,10 @@ import { getView, sendCommand, subscribeToCommands, subscribeToDataChanges, subs
 import { youtubePlayer } from "./youtube-player";
 
 const api = createApi(messageTransport);
+const queryClient = createOverlayQueryClient();
+
+// Also while no overlay is shown, so the next video does not show old artists or keywords.
+subscribeToDataChanges(() => void reloadOverlayData(queryClient));
 
 function close() {
     updateView({ open: false });
@@ -47,23 +53,24 @@ export function OverlayApp({ youtubeId }: { youtubeId: string }) {
         void saveOverlayPosition(next);
     }
     return (
-        <ScenesOverlay
-            youtubeId={youtubeId}
-            api={api}
-            store={chromeDraftStore}
-            player={youtubePlayer}
-            subscribeToCommands={subscribeToCommands}
-            subscribeToDataChanges={subscribeToDataChanges}
-            open={open}
-            onClose={close}
-            onSceneEnded={openOverlay}
-            onRecordingChange={setRecording}
-            appUrl={appUrl}
-            position={position}
-            onPositionChange={changePosition}
-            solid={solid}
-            onSolidChange={changeSolid}
-        />
+        <QueryClientProvider client={queryClient}>
+            <ScenesOverlay
+                youtubeId={youtubeId}
+                api={api}
+                store={chromeDraftStore}
+                player={youtubePlayer}
+                subscribeToCommands={subscribeToCommands}
+                open={open}
+                onClose={close}
+                onSceneEnded={openOverlay}
+                onRecordingChange={setRecording}
+                appUrl={appUrl}
+                position={position}
+                onPositionChange={changePosition}
+                solid={solid}
+                onSolidChange={changeSolid}
+            />
+        </QueryClientProvider>
     );
 }
 

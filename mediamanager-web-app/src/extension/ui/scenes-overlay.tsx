@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Blend, Send, Sparkles, Video as VideoIcon, X } from "lucide-react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { AppLogo } from "@/components/layout/app-logo";
@@ -9,6 +10,7 @@ import { FieldError } from "@/components/ui/field";
 import { videoPath } from "@/lib/slug";
 import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
+import { overlayQueryKeys } from "../lib/query-client";
 import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
 import { saveDetails, type EditedDetails } from "../lib/save-details";
 import { addMissingMembers, sendPicture, sendScenes } from "../lib/send";
@@ -33,8 +35,6 @@ type ScenesOverlayProps = {
     player: Player;
     /** Calls the listener for every click on "Start scene" or "End scene"; returns the unsubscribe function. */
     subscribeToCommands: (listener: (command: SceneCommand) => void) => () => void;
-    /** Calls the listener when the server reported a change, e.g. a highlight deleted in the app. */
-    subscribeToDataChanges?: (listener: () => void) => () => void;
     /** The bookmark button in the player opens and closes the overlay. */
     open: boolean;
     onClose: () => void;
@@ -144,21 +144,16 @@ function videoMemberIds(draft: VideoDraft | null, video: Video | null): number[]
  * the buttons in the controls and the timeline keep working.
  */
 export function ScenesOverlay({
-    youtubeId, api, store, player, subscribeToCommands, subscribeToDataChanges, open, onClose, onSceneEnded, onRecordingChange, appUrl,
+    youtubeId, api, store, player, subscribeToCommands, open, onClose, onSceneEnded, onRecordingChange, appUrl,
     position = BOTTOM_LEFT, onPositionChange, solid = false, onSolidChange,
 }: ScenesOverlayProps) {
     const sectionRef = useRef<HTMLElement>(null);
     const spacerRef = useRef<HTMLDivElement>(null);
     // Where the overlay is while the user drags it; null otherwise.
     const [dragPosition, setDragPosition] = useState<OverlayPosition | null>(null);
-    const [loaded, setLoaded] = useState<Loaded | null>(null);
-    const [loadError, setLoadError] = useState<string | null>(null);
-    const [attempt, setAttempt] = useState(0);
     // Null until the stored draft is read, so an empty one does not overwrite it.
     const [draft, setDraft] = useState<VideoDraft | null>(null);
     const [chosenArtistId, setChosenArtistId] = useState<number | null>(null);
-    const [sending, setSending] = useState(false);
-    const [sendError, setSendError] = useState<string | null>(null);
     // Undefined until the user opens or closes a panel; see shownPanel.
     // With no panel open only the header shows, so the video stays in view.
     const [panel, setPanel] = useState<Panel | null | undefined>(undefined);
@@ -199,28 +194,32 @@ export function ScenesOverlay({
         };
     }
 
-    useEffect(() => {
-        let active = true;
-        Promise.all([api.findVideo(youtubeId), api.getArtists(), api.getKeywords()])
-            .then(([video, artists, keywords]) => {
-                if (active) {
-                    setLoaded({ video, artists, keywords: keywords.map((keyword) => keyword.name) });
-                }
-            })
-            .catch((error: unknown) => {
-                if (active) {
-                    setLoadError(errorText(error));
-                }
-            });
-        return () => {
-            active = false;
-        };
-    }, [api, youtubeId, attempt]);
+    const queryClient = useQueryClient();
+    const videoKey = overlayQueryKeys.video(youtubeId);
+    const videoQuery = useQuery({ queryKey: videoKey, queryFn: () => api.findVideo(youtubeId) });
+    const artistsQuery = useQuery({ queryKey: overlayQueryKeys.artists, queryFn: api.getArtists });
+    const keywordsQuery = useQuery({
+        queryKey: overlayQueryKeys.keywords,
+        queryFn: api.getKeywords,
+        select: (keywords) => keywords.map((keyword) => keyword.name),
+    });
+    const dataQueries = [videoQuery, artistsQuery, keywordsQuery];
 
-    // A change in the app loads the video again, e.g. without a deleted highlight.
-    useEffect(() => {
-        return subscribeToDataChanges?.(() => setAttempt((count) => count + 1));
-    }, [subscribeToDataChanges]);
+    // Shown once all three arrived; a failed reload keeps what was loaded before.
+    let loaded: Loaded | null = null;
+    if (videoQuery.data !== undefined && artistsQuery.data !== undefined && keywordsQuery.data !== undefined) {
+        loaded = { video: videoQuery.data, artists: artistsQuery.data, keywords: keywordsQuery.data };
+    }
+    const failedQuery = dataQueries.find((query) => query.error);
+    let loadError: string | null = null;
+    if (failedQuery) {
+        loadError = errorText(failedQuery.error);
+    }
+
+    /** Shows a video saved here at once; the reload after the server's message confirms it. */
+    function showVideo(video: Video | null) {
+        queryClient.setQueryData(videoKey, video);
+    }
 
     useEffect(() => {
         let active = true;
@@ -278,15 +277,16 @@ export function ScenesOverlay({
         onRecordingChange?.(recording);
     }, [onRecordingChange, recording]);
 
+    const video = videoQuery.data ?? null;
+
     useEffect(() => {
-        const savedHighlights = loaded?.video?.highlights ?? [];
+        const savedHighlights = video?.highlights ?? [];
         player.showRanges([
             ...savedHighlights.map((highlight) => ({ start: highlight.positionSeconds, end: highlight.endSeconds, saved: true })),
             ...(draft?.scenes ?? []).map((scene) => ({ start: scene.start, end: scene.end, saved: false })),
         ]);
-    }, [player, loaded, draft]);
+    }, [player, video, draft]);
 
-    const video = loaded?.video ?? null;
     const artistId = video?.artistId ?? chosenArtistId;
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
     const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
@@ -318,14 +318,15 @@ export function ScenesOverlay({
 
     async function saveVideoDetails(details: EditedDetails) {
         const saved = await saveDetails({ api, youtubeId, video, details, currentSeconds: player.currentTime() });
-        setLoaded((current) => (current ? { ...current, video: saved } : current));
+        showVideo(saved);
         // The chosen members are on the video now, so Mediamanager's list takes over.
         setDraft((current) => ({ scenes: current?.scenes ?? [], memberIds: null }));
     }
 
     function tryAgain() {
-        setLoadError(null);
-        setAttempt((count) => count + 1);
+        for (const query of dataQueries) {
+            void query.refetch();
+        }
     }
 
     async function saveHighlight(highlightId: number, highlight: HighlightInput, image: string | null) {
@@ -339,8 +340,7 @@ export function ScenesOverlay({
             await sendPicture(api, video.id, highlightId, image);
         }
         // The new times and title show at once; the reload confirms them.
-        const saved = await api.findVideo(youtubeId);
-        setLoaded((current) => (current ? { ...current, video: saved } : current));
+        showVideo(await api.findVideo(youtubeId));
     }
 
     async function deleteHighlight(highlightId: number) {
@@ -349,40 +349,35 @@ export function ScenesOverlay({
         }
         await api.deleteHighlight(video.id, highlightId);
         // The header's count and the timeline follow at once; the app hears it from the server.
-        setLoaded((current) => {
-            if (!current?.video) {
+        // From the cache as it is now: a reload may have come in while deleting.
+        queryClient.setQueryData<Video | null>(videoKey, (current) => {
+            if (!current) {
                 return current;
             }
-            const highlights = current.video.highlights.filter((highlight) => highlight.id !== highlightId);
-            return { ...current, video: { ...current.video, highlights } };
+            return { ...current, highlights: current.highlights.filter((highlight) => highlight.id !== highlightId) };
         });
     }
 
-    async function send() {
-        if (!loaded) {
-            return;
-        }
-        setSending(true);
-        setSendError(null);
-        try {
-            const result = await sendScenes({
-                api,
-                youtubeId,
-                video: loaded.video,
-                artistId,
-                videoMemberIds: chosenMemberIds,
-                scenes,
-                currentSeconds: player.currentTime(),
-                framesBlocked: player.framesBlocked(),
-            });
-            setLoaded({ ...loaded, video: result.video });
+    const sendMutation = useMutation({
+        mutationFn: () => sendScenes({
+            api,
+            youtubeId,
+            video,
+            artistId,
+            videoMemberIds: chosenMemberIds,
+            scenes,
+            currentSeconds: player.currentTime(),
+            framesBlocked: player.framesBlocked(),
+        }),
+        onSuccess: (result) => {
+            showVideo(result.video);
             // The chosen members are on the video now, so Mediamanager's list takes over.
             setDraft({ scenes: result.scenes, memberIds: null });
-        } catch (error) {
-            setSendError(errorText(error));
-        } finally {
-            setSending(false);
-        }
+        },
+    });
+    let sendError: string | null = null;
+    if (sendMutation.error) {
+        sendError = errorText(sendMutation.error);
     }
 
     function measureRoom() {
@@ -592,9 +587,13 @@ export function ScenesOverlay({
                     {/* Only with scenes to send: a new video needs no empty row at the bottom. */}
                     {scenes.length > 0 && (
                         <footer className="flex justify-end border-t p-3">
-                            <Button type="button" disabled={!loaded || readyCount === 0 || sending} onClick={() => void send()}>
+                            <Button
+                                type="button"
+                                disabled={!loaded || readyCount === 0 || sendMutation.isPending}
+                                onClick={() => sendMutation.mutate()}
+                            >
                                 <Send data-icon="inline-start" />
-                                <PendingLabel pending={sending} label={sendLabel(readyCount)} pendingLabel="Sending…" />
+                                <PendingLabel pending={sendMutation.isPending} label={sendLabel(readyCount)} pendingLabel="Sending…" />
                             </Button>
                         </footer>
                     )}
