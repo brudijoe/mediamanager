@@ -1,6 +1,6 @@
 // CI: adds the coverage totals of one package to the summary of the GitHub Actions run, so every
 // run shows its numbers without a commit. Usage: node write-summary.mjs frontend|backend
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync } from "node:fs";
 import { summaryMarkdown, totalsFromLcov, totalsFromVitestSummary } from "./coverage-totals.mjs";
 
 // Paths from the repository root, so the script works from any working directory.
@@ -11,6 +11,18 @@ function readReport(path) {
 }
 
 const name = process.argv[2];
+
+// Vitest writes no report when a test failed. That failure is the error to read; a second
+// one from here ("no such file") would only hide it.
+const reportPath = {
+    frontend: "mediamanager-web-app/coverage/coverage-summary.json",
+    backend: "mediamanager-backend/lcov.info",
+}[name];
+if (reportPath && !existsSync(new URL(reportPath, root))) {
+    console.log(`No coverage report for the ${name}: the tests failed before it was written.`);
+    process.exit(0);
+}
+
 let markdown;
 if (name === "frontend") {
     // The web app's report holds the app and the extension; they are shown apart, like on /coverage.
