@@ -1,7 +1,6 @@
 import type { components } from "@/api/generated/openapi";
 
 export type VideoDto = components["schemas"]["Video"];
-export type VideoListDto = components["schemas"]["VideoList"];
 export type VideoDetailsInput = components["schemas"]["VideoDetailsInput"];
 export type HighlightInput = components["schemas"]["HighlightInput"];
 export type VideoHighlightDto = components["schemas"]["VideoHighlight"];

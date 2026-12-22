@@ -1,33 +1,17 @@
 import { useQuery, type Query } from "@tanstack/react-query"
+import { rootApi, unwrap } from "@/api/client"
+import type { components } from "@/api/generated/openapi"
 import { queryKeys } from "@/hooks/query-keys"
 
-export type HealthResponse = {
-    status: "operational" | "degraded"
-    checks: {
-        api: "ok"
-        database: "ok" | "error"
-    }
-    timestamp: string
-    /** The commit the running backend image was built from; null in development. */
-    commit: string | null
-    /** When the newest backup reached the PC (ADR 0030); null before the first one. */
-    lastBackupAt: string | null
-}
+export type HealthResponse = components["schemas"]["Health"]
 
 async function fetchHealth(): Promise<HealthResponse> {
-    const response = await fetch("/health", {
-        headers: { Accept: "application/json" },
-    })
-
-    if (response.status === 503) {
-        return (await response.json()) as HealthResponse
+    const result = await rootApi.GET("/health")
+    // 503 is still a report: the API answers, but the database is down.
+    if (result.response.status === 503 && result.error) {
+        return result.error
     }
-
-    if (!response.ok) {
-        throw new Error(`Health check failed: HTTP ${response.status}`)
-    }
-
-    return (await response.json()) as HealthResponse
+    return unwrap(result, "Health check failed")
 }
 
 // How often to ask again while something is offline.

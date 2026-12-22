@@ -1,140 +1,69 @@
-import { AlreadyAddedError, ApiError } from "@/api/api-error";
-import type { components } from "@/api/generated/openapi";
+import { api, request, unwrap } from "@/api/client";
 import type {
     HighlightInput,
     VideoDetailsInput,
     VideoDto,
-    VideoListDto,
     VideoHighlightDto,
 } from "@/types/types";
 
-type VideoAlreadyAddedDto = components["schemas"]["VideoAlreadyAddedError"];
-
 export async function fetchVideos(): Promise<VideoDto[]> {
-    const response = await fetch("/api/videos");
-
-    if (!response.ok) {
-        throw new ApiError(`Failed to load videos (${response.status})`, response.status);
-    }
-
-    const result = await response.json() as VideoListDto;
+    const result = await request(api.GET("/videos"), "Failed to load videos");
     return result.videos;
 }
 
-export async function createVideo(input: { url: string }): Promise<VideoDto> {
-    const response = await fetch("/api/videos", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(input),
-    });
-
-    if (!response.ok) {
-        if (response.status === 409) {
-            const result = await response.json() as VideoAlreadyAddedDto;
-            throw new AlreadyAddedError(result.error, result.videoId);
-        }
-        // 429: the backend's shared limit for requests to YouTube is used up.
-        if (response.status === 400 || response.status === 404 || response.status === 429 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new ApiError(result.error, response.status);
-        }
-
-        throw new ApiError(`Failed to save video (${response.status})`, response.status);
-    }
-
-    return response.json() as Promise<VideoDto>;
+export function createVideo(input: { url: string }): Promise<VideoDto> {
+    return request(api.POST("/videos", { body: input }), "Failed to save video");
 }
 
 export async function updateVideoDetails(input: {
     id: number;
     details: VideoDetailsInput;
 }): Promise<void> {
-    const { id, details } = input;
-    const response = await fetch(`/api/videos/${id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(details),
-    });
-
-    if (!response.ok) {
-        if (response.status === 400 || response.status === 404 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new ApiError(result.error, response.status);
-        }
-
-        throw new ApiError(`Failed to update video details (${response.status})`, response.status);
-    }
+    await request(
+        api.PATCH("/videos/{id}", { params: { path: { id: input.id } }, body: input.details }),
+        "Failed to update video details",
+    );
 }
 
 export async function deleteVideo(id: number): Promise<void> {
-    const response = await fetch(`/api/videos/${id}`, {
-        method: "DELETE",
-    });
-
-    if (!response.ok) {
-        throw new ApiError(`Failed to delete video (${response.status})`, response.status);
-    }
+    await request(api.DELETE("/videos/{id}", { params: { path: { id } } }), "Failed to delete video");
 }
 
 export async function refreshVideoMetadata(id: number): Promise<void> {
-    const response = await fetch(`/api/videos/${id}/refresh`, {
-        method: "POST",
-    });
-
-    if (!response.ok) {
-        if (response.status === 404 || response.status === 429 || response.status === 502 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new ApiError(result.error, response.status);
-        }
-
-        throw new ApiError(`Failed to refresh video metadata (${response.status})`, response.status);
-    }
+    await request(api.POST("/videos/{id}/refresh", { params: { path: { id } } }), "Failed to refresh video metadata");
 }
 
-export async function saveVideoHighlight(input: {
+/** Adds the highlight, or saves it when it has an id already. */
+export function saveVideoHighlight(input: {
     videoId: number;
     highlightId?: number;
     highlight: HighlightInput;
 }): Promise<VideoHighlightDto> {
     const { videoId, highlightId, highlight } = input;
-    const response = await fetch(
-        highlightId === undefined
-            ? `/api/videos/${videoId}/highlights`
-            : `/api/videos/${videoId}/highlights/${highlightId}`,
-        {
-            method: highlightId === undefined ? "POST" : "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(highlight),
-        },
-    );
-
-    if (!response.ok) {
-        if (response.status === 400 || response.status === 404 || response.status === 503) {
-            const result = await response.json() as { error: string };
-            throw new ApiError(result.error, response.status);
-        }
-
-        throw new ApiError(`Failed to save video highlight (${response.status})`, response.status);
+    if (highlightId === undefined) {
+        return request(
+            api.POST("/videos/{id}/highlights", { params: { path: { id: videoId } }, body: highlight }),
+            "Failed to save video highlight",
+        );
     }
-
-    return response.json() as Promise<VideoHighlightDto>;
+    return request(
+        api.PATCH("/videos/{id}/highlights/{highlightId}", { params: { path: { id: videoId, highlightId } }, body: highlight }),
+        "Failed to save video highlight",
+    );
 }
 
 export async function deleteVideoHighlight(input: {
     videoId: number;
     highlightId: number;
 }): Promise<void> {
-    const response = await fetch(`/api/videos/${input.videoId}/highlights/${input.highlightId}`, {
-        method: "DELETE",
+    const result = await api.DELETE("/videos/{id}/highlights/{highlightId}", {
+        params: { path: { id: input.videoId, highlightId: input.highlightId } },
     });
 
     // Already deleted elsewhere (e.g. in the extension) before this page
     // reloaded: what the user wanted is done, the reload removes the card.
-    if (response.status === 404) {
+    if (result.response.status === 404) {
         return;
     }
-
-    if (!response.ok) {
-        throw new ApiError(`Failed to delete video highlight (${response.status})`, response.status);
-    }
+    unwrap(result, "Failed to delete video highlight");
 }

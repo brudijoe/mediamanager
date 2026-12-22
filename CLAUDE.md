@@ -27,6 +27,10 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   - `src/pages/` – older components, still in use (video list/card). New code
     goes into `src/routes/`.
   - `src/api/generated/openapi.d.ts` – generated, never edit by hand.
+  - `src/api/` – API functions call the backend through `api` from
+    `src/api/client.ts` (openapi-fetch, typed from `openapi.yaml`, ADR 0031)
+    and wrap the call in `request(…, "Failed to …")`, which throws `ApiError`.
+    Never call `fetch` directly there.
   - `src/extension/` – the Chrome extension "Mediamanager for YouTube" (ADR 0014, 0017, 0020, 0021, 0022): buttons right of YouTube's time display start and
     end a scene and open an overlay in the player to edit the video's details
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
@@ -57,7 +61,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting

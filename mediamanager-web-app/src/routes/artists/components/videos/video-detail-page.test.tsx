@@ -267,6 +267,23 @@ describe("VideoDetailPage", () => {
         expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
     });
 
+    test("saves a changed highlight and shows it", async ({ worker }) => {
+        const backend = startBackend(worker);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Edit highlight Funny Face" }));
+        const dialog = await screen.findByRole("dialog", { name: "Edit highlight" });
+        const description = within(dialog).getByRole("textbox", { name: "Description" });
+        await user.clear(description);
+        await user.type(description, "Funniest Face");
+        await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
+
+        // The page behind the dialog is hidden from screen readers until it closes.
+        const highlights = await screen.findByRole("list", { name: "Highlights" });
+        expect(await within(highlights).findByText("Funniest Face")).toBeInTheDocument();
+        expect(backend.videos[0].highlights?.[0]).toMatchObject({ id: 10, description: "Funniest Face", positionSeconds: 65 });
+    });
+
     test("deletes a highlight after asking", async ({ worker }) => {
         const backend = startBackend(worker);
         const { user } = renderVideoPage();

@@ -62,6 +62,29 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
             return response(204).empty();
         }),
 
+        http.patch("/videos/{id}/highlights/{highlightId}", async ({ params, request, response }) => {
+            const video = findVideo(params.id);
+            const highlight = video?.highlights?.find((item) => item.id === Number(params.highlightId));
+            if (!video || !highlight) {
+                return response(404).json({ error: "Highlight not found." });
+            }
+
+            const input = await request.json();
+            const saved = {
+                ...highlight,
+                description: input.description,
+                positionSeconds: input.positionSeconds,
+                endSeconds: input.endSeconds,
+                rating: input.rating,
+                keywords: input.keywords,
+                // The fake only knows the members the video already has.
+                members: video.members.filter((member) => input.memberIds.includes(member.id)),
+            };
+            const highlights = (video.highlights ?? []).map((item) => (item.id === saved.id ? saved : item));
+            replaceVideo({ ...video, highlights });
+            return response(200).json(saved);
+        }),
+
         http.delete("/videos/{id}/highlights/{highlightId}", ({ params, response }) => {
             const video = findVideo(params.id);
             if (!video) {
