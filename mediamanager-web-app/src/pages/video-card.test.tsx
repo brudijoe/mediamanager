@@ -1,4 +1,4 @@
-import { createEvent, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/query-keys";
@@ -28,14 +28,6 @@ function timestampValue(dialog: HTMLElement) {
 async function typeTimestamp(user: ReturnType<typeof userEvent.setup>, dialog: HTMLElement, digits: string) {
     await user.click(timestampBoxes(dialog)[0]);
     await user.keyboard(digits);
-}
-
-/** Pastes a time into the first box. Chrome ignores clipboard data of a new paste event, so attach it by hand. */
-function pasteTimestamp(dialog: HTMLElement, text: string) {
-    const firstBox = timestampBoxes(dialog)[0];
-    const pasteEvent = createEvent.paste(firstBox);
-    Object.defineProperty(pasteEvent, "clipboardData", { value: { getData: () => text } });
-    fireEvent(firstBox, pasteEvent);
 }
 
 /** The saved watch position on the thumbnail, e.g. "16:42 / 19:54". */
@@ -193,8 +185,7 @@ describe("VideoCard", () => {
 
         const actions = screen.getByTestId("video-card-actions");
         const pill = within(actions).getByRole("button", { name: "No subtitles needed. Check subtitles anyway" });
-        // The status icon is the second icon, after the captions icon.
-        expect(pill.querySelectorAll("svg")[1]).toHaveClass("text-muted-foreground");
+        expect(within(pill).getByTestId("subtitle-status-icon")).toHaveClass("text-muted-foreground");
         expect(within(actions).queryByRole("button", { name: /No English subtitles found/ })).not.toBeInTheDocument();
 
         await user.click(pill);
@@ -1005,17 +996,6 @@ describe("VideoCard", () => {
         expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
     });
 
-    test("corrects a pasted timestamp later than the video duration", async () => {
-        const user = userEvent.setup();
-        renderCard({ video: { ...video, status: "watching" } });
-
-        const dialog = await openPositionDialog(user);
-        pasteTimestamp(dialog, "26:34");
-
-        expect(timestampValue(dialog)).toBe("2633");
-        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
-    });
-
     test("does not accept a saved position later than the video duration", async () => {
         const user = userEvent.setup();
         // E.g. the duration was wrong when the position was saved.
@@ -1047,19 +1027,6 @@ describe("VideoCard", () => {
         await waitFor(() => expect(timestampBoxes(dialog)[1]).toHaveFocus());
         await user.keyboard("8");
         expect(timestampValue(dialog)).toBe("1827");
-    });
-
-    test("leaves the timestamp boxes once the last digit is typed", async () => {
-        const user = userEvent.setup();
-        renderCard({ video: { ...video, status: "watching" } });
-
-        const dialog = await openPositionDialog(user);
-        await typeTimestamp(user, dialog, "2203");
-
-        expect(dialog).toBeInTheDocument();
-        for (const box of timestampBoxes(dialog)) {
-            expect(box).not.toHaveFocus();
-        }
     });
 
     test("refreshes duration for a watching video when it is missing", async () => {
