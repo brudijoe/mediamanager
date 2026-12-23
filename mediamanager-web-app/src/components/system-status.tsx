@@ -161,6 +161,9 @@ function BackupValue({ health }: { health: Health }) {
     if (!health.data || health.isError) {
         return <span className="text-muted-foreground">Unknown</span>
     }
+    if (health.isDevelopment) {
+        return <span className="text-muted-foreground">Only in production</span>
+    }
     const age = getHealthBackupAge(health)
     let text = "None yet"
     if (health.data.lastBackupAt) {

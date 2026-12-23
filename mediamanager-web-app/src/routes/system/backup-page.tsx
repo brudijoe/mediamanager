@@ -1,4 +1,5 @@
 import { format } from "date-fns";
+import { InfoAlert } from "@/components/common/info-alert";
 import { SystemCard, SystemFact, SystemFacts, SystemNote } from "@/components/common/system-card";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -63,6 +64,15 @@ export function BackupPage() {
     let content = <Skeleton role="status" aria-label="Loading the backup" className="h-24 rounded-xl" />;
     if (!health.isPending) {
         content = <BackupFacts health={health} />;
+    }
+    // Otherwise it would ask to set up a backup that already runs, only not for this database.
+    if (health.isDevelopment) {
+        content = (
+            <InfoAlert title="Only available in production.">
+                The PC backs up the Raspberry Pi and reports it there, so the development setup never gets a
+                report. Open this page in the app on the Raspberry Pi to see the last backup.
+            </InfoAlert>
+        );
     }
 
     return (

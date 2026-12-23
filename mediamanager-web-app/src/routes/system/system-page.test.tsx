@@ -56,7 +56,9 @@ describe("SystemPage", () => {
         worker.use(healthHandler(operational), systemHandler());
         renderAt("/system");
 
-        expect(screen.getByRole("heading", { level: 1, name: "System" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "System" })).toHaveClass("sr-only");
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByText("System")).toHaveAttribute("aria-current", "page");
         const sections = screen.getByRole("list", { name: "System sections" });
         expect(within(sections).getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
             "/system/status",
@@ -72,6 +74,15 @@ describe("SystemPage", () => {
         expect(within(card("Raspberry Pi")).getByText("48.3 °C · Up 12 days, 5 hours")).toBeInTheDocument();
         expect(within(card("Coverage")).getByText("1 week")).toBeInTheDocument();
         expect(within(card("Tests")).getByText("1,353 tests")).toBeInTheDocument();
+    });
+
+    test("says on the Storage, Backup and Raspberry Pi cards in development that they need production", async ({ worker }) => {
+        worker.use(healthHandler({ ...operational, commit: null }), systemHandler());
+        renderAt("/system");
+
+        expect(await within(card("Raspberry Pi")).findByText("Only in production")).toBeInTheDocument();
+        expect(within(card("Storage")).getByText("Disk only in production")).toBeInTheDocument();
+        expect(within(card("Backup")).getByText("Only in production")).toBeInTheDocument();
     });
 
     test("still opens the status while the database is down", async ({ worker }) => {

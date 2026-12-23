@@ -36,7 +36,9 @@ export function getSystemState(health: Health): SystemState {
     if (isHealthChecking(health)) return "checking"
     if (health.isError) return "offline"
     if (!health.isOperational) return "degraded"
-    // Before the first backup report nothing is overdue: otherwise the dot would stay amber in development.
+    // Only the Pi is backed up. A copy of its database in development carries an old report, which is not overdue here.
+    if (health.isDevelopment) return "operational"
+    // Before the first backup report nothing is overdue.
     const backupAge = getHealthBackupAge(health)
     if (backupAge === "longOverdue") return "backupLongOverdue"
     if (backupAge === "overdue") return "backupOverdue"

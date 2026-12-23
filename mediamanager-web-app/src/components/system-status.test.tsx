@@ -111,6 +111,14 @@ describe("SystemStatusCard", () => {
         expect(screen.getByText("Development")).toBeInTheDocument()
     })
 
+    test("warns about no backup in development, where a copied database carries an old report", async ({ worker }) => {
+        await renderStatus(worker, { ...operationalWithBackupDaysAgo(8), commit: null })
+
+        expect(screen.getByText("Only in production")).toBeInTheDocument()
+        expect(screen.queryByText("8 days ago")).not.toBeInTheDocument()
+        expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")
+    })
+
     test("shows the last backup next to the systems", async ({ worker }) => {
         await renderStatus(worker, operational)
 
@@ -133,7 +141,7 @@ describe("SystemStatusCard", () => {
         expect(screen.getByText(/no backup for more than a week/)).toBeInTheDocument()
     })
 
-    test("keeps the dot green before the first backup report, e.g. in development", async ({ worker }) => {
+    test("keeps the dot green before the first backup report", async ({ worker }) => {
         await renderStatus(worker, { ...operational, lastBackupAt: null })
 
         expect(screen.getByTestId("system-status-dot")).toHaveClass("bg-success")

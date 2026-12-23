@@ -1,6 +1,6 @@
 import { Activity, Cpu, FlaskConical, Gauge, HardDrive, HardDriveDownload } from "lucide-react";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
-import { PageHeader } from "@/components/layout/page-header";
+import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { useHealth } from "@/hooks/useHealth";
 import { useSystemStatusTitle } from "@/hooks/useSystemState";
 import { formatAge } from "@/lib/backup-age";
@@ -14,7 +14,13 @@ import { latestTestCount, testCountLabel } from "./test-history";
 function useHostMeta() {
     // Not thrown to the page: the Status card has to open especially while the database is down.
     const { data: system } = useSystem({ throwOnError: false });
-    if (!system) {
+    const { isPending: isHealthPending, isDevelopment } = useHealth();
+    // The backend would report the PC's disk and memory (see RaspberryPiPage).
+    if (isDevelopment) {
+        return { storage: "Disk only in production", pi: "Only in production" };
+    }
+    // Until the health check answers, the facts could be the PC's.
+    if (!system || isHealthPending) {
         return { storage: "", pi: "" };
     }
 
@@ -27,7 +33,11 @@ function useHostMeta() {
 
 /** "3 hours ago", "None yet", or empty while the health check has no answer. */
 function useBackupMeta(): string {
-    const { data: health, isOperational } = useHealth();
+    const { data: health, isOperational, isDevelopment } = useHealth();
+    // The PC reports its backups only to the Pi.
+    if (isDevelopment) {
+        return "Only in production";
+    }
     if (!health || !isOperational) {
         return "";
     }
@@ -56,7 +66,12 @@ export function SystemPage() {
 
     return (
         <section className="space-y-3">
-            <PageHeader title="System" />
+            {/* A breadcrumb like on the pages below, so "System" stays the same when "› Status" joins it.
+                One wrapper, so space-y-3 adds no gap for the hidden title. */}
+            <div>
+                <h1 className="sr-only">System</h1>
+                <DetailBreadcrumb parents={[]} current="System" />
+            </div>
             {/* The same grid as the artist page's sections. */}
             <SectionCardGrid label="System sections">
                 <SectionCard icon={Activity} color="status" label="Status" meta={statusTitle} to={SYSTEM_STATUS_PATH} />

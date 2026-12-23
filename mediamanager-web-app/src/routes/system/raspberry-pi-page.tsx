@@ -1,7 +1,9 @@
 import { format } from "date-fns";
 import type { SystemInfoDto } from "@/api/system";
+import { InfoAlert } from "@/components/common/info-alert";
 import { SystemCard, SystemFact, SystemFacts } from "@/components/common/system-card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHealth } from "@/hooks/useHealth";
 import { useSystem } from "@/hooks/useSystem";
 import { SystemPageHeader } from "./system-page-header";
 import { formatBytes, formatTemperature, formatUptime, temperatureClassName } from "./system-format";
@@ -9,7 +11,7 @@ import { formatBytes, formatTemperature, formatUptime, temperatureClassName } fr
 const loadFormat = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 function Temperature({ celsius }: { celsius: number | null }) {
-    // Only a Raspberry Pi (Linux with a thermal zone) reports one; in development on Windows there is none.
+    // Linux reports none when the sensor cannot be read.
     if (celsius === null) {
         return <span className="text-muted-foreground">Not available</span>;
     }
@@ -41,13 +43,27 @@ function PiFacts({ system }: { system: SystemInfoDto }) {
     );
 }
 
-/** "/system/raspberry-pi": temperature, memory and load of the Pi, without logging in to it. */
+/**
+ * "/system/raspberry-pi": temperature, memory and load of the Pi, without logging in to it.
+ * In development the backend runs on the PC and would report the PC's memory and load, so a
+ * hint takes the place of the facts.
+ */
 export function RaspberryPiPage() {
     const { data: system, isPending } = useSystem();
+    const { isPending: isHealthPending, isDevelopment } = useHealth();
 
     let content = <Skeleton role="status" aria-label="Loading the Raspberry Pi" className="h-60 rounded-xl" />;
-    if (!isPending && system) {
+    // Waits for the health check, too, so the PC's facts never flash up in development.
+    if (!isPending && !isHealthPending && system) {
         content = <PiFacts system={system} />;
+    }
+    if (isDevelopment) {
+        content = (
+            <InfoAlert title="Only available in production.">
+                In development the backend runs on your PC, so temperature, memory, load, cores and uptime
+                would be the PC&apos;s. Open this page in the app on the Raspberry Pi to see its facts.
+            </InfoAlert>
+        );
     }
 
     return (

@@ -227,8 +227,9 @@ old code.
   navigation or the active tab already says.
 - **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. Keywords and System keep a visible `h1` (`PageHeader`),
-  because on a phone they are only in the menu. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
+  the name. Keywords keeps a visible `h1` (`PageHeader`), because on a phone it
+  is only in the menu; System shows its name as a breadcrumb instead, like
+  the pages below it. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
@@ -409,7 +410,8 @@ old code.
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.
 - **System page** (`/system`, ADR 0029): facts for the developer, not for
-  daily use, built like an artist's page: a visible `PageHeader` and one
+  daily use, built like an artist's page: the breadcrumb "System" alone
+  (`sr-only` h1), so nothing changes its look when "› Status" joins it, and one
   colored `SectionCard` per part (Status, Storage, Backup, Raspberry Pi, Coverage, Tests),
   each its own page under `routes/system/` with `SystemPageHeader`
   (breadcrumb `System › …`, `sr-only` h1). Storage and Raspberry Pi load
@@ -417,7 +419,11 @@ old code.
   so Status still opens while the database is down. Disk space and CPU
   temperature use the traffic light (`system-format.ts`). Storage stacks its
   cards (Disk, Pictures, Database) on every screen; the disk names its device
-  and folder from `/proc/self/mountinfo`. Backup reads `lastBackupAt` from
+  and folder from `/proc/self/mountinfo`. In development (no commit in
+  `GET /health`, `isDevelopment` of `useHealth`) the backend would report the
+  PC and never gets a backup report, so Raspberry Pi, Backup and Storage's
+  disk show an `InfoAlert` instead of the facts, and their cards on the
+  overview say "Only in production" (so does "Last backup" on Status). Backup reads `lastBackupAt` from
   `GET /health` (ADR 0030); the header's status dot turns amber after 2 days
   without a backup and red after a week (`useSystemState`). Old `/coverage`
   links are sent to `/system/coverage`.
@@ -444,8 +450,8 @@ old code.
   nothing jumps when the user moves between pages. On Videos and Music the
   first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
   like the toolbar's `space-y-3`); their loading state keeps its place with
-  `StatusSectionSkeleton`. Pages outside the main navigation (Keywords,
-  System) show a visible title with `PageHeader`: the same style and
+  `StatusSectionSkeleton`. Keywords, outside the main navigation and without
+  pages below it, shows a visible title with `PageHeader`: the same style and
   32px row as the status headings, with an optional count badge. Keep it that way: no
   taller control (`size="lg"`, a second line) in the first row on desktop.
 - **Spacing:** pages use `space-y-3` between their rows (first row, cards,

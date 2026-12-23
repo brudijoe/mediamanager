@@ -12,6 +12,7 @@ import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { BackupPage } from "./backup-page";
 import { RaspberryPiPage } from "./raspberry-pi-page";
 import { StoragePage } from "./storage-page";
+import { SystemPage } from "./system-page";
 import { SystemStatusPage } from "./system-status-page";
 import { testWeeks } from "./test-history";
 import { TestsTable } from "./tests-table";
@@ -38,8 +39,22 @@ describe("System pages layout", () => {
         await page.viewport(414, 896);
     });
 
+    test.for([432, 1920])("keeps the word System in its place when a page below it opens at %i px", async (width, { worker }) => {
+        worker.use(healthHandler(operational), systemHandler());
+        await page.viewport(width, 900);
+
+        const overview = renderInPage(<SystemPage />);
+        const systemWord = () => screen.getByText("System", { selector: "nav *" }).getBoundingClientRect();
+        const before = systemWord();
+        overview.unmount();
+        renderInPage(<SystemStatusPage />);
+
+        const after = systemWord();
+        expect([after.left, after.top, after.width, after.height]).toEqual([before.left, before.top, before.width, before.height]);
+    });
+
     test.for([320, 432, 1920])("fits the storage page at %i px", async (width, { worker }) => {
-        worker.use(systemHandler(wideSystemInfo));
+        worker.use(healthHandler(operational), systemHandler(wideSystemInfo));
         await page.viewport(width, 900);
         renderInPage(<StoragePage />);
 
@@ -62,7 +77,7 @@ describe("System pages layout", () => {
     });
 
     test.for([320, 1920])("fits the Raspberry Pi page at %i px", async (width, { worker }) => {
-        worker.use(systemHandler());
+        worker.use(healthHandler(operational), systemHandler());
         await page.viewport(width, 900);
         renderInPage(<RaspberryPiPage />);
 

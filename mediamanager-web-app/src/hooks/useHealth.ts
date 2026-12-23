@@ -60,6 +60,8 @@ export function useHealth(enabled = true) {
         isOperational,
         checks: query.data?.checks,
         commit: query.data?.commit,
+        // Only the Docker image on the Pi knows its commit. False while loading or offline.
+        isDevelopment: query.data?.commit === null,
         refetch: query.refetch,
     }
 }

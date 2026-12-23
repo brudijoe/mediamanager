@@ -10,8 +10,8 @@ type PageHeaderProps = {
 };
 
 /**
- * Visible title row of a page that is not in the main navigation (keywords, coverage): on a phone
- * these pages are only in the menu, so the title says where the user is. It looks like the status
+ * Visible title row of a page that is not in the main navigation and has no pages below it (keywords):
+ * on a phone it is only in the menu, so the title says where the user is. It looks like the status
  * headings of Videos and Music and is a 32px first row like theirs, so the content starts at the
  * same height on every page.
  */

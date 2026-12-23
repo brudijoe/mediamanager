@@ -1,6 +1,7 @@
 import { screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
+import { healthHandler, operational } from "@/testing/msw/health";
 import { systemHandler, systemInfo, systemPendingHandler } from "@/testing/msw/system";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -24,7 +25,7 @@ function valueOf(label: string) {
 
 describe("StoragePage", () => {
     test("shows the disk, the pictures and the database", async ({ worker }) => {
-        worker.use(systemHandler());
+        worker.use(healthHandler(operational), systemHandler());
         renderPage();
 
         expect(await screen.findByRole("heading", { level: 2, name: "Disk" })).toBeInTheDocument();
@@ -44,7 +45,7 @@ describe("StoragePage", () => {
     });
 
     test("warns when the disk is nearly full and pictures are left behind", async ({ worker }) => {
-        worker.use(systemHandler({
+        worker.use(healthHandler(operational), systemHandler({
             ...systemInfo,
             disk: { ...systemInfo.disk, totalBytes: 64 * GB, freeBytes: 4 * GB },
             pictures: { ...systemInfo.pictures, unused: { count: 3, bytes: 2 * MB } },
@@ -56,21 +57,32 @@ describe("StoragePage", () => {
     });
 
     test("shows a placeholder while loading", async ({ worker }) => {
-        worker.use(systemPendingHandler());
+        worker.use(healthHandler(operational), systemPendingHandler());
         renderPage();
 
         expect(screen.getByRole("status", { name: "Loading storage" })).toBeInTheDocument();
     });
 
-    test("names the drive and the folder in development on Windows", async ({ worker }) => {
-        worker.use(systemHandler({
+    test("explains in development that the disk is only there in production, and still shows pictures and database", async ({ worker }) => {
+        // Without a commit the backend does not run from the Docker image, so not on the Pi.
+        worker.use(healthHandler({ ...operational, commit: null }), systemHandler());
+        renderPage();
+
+        expect(await screen.findByText("Only available in production.")).toBeInTheDocument();
+        expect(screen.queryByText("Free", { selector: "dt" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+        expect(valueOf("Members")).toHaveTextContent("120 pictures · 6 MB");
+        expect(screen.getByText("video_highlights")).toBeInTheDocument();
+    });
+
+    test("names the backend's own folder when the volume's folder on the Pi is unknown", async ({ worker }) => {
+        worker.use(healthHandler(operational), systemHandler({
             ...systemInfo,
-            disk: { ...systemInfo.disk, folder: "C:\\mediamanager\\data\\images", device: "C:\\", filesystem: null, hostPath: null },
+            disk: { ...systemInfo.disk, filesystem: null, hostPath: null },
         }));
         renderPage();
 
-        expect(await screen.findByText("C:\\")).toBeInTheDocument();
-        expect(valueOf("Folder")).toHaveTextContent("C:\\mediamanager\\data\\images");
+        expect(await screen.findByText("/app/data/images")).toBeInTheDocument();
         expect(screen.queryByText("Filesystem")).not.toBeInTheDocument();
     });
 });

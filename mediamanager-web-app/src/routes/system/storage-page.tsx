@@ -3,6 +3,7 @@ import { InfoAlert } from "@/components/common/info-alert";
 import { SystemCard, SystemFact, SystemFacts, SystemNote } from "@/components/common/system-card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useHealth } from "@/hooks/useHealth";
 import { useSystem } from "@/hooks/useSystem";
 import { SystemPageHeader } from "./system-page-header";
 import { deviceKind, formatBytes, freePercent, freeSpaceClassName, pictureCountLabel } from "./system-format";
@@ -53,6 +54,21 @@ function DiskCard({ disk }: { disk: SystemInfoDto["disk"] }) {
                 {/* On the Pi the pictures are a Docker volume: its folder on the Pi is what one finds when logged in. */}
                 <SystemFact label="Folder">{disk.hostPath ?? disk.folder}</SystemFact>
             </SystemFacts>
+        </SystemCard>
+    );
+}
+
+/** Takes the disk's place in development, where the backend would report the PC's disk. */
+function DiskOnlyInProduction() {
+    return (
+        <SystemCard title="Disk">
+            <SystemNote>
+                <InfoAlert title="Only available in production.">
+                    In development the backend runs on your PC, so this would be the PC&apos;s disk. Open this
+                    page in the app on the Raspberry Pi to see its disk. The pictures and the database below
+                    are the ones of this development setup.
+                </InfoAlert>
+            </SystemNote>
         </SystemCard>
     );
 }
@@ -118,12 +134,14 @@ function StorageSkeleton() {
 /** "/system/storage": how full the Pi's disk is and what takes the space (pictures, database). */
 export function StoragePage() {
     const { data: system, isPending } = useSystem();
+    const { isPending: isHealthPending, isDevelopment } = useHealth();
 
     let content = <StorageSkeleton />;
-    if (!isPending && system) {
+    // Waits for the health check, too, so the PC's disk never flashes up in development.
+    if (!isPending && !isHealthPending && system) {
         content = (
             <div className={gridClassName}>
-                <DiskCard disk={system.disk} />
+                {isDevelopment ? <DiskOnlyInProduction /> : <DiskCard disk={system.disk} />}
                 <PicturesCard pictures={system.pictures} />
                 <DatabaseCard database={system.database} />
             </div>

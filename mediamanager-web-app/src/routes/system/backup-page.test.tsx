@@ -51,6 +51,15 @@ describe("BackupPage", () => {
         expect(screen.getByRole("note")).toHaveTextContent("Set MEDIAMANAGER_URL");
     });
 
+    test("explains in development that backups are only reported in production, instead of asking to set them up", async ({ worker }) => {
+        // Without a commit the backend does not run from the Docker image, so not on the Pi.
+        worker.use(healthHandler({ ...operational, commit: null, lastBackupAt: null }));
+        renderPage();
+
+        expect(await screen.findByRole("note")).toHaveTextContent("Only available in production.");
+        expect(screen.queryByText("None yet")).not.toBeInTheDocument();
+    });
+
     test("cannot tell while the database is down", async ({ worker }) => {
         worker.use(healthHandler(degraded));
         renderPage();
