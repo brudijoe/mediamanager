@@ -293,7 +293,10 @@ old code.
   hangs below and the labels stay evenly spaced. Every line is 20px high, text
   or badge, so all rows have the same distance (`fact-rows.layout.test.tsx`);
   a badge that may wrap uses `py-px` to stay that high. A video's rows are in
-  the order Rating, Channel, Video title, Published, Members, Keywords. Deleting and the status are not part of the edit
+  the order Description, Rating, Channel, Video title, Published, Members,
+  Keywords. Its description is only that row, not a big title above (`titleHidden`,
+  `sr-only` h1), so the rows are as high as the thumbnail; a highlight's card
+  shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a
   fact row, and edit (`EditIconButton`) and the trash icon at the bottom
@@ -307,7 +310,7 @@ old code.
   thumbnail, status, copy link, edit and delete in the bar at its bottom
   (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
   `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without
-  a count) with a `DetailMediaCard`, the title and facts beside the
+  a count) with a `DetailMediaCard`, the facts beside the
   thumbnail like an album's header; "Highlights" on the right, like
   To-Watch: the count (no limit shown), cards with the highlight's picture
   (`HighlightPicture`: its own frame, ADR 0027, else a placeholder like
@@ -525,6 +528,15 @@ old code.
   If you use a render *function*, forward its props
   (`render={(props) => <Button {...props} />}`), otherwise click handlers are
   lost.
+- **The highlight dialog** (add and edit) looks like the extension's editor:
+  duration, members, rating, keywords, description; change a field in both.
+  Adding takes start and end in one line ("09:25 ‹ › – 09:50 ‹ ›", `TimeInput`
+  from `@/components/common/time-input`, shared by both; named only for screen
+  readers). Editing only shows the duration, with an `InfoAlert`: it is
+  changed in the extension, where the user sees the scene on YouTube; so are
+  playing and the thumbnail (not shown in the dialog, the card has it). The
+  digit boxes (`TimestampDigitsInput`) are only for the resume time.
+  `fitContent` makes the dialog as high as its content.
 - **Dialog sizes:** shadcn's `DialogContent` defaults to `sm:max-w-sm`
   (384px), which looks like a phone on desktop. Pick one of these widths
   (always with the `sm:` prefix, otherwise the default overrides it):

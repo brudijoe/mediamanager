@@ -55,14 +55,9 @@ const highlight: VideoHighlightDto = {
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
 
-/** The digit boxes of "Start" or "End". */
-function timeBoxes(dialog: HTMLElement, name: string) {
-    return within(within(dialog).getByRole("group", { name })).getAllByRole<HTMLInputElement>("textbox");
-}
-
-/** The time shown in the boxes, e.g. "0525"; empty boxes add nothing. */
-function shownTime(dialog: HTMLElement, name: string) {
-    return timeBoxes(dialog, name).map((box) => box.value).join("");
+/** The field "Start" or "End". */
+function timeField(dialog: HTMLElement, name: string) {
+    return within(dialog).getByRole<HTMLInputElement>("textbox", { name });
 }
 
 function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof VideoHighlightDialog>[0]> = {}) {
@@ -78,10 +73,10 @@ function renderDialog(worker: SetupWorker, props: Partial<Parameters<typeof Vide
         return dialog;
     }
 
-    /** Types digits like "0925" into the boxes of "Start" or "End", from the first box on. */
-    async function typeTime(dialog: HTMLElement, name: string, digits: string) {
-        await user.click(timeBoxes(dialog, name)[0]);
-        await user.keyboard(digits);
+    /** Replaces the time in "Start" or "End"; it is applied when the user leaves the field. */
+    async function typeTime(dialog: HTMLElement, name: string, time: string) {
+        await user.clear(timeField(dialog, name));
+        await user.type(timeField(dialog, name), time);
     }
 
     return { onSave, user, openDialog, typeTime };
@@ -119,8 +114,7 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Edit highlight Funny face");
         expect(within(dialog).getByLabelText("Description")).toHaveValue("Funny face");
-        expect(shownTime(dialog, "Start")).toBe("0525");
-        expect(shownTime(dialog, "End")).toBe("");
+        expect(within(dialog).getByRole("group", { name: "Duration" })).toHaveTextContent("05:25");
         expect(within(dialog).getByRole("button", { name: "SooMin" })).toBePressed();
         expect(within(dialog).getByRole("button", { name: "funny" })).toBePressed();
 
@@ -164,7 +158,7 @@ describe("VideoHighlightDialog", () => {
 
         const next = await openDialog("Add highlight to First video");
         expect(within(next).getByLabelText("Description")).toHaveValue("");
-        expect(shownTime(next, "Start")).toBe("");
+        expect(timeField(next, "Start")).toHaveValue("");
     });
 
     test("rates a highlight from 1 to 10 without a skip", async ({ worker }) => {
@@ -278,7 +272,7 @@ describe("VideoHighlightDialog", () => {
 
         const dialog = await openDialog("Add highlight to First video");
         const order = [
-            within(dialog).getByRole("group", { name: "Start" }),
+            within(dialog).getByRole("textbox", { name: "Start" }),
             within(dialog).getByRole("group", { name: "Members" }),
             within(dialog).getByRole("group", { name: "Keywords" }),
             within(dialog).getByLabelText("Description"),
@@ -289,80 +283,110 @@ describe("VideoHighlightDialog", () => {
         }
     });
 
-    test("prefills the end of a saved scene", async ({ worker }) => {
-        const { openDialog } = renderDialog(worker, { highlight: { ...highlight, description: null, endSeconds: 350 } });
+    test("shows the duration of a saved highlight and keeps it, because only the extension changes it", async ({ worker }) => {
+        // The end is after the video's length, e.g. saved before YouTube gave the right one:
+        // it cannot be fixed here, so it must not block saving either.
+        const { onSave, user, openDialog } = renderDialog(worker, { highlight: { ...highlight, endSeconds: 1800 } });
 
-        const dialog = await openDialog("Edit highlight SooMin · funny");
+        const dialog = await openDialog("Edit highlight Funny face");
+        const duration = within(dialog).getByRole("group", { name: "Duration" });
+        expect(duration).toHaveTextContent("05:25–30:00");
+        expect(within(duration).getByRole("note")).toHaveTextContent("only be changed in the extension");
+        expect(within(duration).queryByRole("textbox")).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Save highlight" }));
 
-        expect(shownTime(dialog, "End")).toBe("0550");
-        expect(within(dialog).getByLabelText("Description")).toHaveValue("");
+        expect(onSave).toHaveBeenCalledWith(7, 3, expect.objectContaining({ positionSeconds: 325, endSeconds: 1800 }), expect.any(Function));
     });
 
-    test("shows the hour boxes only for a video of an hour or more", async ({ worker }) => {
-        const { openDialog } = renderDialog(worker, { video: { ...video, durationSeconds: 3700 } });
+    test("moves the time of a new highlight by a second with the buttons, also in a video of an hour or more", async ({ worker }) => {
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker, { video: { ...video, durationSeconds: 7300 } });
 
         const dialog = await openDialog("Add highlight to First video");
+        await typeTime(dialog, "Start", "1:00:00");
+        await typeTime(dialog, "End", "1:00:10");
+        await user.click(within(dialog).getByRole("button", { name: "Start one second earlier" }));
+        await user.click(within(dialog).getByRole("button", { name: "End one second later" }));
+        expect(timeField(dialog, "Start")).toHaveValue("59:59");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
-        expect(within(dialog).getByRole("group", { name: "Start" })).toContainElement(
-            within(dialog).getAllByRole("textbox", { name: "Hours, digit 1" })[0],
-        );
-        expect(timeBoxes(dialog, "Start")).toHaveLength(5);
+        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ positionSeconds: 3599, endSeconds: 3611 }), expect.any(Function));
     });
 
     test("keeps a typed time within the video's length", async ({ worker }) => {
-        const { openDialog, typeTime } = renderDialog(worker);
+        const { user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         // The video is 26:33 long, so 29:59 becomes its end.
         await typeTime(dialog, "End", "2959");
+        await user.tab();
 
-        expect(shownTime(dialog, "End")).toBe("2633");
+        expect(timeField(dialog, "End")).toHaveValue("26:33");
     });
 
-    test("blocks saving while the start is empty", async ({ worker }) => {
-        const { openDialog, typeTime } = renderDialog(worker);
+    test("asks for a missing start when saving, and saves once it is there", async ({ worker }) => {
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         await typeTime(dialog, "End", "0950");
+        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
-        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter the start of the scene.");
+        expect(timeField(dialog, "Start")).toHaveFocus();
+        expect(onSave).not.toHaveBeenCalled();
+
+        await typeTime(dialog, "Start", "0925");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
+        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ positionSeconds: 565, endSeconds: 590 }), expect.any(Function));
     });
 
-    test("blocks saving while the end is only half typed", async ({ worker }) => {
+    test("does not save the old time when the typed one is no time", async ({ worker }) => {
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await typeTime(dialog, "Start", "9:25");
+        await typeTime(dialog, "Start", "9:75");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
+
+        expect(within(dialog).getByRole("alert")).toHaveTextContent("Enter a time like 09:25.");
+        expect(timeField(dialog, "Start")).toHaveAttribute("aria-invalid", "true");
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test("applies a time with Enter without saving the dialog", async ({ worker }) => {
+        const { onSave, openDialog, typeTime } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        await typeTime(dialog, "Start", "550{Enter}");
+
+        expect(timeField(dialog, "Start")).toHaveValue("05:50");
+        expect(onSave).not.toHaveBeenCalled();
+    });
+
+    test("removes the end when the user empties it", async ({ worker }) => {
         const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         await typeTime(dialog, "Start", "0925");
-        await typeTime(dialog, "End", "09");
-
-        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
-
-        await user.keyboard("50");
+        await typeTime(dialog, "End", "0950");
+        await user.tab();
+        await user.clear(timeField(dialog, "End"));
         await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
-        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ endSeconds: 590 }), expect.any(Function));
+
+        expect(onSave).toHaveBeenCalledWith(7, undefined, expect.objectContaining({ positionSeconds: 565, endSeconds: null }), expect.any(Function));
     });
 
     test("explains why an end cannot be saved", async ({ worker }) => {
-        const { onSave, openDialog, typeTime } = renderDialog(worker);
+        const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 
         const dialog = await openDialog("Add highlight to First video");
         await typeTime(dialog, "Start", "0925");
         await typeTime(dialog, "End", "0925");
+        await user.click(within(dialog).getByRole("button", { name: "Add highlight" }));
 
         expect(within(dialog).getByRole("alert")).toHaveTextContent("The end must be after the start.");
-        expect(timeBoxes(dialog, "End")[0]).toHaveAttribute("aria-invalid", "true");
-        expect(within(dialog).getByRole("button", { name: "Add highlight" })).toBeDisabled();
+        expect(timeField(dialog, "End")).toHaveAttribute("aria-invalid", "true");
         expect(onSave).not.toHaveBeenCalled();
-    });
-
-    test("explains an end saved after the video's length", async ({ worker }) => {
-        // E.g. saved before YouTube gave the right length.
-        const { openDialog } = renderDialog(worker, { highlight: { ...highlight, endSeconds: 1800 } });
-
-        const dialog = await openDialog("Edit highlight Funny face");
-
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("The video is only 26:33 long.");
-        expect(within(dialog).getByRole("button", { name: "Save highlight" })).toBeDisabled();
     });
 
     test("shows the save error from the server and the pending state", async ({ worker }) => {

@@ -1,4 +1,5 @@
-import { useState, type KeyboardEvent } from "react";
+import { useState, type KeyboardEvent, type Ref } from "react";
+import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,6 +12,17 @@ type TimeInputProps = {
     /** The video's length; a time never goes past it. Null while unknown. */
     durationSeconds: number | null;
     onChange: (seconds: number) => void;
+    /** The user emptied the field, for a time that may be missing. Left out, the last time comes back. */
+    onClear?: () => void;
+    /** Tells a form that the typed text is no time (or is one again), so it is not saved with the old one. */
+    onInvalidChange?: (invalid: boolean) => void;
+    /** Marks the field red for a reason only the form knows, e.g. an end before the start. */
+    hasError?: boolean;
+    required?: boolean;
+    /** To move the focus here when the time is missing. */
+    inputRef?: Ref<HTMLInputElement>;
+    /** Height of the field, e.g. "h-7" where a thumb has to hit it. */
+    className?: string;
 };
 
 /** Keeps a time inside the video: not before its start, not after its end. */
@@ -25,26 +37,48 @@ function withinVideo(seconds: number, durationSeconds: number | null): number {
 }
 
 /**
- * A time like "09:25", followed by "one second earlier" and "one second later". A typed
+ * Used by the app's highlight dialog and the extension's overlay. A time like "09:25", followed by "one second earlier" and "one second later". A typed
  * time ("925", "9:25") is applied on Enter or when the field loses the focus; the arrow
  * keys move it by a second, like the buttons.
  */
-export function TimeInput({ label, seconds, durationSeconds, onChange }: TimeInputProps) {
+export function TimeInput({
+    label,
+    seconds,
+    durationSeconds,
+    onChange,
+    onClear,
+    onInvalidChange,
+    hasError = false,
+    required = false,
+    inputRef,
+    className,
+}: TimeInputProps) {
     const formatted = seconds === null ? "" : formatYouTubeTimestamp(seconds);
     // Null while the user is not typing, so a time set with a button shows up at once.
     const [draft, setDraft] = useState<string | null>(null);
     const [invalid, setInvalid] = useState(false);
 
+    function changeInvalid(next: boolean) {
+        setInvalid(next);
+        onInvalidChange?.(next);
+    }
+
     function commit() {
         if (draft === null) {
             return;
         }
-        const parsed = parseYouTubeTimestamp(draft);
-        if (parsed === null) {
-            setInvalid(draft.trim() !== "");
+        if (draft.trim() === "") {
+            changeInvalid(false);
+            setDraft(null);
+            onClear?.();
             return;
         }
-        setInvalid(false);
+        const parsed = parseYouTubeTimestamp(draft);
+        if (parsed === null) {
+            changeInvalid(true);
+            return;
+        }
+        changeInvalid(false);
         setDraft(null);
         onChange(withinVideo(parsed, durationSeconds));
     }
@@ -53,13 +87,15 @@ export function TimeInput({ label, seconds, durationSeconds, onChange }: TimeInp
         if (seconds === null) {
             return;
         }
-        setInvalid(false);
+        changeInvalid(false);
         setDraft(null);
         onChange(withinVideo(seconds + change, durationSeconds));
     }
 
     function handleKeyDown(event: KeyboardEvent<HTMLInputElement>) {
         if (event.key === "Enter") {
+            // Only applies the time; in a dialog, Enter would also save the form with the old one.
+            event.preventDefault();
             commit();
             return;
         }
@@ -80,12 +116,14 @@ export function TimeInput({ label, seconds, durationSeconds, onChange }: TimeInp
         <>
             {/* As low as the badge that shows where a playing highlight stands ("09:30 / 09:50"). */}
             <Input
-                className="h-5 w-14 rounded-md px-1 py-0 text-center font-mono text-xs tabular-nums md:text-xs"
+                ref={inputRef}
+                className={cn("h-5 w-14 rounded-md px-1 py-0 text-center font-mono text-xs tabular-nums md:text-xs", className)}
                 aria-label={label}
                 value={draft ?? formatted}
                 placeholder="--:--"
                 inputMode="numeric"
-                aria-invalid={invalid}
+                aria-required={required}
+                aria-invalid={invalid || hasError}
                 onChange={(event) => setDraft(event.target.value)}
                 onBlur={commit}
                 onKeyDown={handleKeyDown}

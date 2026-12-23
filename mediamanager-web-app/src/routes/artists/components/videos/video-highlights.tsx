@@ -42,7 +42,7 @@ type HighlightCardProps = {
 
 /**
  * One highlight, built like the cards in the To-Watch column: its picture (or a placeholder)
- * first, with the time at the bottom left and edit and delete at the right, then the title and
+ * first, with the time at the bottom left and edit and delete at the right, then description,
  * rating, members and keywords. The picture starts level with the video's thumbnail beside it.
  */
 function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
@@ -113,42 +113,39 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                             </ThumbnailControls>
                         </div>
                         <div className="min-w-44 flex-1 space-y-3">
-                            <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
-                                {title}
-                            </h3>
-                            {/* Only what was saved: empty rows would make the narrow column long. */}
-                            {(highlight.rating !== null || highlight.members.length > 0 || highlight.keywords.length > 0) && (
-                                <DetailList>
-                                    {/* First, like on the video's own card. */}
-                                    {highlight.rating !== null && (
-                                        <DetailRow label="Rating">
-                                            <RatingBadge rating={highlight.rating} />
-                                        </DetailRow>
-                                    )}
-                                    {highlight.members.length > 0 && (
-                                        <DetailRow label="Members">
-                                            <HighlightMembers members={highlight.members} videoArtistName={video.artistName} />
-                                        </DetailRow>
-                                    )}
-                                    {highlight.keywords.length > 0 && (
-                                        <DetailRow label="Keywords">
-                                            <span className="flex flex-wrap gap-1">
-                                                {highlight.keywords.map((keyword) => (
-                                                    // Opens the artist's highlights searched for it, like a video's keyword opens its videos.
-                                                    // A video on its page always has an artist; the check only satisfies the type.
-                                                    <Badge
-                                                        key={keyword}
-                                                        variant="secondary"
-                                                        render={video.artistName ? <Link to={artistSearchPath(video.artistName, "highlights", keyword)} /> : undefined}
-                                                    >
-                                                        {keyword}
-                                                    </Badge>
-                                                ))}
-                                            </span>
-                                        </DetailRow>
-                                    )}
-                                </DetailList>
-                            )}
+                            {/* Only names the card for screen readers; the description row shows it. */}
+                            <h3 className="sr-only">{title}</h3>
+                            <DetailList>
+                                <DetailRow label="Description">{highlight.description?.trim() || "—"}</DetailRow>
+                                {/* The others only when saved: empty rows would make the narrow column long. */}
+                                {highlight.rating !== null && (
+                                    <DetailRow label="Rating">
+                                        <RatingBadge rating={highlight.rating} />
+                                    </DetailRow>
+                                )}
+                                {highlight.members.length > 0 && (
+                                    <DetailRow label="Members">
+                                        <HighlightMembers members={highlight.members} videoArtistName={video.artistName} />
+                                    </DetailRow>
+                                )}
+                                {highlight.keywords.length > 0 && (
+                                    <DetailRow label="Keywords">
+                                        <span className="flex flex-wrap gap-1">
+                                            {highlight.keywords.map((keyword) => (
+                                                // Opens the artist's highlights searched for it, like a video's keyword opens its videos.
+                                                // A video on its page always has an artist; the check only satisfies the type.
+                                                <Badge
+                                                    key={keyword}
+                                                    variant="secondary"
+                                                    render={video.artistName ? <Link to={artistSearchPath(video.artistName, "highlights", keyword)} /> : undefined}
+                                                >
+                                                    {keyword}
+                                                </Badge>
+                                            ))}
+                                        </span>
+                                    </DetailRow>
+                                )}
+                            </DetailList>
                             <FieldError>{saveError}</FieldError>
                         </div>
                     </div>

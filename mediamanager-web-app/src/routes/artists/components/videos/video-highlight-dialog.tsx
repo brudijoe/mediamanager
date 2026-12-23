@@ -1,4 +1,4 @@
-import { useState, type SubmitEvent } from "react";
+import { useRef, useState, type SubmitEvent } from "react";
 import { cn } from "cn";
 import { PendingLabel } from "@/components/common/pending-label";
 import { playerControlClassName } from "@/components/common/player-control";
@@ -13,17 +13,13 @@ import {
     DialogClose,
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
-import { Field, FieldError, FieldLabel, FieldLegend, FieldSet, FieldTitle } from "@/components/ui/field";
+import { TimeInput } from "@/components/common/time-input";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
+import { InfoAlert } from "@/components/common/info-alert";
 import { WarningAlert } from "@/components/common/warning-alert";
-import {
-    formatYouTubeTimestamp,
-    secondsToTimestampDigits,
-    timestampDigitsToSeconds,
-    timestampHourDigits,
-} from "@/lib/youtube-timestamp";
-import { TimestampDigitsInput } from "@/pages/timestamp-digits-input";
-import { followMembersAndKeywords, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
+import { followMembersAndKeywords, formatHighlightTime, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
 type VideoHighlightDialogProps = {
     video: VideoDto;
@@ -51,20 +47,24 @@ function triggerLook(isEdit: boolean, onThumbnail: boolean) {
     return { variant: "ghost", size: "icon-sm", className: undefined } as const;
 }
 
-/** One entry per digit box; no saved time gives empty boxes. */
-function toDigits(seconds: number | null | undefined, hourDigits: number): string[] {
-    if (seconds === null || seconds === undefined) {
-        return [];
+const NOT_A_TIME = "Enter a time like 09:25.";
+
+/** Why the start cannot be saved, or "" when it is fine. A missing one is only an error after a save attempt. */
+function startError(startSeconds: number | null, invalid: boolean, saveAttempted: boolean) {
+    if (invalid) {
+        return NOT_A_TIME;
     }
-    return secondsToTimestampDigits(seconds, hourDigits).split("");
+    if (startSeconds === null && saveAttempted) {
+        return "Enter the start of the scene.";
+    }
+    return "";
 }
 
-function isEmpty(digits: string[]) {
-    return digits.every((digit) => digit === "");
-}
-
-/** Why the end cannot be saved, or "" when it is empty, still being typed, or fine. */
-function endError(endSeconds: number | null, startSeconds: number | null, durationSeconds: number | null) {
+/** Why the end cannot be saved, or "" when it is empty (it is optional) or fine. */
+function endError(endSeconds: number | null, invalid: boolean, startSeconds: number | null, durationSeconds: number | null) {
+    if (invalid) {
+        return NOT_A_TIME;
+    }
     if (endSeconds === null) {
         return "";
     }
@@ -79,7 +79,9 @@ function endError(endSeconds: number | null, startSeconds: number | null, durati
 
 /**
  * Dialog for creating or editing a video highlight: a scene from start to end,
- * with members, an optional rating, keywords, and an optional description.
+ * with members, an optional rating, keywords, and an optional description. Built like the
+ * extension's editor (scene-fields.tsx), without what needs the player beside it. The times of
+ * a saved highlight are only shown: just the extension on YouTube shows the scene they cut.
  */
 export function VideoHighlightDialog({
     video,
@@ -91,24 +93,20 @@ export function VideoHighlightDialog({
 }: VideoHighlightDialogProps) {
     const [open, setOpen] = useState(false);
     const [description, setDescription] = useState(highlight?.description ?? "");
-    // Hour boxes only for long videos; the saved times count too, in case the duration is unknown or wrong.
-    const hourDigits = timestampHourDigits(Math.max(
-        video.durationSeconds ?? 0,
-        highlight?.positionSeconds ?? 0,
-        highlight?.endSeconds ?? 0,
-    ));
-    const [startDigits, setStartDigits] = useState(toDigits(highlight?.positionSeconds, hourDigits));
-    const [endDigits, setEndDigits] = useState(toDigits(highlight?.endSeconds, hourDigits));
+    // Only for a new highlight; a saved one keeps its times.
+    const [startSeconds, setStartSeconds] = useState<number | null>(null);
+    const [endSeconds, setEndSeconds] = useState<number | null>(null);
+    // The typed text is no time. Without this, saving would silently keep the time from before.
+    const [startInvalid, setStartInvalid] = useState(false);
+    const [endInvalid, setEndInvalid] = useState(false);
+    const [saveAttempted, setSaveAttempted] = useState(false);
+    const startField = useRef<HTMLInputElement>(null);
+    const endField = useRef<HTMLInputElement>(null);
     const [memberIds, setMemberIds] = useState(highlight?.members.map((member) => member.id) ?? []);
     const [keywords, setKeywords] = useState(highlight?.keywords ?? []);
     const [rating, setRating] = useState(highlight?.rating ?? null);
-    // Null while a box is still empty.
-    const positionSeconds = timestampDigitsToSeconds(startDigits.join(""), hourDigits);
-    const endSeconds = timestampDigitsToSeconds(endDigits.join(""), hourDigits);
-    const endMessage = endError(endSeconds, positionSeconds, video.durationSeconds);
-    // The end is optional, but a half typed one would be lost, so it must be complete or empty.
-    const endComplete = isEmpty(endDigits) || endSeconds !== null;
-    const canSave = positionSeconds !== null && endComplete && !endMessage;
+    const startMessage = startError(startSeconds, startInvalid, saveAttempted);
+    const endMessage = endError(endSeconds, endInvalid, startSeconds, video.durationSeconds);
     // Shows the name the highlight gets without a description, so the field can stay empty.
     const selectedMembers = video.members.filter((member) => memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords });
@@ -125,15 +123,29 @@ export function VideoHighlightDialog({
 
     function submit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
-        // The button stays disabled until the times can be saved, so this only tells TypeScript.
-        if (positionSeconds === null || !canSave) {
+        if (highlight) {
+            // The current times, also when the extension changed them while this dialog was open.
+            save(highlight.positionSeconds, highlight.endSeconds);
             return;
         }
 
+        setSaveAttempted(true);
+        if (startSeconds === null || startInvalid) {
+            startField.current?.focus();
+            return;
+        }
+        if (endMessage) {
+            endField.current?.focus();
+            return;
+        }
+        save(startSeconds, endSeconds);
+    }
+
+    function save(positionSeconds: number, savedEndSeconds: number | null) {
         onSave(video.id, highlight?.id, {
             description: description.trim() || null,
             positionSeconds,
-            endSeconds,
+            endSeconds: savedEndSeconds,
             rating,
             memberIds,
             keywords,
@@ -143,8 +155,11 @@ export function VideoHighlightDialog({
     /** Opens with the saved highlight, or empty for a new one, never with changes left from last time. */
     function openDialog() {
         setDescription(highlight?.description ?? "");
-        setStartDigits(toDigits(highlight?.positionSeconds, hourDigits));
-        setEndDigits(toDigits(highlight?.endSeconds, hourDigits));
+        setStartSeconds(null);
+        setEndSeconds(null);
+        setStartInvalid(false);
+        setEndInvalid(false);
+        setSaveAttempted(false);
         setMemberIds(highlight?.members.map((member) => member.id) ?? []);
         setKeywords(highlight?.keywords ?? []);
         setRating(highlight?.rating ?? null);
@@ -178,44 +193,65 @@ export function VideoHighlightDialog({
                 title={highlight ? "Edit highlight" : "Add highlight"}
                 description={`Save a scene from ${video.title || "this video"}.`}
                 onSubmit={submit}
+                // Required times are checked in submit(), which shows why and moves the focus there.
+                noValidate
+                fitContent
                 footer={
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
-                        <Button type="submit" disabled={isPending || !canSave}>
+                        <Button type="submit" disabled={isPending}>
                             <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
                         </Button>
                     </>
                 }
             >
-                {/* Start and end side by side while they fit: together they read as one scene. */}
-                <div className="flex flex-wrap gap-x-6 gap-y-3">
-                    {/* The boxes are named by their group, so the visible title is not read twice. */}
-                    <Field className="w-auto gap-2">
-                        <FieldTitle aria-hidden="true">Start (required)</FieldTitle>
-                        <TimestampDigitsInput
-                            label="Start"
-                            digits={startDigits}
-                            hourDigits={hourDigits}
-                            maxSeconds={video.durationSeconds}
-                            invalid={false}
-                            compact
-                            onChange={setStartDigits}
-                        />
-                    </Field>
-                    <Field className="w-auto gap-2">
-                        <FieldTitle aria-hidden="true">End</FieldTitle>
-                        <TimestampDigitsInput
-                            label="End"
-                            digits={endDigits}
-                            hourDigits={hourDigits}
-                            maxSeconds={video.durationSeconds}
-                            invalid={Boolean(endMessage)}
-                            compact
-                            onChange={setEndDigits}
-                        />
-                    </Field>
-                </div>
-                <FieldError>{endMessage}</FieldError>
+                <FieldSet className="gap-2">
+                    <FieldLegend variant="label">Duration</FieldLegend>
+                    {highlight ? (
+                        <>
+                            <p className="font-mono text-sm tabular-nums">{formatHighlightTime(highlight)}</p>
+                            <InfoAlert title="The duration can only be changed in the extension.">
+                                There you see the scene on YouTube while you change it.
+                            </InfoAlert>
+                        </>
+                    ) : (
+                        <>
+                            {/* "from – to" in one line, like "09:25–09:50" in the lists. */}
+                            <div className="flex flex-wrap items-center gap-2">
+                                <div className="flex items-center">
+                                    <TimeInput
+                                        label="Start"
+                                        seconds={startSeconds}
+                                        durationSeconds={video.durationSeconds}
+                                        onChange={setStartSeconds}
+                                        onClear={() => setStartSeconds(null)}
+                                        onInvalidChange={setStartInvalid}
+                                        hasError={Boolean(startMessage)}
+                                        required
+                                        inputRef={startField}
+                                        className="h-7"
+                                    />
+                                </div>
+                                <span aria-hidden="true" className="text-muted-foreground">–</span>
+                                <div className="flex items-center">
+                                    <TimeInput
+                                        label="End"
+                                        seconds={endSeconds}
+                                        durationSeconds={video.durationSeconds}
+                                        onChange={setEndSeconds}
+                                        onClear={() => setEndSeconds(null)}
+                                        onInvalidChange={setEndInvalid}
+                                        hasError={Boolean(endMessage)}
+                                        inputRef={endField}
+                                        className="h-7"
+                                    />
+                                </div>
+                            </div>
+                            <FieldError>{startMessage}</FieldError>
+                            <FieldError>{endMessage}</FieldError>
+                        </>
+                    )}
+                </FieldSet>
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Members</FieldLegend>
                     {video.members.length > 0 ? (
@@ -254,7 +290,7 @@ export function VideoHighlightDialog({
                         onChange={(next) => changeChoice(memberIds, next)}
                     />
                 </FieldSet>
-                <Field>
+                <Field className="gap-2">
                     <FieldLabel htmlFor={`highlight-description-${idSuffix}`}>
                         Description
                     </FieldLabel>
@@ -265,7 +301,8 @@ export function VideoHighlightDialog({
                         value={description}
                         savedValue={highlight?.description?.trim() ?? ""}
                         onValueChange={setDescription}
-                        className="resize-y"
+                        // As high as its text; it grows a little with longer text, then scrolls, like in the extension.
+                        className="max-h-24 resize-none"
                     />
                 </Field>
                 <FieldError>{error}</FieldError>

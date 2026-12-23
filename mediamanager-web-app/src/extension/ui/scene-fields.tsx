@@ -9,8 +9,8 @@ import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { RatingChoice } from "@/components/common/rating-choice";
+import { TimeInput } from "@/components/common/time-input";
 import { KeywordPicker } from "./keyword-picker";
-import { TimeInput } from "./time-input";
 
 export type SceneChanges = Partial<Omit<Scene, "id">>;
 

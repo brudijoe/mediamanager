@@ -5,6 +5,8 @@ import { cn } from "cn";
 type DetailMediaCardProps = {
     /** The page title, beside the picture. */
     title: string;
+    /** Only for screen readers, when a row already shows it (a video's description). */
+    titleHidden?: boolean;
     /** The picture. A video's thumbnail also carries the actions in its bar. */
     media: ReactNode;
     /** The rows, as DetailRow elements. */
@@ -21,7 +23,7 @@ type DetailMediaCardProps = {
  * get less than 176px. The small card padding (12px) matches the cards of a
  * `StatusBoard` column, so the picture starts level with theirs.
  */
-export function DetailMediaCard({ title, media, actions, children, footer }: DetailMediaCardProps) {
+export function DetailMediaCard({ title, titleHidden = false, media, actions, children, footer }: DetailMediaCardProps) {
     return (
         <Card size="sm">
             <CardContent className="space-y-3">
@@ -31,7 +33,9 @@ export function DetailMediaCard({ title, media, actions, children, footer }: Det
                     <div className="flex min-w-0 flex-1 flex-wrap items-start gap-4">
                         {media}
                         <div className="min-w-44 flex-1 space-y-3">
-                            <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>
+                            {titleHidden
+                                ? <h1 className="sr-only">{title}</h1>
+                                : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
                             <DetailList>{children}</DetailList>
                         </div>
                     </div>

@@ -34,17 +34,16 @@ import { VideoDetailThumbnail } from "./video-detail-thumbnail";
 
 type VideoStatus = VideoDto["status"];
 
-/** The video card while loading: thumbnail, beside it the title and six fact rows, like the real card. */
+/** The video card while loading: thumbnail, beside it seven fact rows, like the real card. */
 function VideoCardSkeleton() {
     return (
         <Card size="sm">
             <CardContent>
-                {/* Wraps like DetailMediaCard: title and rows sit beside the thumbnail when they fit. */}
+                {/* Wraps like DetailMediaCard: the rows sit beside the thumbnail when they fit. */}
                 <div className="flex flex-wrap items-start gap-4">
                     <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
-                    <div className="min-w-44 flex-1 space-y-3">
-                        <Skeleton className="h-8 w-2/3" />
-                        {Array.from({ length: 6 }, (_, index) => (
+                    <div className="min-w-44 flex-1 space-y-2">
+                        {Array.from({ length: 7 }, (_, index) => (
                             <Skeleton key={index} className="h-5 w-3/4" />
                         ))}
                     </div>
@@ -54,7 +53,7 @@ function VideoCardSkeleton() {
     );
 }
 
-/** One highlight card while loading: its picture, with the title beside or below it like the real card. */
+/** One highlight card while loading: its picture, with a row beside or below it like the real card. */
 function HighlightCardSkeleton() {
     return (
         <Card size="sm">
@@ -178,6 +177,8 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                     <StatusSection title="Video" icon={<Video aria-hidden="true" className="size-4 text-section-videos" />}>
                         <DetailMediaCard
                             title={name}
+                            // The description row says it, so the rows start level with the thumbnail.
+                            titleHidden
                             media={(
                                 <VideoDetailThumbnail
                                     video={video}
@@ -212,6 +213,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                             // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
                             footer={<FieldError>{statusMutation.error?.message}</FieldError>}
                         >
+                            <DetailRow label="Description">{video.description?.trim() || "—"}</DetailRow>
                             <DetailRow label="Rating">
                                 <RatingBadge rating={video.rating} skipped={video.skipped} />
                             </DetailRow>

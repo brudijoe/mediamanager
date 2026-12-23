@@ -25,6 +25,8 @@ type ScrollableDialogContentProps = {
     /** Skips the browser's own check, for forms that show their errors next to each field. */
     noValidate?: boolean;
     size?: keyof typeof sizeClassNames;
+    /** As high as its content, for a short form that would leave the fixed height half empty. */
+    fitContent?: boolean;
     children: ReactNode;
 };
 
@@ -39,12 +41,14 @@ export function ScrollableDialogContent({
     onSubmit,
     noValidate,
     size = "2xl",
+    fitContent = false,
     children,
 }: ScrollableDialogContentProps) {
     // The fixed height keeps the dialog from jumping while content loads;
     // max-h keeps it on screen on short phones.
     const contentClassName = cn(
-        "h-[min(90dvh,48rem)] max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden",
+        !fitContent && "h-[min(90dvh,48rem)]",
+        "max-h-[calc(100dvh-2rem)] grid-rows-[minmax(0,1fr)] overflow-hidden",
         sizeClassNames[size],
     );
     // Three rows: header, scrolling body (takes the rest), footer.

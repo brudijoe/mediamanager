@@ -73,9 +73,9 @@ function startBackend(worker: SetupWorker, videos: VideoDto[] = [video]) {
     return backend;
 }
 
-/** The value next to a label in the video's facts card, e.g. "Rating". The highlights have labels too. */
+/** The value next to a label in the video's facts card, e.g. "Rating". The first one: the highlights below have the same labels. */
 function detailValue(label: string) {
-    return screen.getByText(label, { selector: "[data-slot=card] dt" }).nextElementSibling;
+    return screen.getAllByText(label, { selector: "[data-slot=card] dt" })[0].nextElementSibling;
 }
 
 describe("VideoDetailPage", () => {
@@ -94,11 +94,12 @@ describe("VideoDetailPage", () => {
         expect(screen.getByRole("button", { name: "Edit video" })).toBeInTheDocument();
     });
 
-    test("shows rating, date, channel, title, members and keywords", async ({ worker }) => {
+    test("shows description, rating, date, channel, title, members and keywords", async ({ worker }) => {
         startBackend(worker);
         renderVideoPage();
 
         await screen.findByRole("heading", { level: 1 });
+        expect(detailValue("Description")).toHaveTextContent("Funny dance practice");
         expect(detailValue("Rating")).toHaveTextContent("9");
         expect(detailValue("Published")).toHaveTextContent("12.03.2026");
         expect(detailValue("Channel")).toHaveTextContent("Example Channel");
@@ -145,7 +146,7 @@ describe("VideoDetailPage", () => {
         // Only the count: the backend's limit of 100 is never reached in practice.
         expect(await screen.findByRole("heading", { level: 2, name: "Highlights 1" })).toBeInTheDocument();
         const highlights = screen.getByRole("list", { name: "Highlights" });
-        expect(within(highlights).getByText("Funny Face")).toBeInTheDocument();
+        expect(within(highlights).getByText("Funny Face", { selector: "dd" })).toBeInTheDocument();
         expect(within(highlights).getByRole("button", { name: "Open Funny Face at 01:05 on YouTube" })).toBeInTheDocument();
         expect(within(highlights).getByRole("button", { name: "Edit highlight Funny Face" })).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Add highlight to Dance Practice" })).toBeInTheDocument();
@@ -280,7 +281,7 @@ describe("VideoDetailPage", () => {
 
         // The page behind the dialog is hidden from screen readers until it closes.
         const highlights = await screen.findByRole("list", { name: "Highlights" });
-        expect(await within(highlights).findByText("Funniest Face")).toBeInTheDocument();
+        expect(await within(highlights).findByText("Funniest Face", { selector: "dd" })).toBeInTheDocument();
         expect(backend.videos[0].highlights?.[0]).toMatchObject({ id: 10, description: "Funniest Face", positionSeconds: 65 });
     });
 

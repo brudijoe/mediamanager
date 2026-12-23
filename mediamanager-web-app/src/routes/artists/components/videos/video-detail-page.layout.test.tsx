@@ -40,13 +40,12 @@ function renderVideoPage() {
     );
 }
 
-/** The boxes of the thumbnail and of the title and facts beside it. */
+/** The boxes of the thumbnail and of the facts beside it. */
 async function measure() {
     const facts = (await screen.findByText("Published", { selector: "dt" })).closest("dl")!;
     const text = facts.parentElement!;
     return {
         thumbnail: text.previousElementSibling!.getBoundingClientRect(),
-        title: screen.getByRole("heading", { level: 1 }).getBoundingClientRect(),
         facts: facts.getBoundingClientRect(),
     };
 }
@@ -63,15 +62,15 @@ async function findFacts() {
 }
 
 describe("VideoDetailPage layout", () => {
-    test("puts the title and facts beside the thumbnail, the title level with its top", async ({ worker }) => {
+    test("puts the facts beside the thumbnail, level with its top and about as high", async ({ worker }) => {
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         await page.viewport(1920, 1000);
         renderVideoPage();
 
-        const { thumbnail, title, facts } = await measure();
-        expect(title.left).toBeGreaterThan(thumbnail.right);
-        expect(title.top).toBe(thumbnail.top);
-        expect(facts.top).toBeGreaterThan(title.bottom);
+        const { thumbnail, facts } = await measure();
+        expect(facts.left).toBeGreaterThan(thumbnail.right);
+        expect(facts.top).toBe(thumbnail.top);
+        expect(Math.abs(facts.height - thumbnail.height)).toBeLessThan(20);
     });
 
     test("starts the first highlight's picture level with the video's thumbnail", async ({ worker }) => {
@@ -121,10 +120,10 @@ describe("VideoDetailPage layout", () => {
         const { thumbnail } = await measure();
         const list = screen.getByRole("list", { name: "Highlights" });
         const picture = list.querySelector("img")!.getBoundingClientRect();
-        const title = screen.getByRole("heading", { level: 3, name: "Dance break" }).getBoundingClientRect();
+        const description = screen.getByText("Dance break", { selector: "dd" }).getBoundingClientRect();
         expect(picture.width).toBe(thumbnail.width);
-        expect(title.left).toBeGreaterThan(picture.right);
-        expect(title.top).toBe(picture.top);
+        expect(description.left).toBeGreaterThan(picture.right);
+        expect(description.top).toBe(picture.top);
     });
 
     test("the video card keeps its height next to a long highlights column", async ({ worker }) => {
@@ -159,14 +158,13 @@ describe("VideoDetailPage layout", () => {
     });
 
     // The thumbnail takes the whole width of the phone, so the facts follow below it.
-    test("puts the title and facts below the full-width thumbnail on the 432px phone", async ({ worker }) => {
+    test("puts the facts below the full-width thumbnail on the 432px phone", async ({ worker }) => {
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         await page.viewport(432, 900);
         renderVideoPage();
 
-        const { thumbnail, title, facts } = await measure();
-        expect(title.top).toBeGreaterThanOrEqual(thumbnail.bottom);
-        expect(title.left).toBe(thumbnail.left);
+        const { thumbnail, facts } = await measure();
+        expect(facts.top).toBeGreaterThanOrEqual(thumbnail.bottom);
         expect(facts.left).toBe(thumbnail.left);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
