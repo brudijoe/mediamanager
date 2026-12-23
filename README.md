@@ -234,6 +234,8 @@ erDiagram
     artists ||--o{ members : "has"
     idols |o--o{ members : "is"
     artists ||--o{ youtube_channels : "has"
+    youtube_channels ||--o{ youtube_channel_members : ""
+    members ||--o{ youtube_channel_members : ""
     artists |o--o{ videos : "assigned to"
     videos ||--o{ video_members : ""
     members ||--o{ video_members : ""
@@ -266,6 +268,10 @@ erDiagram
         int artistId FK
         text url
         text type
+    }
+    youtube_channel_members {
+        int channelId PK, FK
+        int memberId PK, FK
     }
     videos {
         int id PK
@@ -304,6 +310,10 @@ erDiagram
         int id PK
         int albumId FK
         int position
+    }
+    backups {
+        int id PK
+        timestamp finishedAt
     }
 ```
 
@@ -351,7 +361,9 @@ other local PostgreSQL services. Keep `.env` private; only commit
    folder in `drizzle/` with the SQL; read it. For a rename it asks whether
    the column was renamed or replaced.
 3. Restart the backend; it applies the migration, as it will on the Pi.
-4. Commit the schema change together with the new `drizzle/` folder. CI fails
+4. Check the diagram under [Database](#database): add new tables and
+   relations, and update changed keys and columns.
+5. Commit the schema change together with the new `drizzle/` folder. CI fails
    if a schema change has no migration.
 
 While still experimenting with a schema, `db:push` changes the local database

@@ -10,7 +10,8 @@ Mediamanager saves YouTube videos and organizes them by artist. See
   `jsonBody(schema, message)` from `src/lib/validation.ts`; read them with
   `context.req.valid('json')`, never with `context.req.json()`.
   Schema changes need a migration: change `src/db/schema.ts`, run
-  `npm --prefix mediamanager-backend run db:generate`, and commit the new
+  `npm --prefix mediamanager-backend run db:generate`, check the data model
+  (the `erDiagram` under "Database") in `README.md`, and commit the new
   `drizzle/` folder. The backend applies migrations at startup
   (`src/db/migrate.ts`); never edit a migration that is already committed.
 - `mediamanager-web-app/` – React 19 + Vite + Tailwind v4 + shadcn (`base-nova`
