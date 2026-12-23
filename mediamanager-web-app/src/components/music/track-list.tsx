@@ -1,4 +1,5 @@
 import { CirclePlay, Clock, Star, Video } from "lucide-react";
+import { roundedTableBodyClassName } from "@/components/common/rounded-rows";
 import { TrackPerformers } from "@/components/music/track-performers";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -140,7 +141,7 @@ export function TrackList({ album }: TrackListProps) {
                         </TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className={roundedTableBodyClassName}>
                     {album.tracks.map((track) => (
                         <TableRow key={track.id}>
                             <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>

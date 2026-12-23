@@ -368,6 +368,12 @@ old code.
   `CollapsibleBox` (8px, too), so the text lines up with the box's title. A long
   text (a highlight's video) is the last item of its info line; the video's
   name is left out when it is the highlight's title (often, ADR 0025).
+- **Hover on rows:** the first row of a list is round at the top, the last one
+  at the bottom (a single row both), so the hover background fits the card's
+  round corners. Below a table's header row the first row stays square, or a
+  gap to the header's line would show. `RowList`, `SystemFacts` and the tables use the classes from
+  `@/components/common/rounded-rows`; a new list or table does, too. A table's
+  header row has no hover (`hover:bg-transparent`).
 - **Cards that open a page** (artists, members, channels, related artists,
   sections) are always a `SectionCard` in a `SectionCardGrid`, never built by hand.
 - **Artist and member pages** show the name and picture only on an

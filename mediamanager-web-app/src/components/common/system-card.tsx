@@ -1,4 +1,6 @@
 import type { ReactNode } from "react";
+import { cn } from "cn";
+import { roundedRowClassName } from "@/components/common/rounded-rows";
 import { Card } from "@/components/ui/card";
 
 type SystemCardProps = {
@@ -36,7 +38,7 @@ type SystemFactProps = {
  */
 export function SystemFact({ label, children }: SystemFactProps) {
     return (
-        <div className="flex items-start justify-between gap-4 p-2 transition-colors hover:bg-muted/50">
+        <div className={cn("flex items-start justify-between gap-4 p-2 transition-colors hover:bg-muted/50", roundedRowClassName)}>
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
             {/* min-w-0 lets a long value (a path) wrap instead of widening the card on a phone.
                 *:align-top keeps a row with a badge as high as a row of text (like DetailRow). */}

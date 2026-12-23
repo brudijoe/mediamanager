@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Tags } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { roundedTableBodyClassName } from "@/components/common/rounded-rows";
 import { SortButton } from "@/components/common/sort-button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -95,7 +96,7 @@ export function KeywordTable() {
                 </colgroup>
                 <TableHeader>
                     {/* Small screens hide the count columns, so all sort buttons share one row as wide as the table. */}
-                    <TableRow className="sm:hidden">
+                    <TableRow className="hover:bg-transparent sm:hidden">
                         <TableHead colSpan={2} aria-sort={ariaSort(sort, "name")}>
                             <div className="flex flex-wrap gap-x-2">
                                 {sortButton("name")}
@@ -104,7 +105,7 @@ export function KeywordTable() {
                             </div>
                         </TableHead>
                     </TableRow>
-                    <TableRow className="hidden sm:table-row">
+                    <TableRow className="hidden hover:bg-transparent sm:table-row">
                         <TableHead aria-sort={ariaSort(sort, "name")}>{sortButton("name")}</TableHead>
                         <TableHead aria-sort={ariaSort(sort, "videos")} className="text-center">
                             {sortButton("videos", true)}
@@ -117,7 +118,7 @@ export function KeywordTable() {
                         </TableHead>
                     </TableRow>
                 </TableHeader>
-                <TableBody>
+                <TableBody className={roundedTableBodyClassName}>
                     {sortKeywords(keywords, sort).map((keyword) => (
                         <KeywordRow key={keyword.id} keyword={keyword} />
                     ))}

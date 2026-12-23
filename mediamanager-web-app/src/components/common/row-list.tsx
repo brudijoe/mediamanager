@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { MetaLine } from "@/components/common/meta-line";
+import { roundedRowClassName } from "@/components/common/rounded-rows";
 
 type RowListProps = {
     /** Names the list for screen readers, e.g. "tripleS videos from 2026". */
@@ -29,10 +30,10 @@ type LinkRowProps = {
 /** One row that opens a page as a whole: picture, title and a short info line. */
 export function LinkRow({ to, picture, title, meta }: LinkRowProps) {
     return (
-        <li>
+        <li className={roundedRowClassName}>
             <Link
                 to={to}
-                className="flex items-center gap-3 p-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className="flex items-center gap-3 rounded-[inherit] p-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
                 {picture}
                 <span className="min-w-0 flex-1">

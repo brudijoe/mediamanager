@@ -3,6 +3,7 @@ import { CirclePlay, Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
+import { roundedRowClassName } from "@/components/common/rounded-rows";
 import { RowList } from "@/components/common/row-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -18,7 +19,7 @@ function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) 
     const { track, album } = song;
 
     return (
-        <li className="flex items-center gap-2 p-2 transition-colors hover:bg-muted/50 sm:gap-3">
+        <li className={cn("flex items-center gap-2 p-2 transition-colors hover:bg-muted/50 sm:gap-3", roundedRowClassName)}>
             <span className="min-w-0 flex-1">
                 <span className="block break-words font-semibold leading-snug">{track.title}</span>
                 <MetaLine

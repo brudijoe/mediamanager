@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { format } from "date-fns";
 import { cn } from "cn";
+import { roundedStackedTableBodyClassName } from "@/components/common/rounded-rows";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { weekNumber } from "./coverage-history";
 
@@ -21,14 +22,14 @@ export function WeekTable({ label, columns, children }: WeekTableProps) {
     return (
         <Table aria-label={label} className="block sm:table">
             <TableHeader className="hidden sm:table-header-group">
-                <TableRow>
+                <TableRow className="hover:bg-transparent">
                     <TableHead>Week</TableHead>
                     {columns.map((column) => (
                         <TableHead key={column}>{column}</TableHead>
                     ))}
                 </TableRow>
             </TableHeader>
-            <TableBody className="block sm:table-row-group">{children}</TableBody>
+            <TableBody className={cn("block sm:table-row-group", roundedStackedTableBodyClassName)}>{children}</TableBody>
         </Table>
     );
 }
