@@ -151,7 +151,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      cards narrower than on a phone.
    - A picture next to text (cover, avatar beside facts) wraps by the room it
      has, not by a breakpoint: `flex flex-wrap` with a minimum width on the
-     text (`flex-1 min-w-44`), like `DetailFacts`. A breakpoint like
+     text (`flex-1 min-w-44`), like `DetailMediaCard`. A breakpoint like
      `sm:flex-row` stacks it on every phone, even where it would fit (480px),
      and keeps it side by side in a narrow column. This is not a custom
      breakpoint or container query; use breakpoints for the page layout
@@ -276,22 +276,23 @@ old code.
   (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its
   own, also the year of a video or album (`Artists › tripleS › Videos › 2026 › …`,
   helpers in `artist-breadcrumb.ts`), so the breadcrumb leads to the
-  neighbours of a page. Detail pages show their `h1` as the `title` of
-  one `DetailCard` from `@/components/common/detail-card`, so the name and
-  its facts stay in one card. The facts (status, type, counts, aliases, …)
-  are `DetailRow`s in that card (`media` for a cover), not badges next to
-  the title. Cards elsewhere that show the same facts use `DetailFacts`
-  with the same rows. Every list of rows is a `DetailList`: each label
+  neighbours of a page. A page with a picture (video, channel) shows its `h1`
+  as the `title` of one `DetailMediaCard` from
+  `@/components/common/detail-card`: the picture left, the title and facts
+  right of it, like an album's header. The facts (status, type, counts,
+  aliases, …) are `DetailRow`s in that card, not badges next to the title. Every list of rows is a `DetailList`: each label
   sits on the first line of its value, so a long value (a title, a path)
   hangs below and the labels stay evenly spaced. Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a
   fact row, and edit (`EditIconButton`) and the trash icon at the bottom
-  right (`actions` of `DetailCard` / `DetailTitleCard`). The title keeps the
-  full width. Without a status (artist, member, channel) the icons sit right
-  of the last fact row instead, still at the bottom right, so they do not
-  take a row of their own; beside a picture (channel) they stay level with
-  the last row, also when the picture is taller. A video shows them like the Watching card instead: play on the
+  right. Without a status (artist, member, channel) the icons sit right of
+  the facts instead (`actions` of `FactsCard` / `DetailMediaCard`), so they do
+  not take a row of their own. They belong to the card, not to a fact row:
+  always in its bottom right corner, also when a channel's picture is taller
+  than its rows. Only on phones a channel gives them their own row, so its
+  title fits beside the picture. A channel's open and copy link icons sit left
+  of edit there, so it needs no "YouTube" row. A video shows them like the Watching card instead: play on the
   thumbnail, status, copy link, edit and delete in the bar at its bottom
   (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
   `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without

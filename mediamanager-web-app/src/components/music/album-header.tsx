@@ -49,7 +49,7 @@ export function AlbumHeader({ album, headingLevel = "h3", compact = false }: Alb
         );
     }
 
-    // Wraps by the room it has (like DetailFacts): the text moves below the cover only when it
+    // Wraps by the room it has (like DetailMediaCard): the text moves below the cover only when it
     // would get less than 176px, e.g. on a 320px phone.
     return (
         <div className="flex flex-wrap gap-4">

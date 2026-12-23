@@ -64,6 +64,7 @@ describe("ChannelDetailPage", () => {
         const youTubeLink = screen.getByRole("link", { name: "Open on YouTube" });
         expect(youTubeLink).toHaveAttribute("href", "https://www.youtube.com/@triplescosmos/videos");
         expect(youTubeLink).toHaveAttribute("target", "_blank");
+        expect(screen.getByRole("button", { name: "Copy link to tripleS official" })).toBeInTheDocument();
     });
 
     test("saves a new URL from the edit dialog", async ({ worker }) => {

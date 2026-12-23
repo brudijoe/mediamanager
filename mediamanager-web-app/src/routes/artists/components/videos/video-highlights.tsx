@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { Sparkles } from "lucide-react";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { playerControlClassName } from "@/components/common/player-control";
-import { DetailFacts, DetailRow } from "@/components/common/detail-card";
+import { DetailList, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { TimestampButton } from "@/components/common/timestamp-button";
@@ -118,7 +118,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                             </h3>
                             {/* Only what was saved: empty rows would make the narrow column long. */}
                             {(highlight.rating !== null || highlight.members.length > 0 || highlight.keywords.length > 0) && (
-                                <DetailFacts>
+                                <DetailList>
                                     {/* First, like on the video's own card. */}
                                     {highlight.rating !== null && (
                                         <DetailRow label="Rating">
@@ -147,7 +147,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                                             </span>
                                         </DetailRow>
                                     )}
-                                </DetailFacts>
+                                </DetailList>
                             )}
                             <FieldError>{saveError}</FieldError>
                         </div>

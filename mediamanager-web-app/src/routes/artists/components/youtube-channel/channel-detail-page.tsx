@@ -2,7 +2,7 @@ import { useNavigate, useOutletContext, useParams } from "react-router";
 import { CircleAlert, ExternalLink, Tv } from "lucide-react";
 import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
-import { DetailCard, DetailRow } from "@/components/common/detail-card";
+import { DetailMediaCard, DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
@@ -49,10 +49,22 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                 current={channel.name}
             />
 
-            <DetailCard
+            <DetailMediaCard
                 title={channel.name}
                 actions={(
                     <>
+                        {/* A real link (not a Button with an <a>), so it keeps the link role. */}
+                        <a
+                            href={channel.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            aria-label="Open on YouTube"
+                            title="Open on YouTube"
+                            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
+                        >
+                            <ExternalLink aria-hidden="true" />
+                        </a>
+                        <CopyLinkButton url={channel.url} title={channel.name} variant="ghost" />
                         <YouTubeChannelFormDialog
                             artistId={artist.id}
                             channel={channel}
@@ -78,22 +90,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                     <span className="break-all">{displayYouTubeChannelUrl(channel.url)}</span>
                 </DetailRow>
                 <DetailRow label="Added">{formatGermanDate(channel.createdAt.slice(0, 10))}</DetailRow>
-                <DetailRow label="YouTube">
-                    <span className="flex flex-wrap items-center gap-2">
-                        {/* A real link (not a Button with an <a>), so it keeps the link role. */}
-                        <a
-                            href={channel.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className={buttonVariants({ variant: "outline", size: "sm" })}
-                        >
-                            <ExternalLink aria-hidden="true" />
-                            Open on YouTube
-                        </a>
-                        <CopyLinkButton url={channel.url} title={channel.name} />
-                    </span>
-                </DetailRow>
-            </DetailCard>
+            </DetailMediaCard>
         </div>
     );
 }
