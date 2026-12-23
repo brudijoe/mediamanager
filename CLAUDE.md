@@ -398,6 +398,16 @@ old code.
   `GET /health` (ADR 0030); the header's status dot turns amber after 2 days
   without a backup and red after a week (`useSystemState`). Old `/coverage`
   links are sent to `/system/coverage`.
+  Every System page looks the same: cards as wide as the page, one below the
+  other, on every screen. Facts are `SystemFact`s in a `SystemCard`
+  (`@/components/common/system-card`): muted label at the left edge, value at
+  the right edge, without icons, a line between the rows and a hover
+  background like in a table. The lines are inset by 8px like in the keyword
+  table, never edge to edge. No title on a page with only one card
+  (the breadcrumb names it); a hint goes below the rows as an `InfoAlert` or
+  `WarningAlert` in a `SystemNote`, never as plain gray text. Coverage and Tests share `WeekTable` (`routes/coverage/week-table.tsx`);
+  stacked on a phone, their numbers sit at the right edge, too. `DetailRow`
+  and `FactsCard` stay for the detail pages (artist, member, video, channel).
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
   The main pages are in the order Videos, Music, Artists: Videos and Music
@@ -436,7 +446,7 @@ old code.
   and renders nothing when empty, so `<FieldError>{error}</FieldError>` needs
   no `{error && …}`. Which errors a component shows itself is described in
   "Data loading and errors" below.
-- **Messages in forms and dialogs** have three levels, like the status
+- **Messages** (forms, dialogs, hints on a page) have three levels, like the status
   colors:
   - **Error (red):** `FieldError` under the field. Saving is not possible
     (a missing required field, an invalid link or time).
@@ -446,8 +456,8 @@ old code.
     title says what is missing, the description what to do. When the app can
     start the fix, pass it as `action` (e.g. an "Open on YouTube" link), so
     the user does not have to look for it.
-  - **Info (neutral):** shadcn's `Alert role="note"` with the `Info` icon and
-    an `AlertTitle`, when nothing needs to be done but the user should know
+  - **Info (neutral):** `InfoAlert` from `@/components/common/info-alert`
+    (the `Info` icon), when nothing needs to be done but the user should know
     why something is the way it is, e.g. "This position is already saved."
     next to a disabled save button, or "YouTube only provided the year …".
   - **No dead ends:** when something cannot be saved because it already

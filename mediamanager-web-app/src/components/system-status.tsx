@@ -2,21 +2,16 @@ import {
     CircleAlert,
     CircleCheck,
     CircleHelp,
-    Database,
-    GitCommitHorizontal,
-    HardDriveDownload,
     LoaderCircle,
     RefreshCw,
-    Server,
     ShieldCheck,
-    type LucideIcon,
 } from "lucide-react"
-import { useState, type ReactNode } from "react"
+import { useState } from "react"
 
+import { SystemCard, SystemFact, SystemFacts } from "@/components/common/system-card"
 import { GITHUB_URL } from "@/components/layout/header-links"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card } from "@/components/ui/card"
 import { useHealth } from "@/hooks/useHealth"
 import { getHealthBackupAge, getSystemState, isHealthChecking, systemStateTitles, type Health, type SystemState } from "@/hooks/useSystemState"
 import { backupAgeClassNames, formatAge } from "@/lib/backup-age"
@@ -57,13 +52,14 @@ const indicatorColors: Record<SystemState, string> = {
     operational: "bg-success",
 }
 
+// The circle has the icon's color at 15 %, like the icons of the section cards.
 const summaryColors: Record<SystemState, string> = {
-    checking: "text-muted-foreground",
-    offline: "text-destructive",
-    degraded: "text-warning",
-    backupOverdue: "text-warning",
-    backupLongOverdue: "text-destructive",
-    operational: "text-success",
+    checking: "bg-muted text-muted-foreground",
+    offline: "bg-destructive/15 text-destructive",
+    degraded: "bg-warning/15 text-warning",
+    backupOverdue: "bg-warning/15 text-warning",
+    backupLongOverdue: "bg-destructive/15 text-destructive",
+    operational: "bg-success/15 text-success",
 }
 
 const statusDescriptions: Record<SystemState, string> = {
@@ -136,41 +132,21 @@ function ServiceBadge({ state }: { state: ServiceState }) {
     )
 }
 
-function StatusRow({
-    icon: Icon,
-    name,
-    children,
-}: {
-    icon: LucideIcon
-    name: string
-    children: ReactNode
-}) {
-    return (
-        <li className="flex items-center justify-between gap-3 px-4 py-3">
-            <span className="flex min-w-0 items-center gap-2 text-sm font-medium">
-                <Icon className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                {name}
-            </span>
-            {children}
-        </li>
-    )
-}
-
 /** The commit the backend image was built from, linked to GitHub, so it is clear whether the Pi runs the latest code. */
 function CommitValue({ commit }: { commit: string | null | undefined }) {
     if (commit === undefined) {
-        return <span className="text-sm text-muted-foreground">Unknown</span>
+        return <span className="text-muted-foreground">Unknown</span>
     }
     if (commit === null) {
         // Only images from docker-images.yml know their commit.
-        return <span className="text-sm text-muted-foreground">Development</span>
+        return <span className="text-muted-foreground">Development</span>
     }
     return (
         <a
             href={`${GITHUB_URL}/commit/${commit}`}
             target="_blank"
             rel="noreferrer"
-            className="font-mono text-sm underline-offset-4 hover:underline"
+            className="font-mono underline-offset-4 hover:underline"
         >
             {commit.slice(0, 7)}
         </a>
@@ -183,14 +159,14 @@ function CommitValue({ commit }: { commit: string | null | undefined }) {
  */
 function BackupValue({ health }: { health: Health }) {
     if (!health.data || health.isError) {
-        return <span className="text-sm text-muted-foreground">Unknown</span>
+        return <span className="text-muted-foreground">Unknown</span>
     }
     const age = getHealthBackupAge(health)
     let text = "None yet"
     if (health.data.lastBackupAt) {
         text = formatAge(new Date(health.data.lastBackupAt), new Date(health.data.timestamp))
     }
-    return <span className={cn("text-sm", backupAgeClassNames[age])}>{text}</span>
+    return <span className={backupAgeClassNames[age]}>{text}</span>
 }
 
 /** The traffic-light dot next to "System" in the header and the mobile menu. */
@@ -213,45 +189,45 @@ export function SystemStatusCard() {
     const manualRefresh = useManualRefresh(health.refetch)
 
     return (
-        <Card role="status" aria-live="polite" className="gap-0 py-0">
-            <div className="flex items-start gap-3 p-4">
-                <div
-                    className={cn(
-                        "flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted",
-                        summaryColors[state],
-                    )}
-                >
-                    <SummaryIcon state={state} />
+        <div role="status" aria-live="polite">
+            <SystemCard>
+                <div className="flex items-start gap-3 p-2">
+                    <div
+                        className={cn(
+                            "flex size-12 shrink-0 items-center justify-center rounded-full",
+                            summaryColors[state],
+                        )}
+                    >
+                        <SummaryIcon state={state} />
+                    </div>
+
+                    <div className="min-w-0 flex-1">
+                        <h2 className="text-xl font-semibold break-words">{systemStateTitles[state]}</h2>
+                        <p className="text-muted-foreground">{statusDescriptions[state]}</p>
+                    </div>
+
+                    <RefreshButton
+                        isRefreshing={health.isFetching || manualRefresh.isRefreshing}
+                        onRefresh={() => void manualRefresh.refresh()}
+                    />
                 </div>
 
-                <div className="min-w-0 flex-1 space-y-1">
-                    <p className="text-sm font-semibold">{systemStateTitles[state]}</p>
-                    <p className="text-sm text-muted-foreground">
-                        {statusDescriptions[state]}
-                    </p>
-                </div>
-
-                <RefreshButton
-                    isRefreshing={health.isFetching || manualRefresh.isRefreshing}
-                    onRefresh={() => void manualRefresh.refresh()}
-                />
-            </div>
-
-            <ul className="divide-y border-t">
-                <StatusRow icon={Server} name="Backend API">
-                    <ServiceBadge state={getApiState(health, isChecking)} />
-                </StatusRow>
-                <StatusRow icon={Database} name="Database">
-                    <ServiceBadge state={getDatabaseState(health, isChecking)} />
-                </StatusRow>
-                <StatusRow icon={HardDriveDownload} name="Last backup">
-                    <BackupValue health={health} />
-                </StatusRow>
-                <StatusRow icon={GitCommitHorizontal} name="Version">
-                    <CommitValue commit={health.commit} />
-                </StatusRow>
-            </ul>
-        </Card>
+                <SystemFacts>
+                    <SystemFact label="Backend API">
+                        <ServiceBadge state={getApiState(health, isChecking)} />
+                    </SystemFact>
+                    <SystemFact label="Database">
+                        <ServiceBadge state={getDatabaseState(health, isChecking)} />
+                    </SystemFact>
+                    <SystemFact label="Last backup">
+                        <BackupValue health={health} />
+                    </SystemFact>
+                    <SystemFact label="Version">
+                        <CommitValue commit={health.commit} />
+                    </SystemFact>
+                </SystemFacts>
+            </SystemCard>
+        </div>
     )
 }
 

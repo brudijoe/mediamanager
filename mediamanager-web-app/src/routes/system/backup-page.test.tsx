@@ -48,7 +48,7 @@ describe("BackupPage", () => {
         renderPage();
 
         expect(await screen.findByText("None yet")).toHaveClass("text-destructive");
-        expect(valueOf("Setup")).toHaveTextContent("MEDIAMANAGER_URL");
+        expect(screen.getByRole("note")).toHaveTextContent("Set MEDIAMANAGER_URL");
     });
 
     test("cannot tell while the database is down", async ({ worker }) => {

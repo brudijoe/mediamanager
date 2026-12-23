@@ -1,9 +1,9 @@
 import { useRef, useState, type ReactNode } from "react";
 import { PendingLabel } from "@/components/common/pending-label";
-import { CirclePlay, Info } from "lucide-react";
+import { CirclePlay } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { InfoAlert } from "@/components/common/info-alert";
 import { Field, FieldError, FieldGroup, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import {
@@ -280,10 +280,7 @@ export function DialogOpenYouTubeLink({
                             />
                             {timeLinkError && <FieldError>{timeLinkError}</FieldError>}
                             {linkHasSavedPosition && (
-                                <Alert role="note">
-                                    <Info />
-                                    <AlertTitle>This position is already saved.</AlertTitle>
-                                </Alert>
+                                <InfoAlert title="This position is already saved." />
                             )}
                         </Field>
                     </FieldGroup>

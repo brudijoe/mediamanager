@@ -5,11 +5,14 @@ import { MemoryRouter } from "react-router";
 import { page } from "vitest/browser";
 import { afterEach, describe, expect } from "vitest";
 import { pageContainerClassName } from "@/components/layout/page-container";
+import { healthHandler, operational } from "@/testing/msw/health";
 import { systemHandler, systemInfo } from "@/testing/msw/system";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import { BackupPage } from "./backup-page";
 import { RaspberryPiPage } from "./raspberry-pi-page";
 import { StoragePage } from "./storage-page";
+import { SystemStatusPage } from "./system-status-page";
 import { testWeeks } from "./test-history";
 import { TestsTable } from "./tests-table";
 
@@ -49,12 +52,12 @@ describe("System pages layout", () => {
         expect(pictures.top).toBeGreaterThan(disk.bottom);
         expect(database.top).toBeGreaterThan(pictures.bottom);
         expect(database.left).toBe(disk.left);
-        // All values of a card start at the same line, also below the longer labels.
+        // All values of a card end at the same line, whatever the length of their labels.
         // The last "Total" is the database's, next to its tables.
         for (const [shortLabel, longLabel] of [["Free", "Device"], ["Total", "video_highlight_members"]]) {
             const short = screen.getAllByText(shortLabel, { selector: "dt" }).at(-1)!.nextElementSibling!.getBoundingClientRect();
             const long = screen.getByText(longLabel, { selector: "dt" }).nextElementSibling!.getBoundingClientRect();
-            expect(short.left).toBe(long.left);
+            expect(short.right).toBe(long.right);
         }
     });
 
@@ -65,6 +68,32 @@ describe("System pages layout", () => {
 
         await screen.findByText("48.3 °C");
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+    });
+
+    // The pages use one design: a card as wide as the page, labels left, values right.
+    test.for([320, 432, 1920])("shows status, backup and Raspberry Pi in the same wide card at %i px", async (width, { worker }) => {
+        worker.use(systemHandler(), healthHandler(operational));
+        await page.viewport(width, 900);
+        const pages = [
+            { content: <SystemStatusPage />, label: "Version" },
+            { content: <BackupPage />, label: "Finished" },
+            { content: <RaspberryPiPage />, label: "Uptime" },
+        ];
+
+        for (const { content, label } of pages) {
+            const { unmount } = renderInPage(content);
+            const term = await screen.findByText(label, { selector: "dt" });
+            const breadcrumb = screen.getByRole("navigation").getBoundingClientRect();
+            const card = term.closest('[data-slot="card"]')!.getBoundingClientRect();
+            const value = term.nextElementSibling!.getBoundingClientRect();
+
+            expect(card.width).toBe(breadcrumb.width);
+            // The card's padding and the row's padding: 8px each.
+            expect(term.getBoundingClientRect().left - card.left).toBeCloseTo(16, 0);
+            expect(card.right - value.right).toBeCloseTo(16, 0);
+            expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
+            unmount();
+        }
     });
 
     test.for([320, 1920])("fits the tests table at %i px", async (width) => {

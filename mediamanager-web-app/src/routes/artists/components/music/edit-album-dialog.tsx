@@ -1,6 +1,6 @@
 import { useState, type ReactElement } from "react";
 import { PendingLabel } from "@/components/common/pending-label";
-import { Info, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import {
@@ -10,7 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
-import { Alert, AlertTitle } from "@/components/ui/alert";
+import { InfoAlert } from "@/components/common/info-alert";
 import { DatePicker } from "@/components/common/date-picker";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useDeleteTrack, useUpdateAlbum } from "@/hooks/useAlbums";
@@ -170,10 +170,7 @@ export function EditAlbumDialog({ album, trigger, onSaved }: EditAlbumDialogProp
                             clearable
                         />
                         {!album.releaseDate && (
-                            <Alert role="note">
-                                <Info />
-                                <AlertTitle>YouTube only provided the year {album.releaseYear}.</AlertTitle>
-                            </Alert>
+                            <InfoAlert title={`YouTube only provided the year ${album.releaseYear}.`} />
                         )}
                     </Field>
                 </div>

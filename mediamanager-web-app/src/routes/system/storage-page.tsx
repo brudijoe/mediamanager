@@ -1,9 +1,9 @@
 import type { SystemInfoDto } from "@/api/system";
-import { DetailRow } from "@/components/common/detail-card";
+import { InfoAlert } from "@/components/common/info-alert";
+import { SystemCard, SystemFact, SystemFacts, SystemNote } from "@/components/common/system-card";
 import { Progress } from "@/components/ui/progress";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSystem } from "@/hooks/useSystem";
-import { SystemCard, SystemFacts } from "./system-card";
 import { SystemPageHeader } from "./system-page-header";
 import { deviceKind, formatBytes, freePercent, freeSpaceClassName, pictureCountLabel } from "./system-format";
 
@@ -31,26 +31,27 @@ function DiskCard({ disk }: { disk: SystemInfoDto["disk"] }) {
     const usedBytes = disk.totalBytes - disk.freeBytes;
     return (
         <SystemCard title="Disk">
-            <Progress value={100 - freePercent(disk.freeBytes, disk.totalBytes)} aria-label="Used disk space" />
+            <div className="px-2">
+                <Progress value={100 - freePercent(disk.freeBytes, disk.totalBytes)} aria-label="Used disk space" />
+            </div>
             <SystemFacts>
-                <DetailRow label="Free">
+                <SystemFact label="Free">
                     {/* Traffic light: amber below 20 %, red below 10 %. */}
                     <span className={freeSpaceClassName(disk.freeBytes, disk.totalBytes)}>
                         {formatBytes(disk.freeBytes)} ({freePercent(disk.freeBytes, disk.totalBytes)} %)
                     </span>
-                </DetailRow>
-                <DetailRow label="Used">{formatBytes(usedBytes)}</DetailRow>
-                <DetailRow label="Total">{formatBytes(disk.totalBytes)}</DetailRow>
-                {/* Which disk this is, so it is clear what the numbers above measure. One list with
-                    the sizes, so all values start at the same line. */}
+                </SystemFact>
+                <SystemFact label="Used">{formatBytes(usedBytes)}</SystemFact>
+                <SystemFact label="Total">{formatBytes(disk.totalBytes)}</SystemFact>
+                {/* Which disk this is, so it is clear what the numbers above measure. */}
                 {disk.device && (
-                    <DetailRow label="Device">
+                    <SystemFact label="Device">
                         <DeviceName device={disk.device} />
-                    </DetailRow>
+                    </SystemFact>
                 )}
-                {disk.filesystem && <DetailRow label="Filesystem">{disk.filesystem}</DetailRow>}
+                {disk.filesystem && <SystemFact label="Filesystem">{disk.filesystem}</SystemFact>}
                 {/* On the Pi the pictures are a Docker volume: its folder on the Pi is what one finds when logged in. */}
-                <DetailRow label="Folder">{disk.hostPath ?? disk.folder}</DetailRow>
+                <SystemFact label="Folder">{disk.hostPath ?? disk.folder}</SystemFact>
             </SystemFacts>
         </SystemCard>
     );
@@ -64,20 +65,22 @@ function PicturesCard({ pictures }: { pictures: SystemInfoDto["pictures"] }) {
     return (
         <SystemCard title="Pictures">
             <SystemFacts>
-                <DetailRow label="Members">{totalsLabel(pictures.members)}</DetailRow>
-                <DetailRow label="Channels">{totalsLabel(pictures.channels)}</DetailRow>
-                <DetailRow label="Highlights">{totalsLabel(pictures.highlights)}</DetailRow>
-                <DetailRow label="Total">{totalsLabel(total)}</DetailRow>
+                <SystemFact label="Members">{totalsLabel(pictures.members)}</SystemFact>
+                <SystemFact label="Channels">{totalsLabel(pictures.channels)}</SystemFact>
+                <SystemFact label="Highlights">{totalsLabel(pictures.highlights)}</SystemFact>
+                <SystemFact label="Total">{totalsLabel(total)}</SystemFact>
                 {/* Left behind when removing a replaced picture failed; nothing shows them any more. */}
                 {pictures.unused.count > 0 && (
-                    <DetailRow label="Unused">
+                    <SystemFact label="Unused">
                         <span className="text-warning">{totalsLabel(pictures.unused)}</span>
-                    </DetailRow>
+                    </SystemFact>
                 )}
             </SystemFacts>
-            <p className="text-sm text-muted-foreground">
-                Video thumbnails and album covers load from YouTube and take no space on the Pi.
-            </p>
+            <SystemNote>
+                <InfoAlert title="Video thumbnails and album covers take no space on the Pi.">
+                    They load from YouTube.
+                </InfoAlert>
+            </SystemNote>
         </SystemCard>
     );
 }
@@ -86,12 +89,12 @@ function DatabaseCard({ database }: { database: SystemInfoDto["database"] }) {
     return (
         <SystemCard title="Database">
             <SystemFacts>
-                <DetailRow label="Total">{formatBytes(database.bytes)}</DetailRow>
+                <SystemFact label="Total">{formatBytes(database.bytes)}</SystemFact>
                 {/* Largest first, with their indexes; the names are the tables of schema.ts. */}
                 {database.tables.map((table) => (
-                    <DetailRow key={table.name} label={table.name}>
+                    <SystemFact key={table.name} label={table.name}>
                         {formatBytes(table.bytes)}
-                    </DetailRow>
+                    </SystemFact>
                 ))}
             </SystemFacts>
         </SystemCard>
@@ -105,9 +108,9 @@ const gridClassName = "grid gap-3";
 function StorageSkeleton() {
     return (
         <div role="status" aria-label="Loading storage" className={gridClassName}>
-            <Skeleton className="h-44 rounded-xl" />
-            <Skeleton className="h-56 rounded-xl" />
             <Skeleton className="h-72 rounded-xl" />
+            <Skeleton className="h-72 rounded-xl" />
+            <Skeleton className="h-168 rounded-xl" />
         </div>
     );
 }

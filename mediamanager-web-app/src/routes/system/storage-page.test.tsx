@@ -38,7 +38,7 @@ describe("StoragePage", () => {
         expect(valueOf("Highlights")).toHaveTextContent("400 pictures · 100 MB");
         expect(valueOf("Members")).toHaveTextContent("120 pictures · 6 MB");
         expect(screen.getByText("video_highlights")).toBeInTheDocument();
-        expect(screen.getByText("Video thumbnails and album covers load from YouTube and take no space on the Pi.")).toBeInTheDocument();
+        expect(screen.getByRole("note")).toHaveTextContent("Video thumbnails and album covers take no space on the Pi.");
         // Nothing is left behind, so there is no "Unused" row.
         expect(screen.queryByText("Unused")).not.toBeInTheDocument();
     });

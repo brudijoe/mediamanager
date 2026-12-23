@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
-import { Info } from "lucide-react";
 import { Link } from "react-router";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { InfoAlert } from "@/components/common/info-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 
 type AlreadySavedNoteProps = {
@@ -29,11 +28,8 @@ export function AlreadySavedNote({ thing, children, to, onShow }: AlreadySavedNo
     }
 
     return (
-        <Alert role="note">
-            <Info />
-            <AlertTitle>This {thing} is already saved.</AlertTitle>
-            {children && <AlertDescription>{children}</AlertDescription>}
-            {action && <div className="col-start-2 mt-2">{action}</div>}
-        </Alert>
+        <InfoAlert title={`This ${thing} is already saved.`} action={action}>
+            {children}
+        </InfoAlert>
     );
 }
