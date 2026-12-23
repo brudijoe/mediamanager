@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from "react-router";
 import { RootLayout } from "@/components/layout/root-layout";
 import { VideosPage } from "@/routes/videos/videos-page";
+import { KeywordPage } from "@/routes/keywords/keyword-page";
 import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { CoverageYearPage } from "@/routes/coverage/coverage-year-page";
@@ -37,6 +38,7 @@ function App() {
         <Route index element={<Navigate to="/videos" replace />} />
         <Route path="videos" element={<VideosPage />} />
         <Route path="keywords" element={<KeywordsPage />} />
+        <Route path="keywords/:keyword" element={<KeywordPage />} />
         <Route path="system" element={<SystemPage />} />
         <Route path="system/status" element={<SystemStatusPage />} />
         <Route path="system/storage" element={<StoragePage />} />

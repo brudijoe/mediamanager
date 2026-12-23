@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
@@ -13,7 +14,7 @@ const keywords = [
 ];
 
 function keywordNames(table: HTMLElement) {
-    return within(table).getAllByRole("row").slice(1)
+    return [...table.querySelectorAll<HTMLElement>("tbody tr")]
         .map((row) => row.querySelector("td span")?.textContent);
 }
 
@@ -35,24 +36,25 @@ function recordAlerts() {
 describe("KeywordsPage", () => {
     test("lists the keywords with the most used first", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        renderWithQueryClient(<KeywordsPage />);
+        renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
 
         const table = await screen.findByRole("table", { name: "Keywords" });
-        // The count sits next to the title, like "Watching [3]" on the videos page.
-        expect(screen.getByRole("heading", { level: 1, name: "Keywords 3" })).toBeInTheDocument();
-        const rows = within(table).getAllByRole("row").slice(1);
+        // The breadcrumb names the page, so the heading is only for screen readers.
+        expect(screen.getByRole("heading", { level: 1, name: "Keywords" })).toHaveClass("sr-only");
+        expect(within(screen.getByRole("navigation", { name: "breadcrumb" })).getByText("Keywords")).toBeInTheDocument();
+        const rows = [...table.querySelectorAll<HTMLElement>("tbody tr")];
         expect(rows.map((row) => row.querySelector("td")?.textContent)).toEqual([
             expect.stringContaining("funny"),
             expect.stringContaining("dramatic"),
             expect.stringContaining("cool"),
         ]);
-        expect(within(rows[1]).getByText("3 videos · 5 highlights")).toBeInTheDocument();
+        expect(within(rows[1]).getByText("3 videos")).toBeInTheDocument();
+        expect(within(rows[1]).getByText("5 highlights")).toBeInTheDocument();
     });
-
 
     test("sorts the table by a column the user clicks", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         const table = await screen.findByRole("table", { name: "Keywords" });
         // Small screens get their own copy of the count sort buttons; take the first one.
         async function clickSort(name: string) {
@@ -80,7 +82,7 @@ describe("KeywordsPage", () => {
 
     test("adds a keyword in a dialog that lists the existing ones", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -104,7 +106,7 @@ describe("KeywordsPage", () => {
 
     test("does not save a keyword that already exists", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -117,7 +119,7 @@ describe("KeywordsPage", () => {
 
     test("renames a keyword in the Edit keyword dialog", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -141,7 +143,7 @@ describe("KeywordsPage", () => {
 
     test("does not rename a keyword to one that already exists", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -157,7 +159,7 @@ describe("KeywordsPage", () => {
     test("deletes an unused keyword after asking", async ({ worker }) => {
         const backend = createKeywordBackend([...keywords, { id: 4, name: "bickring", videoCount: 0, highlightCount: 0 }]);
         worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<KeywordsPage />);
+        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Delete bickring" }));
@@ -174,7 +176,7 @@ describe("KeywordsPage", () => {
             { id: 4, name: "bickering", videoCount: 0, highlightCount: 0 },
             { id: 5, name: "teasing", videoCount: 0, highlightCount: 2 },
         ]).handlers);
-        renderWithQueryClient(<KeywordsPage />);
+        renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         expect(within(table).getByRole("button", { name: "Delete bickering" })).toBeInTheDocument();

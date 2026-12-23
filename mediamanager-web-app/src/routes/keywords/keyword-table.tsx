@@ -31,19 +31,38 @@ function ariaSort(sort: KeywordSort, column: KeywordSortColumn) {
     return "descending";
 }
 
+// About as many as there are, so the page keeps its height once they are loaded.
+const SKELETON_ROWS = 12;
+
+/** The table while loading: a header and rows as high as the real ones. */
+function KeywordTableSkeleton() {
+    return (
+        <Card role="status" aria-label="Loading keywords" className="gap-0 divide-y p-2">
+            <div className="flex h-10 items-center px-2">
+                <Skeleton className="h-5 w-40" />
+            </div>
+            {Array.from({ length: SKELETON_ROWS }, (_, index) => (
+                <div key={index} className="flex h-[62px] items-center px-2 sm:h-[45px]">
+                    <Skeleton className="h-5 w-20 rounded-full" />
+                </div>
+            ))}
+        </Card>
+    );
+}
+
 /** All keywords with an edit button each. Sorted by usage, or by a column the user clicks. */
 export function KeywordTable() {
     const { data: keywords = [], isPending } = useKeywords();
     const [sort, setSort] = useState<KeywordSort>(DEFAULT_KEYWORD_SORT);
 
     if (isPending) {
-        return <Skeleton role="status" aria-label="Loading keywords" className="h-40 w-full" />;
+        return <KeywordTableSkeleton />;
     }
     if (keywords.length === 0) {
         return <EmptyState icon={Tags} title="No keywords yet" />;
     }
 
-    function sortButton(column: KeywordSortColumn) {
+    function sortButton(column: KeywordSortColumn, centered = false) {
         let direction = null;
         if (sort.column === column) {
             direction = sort.direction;
@@ -55,6 +74,7 @@ export function KeywordTable() {
                 direction={direction}
                 nextDirection={next.direction}
                 onClick={() => setSort(next)}
+                centered={centered}
             />
         );
     }
@@ -65,26 +85,34 @@ export function KeywordTable() {
             {/* Fixed layout: the keyword column takes the free space and wraps long names,
                 the others keep their width, so the edit button always fits on small screens. */}
             <Table aria-label="Keywords" className="table-fixed">
+                {/* The widths, because the first header row has only one cell on small screens. */}
+                <colgroup>
+                    <col />
+                    <col className="hidden w-28 sm:table-column" />
+                    <col className="hidden w-32 sm:table-column" />
+                    {/* Room for edit and delete; delete only shows for unused keywords. */}
+                    <col className="w-20" />
+                </colgroup>
                 <TableHeader>
-                    <TableRow>
-                        <TableHead aria-sort={ariaSort(sort, "name")} className="h-auto py-1 whitespace-normal">
-                            <div className="flex flex-wrap gap-x-3">
+                    {/* Small screens hide the count columns, so all sort buttons share one row as wide as the table. */}
+                    <TableRow className="sm:hidden">
+                        <TableHead colSpan={2} aria-sort={ariaSort(sort, "name")}>
+                            <div className="flex flex-wrap gap-x-2">
                                 {sortButton("name")}
-                                {/* Small screens hide the count columns, so their sort buttons sit here. */}
-                                <span className="contents sm:hidden">
-                                    {sortButton("videos")}
-                                    {sortButton("highlights")}
-                                </span>
+                                {sortButton("videos")}
+                                {sortButton("highlights")}
                             </div>
                         </TableHead>
-                        <TableHead aria-sort={ariaSort(sort, "videos")} className="hidden w-28 sm:table-cell">
-                            {sortButton("videos")}
+                    </TableRow>
+                    <TableRow className="hidden sm:table-row">
+                        <TableHead aria-sort={ariaSort(sort, "name")}>{sortButton("name")}</TableHead>
+                        <TableHead aria-sort={ariaSort(sort, "videos")} className="text-center">
+                            {sortButton("videos", true)}
                         </TableHead>
-                        <TableHead aria-sort={ariaSort(sort, "highlights")} className="hidden w-32 sm:table-cell">
-                            {sortButton("highlights")}
+                        <TableHead aria-sort={ariaSort(sort, "highlights")} className="text-center">
+                            {sortButton("highlights", true)}
                         </TableHead>
-                        {/* Room for edit and delete; delete only shows for unused keywords. */}
-                        <TableHead className="w-20">
+                        <TableHead>
                             <span className="sr-only">Actions</span>
                         </TableHead>
                     </TableRow>

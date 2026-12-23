@@ -15,21 +15,26 @@ function sortByRating(items: HighlightWithVideo[]): HighlightWithVideo[] {
  * One highlight, like a video row: the title, then its rating, time and video (unless it has the same name).
  * The whole row opens the video page, where the highlight can be played, edited or deleted.
  */
-function HighlightRow({ artistName, item }: { artistName: string; item: HighlightWithVideo }) {
+function HighlightRow({ artistName, item }: { artistName?: string; item: HighlightWithVideo }) {
     const { highlight, video } = item;
     // The video's own artist: on a member's page, a collaboration may belong to another artist.
-    // Videos with highlights here always have one; the page's artist is only the fallback the type needs.
     const videoArtistName = video.artistName ?? artistName;
+    // A video without an artist has no page of its own, only its card on Videos.
+    let to = "/videos";
+    if (videoArtistName) {
+        to = videoPath(videoArtistName, video.publishedAt, video.id);
+    }
     const title = highlightTitle(highlight);
     // A video often takes over the title of its only highlight (ADR 0025); the same name twice says nothing.
     const showVideoName = videoName(video) !== title;
     return (
         <LinkRow
-            to={videoPath(videoArtistName, video.publishedAt, video.id)}
+            to={to}
             picture={<HighlightPicture highlight={highlight} framesBlocked={video.framesBlocked} title={title} compact className="w-20 rounded-md" />}
             title={title}
             meta={[
                 highlight.rating !== null && <RatingBadge key="rating" rating={highlight.rating} />,
+                !artistName && video.artistName,
                 formatHighlightTime(highlight),
                 // Last, because a long name wraps on a phone.
                 showVideoName && <span key="video" className="min-w-0 break-words">{videoName(video)}</span>,
@@ -39,8 +44,8 @@ function HighlightRow({ artistName, item }: { artistName: string; item: Highligh
 }
 
 type HighlightRowListProps = {
-    /** The artist of the page. */
-    artistName: string;
+    /** The artist of the page. Left out for highlights of several artists: then each row names its own. */
+    artistName?: string;
     items: HighlightWithVideo[];
     /** Names the list for screen readers, e.g. "tripleS highlights from 2026". */
     label: string;

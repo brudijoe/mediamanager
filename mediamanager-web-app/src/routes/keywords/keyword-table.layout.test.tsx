@@ -2,6 +2,7 @@
 import "@/index.css";
 import { screen } from "@testing-library/react";
 import { page } from "vitest/browser";
+import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
@@ -21,6 +22,36 @@ function isOnScreen(element: HTMLElement) {
     return box.width > 0 && box.left >= 0 && box.right <= window.innerWidth;
 }
 
+describe("KeywordTable columns", () => {
+    test("starts the Keyword label level with the keywords and centers the numbers below their labels", async ({ worker }) => {
+        worker.use(...createKeywordBackend(keywords).handlers);
+        await page.viewport(1920, 900);
+        renderWithQueryClient(<MemoryRouter><KeywordTable /></MemoryRouter>);
+
+        const badge = (await screen.findByRole("link", { name: "funny" })).getBoundingClientRect();
+        const label = document.createRange();
+        label.selectNodeContents(screen.getByRole("button", { name: /^Sort by keyword/ }).firstChild!);
+        expect(Math.abs(label.getBoundingClientRect().left - badge.left)).toBeLessThan(1);
+
+        const count = document.createRange();
+        count.selectNodeContents(screen.getByRole("cell", { name: "91" }));
+        const countBox = count.getBoundingClientRect();
+        const sortBox = screen.getByRole("button", { name: /^Sort by videos/ }).getBoundingClientRect();
+        expect(Math.abs((countBox.left + countBox.right) / 2 - (sortBox.left + sortBox.right) / 2)).toBeLessThan(1);
+    });
+
+    test("keeps all sort buttons in one line on the 432px phone", async ({ worker }) => {
+        worker.use(...createKeywordBackend(keywords).handlers);
+        await page.viewport(432, 900);
+        renderWithQueryClient(<MemoryRouter><div className="px-4"><KeywordTable /></div></MemoryRouter>);
+
+        await screen.findByRole("link", { name: "funny" });
+        const tops = screen.getAllByRole("button", { name: /^Sort by/ }).map((button) => button.getBoundingClientRect().top);
+        expect(tops).toHaveLength(3);
+        expect(new Set(tops).size).toBe(1);
+    });
+});
+
 describe.each([
     ["phone", 320, 640],
     ["desktop", 1280, 800],
@@ -28,7 +59,7 @@ describe.each([
     test("shows the edit button of every row without horizontal scrolling", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
         await page.viewport(width, height);
-        renderWithQueryClient(<KeywordTable />);
+        renderWithQueryClient(<MemoryRouter><KeywordTable /></MemoryRouter>);
 
         expect(isOnScreen(await screen.findByRole("button", { name: "Edit funny" }))).toBe(true);
         expect(isOnScreen(screen.getByRole("button", { name: "Edit a very long keyword name" }))).toBe(true);
@@ -38,7 +69,7 @@ describe.each([
     test("shows each sort button exactly once", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers);
         await page.viewport(width, height);
-        renderWithQueryClient(<KeywordTable />);
+        renderWithQueryClient(<MemoryRouter><KeywordTable /></MemoryRouter>);
         await screen.findByRole("button", { name: "Edit funny" });
 
         // Hidden copies are not in the accessibility tree, so only visible buttons are found.

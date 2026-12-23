@@ -100,6 +100,11 @@ export function channelPath(artistName: string, channelId: number): string {
     return `${artistPath(artistName)}/channels/${channelId}`;
 }
 
+/** URL of the page with everything that uses a keyword, e.g. "/keywords/dance%20break". */
+export function keywordPath(keyword: string): string {
+    return `/keywords/${encodeURIComponent(keyword)}`;
+}
+
 /** The videos or highlights of an artist searched for a word, e.g. "/artists/triples/videos?q=funny". */
 export function artistSearchPath(artistName: string, section: "videos" | "highlights", query: string): string {
     return `${artistPath(artistName, section)}?${new URLSearchParams({ q: query })}`;

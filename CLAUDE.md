@@ -227,9 +227,9 @@ old code.
   navigation or the active tab already says.
 - **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. Keywords keeps a visible `h1` (`PageHeader`), because on a phone it
-  is only in the menu; System shows its name as a breadcrumb instead, like
-  the pages below it. `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
+  the name. Keywords and System do the same, but also show their name as a
+  breadcrumb, like the pages below them (on a phone they are only in the
+  menu). `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
@@ -404,8 +404,12 @@ old code.
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
   keep them. A keyword badge opens that search (`artistSearchPath`): a video's
-  keywords the videos, a highlight's the highlights; there is no keyword page
-  (old `/keywords/…` links go to the videos' search).
+  keywords the videos, a highlight's the highlights; old
+  `/artists/…/keywords/…` links go to the videos' search. The Keywords table's
+  badges open the keyword's own page instead (`keywordPath`, `/keywords/funny`):
+  every video and highlight that uses it, whoever the artist is, to find where
+  a keyword has to be removed before it can be deleted. Row lists across
+  artists leave out `artistName`, so each row names its artist.
   Music's "Import releases" is the header's action left of "Filters";
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.
@@ -450,9 +454,8 @@ old code.
   nothing jumps when the user moves between pages. On Videos and Music the
   first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
   like the toolbar's `space-y-3`); their loading state keeps its place with
-  `StatusSectionSkeleton`. Keywords, outside the main navigation and without
-  pages below it, shows a visible title with `PageHeader`: the same style and
-  32px row as the status headings, with an optional count badge. Keep it that way: no
+  `StatusSectionSkeleton`. Keywords shows its breadcrumb and "Add keyword"
+  in one `Toolbar`. Keep it that way: no
   taller control (`size="lg"`, a second line) in the first row on desktop.
 - **Spacing:** pages use `space-y-3` between their rows (first row, cards,
   boxes), the same 12px as `gap-3` in lists and grids, so the first row sits
