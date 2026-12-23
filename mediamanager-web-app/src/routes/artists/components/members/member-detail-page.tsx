@@ -4,7 +4,7 @@ import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
 import { memberChannelsPath, memberDetailsPath, memberHighlightsPath } from "@/lib/slug";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
-import { SectionCard } from "@/components/common/section-card";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { memberHighlightsOf } from "../highlights/highlight-with-video";
 import { channelCountLabel, memberChannelsOf } from "./member-channels";
@@ -44,7 +44,7 @@ export function MemberDetailPage() {
         <div className="space-y-3">
             <ArtistSectionHeader parents={artistSectionParents(artist.name, "members")} current={member.name} title={member.name} />
             {/* The same grid as the artist page, so the cards are as wide as the artist's. */}
-            <ul aria-label={`${member.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionCardGrid label={`${member.name} sections`}>
                 <SectionCard
                     // The link already says the name, so the picture is only decoration.
                     picture={(
@@ -77,7 +77,7 @@ export function MemberDetailPage() {
                         to={memberChannelsPath(artist.name, member.name)}
                     />
                 )}
-            </ul>
+            </SectionCardGrid>
         </div>
     );
 }

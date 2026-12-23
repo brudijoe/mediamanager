@@ -21,11 +21,7 @@ function CoverageYears() {
                 open={allOpen}
                 onOpenChange={setAllOpen}
             >
-                {/* -mx-2: the cells have their own padding, so the text lines up with the box's title,
-                    like in the card of a year. */}
-                <div className="-mx-2">
-                    <CoverageTable weeks={weeks} label="All coverage" />
-                </div>
+                <CoverageTable weeks={weeks} label="All coverage" />
             </CollapsibleBox>
 
             {groupWeeksByYear(weeks).map((group) => (

@@ -1,10 +1,9 @@
-import { Link } from "react-router";
 import { User, Users } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
 import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { useVideos } from "@/hooks/useVideos";
 import { memberPath } from "@/lib/slug";
 import { channelCountLabel, memberChannelsOf } from "./member-channels";
@@ -42,7 +41,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
     }
 
     return (
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionCardGrid label={`${artist.name} members`}>
             {members.map((member) => {
                 const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
                 const counts = [
@@ -56,26 +55,20 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                 }
 
                 return (
-                    <Card key={member.id} className="p-0">
-                        <Link
-                            to={memberPath(artist.name, member.name)}
-                            className="flex h-full w-full items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-                            aria-label={`Open ${member.name}`}
-                        >
-                            <ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-12" />
-                            {/* div, not span: the other groups are a list. */}
-                            <div className="min-w-0 flex-1">
-                                <span className="block break-words font-semibold leading-snug">{member.name}</span>
-                                {/* Same layout as the channel cards: name, then a short info line. */}
-                                <MetaLine items={counts} />
-                                <div className="mt-2 empty:hidden">
-                                    <OtherGroups otherGroups={member.otherGroups} />
-                                </div>
-                            </div>
-                        </Link>
-                    </Card>
+                    <SectionCard
+                        key={member.id}
+                        to={memberPath(artist.name, member.name)}
+                        linkLabel={`Open ${member.name}`}
+                        picture={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-12" />}
+                        label={member.name}
+                        meta={<MetaLine items={counts} />}
+                    >
+                        <div className="mt-2 empty:hidden">
+                            <OtherGroups otherGroups={member.otherGroups} />
+                        </div>
+                    </SectionCard>
                 );
             })}
-        </div>
+        </SectionCardGrid>
     );
 }

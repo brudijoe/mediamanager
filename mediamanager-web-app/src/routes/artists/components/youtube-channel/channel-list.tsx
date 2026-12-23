@@ -1,11 +1,9 @@
-import { Link } from "react-router";
 import { Tv } from "lucide-react";
 import type { YouTubeChannelDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
-import { MetaLine } from "@/components/common/meta-line";
-import { Card } from "@/components/ui/card";
 import { channelPath } from "@/lib/slug";
 import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 
@@ -27,24 +25,17 @@ export function ChannelList({ artistName, channels, listLabel }: ChannelListProp
     }
 
     return (
-        <ul aria-label={listLabel} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <SectionCardGrid label={listLabel}>
             {sortChannelsByType(channels).map((channel) => (
-                <li key={channel.id}>
-                    <Card className="h-full p-0">
-                        <Link
-                            to={channelPath(artistName, channel.id)}
-                            className="flex h-full items-center gap-3 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-                        >
-                            <ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />
-                            <span className="min-w-0 flex-1">
-                                <span className="block break-words font-semibold leading-snug">{channel.name}</span>
-                                {/* The URL is on the channel page; the card stays short. */}
-                                <MetaLine items={[<Badge key="type" variant="secondary">{youtubeChannelTypeLabel(channel.type)}</Badge>]} />
-                            </span>
-                        </Link>
-                    </Card>
-                </li>
+                <SectionCard
+                    key={channel.id}
+                    to={channelPath(artistName, channel.id)}
+                    picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />}
+                    label={channel.name}
+                    // The URL is on the channel page; the card stays short.
+                    meta={<Badge variant="secondary">{youtubeChannelTypeLabel(channel.type)}</Badge>}
+                />
             ))}
-        </ul>
+        </SectionCardGrid>
     );
 }

@@ -39,7 +39,8 @@ export function CollapsibleBox({ title, meta, label, open, onOpenChange, childre
                     {chevron}
                 </CollapsibleTrigger>
 
-                <CollapsibleContent className="px-4 pb-4">{children}</CollapsibleContent>
+                {/* 8px like a card around a list or table: their rows have 8px of their own, so the text lines up with the title. */}
+                <CollapsibleContent className="px-2 pb-2">{children}</CollapsibleContent>
             </Collapsible>
         </Card>
     );

@@ -1,5 +1,5 @@
 import { Activity, Cpu, FlaskConical, Gauge, HardDrive, HardDriveDownload } from "lucide-react";
-import { SectionCard } from "@/components/common/section-card";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { PageHeader } from "@/components/layout/page-header";
 import { useHealth } from "@/hooks/useHealth";
 import { useSystemStatusTitle } from "@/hooks/useSystemState";
@@ -58,14 +58,14 @@ export function SystemPage() {
         <section className="space-y-3">
             <PageHeader title="System" />
             {/* The same grid as the artist page's sections. */}
-            <ul aria-label="System sections" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionCardGrid label="System sections">
                 <SectionCard icon={Activity} color="status" label="Status" meta={statusTitle} to={SYSTEM_STATUS_PATH} />
                 <SectionCard icon={HardDrive} color="storage" label="Storage" meta={hostMeta.storage} to={SYSTEM_STORAGE_PATH} />
                 <SectionCard icon={HardDriveDownload} color="backup" label="Backup" meta={backupMeta} to={SYSTEM_BACKUP_PATH} />
                 <SectionCard icon={Cpu} color="pi" label="Raspberry Pi" meta={hostMeta.pi} to={SYSTEM_PI_PATH} />
                 <SectionCard icon={Gauge} color="coverage" label="Coverage" meta={weekCountLabel(coverageHistory.length)} to={COVERAGE_PATH} />
                 <SectionCard icon={FlaskConical} color="tests" label="Tests" meta={testsMeta()} to={SYSTEM_TESTS_PATH} />
-            </ul>
+            </SectionCardGrid>
         </section>
     );
 }

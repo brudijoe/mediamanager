@@ -12,7 +12,7 @@ import { artistHighlightsOf } from "../highlights/highlight-with-video";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { ArtistSectionHeader } from "./artist-section-header";
-import { SectionCard } from "@/components/common/section-card";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 
 // Facts on the details page (debut, type, gender, status).
 const ARTIST_DETAIL_COUNT = 4;
@@ -100,7 +100,7 @@ export function ArtistDetailPage() {
         <div className="space-y-3">
             <ArtistSectionHeader parents={[{ label: "Artists", to: "/artists" }]} current={artist.name} title={artist.name} />
             {/* The same grid as the artists page, so both look alike. */}
-            <ul aria-label={`${artist.name} sections`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <SectionCardGrid label={`${artist.name} sections`}>
                 <SectionCard
                     // The link already says the name, so the picture is only decoration.
                     picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-12" />}
@@ -123,7 +123,7 @@ export function ArtistDetailPage() {
                         to={artistPath(artist.name, "related")}
                     />
                 )}
-            </ul>
+            </SectionCardGrid>
         </div>
     );
 }

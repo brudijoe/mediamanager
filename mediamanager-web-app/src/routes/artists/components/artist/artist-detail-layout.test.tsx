@@ -262,10 +262,10 @@ describe("ArtistDetailLayout", () => {
         const list = screen.getByRole("list", { name: "tripleS videos from 2026" });
         const row = within(list).getByRole("link", { name: /Video description/ });
         expect(row).toHaveAttribute("href", "/artists/triples/videos/2026/21");
-        // The rating as a plain badge at the end of the row.
+        // The rating as a plain badge, first in the info line.
         expect(within(row).getByLabelText("Rating 9")).toBeInTheDocument();
         expect(row).not.toHaveTextContent("Rating:");
-        expect(row.textContent?.trim().endsWith("9")).toBe(true);
+        expect(row).toHaveTextContent("Video description9");
         // The row is only a link; everything else is on the video page.
         expect(within(list).queryByRole("button")).not.toBeInTheDocument();
 
@@ -440,6 +440,22 @@ describe("ArtistDetailLayout", () => {
         expect(good).toHaveTextContent("09:25–09:50");
         expect(within(good).getByLabelText("Rating 8")).toBeInTheDocument();
         expect(good).toHaveAttribute("href", "/artists/triples/videos/2026/31");
+    });
+
+    test("leaves out the video's name when it is the highlight's title", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({ id: 31, description: "Bickering", highlights: [highlight({ id: 1, videoId: 31, description: "Bickering", rating: 9 })] }),
+                video({ id: 32, description: "Badge war", highlights: [highlight({ id: 2, videoId: 32, description: "Funny face", rating: 8 })] }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples/highlights");
+
+        await user.click(screen.getByRole("button", { name: "All highlights (2)" }));
+        const list = screen.getByRole("list", { name: "All tripleS highlights" });
+        expect(within(list).getAllByText("Bickering")).toHaveLength(1);
+        // Another name says which video the scene is from.
+        expect(within(list).getByRole("link", { name: /Funny face/ })).toHaveTextContent("Badge war");
     });
 
     test("finds a highlight by its copied title and filters by rating in the URL", async ({ worker }) => {

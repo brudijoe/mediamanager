@@ -1,9 +1,8 @@
 import { Users } from "lucide-react";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
 import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { Link } from "react-router";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
 import { useVideos } from "@/hooks/useVideos";
@@ -68,36 +67,27 @@ export function ArtistList({ artists }: ArtistListProps) {
     .sort(sortByVideoCountThenName);
 
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <SectionCardGrid label="Artists">
       {sortedArtists.map(({ artist, videoCount, releaseCount }) => (
-        <Card key={artist.id} className="p-0">
-          <Link
-            to={artistPath(artist.name)}
-            className="flex h-auto w-full items-center gap-3 rounded-xl p-4 text-left transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-            aria-label={`Open ${artist.name}`}
-          >
-            {/* The official channel's picture makes an artist quicker to spot than its name. */}
-            <ProfilePicture
-              imageFile={officialChannelImageFile(artist)}
-              name={artist.name}
-              placeholderIcon={Users}
-              className="size-12"
+        <SectionCard
+          key={artist.id}
+          to={artistPath(artist.name)}
+          linkLabel={`Open ${artist.name}`}
+          // The official channel's picture makes an artist quicker to spot than its name.
+          picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} className="size-12" />}
+          label={artist.name}
+          meta={
+            <MetaLine
+              items={[
+                videoCountLabel(videoCount),
+                releaseCountLabel(releaseCount),
+                // A solo artist is their own only member, so the count says nothing.
+                artist.type !== "solo" && memberCountLabel(artist.members.length),
+              ]}
             />
-            {/* Same layout as the member and channel cards: name, then a short info line. */}
-            <span className="min-w-0 flex-1">
-              <span className="block break-words font-semibold leading-snug">{artist.name}</span>
-              <MetaLine
-                items={[
-                  videoCountLabel(videoCount),
-                  releaseCountLabel(releaseCount),
-                  // A solo artist is their own only member, so the count says nothing.
-                  artist.type !== "solo" && memberCountLabel(artist.members.length),
-                ]}
-              />
-            </span>
-          </Link>
-        </Card>
+          }
+        />
       ))}
-    </div>
+    </SectionCardGrid>
   );
 }

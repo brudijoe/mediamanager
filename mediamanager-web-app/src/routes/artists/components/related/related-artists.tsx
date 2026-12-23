@@ -1,10 +1,12 @@
-import { Link } from "react-router";
-import { Network } from "lucide-react";
+import { Network, Users } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/common/empty-state";
+import { MetaLine } from "@/components/common/meta-line";
+import { ProfilePicture } from "@/components/common/profile-picture";
+import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { artistPath } from "@/lib/slug";
+import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { getDebutYear, getRelatedArtists } from "./related-artists-data";
 
 type RelatedArtistsProps = {
@@ -21,30 +23,24 @@ export function RelatedArtists({ artist, allArtists }: RelatedArtistsProps) {
     }
 
     return (
-        <ul className="grid gap-3" aria-label="Related artists">
+        <SectionCardGrid label="Related artists">
             {relatedArtists.map(({ artist: related, sharedMemberNames }) => (
-                <li key={related.id}>
-                    <Card className="p-0">
-                        <Link
-                            to={artistPath(related.name)}
-                            className="flex min-w-0 gap-3 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
-                        >
-                            <span className="w-10 shrink-0 text-muted-foreground tabular-nums">
-                                {getDebutYear(related) ?? "–"}
-                            </span>
-                            <span className="min-w-0 space-y-1">
-                                <span className="flex flex-wrap items-center gap-2">
-                                    <span className="font-semibold break-words">{related.name}</span>
-                                    {related.status === "disbanded" && <Badge variant="secondary">Disbanded</Badge>}
-                                </span>
-                                <span className="block text-sm break-words text-muted-foreground">
-                                    {sharedMemberNames.join(", ")}
-                                </span>
-                            </span>
-                        </Link>
-                    </Card>
-                </li>
+                <SectionCard
+                    key={related.id}
+                    to={artistPath(related.name)}
+                    picture={<ProfilePicture imageFile={officialChannelImageFile(related)} name={related.name} placeholderIcon={Users} className="size-12" />}
+                    label={related.name}
+                    meta={
+                        <MetaLine
+                            items={[
+                                getDebutYear(related),
+                                related.status === "disbanded" && <Badge key="status" variant="secondary">Disbanded</Badge>,
+                                sharedMemberNames.join(", "),
+                            ]}
+                        />
+                    }
+                />
             ))}
-        </ul>
+        </SectionCardGrid>
     );
 }

@@ -190,7 +190,8 @@ old code.
   `@/components/common/rating-badge`, also in info lines (`MetaLine` from
   `@/components/common/meta-line`): only the badge, no "Rating:" label (it
   carries `aria-label="Rating 9"` for screen readers), and always as the
-  last item of the line ("4 members · 2 highlights · [9]").
+  first item of the line ("[9] · 4 members · 2 highlights"), so the ratings
+  of a list sit below each other.
   Each level has its own token, `--rating-10` (green) over `--rating-6`
   (yellow) to `--rating-1` (red); the level is the whole number below the
   rating (`getRatingLevel`), so 7.0 up to 7.99… is level 7.
@@ -346,6 +347,15 @@ old code.
   subtitles and delete, no play button or timeline); on phones the Watching
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
+- **Lists of short rows** (an artist's videos, highlights, releases and
+  songs) are a `RowList` of `LinkRow`s from `@/components/common/row-list`:
+  picture, title and one `MetaLine`, a line between the rows and a hover
+  background, like in a table. They sit in a `Card className="p-2"` or a
+  `CollapsibleBox` (8px, too), so the text lines up with the box's title. A long
+  text (a highlight's video) is the last item of its info line; the video's
+  name is left out when it is the highlight's title (often, ADR 0025).
+- **Cards that open a page** (artists, members, channels, related artists,
+  sections) are always a `SectionCard` in a `SectionCardGrid`, never built by hand.
 - **Artist and member pages** show the name and picture only on an
   `SectionCard` from `@/components/common/section-card` (round 48px picture, name, "N details"; `sr-only` h1)
   that opens their details page (`artistPath(name, "details")`,

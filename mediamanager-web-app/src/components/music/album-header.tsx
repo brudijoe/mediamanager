@@ -62,10 +62,10 @@ export function AlbumHeader({ album, headingLevel = "h3", compact = false }: Alb
                 </Heading>
                 <MetaLine
                     items={[
-                        ...metaItems,
-                        formatTotalDuration(album.totalDurationSeconds),
                         // Only a real rating: "Not rated" says nothing while the songs are rated below.
                         album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
+                        ...metaItems,
+                        formatTotalDuration(album.totalDurationSeconds),
                     ]}
                 />
             </div>

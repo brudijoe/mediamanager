@@ -14,16 +14,20 @@ type SectionCardProps = {
     picture?: ReactNode;
     label: string;
     /** Counts below the name, e.g. "43 videos · 12 highlights". Empty while they load, so no wrong 0 flashes. */
-    meta: string;
+    meta: ReactNode;
     to: string;
+    /** Accessible name of the link when label and info line together are too long, e.g. "Open ChaeWon". */
+    linkLabel?: string;
+    /** Below the info line, e.g. the badges of a member's other groups. */
+    children?: ReactNode;
 };
 
 /**
- * A card that opens one section of a page, e.g. an artist's videos or the System page's storage.
- * Same layout as the cards on the artists page: a round picture or icon on the left, the name and
+ * A card that opens a page: an artist, a member, a channel, or one section such as an artist's
+ * videos or the System page's storage. Always the same: a round picture or icon on the left, the name and
  * a short info line beside it.
  */
-export function SectionCard({ icon: Icon, color, picture, label, meta, to }: SectionCardProps) {
+export function SectionCard({ icon: Icon, color, picture, label, meta, to, linkLabel, children }: SectionCardProps) {
     let iconClassName = "bg-muted text-muted-foreground";
     if (color) {
         iconClassName = sectionIconClassNames[color];
@@ -31,10 +35,11 @@ export function SectionCard({ icon: Icon, color, picture, label, meta, to }: Sec
 
     return (
         <li>
-            <Card className="p-0">
+            <Card className="h-full p-0">
                 <Link
                     to={to}
-                    className="flex w-full items-center gap-3 rounded-xl p-4 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                    aria-label={linkLabel}
+                    className="flex h-full w-full items-center gap-3 rounded-xl p-4 text-left outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
                     {picture}
                     {/* As large and round as the artist's picture, so the names line up. */}
@@ -43,13 +48,20 @@ export function SectionCard({ icon: Icon, color, picture, label, meta, to }: Sec
                             <Icon aria-hidden="true" className="size-6" />
                         </span>
                     )}
-                    <span className="min-w-0 flex-1">
+                    {/* div, not span: the children may be a list. */}
+                    <div className="min-w-0 flex-1">
                         <span className="block font-semibold leading-snug break-words">{label}</span>
                         {/* min-h keeps the card at the same height while the counts load. */}
                         <span className="block min-h-5 text-sm break-words text-muted-foreground">{meta}</span>
-                    </span>
+                        {children}
+                    </div>
                 </Link>
             </Card>
         </li>
     );
+}
+
+/** The grid of `SectionCard`s: one column on a phone, three on a wide screen. */
+export function SectionCardGrid({ label, children }: { label: string; children: ReactNode }) {
+    return <ul aria-label={label} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>;
 }

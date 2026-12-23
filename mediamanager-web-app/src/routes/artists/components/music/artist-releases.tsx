@@ -1,10 +1,10 @@
 import { useState } from "react";
-import { Link, useLocation } from "react-router";
+import { useLocation } from "react-router";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { LinkBox } from "@/components/common/link-box";
 import { AlbumCover } from "@/components/music/album-cover";
-import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
+import { LinkRow, RowList } from "@/components/common/row-list";
 import { Badge } from "@/components/ui/badge";
 import {
     countSkippedTracks,
@@ -18,43 +18,28 @@ import {
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "[Album] · 11.10.2024 · 1 song skipped · [6.6]"; skipped and rating only when there are any, the rating always last. */
-function ReleaseMeta({ album }: { album: AlbumDto }) {
-    const skippedCount = countSkippedTracks(album.tracks);
-    return (
-        <MetaLine
-            items={[
-                <Badge key="type" variant="secondary">{releaseTypeLabels[album.type]}</Badge>,
-                formatReleaseDate(album),
-                skippedCount > 0 && skippedSongsLabel(skippedCount),
-                album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
-            ]}
-        />
-    );
-}
-
 /** "5 releases · 42 songs", the same counts as the Music card on the artist page. */
 function releasesMeta(albums: AlbumDto[]): string {
     const songCount = albums.reduce((sum, album) => sum + album.trackCount, 0);
     return `${releaseCountLabel(albums.length)} · ${songCountLabel(songCount)}`;
 }
 
-/** One release in a box. The whole row opens the album page. */
+/** One release: "[6.6] · [Album] · 11.10.2024 · 1 song skipped"; rating and skipped songs only when there are any. */
 // artistName is our artist's name: the URL needs it, and YouTube may spell the artist differently.
 function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto }) {
+    const skippedCount = countSkippedTracks(album.tracks);
     return (
-        <li>
-            <Link
-                to={albumPath(artistName, album.releaseYear, album.id)}
-                className="flex items-center gap-3 rounded-lg p-2 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
-            >
-                <AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />
-                <span className="min-w-0 flex-1">
-                    <span className="block break-words font-semibold leading-snug">{album.title}</span>
-                    <ReleaseMeta album={album} />
-                </span>
-            </Link>
-        </li>
+        <LinkRow
+            to={albumPath(artistName, album.releaseYear, album.id)}
+            picture={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />}
+            title={album.title}
+            meta={[
+                album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
+                <Badge key="type" variant="secondary">{releaseTypeLabels[album.type]}</Badge>,
+                formatReleaseDate(album),
+                skippedCount > 0 && skippedSongsLabel(skippedCount),
+            ]}
+        />
     );
 }
 
@@ -67,9 +52,9 @@ type ArtistReleasesProps = {
 /** Releases as short rows, newest first. */
 export function ReleaseList({ artistName, albums, label }: ArtistReleasesProps & { label: string }) {
     return (
-        <ul aria-label={label} className="space-y-1">
+        <RowList label={label}>
             {albums.map((album) => <ReleaseRow key={album.id} artistName={artistName} album={album} />)}
-        </ul>
+        </RowList>
     );
 }
 

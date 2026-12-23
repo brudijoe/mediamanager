@@ -1,7 +1,9 @@
 import { Link } from "react-router";
 import { CirclePlay, Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
+import { RowList } from "@/components/common/row-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { collectRatedSongs, youtubeMusicTrackUrl, type RatedSong } from "@/lib/album";
@@ -10,24 +12,27 @@ import { albumPath } from "@/lib/slug";
 import { cn } from "cn";
 import type { AlbumDto } from "@/types/types";
 
+/** Like a `LinkRow`, but with two links (album and YouTube Music), so the row itself is none. */
 // artistName is our artist's name: the URL needs it, and YouTube may spell the artist differently.
 function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) {
     const { track, album } = song;
 
     return (
-        <li className="flex items-center gap-2 py-2 sm:gap-3">
-            {/* shrink-0 wrapper: the badge keeps its width when the title wraps. */}
-            <span className="shrink-0">
-                <RatingBadge rating={track.rating} />
-            </span>
+        <li className="flex items-center gap-2 p-2 transition-colors hover:bg-muted/50 sm:gap-3">
             <span className="min-w-0 flex-1">
-                <span className="block break-words text-sm">{track.title}</span>
-                <Link
-                    to={albumPath(artistName, album.releaseYear, album.id)}
-                    className="break-words text-sm text-muted-foreground hover:text-foreground hover:underline"
-                >
-                    {album.title} · {album.releaseYear}
-                </Link>
+                <span className="block break-words font-semibold leading-snug">{track.title}</span>
+                <MetaLine
+                    items={[
+                        <RatingBadge key="rating" rating={track.rating} />,
+                        <Link
+                            key="album"
+                            to={albumPath(artistName, album.releaseYear, album.id)}
+                            className="min-w-0 break-words hover:text-foreground hover:underline"
+                        >
+                            {album.title} · {album.releaseYear}
+                        </Link>,
+                    ]}
+                />
             </span>
             <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
                 {formatTrackDuration(track.durationSeconds)}
@@ -63,10 +68,10 @@ export function ArtistSongs({ artistName, albums, minRating }: ArtistSongsProps)
     }
 
     return (
-        <Card className="p-3">
-            <ol aria-label={`Best songs of ${artistName}`} className="divide-y">
+        <Card className="p-2">
+            <RowList label={`Best songs of ${artistName}`}>
                 {songs.map((song) => <SongRow key={song.track.id} artistName={artistName} song={song} />)}
-            </ol>
+            </RowList>
         </Card>
     );
 }

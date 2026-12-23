@@ -135,8 +135,8 @@ describe("ArtistMusicPage", () => {
 
         await user.click(screen.getByRole("link", { name: "2024 releases (1)" }));
         const release = await screen.findByRole("list", { name: "tripleS releases from 2024" });
-        // Type and rating as plain badges, the rating always last.
-        expect(release).toHaveTextContent("Album·11.10.2024·2 songs skipped·6.6");
+        // Type and rating as plain badges, the rating always first.
+        expect(release).toHaveTextContent("6.6·Album·11.10.2024·2 songs skipped");
         expect(release).not.toHaveTextContent("Type:");
         expect(release).not.toHaveTextContent("Rating:");
         // The average as a badge in the color of its level.
