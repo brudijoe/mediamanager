@@ -1,16 +1,10 @@
 import { RatingBadge } from "@/components/common/rating-badge";
 import { LinkRow, RowList } from "@/components/common/row-list";
+import { countLabel } from "@/lib/count-label";
 import { videoPath } from "@/lib/slug";
 import type { VideoDto } from "@/types/types";
 import { videoName } from "./video-name";
 import { VideoThumbnail } from "./video-thumbnail";
-
-function countLabel(count: number, singular: string, plural: string): string {
-    if (count === 1) {
-        return `1 ${singular}`;
-    }
-    return `${count} ${plural}`;
-}
 
 /** Best rating first; unrated and skipped videos last. A copy, so the cached list keeps its order. */
 function sortByRating(videos: VideoDto[]): VideoDto[] {

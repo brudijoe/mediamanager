@@ -1,10 +1,11 @@
 import type { KeywordDto } from "@/api/keywords";
 import { TableCell, TableRow } from "@/components/ui/table";
+import { countLabel } from "@/lib/count-label";
 import { DeleteKeywordButton } from "./delete-keyword-button";
 import { EditKeywordDialog } from "./edit-keyword-dialog";
 
 function usageLabel(keyword: KeywordDto) {
-    return `${keyword.videoCount} videos · ${keyword.highlightCount} highlights`;
+    return `${countLabel(keyword.videoCount, "video", "videos")} · ${countLabel(keyword.highlightCount, "highlight", "highlights")}`;
 }
 
 // Only unused keywords can be deleted (ADR 0015): deleting a used one would

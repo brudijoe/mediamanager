@@ -1,7 +1,7 @@
 import { screen } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { describe, expect } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
 import { createAlbumBackend } from "@/testing/msw/albums";
@@ -48,7 +48,45 @@ function renderBrowserOnly() {
     );
 }
 
+/** Stands in for an artist's page, with the browser's "Back". */
+function FakeArtistPage() {
+    const navigate = useNavigate();
+    return <button type="button" onClick={() => navigate(-1)}>Back</button>;
+}
+
+function CurrentUrl() {
+    const { pathname, search } = useLocation();
+    return <span data-testid="current-url">{pathname + search}</span>;
+}
+
 describe("ArtistBrowser", () => {
+    test("brings the search and the filters back when returning from an artist", async ({ worker }) => {
+        startBackend(worker);
+        const { user } = renderWithQueryClient(
+            <MemoryRouter initialEntries={["/artists"]}>
+                <Routes>
+                    <Route path="/artists" element={<ArtistBrowser />} />
+                    <Route path="/artists/:artist" element={<FakeArtistPage />} />
+                </Routes>
+                <CurrentUrl />
+            </MemoryRouter>,
+        );
+        await screen.findByRole("link", { name: "Open tripleS" });
+        await chooseFilter(user, "Solo");
+        await user.keyboard("{Escape}");
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "s");
+        expect(screen.getByTestId("current-url").textContent).toBe("/artists?types=group%2Cband&q=s");
+
+        await user.click(screen.getByRole("link", { name: "Open tripleS" }));
+        expect(screen.getByTestId("current-url").textContent).toBe("/artists/triples");
+        await user.click(screen.getByRole("button", { name: "Back" }));
+
+        expect(await screen.findByRole("searchbox", { name: "Search artists" })).toHaveValue("s");
+        expect(await screen.findByRole("link", { name: "Open BTS" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open YENA" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open QWER" })).not.toBeInTheDocument();
+    });
+
     test("shows only active artists by default and only disbanded ones when that filter is on", async ({ worker }) => {
         const { user } = renderBrowser(worker);
 

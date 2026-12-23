@@ -1,7 +1,7 @@
 import { useUrlParams } from "./url-params";
 
 /**
- * The search of a videos or highlights page, kept in the URL (?q=funny) like the rating filter:
+ * The search of the artists, a videos or a highlights page, kept in the URL (?q=funny) like the rating filter:
  * "Back" from a video brings it back, a year link keeps it, and a keyword badge can link to it.
  */
 export function useSearchParam() {

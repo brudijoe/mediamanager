@@ -897,9 +897,7 @@ describe("ArtistDetailLayout", () => {
         expect(within(detailsBreadcrumb).getByRole("link", { name: "YeonJi" })).toHaveAttribute("href", "/artists/triples/members/yeonji");
         expect(within(detailsBreadcrumb).getByText("Details")).toHaveAttribute("aria-current", "page");
         expect(detailValue("Status")).toHaveTextContent("Active");
-        const aliases = screen.getByRole("list", { name: "Aliases" });
-        expect(within(aliases).getByText("연지")).toBeInTheDocument();
-        expect(within(aliases).getByText("Kong Yeonji")).toBeInTheDocument();
+        expect(detailValue("Aliases")).toHaveTextContent("연지, Kong Yeonji");
     });
 
     test("shows the other groups of a member in the details and links to them", async ({ worker }) => {

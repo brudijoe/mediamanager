@@ -36,10 +36,11 @@ type SystemFactProps = {
  */
 export function SystemFact({ label, children }: SystemFactProps) {
     return (
-        <div className="flex items-baseline justify-between gap-4 p-2 transition-colors hover:bg-muted/50">
+        <div className="flex items-start justify-between gap-4 p-2 transition-colors hover:bg-muted/50">
             <dt className="shrink-0 text-muted-foreground">{label}</dt>
-            {/* min-w-0 lets a long value (a path) wrap instead of widening the card on a phone. */}
-            <dd className="min-w-0 text-right break-words tabular-nums">{children}</dd>
+            {/* min-w-0 lets a long value (a path) wrap instead of widening the card on a phone.
+                *:align-top keeps a row with a badge as high as a row of text (like DetailRow). */}
+            <dd className="min-w-0 text-right break-words tabular-nums *:align-top">{children}</dd>
         </div>
     );
 }

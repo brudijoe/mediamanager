@@ -214,6 +214,11 @@ old code.
   skipped item shows a gray "Skipped" badge (`RatingBadge` with `skipped`). No checkbox lists for them. "Select all members" stays a
   checkbox and is locked while only some members are chosen, so one slip
   cannot replace them.
+- **Badges for names lead somewhere:** on a detail page a name in a badge opens
+  its page or search (member, keyword, other group, a video's channel with
+  `ChannelBadge`). A name without a target is plain text, so nobody clicks in
+  vain: a member's aliases ("Kim Min-jeong, 김민정", only for the search) and
+  a video's channel that is not saved in the app.
 - **Types in info lines** (release type, channel type) are a plain
   `Badge variant="secondary"` without a "Type:" label ("[Album] ·
   11.10.2024", "[Official]"); the badge already reads as a category.
@@ -241,7 +246,8 @@ old code.
   action) sits at the end of the queue column
   (full width, below the last item or its empty state) and inside the page's
   empty state when nothing is open. Artists put gender and type into
-  "Filters". Never put filters
+  "Filters"; they and the search live in the URL, so "Back" from an artist
+  keeps them. Never put filters
   or actions left next to the search, and no switches in the row: a filter
   goes into the "Filters" menu. Action = `Button` with a lucide
   icon, e.g. `Plus` for "Add …", `Pencil` for "Edit …". "Filters" and the
@@ -284,7 +290,10 @@ old code.
   right of it, like an album's header. The facts (status, type, counts,
   aliases, …) are `DetailRow`s in that card, not badges next to the title. Every list of rows is a `DetailList`: each label
   sits on the first line of its value, so a long value (a title, a path)
-  hangs below and the labels stay evenly spaced. Deleting and the status are not part of the edit
+  hangs below and the labels stay evenly spaced. Every line is 20px high, text
+  or badge, so all rows have the same distance (`fact-rows.layout.test.tsx`);
+  a badge that may wrap uses `py-px` to stay that high. A video's rows are in
+  the order Rating, Channel, Video title, Published, Members, Keywords. Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a
   fact row, and edit (`EditIconButton`) and the trash icon at the bottom

@@ -69,11 +69,12 @@ export function FactsCard({ children, actions }: FactsCardProps) {
 
 /**
  * The list that holds DetailRows: labels in one column, values in the other. Each label sits on
- * the first line of its value (baseline), so a value that wraps (a long title, path or sentence)
- * hangs below and the labels keep the same distance as in rows of one line.
+ * the first line of its value, so a value that wraps (a long title, path or sentence) hangs below.
+ * Text and badges are both 20px high and start at the top: aligned by baseline, the smaller text
+ * of a badge would push its row 1-2px apart, and the rows would be spaced unevenly.
  */
 export function DetailList({ children, className }: { children: ReactNode; className?: string }) {
-    return <dl className={cn("grid grid-cols-[auto_1fr] items-baseline gap-x-4 gap-y-2", className)}>{children}</dl>;
+    return <dl className={cn("grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2", className)}>{children}</dl>;
 }
 
 type DetailRowProps = {
@@ -86,8 +87,9 @@ export function DetailRow({ label, children }: DetailRowProps) {
     return (
         <>
             <dt className="text-muted-foreground">{label}</dt>
-            {/* min-w-0 lets long values and many badges wrap instead of widening the card on a phone. */}
-            <dd className="min-w-0 break-words">{children}</dd>
+            {/* min-w-0 lets long values and many badges wrap instead of widening the card on a phone.
+                *:align-top keeps a row with a badge as high as a row of text. */}
+            <dd className="min-w-0 break-words *:align-top">{children}</dd>
         </>
     );
 }

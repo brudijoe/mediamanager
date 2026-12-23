@@ -33,15 +33,8 @@ export function MemberFactsCard({ member, videoCount, highlightCount, editButton
             <DetailRow label="Videos">{videoCount}</DetailRow>
             <DetailRow label="Highlights">{highlightCount}</DetailRow>
             {member.aliases.length > 0 && (
-                <DetailRow label="Aliases">
-                    <ul aria-label="Aliases" className="flex flex-wrap gap-1">
-                        {member.aliases.map((alias) => (
-                            <li key={alias}>
-                                <Badge variant="outline">{alias}</Badge>
-                            </li>
-                        ))}
-                    </ul>
-                </DetailRow>
+                // Plain text: badges look like links here, but an alias opens nothing.
+                <DetailRow label="Aliases">{member.aliases.join(", ")}</DetailRow>
             )}
             {member.otherGroups.length > 0 && (
                 <DetailRow label="Other groups">

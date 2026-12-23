@@ -10,6 +10,7 @@ import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useVideos } from "@/hooks/useVideos";
+import { countLabel } from "@/lib/count-label";
 import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
 import { matchesRatingFilter } from "@/lib/rating";
 import { artistYearPath, yearFromSegment } from "@/lib/slug";
@@ -21,13 +22,6 @@ import { useRatingParam } from "../rating-filter-params";
 import { useSearchParam } from "../search-param";
 import { matchesVideoSearch } from "./video-search";
 import { VideoRowList } from "./video-row-list";
-
-function countLabel(count: number, singular: string, plural: string): string {
-    if (count === 1) {
-        return `1 ${singular}`;
-    }
-    return `${count} ${plural}`;
-}
 
 /** "43 videos · 27 highlights", the same counts as the Videos card on the artist page. */
 function videoMeta(videos: VideoDto[]): string {

@@ -5,6 +5,7 @@ import { ProfilePicture } from "@/components/common/profile-picture";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
+import { countLabel } from "@/lib/count-label";
 import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
@@ -16,13 +17,6 @@ import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 
 // Facts on the details page (debut, type, gender, status).
 const ARTIST_DETAIL_COUNT = 4;
-
-function countLabel(count: number, singular: string, plural: string): string {
-    if (count === 1) {
-        return `1 ${singular}`;
-    }
-    return `${count} ${plural}`;
-}
 
 /**
  * The section an old link with ?tab= asked for, or undefined. The channels tab used to be

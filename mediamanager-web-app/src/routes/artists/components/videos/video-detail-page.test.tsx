@@ -102,7 +102,7 @@ describe("VideoDetailPage", () => {
         expect(detailValue("Rating")).toHaveTextContent("9");
         expect(detailValue("Published")).toHaveTextContent("12.03.2026");
         expect(detailValue("Channel")).toHaveTextContent("Example Channel");
-        expect(detailValue("YouTube title")).toHaveTextContent("Dance Practice");
+        expect(detailValue("Video title")).toHaveTextContent("Dance Practice");
         expect(within(detailValue("Members") as HTMLElement).getByText("SooMin")).toBeInTheDocument();
         expect(within(detailValue("Keywords") as HTMLElement).getByRole("link", { name: "funny" }))
             .toHaveAttribute("href", "/artists/triples/videos?q=funny");

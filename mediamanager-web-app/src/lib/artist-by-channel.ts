@@ -1,4 +1,13 @@
-import type { ArtistWithMembersDto } from "@/api/artists";
+import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
+
+/** The artist's saved channel with this name, ignoring case. */
+export function findChannelByName<Channel extends Pick<YouTubeChannelDto, "name">>(
+    channels: Channel[],
+    channelName: string,
+): Channel | undefined {
+    const name = channelName.trim().toLocaleLowerCase();
+    return channels.find((channel) => channel.name.trim().toLocaleLowerCase() === name);
+}
 
 /**
  * The artist whose saved YouTube channel uploaded the video, to preselect it.
@@ -13,9 +22,7 @@ export function findArtistByChannelName<Artist extends Pick<ArtistWithMembersDto
     if (!channelName) {
         return undefined;
     }
-    const name = channelName.trim().toLocaleLowerCase();
-    const matches = artists.filter((artist) =>
-        artist.youtubeChannels.some((channel) => channel.name.trim().toLocaleLowerCase() === name));
+    const matches = artists.filter((artist) => findChannelByName(artist.youtubeChannels, channelName) !== undefined);
     if (matches.length !== 1) {
         return undefined;
     }

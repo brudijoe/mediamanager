@@ -27,7 +27,7 @@ export function OtherGroups({ otherGroups, withVideos = false }: OtherGroupsProp
                 }
 
                 return (
-                    <li key={group.artistId}>
+                    <li key={group.artistId} className="flex min-w-0">
                         {withVideos ? (
                             <Badge
                                 variant={variant}

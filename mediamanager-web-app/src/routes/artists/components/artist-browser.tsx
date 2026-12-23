@@ -1,14 +1,13 @@
-import { useState } from "react";
 import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useArtists } from "@/hooks/useArtists";
-import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
-import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
 import { ArtistList } from "./artist-list";
 import { ArtistFilters } from "./artist-filters";
+import { useArtistFilterParams } from "./artist-filter-params";
+import { useSearchParam } from "./search-param";
 
 function ArtistListSkeleton() {
   return (
@@ -22,13 +21,10 @@ function ArtistListSkeleton() {
 
 /** All artists in one list, narrowed down by the search and the "Filters" menu. */
 export function ArtistBrowser() {
-  // All genders and types are on at first; turning one off hides it.
-  const [visibleGenders, setVisibleGenders] = useState<ArtistGender[]>(ARTIST_GENDER_ITEMS.map((gender) => gender.value));
-  const [visibleTypes, setVisibleTypes] = useState<ArtistType[]>(ARTIST_TYPE_ITEMS.map((type) => type.value));
-  // Disbanded groups are rarely the focus, so they stay hidden until asked for.
-  // When the filter is on, only they are shown, which keeps both lists short.
-  const [showDisbanded, setShowDisbanded] = useState(false);
-  const [search, setSearch] = useState("");
+  // All genders and types are on at first; turning one off hides it. Disbanded groups are rarely
+  // the focus, so they stay hidden until asked for; then only they are shown, which keeps both lists short.
+  const { visibleGenders, visibleTypes, showDisbanded, setVisibleGenders, setVisibleTypes, setShowDisbanded } = useArtistFilterParams();
+  const { search, setSearch } = useSearchParam();
   const { data: artists = [], isPending } = useArtists();
 
   const normalizedSearch = search.trim().toLocaleLowerCase();

@@ -24,6 +24,7 @@ import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { VideoStatusSelect } from "@/pages/video-card";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { videoYearParents } from "../artist/artist-breadcrumb";
+import { ChannelBadge } from "./channel-badge";
 import { DeleteArtistVideoButton } from "./delete-artist-video-button";
 import { KeywordBadges } from "./keyword-badges";
 import { MemberBadges } from "./member-badges";
@@ -116,7 +117,7 @@ export function VideoDetailPage() {
 /** The page content, once the video is found. */
 function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: VideoDto }) {
     const navigate = useNavigate();
-    // Already cached by the artist layout; needed to follow a video that moved to another artist.
+    // Already cached by the artist layout; needed for the channel's link and to follow a video that moved to another artist.
     const { data: artists = [] } = useArtists();
     const updateMutation = useUpdateVideoDetails();
     // Its own mutation, so a failed status change shows its error below the select, not in the dialog.
@@ -214,9 +215,11 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                             <DetailRow label="Rating">
                                 <RatingBadge rating={video.rating} skipped={video.skipped} />
                             </DetailRow>
+                            <DetailRow label="Channel">
+                                <ChannelBadge channelName={video.channelName} artist={artist} artists={artists} />
+                            </DetailRow>
+                            <DetailRow label="Video title">{video.title || "—"}</DetailRow>
                             <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
-                            <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
-                            <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
                             <DetailRow label="Members">
                                 <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist.members} />
                             </DetailRow>

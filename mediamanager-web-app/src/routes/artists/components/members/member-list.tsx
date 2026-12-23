@@ -5,6 +5,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { useVideos } from "@/hooks/useVideos";
+import { countLabel } from "@/lib/count-label";
 import { memberPath } from "@/lib/slug";
 import { channelCountLabel, memberChannelsOf } from "./member-channels";
 import { countMemberVideosAndHighlights } from "./member-counts";
@@ -15,13 +16,6 @@ type MemberListProps = {
     /** true = only former members, false = only active members. */
     showFormer: boolean;
 };
-
-function pluralize(count: number, singular: string, plural: string) {
-    if (count === 1) {
-        return `${count} ${singular}`;
-    }
-    return `${count} ${plural}`;
-}
 
 /** The artist's members: one card per member with picture, name and counts. */
 export function MemberList({ artist, showFormer }: MemberListProps) {
@@ -45,8 +39,8 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
             {members.map((member) => {
                 const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
                 const counts = [
-                    pluralize(videoCount, "video", "videos"),
-                    pluralize(highlightCount, "highlight", "highlights"),
+                    countLabel(videoCount, "video", "videos"),
+                    countLabel(highlightCount, "highlight", "highlights"),
                 ];
                 // Most members run no channel, so "0 channels" would only be noise.
                 const channelCount = memberChannelsOf(artist, member.id).length;
