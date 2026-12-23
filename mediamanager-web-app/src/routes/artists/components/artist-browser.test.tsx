@@ -91,7 +91,7 @@ describe("ArtistBrowser", () => {
         await user.click(screen.getByRole("menuitemcheckbox", { name: "Male" }));
         await user.click(screen.getByRole("menuitemcheckbox", { name: "Mixed" }));
 
-        expect(screen.getByText("No artists match the filters.")).toBeInTheDocument();
+        expect(screen.getByText("No artists match the filters")).toBeInTheDocument();
     });
 
     test("hides the artists of a type that is turned off", async ({ worker }) => {
@@ -127,7 +127,7 @@ describe("ArtistBrowser", () => {
         await screen.findByRole("link", { name: "Open tripleS" });
         await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "unknown");
 
-        expect(screen.getByText("No artists match your search.")).toBeInTheDocument();
+        expect(screen.getByText("No artists match your search and filters")).toBeInTheDocument();
     });
 
     test("shows loading cards instead of an empty list while artists load", async ({ worker }) => {

@@ -43,7 +43,7 @@ type VideoHighlightDialogProps = {
 /** The trigger's look: "Add" is the column's main button, "Edit" a small icon next to delete. */
 function triggerLook(isEdit: boolean, onThumbnail: boolean) {
     if (!isEdit) {
-        return { variant: "default", size: "sm", className: "w-full" } as const;
+        return { variant: "default", size: "default", className: "w-full" } as const;
     }
     if (onThumbnail) {
         return { variant: "outline", size: "icon-sm", className: cn("text-muted-foreground", playerControlClassName) } as const;
@@ -162,7 +162,7 @@ export function VideoHighlightDialog({
         <Dialog open={open} onOpenChange={setOpen}>
             <Button
                 type="button"
-                // "Add" sits at the end of the Highlights column like "Add link" in To-Watch; "Edit" is a small icon next to delete.
+                // "Add" sits at the end of the Highlights column like "Add video" in To-Watch; "Edit" is a small icon next to delete.
                 {...triggerLook(highlight !== undefined, onThumbnail)}
                 aria-label={highlight
                     ? `Edit highlight ${title}`

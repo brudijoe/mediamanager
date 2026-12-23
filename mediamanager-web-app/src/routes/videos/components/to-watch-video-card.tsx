@@ -80,7 +80,7 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
         <Card id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
             {/* Like the Watching card: thumbnail first with the controls on it, names below. */}
             {video.thumbnailUrl && (
-                <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-xl">
+                <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-md">
                     {/* Decorative: the title below already names the video. */}
                     <img
                         src={video.thumbnailUrl}

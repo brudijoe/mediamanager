@@ -107,7 +107,7 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
     );
 }
 
-// New links always start as To-Watch, so "Add link" sits at the end of this column
+// New links always start as To-Watch, so "Add video" sits at the end of this column
 // instead of taking a whole row above the page.
 function ToWatchList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: number }) {
     let list = <EmptyState icon={Video} color="videos" title="No videos to watch yet" />;

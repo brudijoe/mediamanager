@@ -71,7 +71,7 @@ function AlreadySavedAlbumNote({ album, artists, onShowCard }: AlreadySavedAlbum
 export function DialogMusic({ className }: DialogMusicProps) {
   const [open, setOpen] = useState(false);
   const [link, setLink] = useState("");
-  // Set by "Show album", so closing moves the focus to that card instead of back to "Add music".
+  // Set by "Show album", so closing moves the focus to that card instead of back to "Add album".
   const [cardToFocus, setCardToFocus] = useState<number | null>(null);
   const createMutation = useCreateAlbum();
   const { data: albums = [] } = useAlbums();
@@ -116,9 +116,9 @@ export function DialogMusic({ className }: DialogMusicProps) {
     >
       <DialogTrigger
         render={
-                    <Button type="button" size="sm" className={className}>
+                    <Button type="button" className={className}>
                         <Plus aria-hidden="true" />
-                        Add music
+                        Add album
                     </Button>
                 }
       />

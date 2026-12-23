@@ -63,7 +63,7 @@ function AlreadySavedVideoNote({ video, onShowCard }: AlreadySavedVideoNoteProps
 export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     const [open, setOpen] = useState(false)
     const [link, setLink] = useState("")
-    // Set by "Show video", so closing moves the focus to that card instead of back to "Add link".
+    // Set by "Show video", so closing moves the focus to that card instead of back to "Add video".
     const [cardToFocus, setCardToFocus] = useState<number | null>(null)
     const createMutation = useCreateVideo()
     const { data: videos = [] } = useVideos()
@@ -110,9 +110,9 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
         <Dialog open={open} onOpenChange={changeOpen}>
             <DialogTrigger
                 render={
-                    <Button type="button" size="sm" className={className}>
+                    <Button type="button" className={className}>
                         <Plus aria-hidden="true" />
-                        Add link
+                        Add video
                     </Button>
                 }
             />
@@ -164,7 +164,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                             className="gap-2 font-semibold"
                             disabled={createMutation.isPending || !link.trim()}
                         >
-                            <PendingLabel pending={createMutation.isPending} label="Add link" pendingLabel="Adding…" />
+                            <PendingLabel pending={createMutation.isPending} label="Add video" pendingLabel="Adding…" />
                         </Button>
                     </DialogFooter>
                 </form>

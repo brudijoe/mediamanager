@@ -57,7 +57,7 @@ function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
 export function VideoCardSkeleton() {
     return (
         <Card className="gap-0 overflow-hidden py-0" aria-hidden="true">
-            <div className="mx-3 mt-3 overflow-hidden rounded-xl">
+            <div className="mx-3 mt-3 overflow-hidden rounded-md">
                 <Skeleton className="aspect-video w-full" />
             </div>
             <div className="space-y-2 p-3">
@@ -320,7 +320,7 @@ export function VideoCard({
                         {/* Thumbnail first, names below: two Watching cards side by side keep their
                             thumbnails at the same height, however long the titles are. */}
                         {video.thumbnailUrl && (
-                            <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-xl">
+                            <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-md">
                                 {/* Only videos in progress have a position to continue from. */}
                                 {video.status === "watching" ? (
                                     <PlayableThumbnail

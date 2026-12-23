@@ -267,7 +267,8 @@ old code.
     `size-1/2`.
 - **Submit buttons in dialogs** name the action, never just "Save":
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
-  ("Saving…"), e.g. "Add link", "Save artist", "Rename keyword". If one
+  ("Saving…"), e.g. "Add video", "Save artist", "Rename keyword". The
+  button that opens the dialog says the same ("Add video", "Add album"). If one
   dialog does both, pick the label from whether an existing item was passed.
   Render both texts with `PendingLabel` from
   `@/components/common/pending-label`, so the button keeps its width while
@@ -330,7 +331,7 @@ old code.
   is the album's artist plus the guests from "feat."/"ft."/"featuring" in
   the title (`trackPerformers`); unit members are not shown, because
   neither the title nor YouTube Music's credits name them.
-  Song rows have no dividers, only a hover background.
+  A line between the songs and a hover background, like in every list.
 - **Cards in a list** (Watching, Listening, To-Watch, To-Listen, highlights)
   share one order: the names (channel or artist, title) on top, then picture
   and facts, and at the bottom one action row (`CardActions` from

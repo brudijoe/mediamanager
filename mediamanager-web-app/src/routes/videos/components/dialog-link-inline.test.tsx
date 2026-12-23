@@ -51,13 +51,13 @@ function startBackendWithSavedVideo(worker: SetupWorker, savedVideo: VideoDto) {
 }
 
 async function addLink(user: ReturnType<typeof renderWithQueryClient>["user"], url: string) {
-    await user.click(screen.getByRole("button", { name: "Add link" }))
+    await user.click(screen.getByRole("button", { name: "Add video" }))
     await user.type(screen.getByLabelText("YouTube URL"), url)
     await user.click(submitButton())
 }
 
 function submitButton() {
-    return within(screen.getByRole("dialog")).getByRole("button", { name: /Add link|Adding…/ })
+    return within(screen.getByRole("dialog")).getByRole("button", { name: /Add video|Adding…/ })
 }
 
 describe("DialogLinkInline", () => {
@@ -66,14 +66,14 @@ describe("DialogLinkInline", () => {
         worker.use(...backend.handlers)
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Add video" }))
         await user.type(screen.getByLabelText("YouTube URL"), "  https://youtube.com/watch?v=abc  ")
         await user.click(submitButton())
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
         expect(backend.videos.map((video) => video.url)).toEqual(["https://youtube.com/watch?v=abc"])
 
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Add video" }))
         expect(screen.getByLabelText("YouTube URL")).toHaveValue("")
     })
 
@@ -81,16 +81,16 @@ describe("DialogLinkInline", () => {
         startEmptyBackend(worker)
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Add video" }))
 
         expect(screen.getByLabelText("YouTube URL")).toHaveAttribute("maxlength", "2048")
     })
 
-    test("keeps Add link disabled while the URL is empty", async ({ worker }) => {
+    test("keeps Add video disabled while the URL is empty", async ({ worker }) => {
         startEmptyBackend(worker)
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Add video" }))
         await user.type(screen.getByLabelText("YouTube URL"), "   ")
 
         expect(submitButton()).toBeDisabled()
@@ -101,7 +101,7 @@ describe("DialogLinkInline", () => {
         worker.use(http.post("/videos", () => delay("infinite")))
         const { user } = renderWithQueryClient(<DialogLinkInline />)
 
-        await user.click(screen.getByRole("button", { name: "Add link" }))
+        await user.click(screen.getByRole("button", { name: "Add video" }))
         await user.type(screen.getByLabelText("YouTube URL"), "https://youtube.com/watch?v=abc")
         await user.click(submitButton())
 

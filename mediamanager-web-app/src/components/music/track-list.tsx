@@ -106,8 +106,8 @@ type TrackListProps = {
     album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "artistId" | "artistName">;
 };
 
-// Rounded ends for the row highlight: a table row itself cannot have rounded corners.
-const cellClassName = "px-1.5 py-1 first:rounded-l-md last:rounded-r-md";
+// Tighter than shadcn's cells, so the title keeps enough room on a phone.
+const cellClassName = "px-1.5 py-1";
 // Columns that are only as wide as their content, so the title gets the rest.
 const narrowCellClassName = "w-px";
 
@@ -142,8 +142,7 @@ export function TrackList({ album }: TrackListProps) {
                 </TableHeader>
                 <TableBody>
                     {album.tracks.map((track) => (
-                        // No dividers between the songs: the hover marks the row the rating belongs to.
-                        <TableRow key={track.id} className="border-0">
+                        <TableRow key={track.id}>
                             <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>
                                 {track.position}
                             </TableCell>

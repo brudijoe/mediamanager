@@ -48,7 +48,7 @@ function startBackendWithSavedAlbum(worker: SetupWorker, savedAlbum: AlbumDto) {
 }
 
 async function addAlbum(user: ReturnType<typeof renderWithQueryClient>["user"]) {
-    await user.click(screen.getByRole("button", { name: "Add music" }));
+    await user.click(screen.getByRole("button", { name: "Add album" }));
     await user.type(screen.getByLabelText("Album link"), albumLink);
     await user.click(screen.getByRole("button", { name: "Add album" }));
 }
@@ -68,7 +68,7 @@ describe("DialogMusic", () => {
         );
         const { user } = renderWithQueryClient(<DialogMusic />);
 
-        await user.click(screen.getByRole("button", { name: "Add music" }));
+        await user.click(screen.getByRole("button", { name: "Add album" }));
         await user.type(screen.getByLabelText("Album link"), `  ${albumLink}  `);
         await user.click(screen.getByRole("button", { name: "Add album" }));
 
@@ -81,7 +81,7 @@ describe("DialogMusic", () => {
         startEmptyBackend(worker);
         const { user } = renderWithQueryClient(<DialogMusic />);
 
-        await user.click(screen.getByRole("button", { name: "Add music" }));
+        await user.click(screen.getByRole("button", { name: "Add album" }));
 
         expect(screen.getByLabelText("Album link")).toHaveAttribute("maxlength", "2048");
     });

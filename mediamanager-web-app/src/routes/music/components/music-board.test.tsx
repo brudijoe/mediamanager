@@ -29,22 +29,22 @@ describe("MusicBoard", () => {
         expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     });
 
-    test("offers Add music below the last album to listen to", async ({ worker }) => {
+    test("offers Add album below the last album to listen to", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
         const toListen = await screen.findByRole("region", { name: "To-Listen 1" });
-        const addButton = within(toListen).getByRole("button", { name: "Add music" });
+        const addButton = within(toListen).getByRole("button", { name: "Add album" });
         const lastCard = within(toListen).getByTestId("album-card-2");
         expect(lastCard.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-        expect(screen.getAllByRole("button", { name: "Add music" })).toHaveLength(1);
+        expect(screen.getAllByRole("button", { name: "Add album" })).toHaveLength(1);
     });
 
-    test("offers Add music in the empty state when no album is open", async ({ worker }) => {
+    test("offers Add album in the empty state when no album is open", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend([]).handlers);
         const { user } = renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
-        await user.click(await screen.findByRole("button", { name: "Add music" }));
+        await user.click(await screen.findByRole("button", { name: "Add album" }));
 
         expect(await screen.findByRole("dialog", { name: "Add an album" })).toBeInTheDocument();
     });

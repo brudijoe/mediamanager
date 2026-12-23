@@ -53,9 +53,9 @@ export function ArtistBrowser() {
   if (isPending) {
     content = <ArtistListSkeleton />;
   } else if (filteredArtists.length === 0 && normalizedSearch) {
-    content = <EmptyState icon={SearchX} title="No artists match your search." />;
+    content = <EmptyState icon={SearchX} title="No artists match your search and filters" />;
   } else if (filteredArtists.length === 0 && artists.length > 0) {
-    content = <EmptyState icon={SearchX} title="No artists match the filters." />;
+    content = <EmptyState icon={SearchX} title="No artists match the filters" />;
   }
 
   return (

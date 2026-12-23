@@ -4,7 +4,7 @@ import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/
 import { useAlbums } from "@/hooks/useAlbums";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
-import { AlbumCardSkeleton, ListeningAlbumCard, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
+import { ListeningAlbumCard, ListeningAlbumCardSkeleton, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
 
 /**
  * Listening and To-Listen side by side. Listened albums are not listed here:
@@ -17,7 +17,7 @@ export function MusicBoard() {
         return (
             <div role="status" aria-label="Loading albums">
                 <StatusBoard
-                    current={<StatusSectionSkeleton><AlbumCardSkeleton /></StatusSectionSkeleton>}
+                    current={<StatusSectionSkeleton><ListeningAlbumCardSkeleton /></StatusSectionSkeleton>}
                     queue={(
                         <StatusSectionSkeleton>
                             <div className="grid gap-3">
@@ -73,7 +73,7 @@ function ListeningList({ albums }: { albums: AlbumDto[] }) {
     );
 }
 
-// New albums always start as To-Listen, so "Add music" sits at the end of this column
+// New albums always start as To-Listen, so "Add album" sits at the end of this column
 // instead of taking a whole row above the page.
 function ToListenList({ albums }: { albums: AlbumDto[] }) {
     let list = <EmptyState icon={Music} color="music" title="No music to listen to yet" />;

@@ -16,9 +16,9 @@ import { DialogLinkInline } from "./videos/components/dialog-link-inline";
 // and a render function that drops its props loses the click handler.
 describe("dialog triggers", () => {
     test.for([
-        ["Add music", DialogMusic],
+        ["Add album", DialogMusic],
         ["Add entertainment", EntertainmentPage],
-        ["Add link", DialogLinkInline],
+        ["Add video", DialogLinkInline],
     ] as const)("%s opens its dialog", async ([buttonName, Page], { worker }) => {
         worker.use(
             ...createAlbumBackend([]).handlers,

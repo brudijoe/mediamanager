@@ -166,33 +166,33 @@ describe("VideoBoard", () => {
         expect(within(card).getByRole("button", { name: /Delete/ })).toBeInTheDocument();
     });
 
-    test("offers Add link below the last video to watch", async ({ worker }) => {
+    test("offers Add video below the last video to watch", async ({ worker }) => {
         startBackend(worker, [{ ...video, id: 2 }, { ...video, id: 3 }]);
         renderWithQueryClient(<VideoBoard />);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 2" });
-        const addButton = within(toWatch).getByRole("button", { name: "Add link" });
+        const addButton = within(toWatch).getByRole("button", { name: "Add video" });
         const lastCard = within(toWatch).getByTestId("video-card-3");
         expect(lastCard.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
-    test("offers Add link below the empty To-Watch column", async ({ worker }) => {
+    test("offers Add video below the empty To-Watch column", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
         renderWithQueryClient(<VideoBoard />);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
         const emptyState = within(toWatch).getByText("No videos to watch yet");
-        const addButton = within(toWatch).getByRole("button", { name: "Add link" });
+        const addButton = within(toWatch).getByRole("button", { name: "Add video" });
         expect(emptyState.compareDocumentPosition(addButton) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
         // Only one place to add, so the page needs no toolbar row.
-        expect(screen.getAllByRole("button", { name: "Add link" })).toHaveLength(1);
+        expect(screen.getAllByRole("button", { name: "Add video" })).toHaveLength(1);
     });
 
-    test("offers Add link in the empty state when no video is open", async ({ worker }) => {
+    test("offers Add video in the empty state when no video is open", async ({ worker }) => {
         startBackend(worker, []);
         const { user } = renderWithQueryClient(<VideoBoard />);
 
-        await user.click(await screen.findByRole("button", { name: "Add link" }));
+        await user.click(await screen.findByRole("button", { name: "Add video" }));
 
         expect(await screen.findByRole("dialog", { name: "Add a YouTube video" })).toBeInTheDocument();
     });

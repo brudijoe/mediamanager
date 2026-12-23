@@ -57,14 +57,20 @@ export function ToListenAlbumCardSkeleton() {
     );
 }
 
-export function AlbumCardSkeleton() {
+/** The Listening card while it loads: the large header, a few songs and the status, so nothing jumps. */
+export function ListeningAlbumCardSkeleton() {
     return (
-        <Card className="flex-row items-center gap-3 p-3" aria-hidden="true">
-            <Skeleton className="size-12 rounded-md" />
-            <div className="flex-1 space-y-2">
-                <Skeleton className="h-4 w-2/3" />
-                <Skeleton className="h-4 w-1/3" />
+        <Card className="gap-4 p-3" aria-hidden="true">
+            <div className="flex flex-wrap gap-4">
+                <Skeleton className="size-40 rounded-md" />
+                <div className="flex min-w-44 flex-1 flex-col justify-end gap-2">
+                    <Skeleton className="h-5 w-12" />
+                    <Skeleton className="h-8 w-2/3" />
+                    <Skeleton className="h-5 w-1/2" />
+                </div>
             </div>
+            <Skeleton className="h-48" />
+            <Skeleton className="h-7 w-24" />
         </Card>
     );
 }
