@@ -218,7 +218,7 @@ function VideoDetails({ artist, video }: { artist: ArtistWithMembersDto; video: 
                             <DetailRow label="Channel">{video.channelName || "Channel unavailable"}</DetailRow>
                             <DetailRow label="YouTube title">{video.title || "—"}</DetailRow>
                             <DetailRow label="Members">
-                                <MemberBadges video={video} artistMembers={artist.members} />
+                                <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist.members} />
                             </DetailRow>
                             <DetailRow label="Keywords">
                                 <KeywordBadges artistName={artist.name} keywords={getVideoKeywords(video)} />

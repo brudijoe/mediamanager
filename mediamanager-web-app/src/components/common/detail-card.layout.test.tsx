@@ -102,6 +102,29 @@ describe("DetailCard", () => {
         expect(card.right - edit.right).toBeLessThan(20);
     });
 
+    // E.g. a channel on the desktop: its picture is taller than its few rows.
+    it("keeps the actions level with the last row when the picture is taller than the rows", async () => {
+        await page.viewport(1920, 1000);
+        render(
+            <DetailCard
+                title="tripleS"
+                media={<div role="img" aria-label="Picture" className="size-32" />}
+                actions={<button type="button" className="h-7">Edit channel</button>}
+            >
+                <DetailRow label="Type">Official</DetailRow>
+                <DetailRow label="YouTube"><a href="https://www.youtube.com" className="inline-flex h-7 items-center">Open</a></DetailRow>
+            </DetailCard>,
+        );
+
+        const picture = screen.getByRole("img", { name: "Picture" }).getBoundingClientRect();
+        const link = screen.getByRole("link", { name: "Open" }).getBoundingClientRect();
+        const edit = screen.getByRole("button", { name: "Edit channel" }).getBoundingClientRect();
+        // The picture really is taller, else the test proves nothing.
+        expect(picture.bottom).toBeGreaterThan(link.bottom + 10);
+        const middle = (box: DOMRect) => box.top + box.height / 2;
+        expect(Math.abs(middle(edit) - middle(link))).toBeLessThanOrEqual(2);
+    });
+
     it("keeps the labels evenly spaced and at the first line when a value wraps", async () => {
         await page.viewport(432, 900);
         render(

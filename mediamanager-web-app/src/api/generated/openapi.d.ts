@@ -664,6 +664,8 @@ export interface components {
             /** @description YouTube channel URL; stored with a /videos suffix. */
             url: string;
             type: components["schemas"]["YouTubeChannelType"];
+            /** @description Members of the artist who run the channel; only for the type "member". Left out, the current members stay. Changing the type to official or fan removes them. */
+            memberIds?: number[];
         };
         YouTubeChannel: {
             id: number;
@@ -672,6 +674,8 @@ export interface components {
             /** Format: uri */
             url: string;
             type: components["schemas"]["YouTubeChannelType"];
+            /** @description Members who run the channel, from one up to the whole group. Empty when nobody is chosen yet, and always for official and fan channels. */
+            memberIds: number[];
             /** @description Channel picture stored on the server, served at /images/{imageFile}. Null when the YouTube Data API or the picture was not reachable. */
             imageFile: string | null;
             /** Format: date-time */

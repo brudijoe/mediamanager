@@ -8,13 +8,30 @@ type DetailFactsProps = {
     children: ReactNode;
     /** Optional picture on the left, e.g. the album cover. It sits left of the rows when both fit, otherwise above them. */
     media?: ReactNode;
+    /** Edit and trash icon right of the last row. */
+    actions?: ReactNode;
 };
 
 /**
  * A picture with its label/value rows. Detail pages show it in a `DetailCard`; other
  * cards (e.g. the album being listened to) use it directly, so facts look the same everywhere.
  */
-export function DetailFacts({ children, media }: DetailFactsProps) {
+export function DetailFacts({ children, media, actions }: DetailFactsProps) {
+    if (actions) {
+        // The icons belong to the rows, not to the picture: a picture taller than the rows would
+        // otherwise pull them below the last row. min-w-60 is min-w-44 plus the room for two icons.
+        return (
+            <div className="flex flex-wrap items-start gap-4">
+                {media}
+                <div className="min-w-60 flex-1">
+                    <DetailCardBody actions={actions}>
+                        <DetailList>{children}</DetailList>
+                    </DetailCardBody>
+                </div>
+            </div>
+        );
+    }
+
     // Wraps by the room in the card, not by a breakpoint: the rows move below the picture
     // only when they would get less than 176px (min-w-44). So a small cover stays beside
     // them on a phone, and a large one moves up only where it really does not fit.
@@ -31,14 +48,19 @@ export function DetailFacts({ children, media }: DetailFactsProps) {
 type DetailCardProps = DetailFactsProps & {
     /** The page title. It sits inside the card, so the name and its facts stay together. */
     title: string;
-    /** Edit and trash icon at the bottom right, like on the cards in a list. */
-    actions?: ReactNode;
     /** Status select at the bottom left, like on the cards in a list. */
     status?: ReactNode;
 };
 
 /** The title and facts of a detail page (member, video, …) in one card. */
 export function DetailCard({ title, actions, status, children, media }: DetailCardProps) {
+    if (!status) {
+        return (
+            <DetailTitleCard title={title}>
+                <DetailFacts media={media} actions={actions}>{children}</DetailFacts>
+            </DetailTitleCard>
+        );
+    }
     return (
         <DetailTitleCard title={title} actions={actions} status={status}>
             <DetailFacts media={media}>{children}</DetailFacts>

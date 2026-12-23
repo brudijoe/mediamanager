@@ -3,7 +3,7 @@ import { beforeEach, describe, it, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 import app from './app.js';
 import { db } from './db/index.js';
-import { artistsTable, idolsTable, membersTable, youtubeChannelsTable } from './db/schema.js';
+import { artistsTable, idolsTable, membersTable, youtubeChannelMembersTable, youtubeChannelsTable } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 
 beforeEach(resetTestDatabase);
@@ -69,6 +69,10 @@ async function findMember(id: number) {
 
 async function savedChannels() {
     return testDb.select().from(youtubeChannelsTable);
+}
+
+async function savedChannelMembers() {
+    return testDb.select().from(youtubeChannelMembersTable);
 }
 
 describe('listing artists', () => {
@@ -538,6 +542,83 @@ describe('YouTube channels of an artist', () => {
         assert.equal(saved.type, 'member');
     });
 
+    it('links a new member channel to the members who run it', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const soomin = await addMember(artist.id, { name: 'SooMin' });
+        const kaede = await addMember(artist.id, { name: 'Kaede' });
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@naseojiyu',
+            type: 'member',
+            // Sent twice, saved once.
+            memberIds: [kaede.id, soomin.id, kaede.id],
+        });
+
+        assert.equal(response.status, 201);
+        assert.deepEqual((await response.json()).memberIds, [soomin.id, kaede.id]);
+        const { artists } = await (await app.request('/artists')).json();
+        assert.deepEqual(artists[0].youtubeChannels[0].memberIds, [soomin.id, kaede.id]);
+    });
+
+    it('replaces the members of a channel, and keeps them when none are sent', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const soomin = await addMember(artist.id, { name: 'SooMin' });
+        const kaede = await addMember(artist.id, { name: 'Kaede' });
+        const channel = await addChannel(artist.id);
+        await testDb.insert(youtubeChannelMembersTable).values({ channelId: channel.id, memberId: soomin.id });
+        const input = { url: channel.url, type: 'member' };
+
+        const replaced = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', { ...input, memberIds: [kaede.id] });
+        const kept = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', input);
+
+        assert.deepEqual((await replaced.json()).memberIds, [kaede.id]);
+        assert.deepEqual((await kept.json()).memberIds, [kaede.id]);
+        assert.deepEqual(await savedChannelMembers(), [{ channelId: channel.id, memberId: kaede.id }]);
+    });
+
+    it('removes the members when the channel is no longer a member channel', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const member = await addMember(artist.id);
+        const channel = await addChannel(artist.id);
+        await testDb.insert(youtubeChannelMembersTable).values({ channelId: channel.id, memberId: member.id });
+
+        const response = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', { url: channel.url, type: 'fan' });
+
+        assert.equal(response.status, 200);
+        assert.deepEqual((await response.json()).memberIds, []);
+        assert.deepEqual(await savedChannelMembers(), []);
+    });
+
+    it('rejects members of another artist and members of an official channel', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const member = await addMember(artist.id);
+        const otherArtist = await addArtist({ name: 'IVE' });
+        const otherMember = await addMember(otherArtist.id, { name: 'Rei' });
+        const channel = await addChannel(artist.id);
+
+        const added = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/@naseojiyu',
+            type: 'member',
+            memberIds: [member.id, otherMember.id],
+        });
+        const changed = await jsonRequest(`/artists/youtube-channels/${channel.id}`, 'PATCH', {
+            url: channel.url,
+            type: 'official',
+            memberIds: [member.id],
+        });
+
+        assert.equal(added.status, 400);
+        assert.deepEqual(await added.json(), { error: 'Channel members must belong to the artist of the channel.' });
+        assert.equal(changed.status, 400);
+        assert.deepEqual(await changed.json(), { error: 'Only a channel of type "member" can have members.' });
+        assert.equal((await savedChannels()).length, 1);
+        assert.deepEqual(await savedChannelMembers(), []);
+    });
+
     it('answers 409 when a channel is changed to one the artist already has', async (t) => {
         setYouTubeApiKey(t, undefined);
         const artist = await addArtist();
@@ -566,9 +647,11 @@ describe('YouTube channels of an artist', () => {
         assert.equal(response.status, 404);
     });
 
-    it('deletes a YouTube channel', async () => {
+    it('deletes a YouTube channel, also one that is linked to members', async () => {
         const artist = await addArtist();
         const channel = await addChannel(artist.id);
+        const member = await addMember(artist.id);
+        await testDb.insert(youtubeChannelMembersTable).values({ channelId: channel.id, memberId: member.id });
 
         const response = await app.request(`/artists/youtube-channels/${channel.id}`, { method: 'DELETE' });
 

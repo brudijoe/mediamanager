@@ -13,11 +13,12 @@ import { artistPath } from "@/lib/slug";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
+import { MemberBadges } from "../videos/member-badges";
 import { YouTubeChannelFormDialog } from "./channel-form-dialog";
 import { DeleteChannelButton } from "./delete-channel-button";
 
 /**
- * One YouTube channel of an artist: picture, link and "Edit channel".
+ * One YouTube channel of an artist: picture, link, who runs it and "Edit channel".
  * URL: /artists/:artistSlug/channels/:channelId
  */
 export function ChannelDetailPage() {
@@ -37,6 +38,9 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
     const navigate = useNavigate();
     const update = useUpdateYouTubeChannel();
     const channelsPage = artistPath(artist.name, "channels");
+    const channelMembers = artist.members
+        .filter((member) => channel.memberIds.includes(member.id))
+        .map((member) => ({ id: member.id, name: member.name, artistName: artist.name }));
 
     return (
         <div className="space-y-3">
@@ -65,6 +69,11 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                 media={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-32" />}
             >
                 <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
+                {channel.type === "member" && (
+                    <DetailRow label="Members">
+                        <MemberBadges members={channelMembers} artistName={artist.name} artistMembers={artist.members} />
+                    </DetailRow>
+                )}
                 <DetailRow label="URL">
                     <span className="break-all">{displayYouTubeChannelUrl(channel.url)}</span>
                 </DetailRow>

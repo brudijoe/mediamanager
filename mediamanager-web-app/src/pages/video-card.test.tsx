@@ -226,7 +226,7 @@ describe("VideoCard", () => {
                 id: 2,
                 name: "IVE",
                 youtubeChannels: [{
-                    id: 7, artistId: 2, name: "Example Channel", url: "https://www.youtube.com/@IVEstarship", type: "official", imageFile: null,
+                    id: 7, artistId: 2, name: "Example Channel", url: "https://www.youtube.com/@IVEstarship", type: "official", memberIds: [], imageFile: null,
                     createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
                 }],
             }),

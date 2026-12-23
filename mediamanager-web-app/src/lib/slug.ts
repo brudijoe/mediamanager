@@ -77,6 +77,11 @@ export function memberHighlightYearPath(artistName: string, memberName: string, 
     return `${memberHighlightsPath(artistName, memberName)}/${yearSegment(year)}`;
 }
 
+/** URL of the channels a member runs, e.g. "/artists/triples/members/chaeyeon/channels". */
+export function memberChannelsPath(artistName: string, memberName: string): string {
+    return `${memberPath(artistName, memberName)}/channels`;
+}
+
 /** URL of an album page, e.g. "/artists/triples/music/2026/12". */
 export function albumPath(artistName: string, releaseYear: number, albumId: number): string {
     return `${artistYearPath(artistName, "music", String(releaseYear))}/${albumId}`;

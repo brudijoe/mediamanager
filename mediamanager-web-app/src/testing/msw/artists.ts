@@ -27,6 +27,7 @@ export function makeChannel(overrides: Partial<YouTubeChannelDto> = {}): YouTube
         name: "tripleS official",
         url: "https://www.youtube.com/@triplescosmos/videos",
         type: "official",
+        memberIds: [],
         imageFile: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
@@ -129,13 +130,14 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
 
         http.post("/artists/{artistId}/youtube-channels", async ({ params, request, response }) => {
             const artistId = Number(params.artistId);
-            const { url, type } = await request.json();
+            const { url, type, memberIds } = await request.json();
             const channel: YouTubeChannelDto = {
                 id: nextChannelId++,
                 artistId,
                 name: "New channel",
                 url,
                 type,
+                memberIds: memberIds ?? [],
                 imageFile: null,
                 createdAt: "2026-01-01T00:00:00.000Z",
                 updatedAt: "2026-01-01T00:00:00.000Z",
@@ -152,8 +154,13 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
             if (!channel) {
                 return response(404).json({ error: "YouTube channel not found" });
             }
-            const { url, type } = await request.json();
-            const updated = { ...channel, url, type };
+            const { url, type, memberIds } = await request.json();
+            // Like the backend: left out keeps the members, another type removes them.
+            let savedMemberIds = memberIds ?? channel.memberIds;
+            if (type !== "member") {
+                savedMemberIds = [];
+            }
+            const updated = { ...channel, url, type, memberIds: savedMemberIds };
             updateArtistWhere(
                 (artist) => artist.id === channel.artistId,
                 (artist) => ({

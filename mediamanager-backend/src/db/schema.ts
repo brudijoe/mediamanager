@@ -69,6 +69,19 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
     uniqueIndex('youtube_channels_artist_url_unique').on(table.artistId, table.url),
 ]);
 
+// Who runs a 'member' channel: one member up to the whole group. Empty while nobody
+// has been chosen yet; other channel types never have rows here (ADR 0032).
+export const youtubeChannelMembersTable = pgTable('youtube_channel_members', {
+    channelId: integer()
+        .notNull()
+        .references(() => youtubeChannelsTable.id, { onDelete: 'cascade' }),
+    memberId: integer()
+        .notNull()
+        .references(() => membersTable.id, { onDelete: 'restrict' }),
+}, (table) => [
+    primaryKey({ columns: [table.channelId, table.memberId] }),
+]);
+
 export const videosTable = pgTable('videos', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     url: text().notNull().unique(),

@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
-import { createArtistBackend, makeArtist, makeChannel } from "@/testing/msw/artists";
+import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistDetailLayout } from "../artist/artist-detail-layout";
@@ -21,8 +21,14 @@ function CurrentLocation() {
     return <p data-testid="current-location">{location.pathname + location.search}</p>;
 }
 
-function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/8") {
-    const backend = createArtistBackend([makeArtist({ youtubeChannels: [channel] })]);
+const members = [
+    makeMember({ id: 1, name: "ChaeYeon" }),
+    makeMember({ id: 2, name: "NaKyoung" }),
+    makeMember({ id: 3, name: "JiWoo" }),
+];
+
+function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/8", shownChannel = channel) {
+    const backend = createArtistBackend([makeArtist({ members, youtubeChannels: [shownChannel] })]);
     worker.use(...backend.handlers);
     const rendered = renderWithQueryClient(
         <MemoryRouter initialEntries={[path]}>
@@ -86,6 +92,62 @@ describe("ChannelDetailPage", () => {
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
         expect(backend.artists[0].youtubeChannels[0].type).toBe("fan");
         expect(detailValue("Type")).toHaveTextContent("Fan");
+    });
+
+    test("links to the members who run the channel", async ({ worker }) => {
+        renderChannelPage(worker, undefined, { ...channel, type: "member", memberIds: [1, 2] });
+
+        await screen.findByRole("heading", { level: 1, name: "tripleS official" });
+        const links = within(detailValue("Members") as HTMLElement).getAllByRole("link");
+        expect(links.map((link) => link.getAttribute("href"))).toEqual([
+            "/artists/triples/members/chaeyeon",
+            "/artists/triples/members/nakyoung",
+        ]);
+    });
+
+    test("shows a dash while nobody knows who runs a member channel, and no members row for an official one", async ({ worker }) => {
+        const { user } = renderChannelPage(worker);
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+        expect(screen.queryByText("Members", { selector: "dt" })).not.toBeInTheDocument();
+
+        // The members are optional, so the type alone can be saved.
+        const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByLabelText("Type"));
+        await user.click(await screen.findByRole("option", { name: "Member" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        await waitFor(() => expect(detailValue("Members")).toHaveTextContent("—"));
+    });
+
+    test("chooses the members of a member channel in the edit dialog", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker, undefined, { ...channel, type: "member", memberIds: [1] });
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByRole("button", { name: "ChaeYeon" })).toHaveAttribute("aria-pressed", "true");
+        await user.click(within(dialog).getByRole("button", { name: "ChaeYeon" }));
+        await user.click(within(dialog).getByRole("button", { name: "NaKyoung" }));
+        await user.click(within(dialog).getByRole("button", { name: "JiWoo" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0].youtubeChannels[0].memberIds).toEqual([2, 3]);
+        expect(detailValue("Members")).toHaveTextContent("NaKyoungJiWoo");
+    });
+
+    test("asks for members only while the type is Member, and drops them with another type", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker, undefined, { ...channel, type: "member", memberIds: [1] });
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByRole("group", { name: "Members who run the channel" })).toBeInTheDocument();
+        await user.click(within(dialog).getByLabelText("Type"));
+        await user.click(await screen.findByRole("option", { name: "Fan" }));
+        expect(within(dialog).queryByRole("group", { name: "Members who run the channel" })).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0].youtubeChannels[0].memberIds).toEqual([]);
     });
 
     test("deletes the channel with the trash icon and returns to the channels page", async ({ worker }) => {

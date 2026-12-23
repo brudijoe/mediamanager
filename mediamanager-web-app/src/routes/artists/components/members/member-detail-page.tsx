@@ -1,12 +1,13 @@
-import { CircleAlert, Sparkles, User } from "lucide-react";
+import { CircleAlert, Sparkles, Tv, User } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
-import { memberDetailsPath, memberHighlightsPath } from "@/lib/slug";
+import { memberChannelsPath, memberDetailsPath, memberHighlightsPath } from "@/lib/slug";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { SectionCard } from "@/components/common/section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { memberHighlightsOf } from "../highlights/highlight-with-video";
+import { channelCountLabel, memberChannelsOf } from "./member-channels";
 import { countMemberDetails } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
 
@@ -19,7 +20,8 @@ function highlightCountLabel(count: number): string {
 
 /**
  * "/artists/:artist/members/:member": cards like the artist page, one with the member's name and
- * picture that opens the details, one that opens the member's highlights.
+ * picture that opens the details, one that opens the member's highlights,
+ * and one for the channels the member runs.
  */
 export function MemberDetailPage() {
     const { artist, member } = useRouteMember();
@@ -34,6 +36,9 @@ export function MemberDetailPage() {
     if (videos) {
         highlightMeta = highlightCountLabel(memberHighlightsOf(videos, member.id).length);
     }
+
+    // Most members run no channel, so the card only appears once it has content.
+    const channelCount = memberChannelsOf(artist, member.id).length;
 
     return (
         <div className="space-y-3">
@@ -63,6 +68,15 @@ export function MemberDetailPage() {
                     meta={highlightMeta}
                     to={memberHighlightsPath(artist.name, member.name)}
                 />
+                {channelCount > 0 && (
+                    <SectionCard
+                        icon={Tv}
+                        color="channels"
+                        label="Channels"
+                        meta={channelCountLabel(channelCount)}
+                        to={memberChannelsPath(artist.name, member.name)}
+                    />
+                )}
             </ul>
         </div>
     );

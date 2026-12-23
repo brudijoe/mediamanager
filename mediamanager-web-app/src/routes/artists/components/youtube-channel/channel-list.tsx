@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { Tv } from "lucide-react";
-import type { ArtistWithMembersDto } from "@/api/artists";
+import type { YouTubeChannelDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { Badge } from "@/components/ui/badge";
@@ -9,22 +9,30 @@ import { Card } from "@/components/ui/card";
 import { channelPath } from "@/lib/slug";
 import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 
+type ChannelListProps = {
+    artistName: string;
+    /** All channels of the artist, or only those of one member. */
+    channels: YouTubeChannelDto[];
+    /** Name of the list for screen readers, e.g. "tripleS channels". */
+    listLabel: string;
+};
+
 /**
- * The artist's channels: one card per channel, like the members.
+ * One card per channel, like the members, on the artist's and on a member's channels page.
  * The whole card opens the channel page. "Add YouTube channel" sits in the toolbar.
  */
-export function ChannelList({ artist }: { artist: ArtistWithMembersDto }) {
-    if (artist.youtubeChannels.length === 0) {
+export function ChannelList({ artistName, channels, listLabel }: ChannelListProps) {
+    if (channels.length === 0) {
         return <EmptyState icon={Tv} color="channels" title="No YouTube channels yet" />;
     }
 
     return (
-        <ul aria-label={`${artist.name} channels`} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {sortChannelsByType(artist.youtubeChannels).map((channel) => (
+        <ul aria-label={listLabel} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {sortChannelsByType(channels).map((channel) => (
                 <li key={channel.id}>
                     <Card className="h-full p-0">
                         <Link
-                            to={channelPath(artist.name, channel.id)}
+                            to={channelPath(artistName, channel.id)}
                             className="flex h-full items-center gap-3 rounded-xl p-4 transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50 outline-none"
                         >
                             <ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />

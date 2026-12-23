@@ -253,7 +253,6 @@ export function DialogVideoDetails({
                     <FieldSet className="gap-3">
                         <FieldLegend variant="label">Members in the video</FieldLegend>
                         <VideoMemberGroup
-                            videoId={video.id}
                             artist={selectedArtist}
                             showHeader={isCollaboration}
                             memberIds={memberIds}
@@ -263,7 +262,6 @@ export function DialogVideoDetails({
                         {collaborationArtists.map((artist) => (
                             <VideoMemberGroup
                                 key={artist.id}
-                                videoId={video.id}
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}

@@ -15,10 +15,11 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
-import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useArtists } from "@/hooks/useArtists";
+import { VideoMemberGroup } from "@/pages/video-member-group";
 import { channelPath } from "@/lib/slug";
 import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
@@ -34,9 +35,12 @@ type YouTubeChannelFormDialogProps = {
     onSave: YouTubeChannelSave;
 }
 
+// The members keep the artist's order here: how many videos they are in says nothing about their channels.
+const NO_VIDEO_COUNTS = new Map<number, number>();
+
 /**
- * Dialog for creating or editing a YouTube channel link.
- * Collects the channel URL and validates it.
+ * Dialog for creating or editing a YouTube channel link: its URL, its type and,
+ * for a member channel, who runs it.
  */
 export function YouTubeChannelFormDialog({
     artistId,
@@ -49,18 +53,19 @@ export function YouTubeChannelFormDialog({
     const [url, setUrl] = useState(channel ? displayYouTubeChannelUrl(channel.url) : "");
     // Most channels an artist gets are its own, so a new one starts as "Official".
     const [type, setType] = useState<YouTubeChannelType>(channel?.type ?? "official");
+    const [memberIds, setMemberIds] = useState<number[]>(channel?.memberIds ?? []);
     const urlId = `youtube-channel-url-${artistId}-${channel?.id ?? "new"}`;
     const typeId = `youtube-channel-type-${artistId}-${channel?.id ?? "new"}`;
-    // Only for the link to a channel that is saved already; without it the note has no link.
-    const { data: artists = [] } = useArtists({ throwOnError: false });
-    const artistName = artists.find((artist) => artist.id === artistId)?.name;
+    // For the members to choose from, and for the link to a channel that is saved already.
+    const { data: artists = [], isError: artistsFailed } = useArtists({ throwOnError: false });
+    const artist = artists.find((item) => item.id === artistId);
 
     let alreadySavedPath: string | undefined;
     let errorMessage = error?.message;
     if (error instanceof AlreadyAddedError) {
         errorMessage = undefined;
-        if (artistName) {
-            alreadySavedPath = channelPath(artistName, error.existingId);
+        if (artist) {
+            alreadySavedPath = channelPath(artist.name, error.existingId);
         }
     }
 
@@ -69,12 +74,18 @@ export function YouTubeChannelFormDialog({
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
 
-        onSave(artistId, { url: trimmedUrl, type }, () => setOpen(false));
+        // Members chosen before the type was changed do not belong to an official or fan channel.
+        let savedMemberIds: number[] = [];
+        if (type === "member") {
+            savedMemberIds = memberIds;
+        }
+        onSave(artistId, { url: trimmedUrl, type, memberIds: savedMemberIds }, () => setOpen(false));
     }
 
     function openDialog() {
         setUrl(channel ? displayYouTubeChannelUrl(channel.url) : "");
         setType(channel?.type ?? "official");
+        setMemberIds(channel?.memberIds ?? []);
         setOpen(true);
     }
 
@@ -138,6 +149,22 @@ export function YouTubeChannelFormDialog({
                                 </SelectContent>
                             </Select>
                         </Field>
+                        {/* Optional: sometimes nobody knows yet who runs a channel. */}
+                        {type === "member" && (
+                            <FieldSet className="gap-3">
+                                <FieldLegend variant="label">Members who run the channel</FieldLegend>
+                                {artist && (
+                                    <VideoMemberGroup
+                                        artist={artist}
+                                        showHeader={false}
+                                        memberIds={memberIds}
+                                        videoCountByMemberId={NO_VIDEO_COUNTS}
+                                        onMemberIdsChange={setMemberIds}
+                                    />
+                                )}
+                                <FieldError>{!artist && artistsFailed && "The members could not be loaded."}</FieldError>
+                            </FieldSet>
+                        )}
                         <FieldError>{errorMessage}</FieldError>
                         {error instanceof AlreadyAddedError && (
                             <AlreadySavedNote thing="channel" to={alreadySavedPath} />

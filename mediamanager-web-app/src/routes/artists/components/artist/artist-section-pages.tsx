@@ -24,7 +24,11 @@ export function ArtistChannelsPage() {
                 title={`${artist.name} channels`}
                 action={<AddYouTubeChannelDialog artistId={artist.id} />}
             />
-            <ChannelList artist={artist} />
+            <ChannelList
+                artistName={artist.name}
+                channels={artist.youtubeChannels}
+                listLabel={`${artist.name} channels`}
+            />
         </div>
     );
 }

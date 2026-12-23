@@ -37,6 +37,7 @@ choice is not undone by accident.
 | [0029](./0029-system-page-for-the-developer.md) | A System page for the developer | 2026-12-22 |
 | [0030](./0030-backups-reported-by-the-pc.md) | The PC reports each backup to the app | 2026-12-22 |
 | [0031](./0031-typed-api-client-from-openapi.md) | The app calls the API through openapi-fetch, typed from openapi.yaml | 2026-12-22 |
+| [0032](./0032-member-channels-linked-to-members.md) | Member channels are linked to the members who run them | 2026-12-23 |
 
 ## Adding a record
 

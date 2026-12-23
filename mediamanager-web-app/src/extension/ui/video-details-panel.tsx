@@ -244,7 +244,6 @@ export function VideoDetailsPanel({
                         <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
                         {mainArtist && (
                             <VideoMemberGroup
-                                videoId={video?.id ?? 0}
                                 artist={mainArtist}
                                 showHeader={isCollaboration}
                                 memberIds={memberIds}
@@ -257,7 +256,6 @@ export function VideoDetailsPanel({
                         {collaborationArtists.map((artist) => (
                             <VideoMemberGroup
                                 key={artist.id}
-                                videoId={video?.id ?? 0}
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}

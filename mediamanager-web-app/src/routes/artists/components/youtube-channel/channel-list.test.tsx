@@ -11,7 +11,7 @@ import { ChannelList } from "./channel-list";
 function renderTab(artist: ArtistWithMembersDto) {
     return renderWithQueryClient(
         <MemoryRouter>
-            <ChannelList artist={artist} />
+            <ChannelList artistName={artist.name} channels={artist.youtubeChannels} listLabel={`${artist.name} channels`} />
         </MemoryRouter>,
     );
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import { X } from "lucide-react";
 
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -16,9 +16,9 @@ function memberLabel(member: { name: string; status: string }): string {
 }
 
 // One artist's members with its own "select all", so a collaboration only
-// shows the groups that are actually in the video.
+// shows the groups that are actually in the video. Also used for the members who
+// run a channel.
 export function VideoMemberGroup({
-    videoId,
     artist,
     showHeader,
     memberIds,
@@ -27,7 +27,6 @@ export function VideoMemberGroup({
     onRemove,
     action,
 }: {
-    videoId: number;
     artist: ArtistWithMembersDto;
     showHeader: boolean;
     memberIds: number[];
@@ -38,6 +37,7 @@ export function VideoMemberGroup({
     /** Shown right of "Select all members", e.g. the extension's collaboration checkbox. */
     action?: ReactNode;
 }) {
+    const selectAllId = useId();
     // Sorting is only for display; "select all" keeps the artist's own member order.
     const members = sortMembersByVideoCount(artist.members, videoCountByMemberId);
     const artistMemberIds = artist.members.map((member) => member.id);
@@ -98,14 +98,14 @@ export function VideoMemberGroup({
                     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                         <Field orientation="horizontal" className="w-auto items-center gap-2">
                             <Checkbox
-                                id={`video-all-members-${videoId}-${artist.id}`}
+                                id={selectAllId}
                                 checked={allSelected}
                                 indeterminate={someSelected}
                                 disabled={someSelected}
                                 onCheckedChange={toggleAll}
                             />
                             <FieldLabel
-                                htmlFor={`video-all-members-${videoId}-${artist.id}`}
+                                htmlFor={selectAllId}
                                 className="font-normal"
                             >
                                 {selectAllLabel}

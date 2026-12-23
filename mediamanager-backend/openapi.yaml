@@ -1635,6 +1635,15 @@ components:
           description: YouTube channel URL; stored with a /videos suffix.
         type:
           $ref: "#/components/schemas/YouTubeChannelType"
+        memberIds:
+          type: array
+          maxItems: 100
+          items:
+            type: integer
+          description: >-
+            Members of the artist who run the channel; only for the type
+            "member". Left out, the current members stay. Changing the type to
+            official or fan removes them.
     YouTubeChannel:
       type: object
       required:
@@ -1643,6 +1652,7 @@ components:
         - name
         - url
         - type
+        - memberIds
         - imageFile
         - createdAt
         - updatedAt
@@ -1658,6 +1668,13 @@ components:
           format: uri
         type:
           $ref: "#/components/schemas/YouTubeChannelType"
+        memberIds:
+          type: array
+          items:
+            type: integer
+          description: >-
+            Members who run the channel, from one up to the whole group. Empty
+            when nobody is chosen yet, and always for official and fan channels.
         imageFile:
           type: string
           nullable: true

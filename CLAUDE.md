@@ -65,7 +65,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -289,7 +289,8 @@ old code.
   right (`actions` of `DetailCard` / `DetailTitleCard`). The title keeps the
   full width. Without a status (artist, member, channel) the icons sit right
   of the last fact row instead, still at the bottom right, so they do not
-  take a row of their own. A video shows them like the Watching card instead: play on the
+  take a row of their own; beside a picture (channel) they stay level with
+  the last row, also when the picture is taller. A video shows them like the Watching card instead: play on the
   thumbnail, status, copy link, edit and delete in the bar at its bottom
   (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
   `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without
@@ -355,7 +356,9 @@ old code.
   narrow. The member page shows its card in the artist page's grid, next
   to a "Highlights" card that opens the member's highlights
   (`memberHighlightsPath`), built like the artist's (`HighlightsOverview`,
-  `HighlightsOfYear` from `highlights/highlight-list-pages.tsx`).
+  `HighlightsOfYear` from `highlights/highlight-list-pages.tsx`), and a
+  "Channels" card (`memberChannelsPath`, ADR 0032) only when the member runs
+  a channel; the member list counts channels only then, too.
 - **Artist pages:** the artist page (`/artists/triples`) shows only
   `SectionCard`s (`sr-only` h1), laid out like the cards on the
   artists page (round 48px picture or icon, name, info line; same grid):

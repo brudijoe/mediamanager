@@ -7,6 +7,7 @@ import {
     artistsTable,
     idolsTable,
     membersTable,
+    youtubeChannelMembersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
@@ -37,7 +38,10 @@ type OtherGroup = {
 type YouTubeChannelInput = {
     url: string;
     type: 'official' | 'fan' | 'member';
+    memberIds?: number[];
 };
+
+type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
 const artistSchema = z.object({
     name: z.string().trim().min(1).max(100),
@@ -167,7 +171,50 @@ const youtubeChannelSchema = z.object({
     // pipe(z.string()) rejects the null that normalizeYouTubeChannelUrl returns for non-channel URLs.
     url: z.string().trim().max(MAX_URL_LENGTH).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
     type: z.enum(['official', 'fan', 'member']),
+    // Who runs a member channel. undefined = keep the current members.
+    memberIds: z.array(databaseId).max(100).optional(),
 });
+
+// Returns why the chosen members cannot run this channel, or null when they can.
+async function findChannelMemberError(artistId: number, input: YouTubeChannelInput): Promise<string | null> {
+    const memberIds = [...new Set(input.memberIds ?? [])];
+    if (memberIds.length === 0) {
+        return null;
+    }
+    if (input.type !== 'member') {
+        return 'Only a channel of type "member" can have members.';
+    }
+    const artistMembers = await db
+        .select({ id: membersTable.id })
+        .from(membersTable)
+        .where(and(eq(membersTable.artistId, artistId), inArray(membersTable.id, memberIds)));
+    if (artistMembers.length !== memberIds.length) {
+        return 'Channel members must belong to the artist of the channel.';
+    }
+    return null;
+}
+
+// Saves who runs the channel and returns the saved member ids.
+async function saveChannelMembers(transaction: Transaction, channelId: number, input: YouTubeChannelInput): Promise<number[]> {
+    if (input.type === 'member' && input.memberIds === undefined) {
+        const current = await transaction
+            .select({ memberId: youtubeChannelMembersTable.memberId })
+            .from(youtubeChannelMembersTable)
+            .where(eq(youtubeChannelMembersTable.channelId, channelId))
+            .orderBy(asc(youtubeChannelMembersTable.memberId));
+        return current.map((row) => row.memberId);
+    }
+
+    // Also when the type changed: an official or fan channel is not run by a member.
+    await transaction.delete(youtubeChannelMembersTable).where(eq(youtubeChannelMembersTable.channelId, channelId));
+    const memberIds = [...new Set(input.memberIds ?? [])].sort((a, b) => a - b);
+    if (memberIds.length > 0) {
+        await transaction.insert(youtubeChannelMembersTable).values(
+            memberIds.map((memberId) => ({ channelId, memberId })),
+        );
+    }
+    return memberIds;
+}
 
 function getYouTubeChannelUrlName(url: string): string {
     const path = new URL(url).pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
@@ -240,10 +287,11 @@ async function youtubeChannelDatabaseError(context: Context, error: unknown, art
 }
 
 app.get('/', async (context) => {
-    const [artists, members, youtubeChannels] = await Promise.all([
+    const [artists, members, youtubeChannels, channelMembers] = await Promise.all([
         db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
         db.select().from(membersTable).orderBy(asc(membersTable.name)),
         db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
+        db.select().from(youtubeChannelMembersTable).orderBy(asc(youtubeChannelMembersTable.memberId)),
     ]);
     return context.json({
         artists: artists.map((artist) => ({
@@ -254,7 +302,14 @@ app.get('/', async (context) => {
                     ...member,
                     otherGroups: findOtherGroups(member, members, artists),
                 })),
-            youtubeChannels: youtubeChannels.filter((channel) => channel.artistId === artist.id),
+            youtubeChannels: youtubeChannels
+                .filter((channel) => channel.artistId === artist.id)
+                .map((channel) => ({
+                    ...channel,
+                    memberIds: channelMembers
+                        .filter((channelMember) => channelMember.channelId === channel.id)
+                        .map((channelMember) => channelMember.memberId),
+                })),
         })),
     });
 });
@@ -322,14 +377,22 @@ app.post('/:artistId/youtube-channels', idParams(['artistId'], 'Artist not found
         if (existing) {
             return channelAlreadyAdded(context, existing.id);
         }
+        const memberError = await findChannelMemberError(artistId, input);
+        if (memberError) {
+            return context.json({ error: memberError }, 400);
+        }
 
         const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
         imageFile = await storeChannelImage(thumbnailUrl);
 
-        const [channel] = await db
-            .insert(youtubeChannelsTable)
-            .values({ artistId, name, url: input.url, type: input.type, imageFile })
-            .returning();
+        const channel = await db.transaction(async (transaction) => {
+            const [savedChannel] = await transaction
+                .insert(youtubeChannelsTable)
+                .values({ artistId, name, url: input.url, type: input.type, imageFile })
+                .returning();
+            const memberIds = await saveChannelMembers(transaction, savedChannel.id, input);
+            return { ...savedChannel, memberIds };
+        });
         return context.json(channel, 201);
     } catch (error) {
         // E.g. the channel was added in the meantime: the new picture is not needed.
@@ -351,18 +414,29 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
     if (!existing) {
         return context.json({ error: 'YouTube channel not found.' }, 404);
     }
+    const memberError = await findChannelMemberError(existing.artistId, input);
+    if (memberError) {
+        return context.json({ error: memberError }, 400);
+    }
 
     const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
     // Saving fetches the picture again, e.g. after the channel changed it.
     const newImageFile = await storeChannelImage(thumbnailUrl);
 
     try {
-        const [channel] = await db
-            .update(youtubeChannelsTable)
-            // Without a new picture (API not reachable) the old one stays.
-            .set({ name, url: input.url, type: input.type, imageFile: newImageFile ?? existing.imageFile })
-            .where(eq(youtubeChannelsTable.id, id))
-            .returning();
+        const channel = await db.transaction(async (transaction) => {
+            const [savedChannel] = await transaction
+                .update(youtubeChannelsTable)
+                // Without a new picture (API not reachable) the old one stays.
+                .set({ name, url: input.url, type: input.type, imageFile: newImageFile ?? existing.imageFile })
+                .where(eq(youtubeChannelsTable.id, id))
+                .returning();
+            if (!savedChannel) {
+                return null;
+            }
+            const memberIds = await saveChannelMembers(transaction, id, input);
+            return { ...savedChannel, memberIds };
+        });
         if (!channel) {
             await removeImage(newImageFile);
             return context.json({ error: 'YouTube channel not found.' }, 404);

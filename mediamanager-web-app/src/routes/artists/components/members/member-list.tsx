@@ -7,6 +7,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
 import { memberPath } from "@/lib/slug";
+import { channelCountLabel, memberChannelsOf } from "./member-channels";
 import { countMemberVideosAndHighlights } from "./member-counts";
 import { OtherGroups } from "./other-groups";
 
@@ -44,6 +45,15 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {members.map((member) => {
                 const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
+                const counts = [
+                    pluralize(videoCount, "video", "videos"),
+                    pluralize(highlightCount, "highlight", "highlights"),
+                ];
+                // Most members run no channel, so "0 channels" would only be noise.
+                const channelCount = memberChannelsOf(artist, member.id).length;
+                if (channelCount > 0) {
+                    counts.push(channelCountLabel(channelCount));
+                }
 
                 return (
                     <Card key={member.id} className="p-0">
@@ -57,12 +67,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                             <div className="min-w-0 flex-1">
                                 <span className="block break-words font-semibold leading-snug">{member.name}</span>
                                 {/* Same layout as the channel cards: name, then a short info line. */}
-                                <MetaLine
-                                    items={[
-                                        pluralize(videoCount, "video", "videos"),
-                                        pluralize(highlightCount, "highlight", "highlights"),
-                                    ]}
-                                />
+                                <MetaLine items={counts} />
                                 <div className="mt-2 empty:hidden">
                                     <OtherGroups otherGroups={member.otherGroups} />
                                 </div>
