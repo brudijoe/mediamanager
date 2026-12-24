@@ -502,6 +502,30 @@ describe('editing video details', () => {
         assert.equal(saved.watchedAt, null);
     });
 
+    it('archives a video without an artist and remembers when it was seen', async () => {
+        const { video, details } = await addWatchedVideoData();
+        const before = new Date();
+
+        const response = await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, status: 'archived', artistId: null, memberIds: [] });
+
+        assert.equal(response.status, 200);
+        const saved = await findVideo(video.id);
+        assert.equal(saved.status, 'archived');
+        assert.equal(saved.artistId, null);
+        assert.ok(saved.watchedAt && saved.watchedAt >= before);
+    });
+
+    it('does not invent a date when an already watched video is archived', async () => {
+        const { video, details } = await addWatchedVideoData();
+        await testDb.update(videosTable).set({ status: 'watched' }).where(eq(videosTable.id, video.id));
+
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, status: 'archived' });
+
+        const saved = await findVideo(video.id);
+        assert.equal(saved.status, 'archived');
+        assert.equal(saved.watchedAt, null);
+    });
+
     it('requires an artist for a watched video', async () => {
         const { video, details } = await addWatchedVideoData();
 

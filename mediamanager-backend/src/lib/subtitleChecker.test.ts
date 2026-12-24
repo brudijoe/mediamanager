@@ -252,6 +252,7 @@ describe('which videos are checked and when', () => {
         assert.equal(needsSubtitleCheck({ status: 'to-watch', englishSubtitles: true, title }), false);
         assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: false, title }), false);
         assert.equal(needsSubtitleCheck({ status: 'watched', englishSubtitles: null, title }), false);
+        assert.equal(needsSubtitleCheck({ status: 'archived', englishSubtitles: false, title }), false);
     });
 
     it('checks no video whose title is not Korean', () => {

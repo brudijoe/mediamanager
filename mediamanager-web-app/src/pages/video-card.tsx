@@ -11,10 +11,12 @@ import {
     SelectGroup,
     SelectItem,
     SelectLabel,
+    SelectSeparator,
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
 import type { VideoRowProps } from "@/types/types";
+import { ArchiveVideoDialog } from "@/pages/archive-video-dialog";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { detailsWith } from "@/lib/video-details";
@@ -35,6 +37,9 @@ const statusItems = [
     { label: "Watching", value: "watching" },
     { label: "Watched", value: "watched" },
 ] as const;
+
+// Seen, but nothing special: needs no artist (ADR 0034).
+const archivedItem = { label: "Archived", value: "archived" } as const;
 
 function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
     const highQualityUrl = getHighQualityThumbnailUrl(url);
@@ -83,36 +88,56 @@ export function VideoStatusSelect({
     onChange: (status: VideoStatus) => void;
     className?: string;
 }) {
+    const [archiveOpen, setArchiveOpen] = useState(false);
+
+    function changeStatus(value: VideoStatus | null) {
+        // Archived videos leave the lists, so a slip in the menu must not be enough.
+        if (value === "archived") {
+            setArchiveOpen(true);
+            return;
+        }
+        if (value) onChange(value);
+    }
+
     return (
-        <Select
-            items={statusItems}
-            value={status}
-            disabled={disabled}
-            onValueChange={(value) => {
-                const selectedStatus = statusItems.find((item) => item.value === value);
-                if (selectedStatus) onChange(selectedStatus.value);
-            }}
-        >
-            {/* No visible label: the selected value ("Watching") already explains the control. */}
-            <SelectTrigger
-                id={`quick-status-${videoId}`}
-                size="sm"
-                aria-label="Change status"
-                className={className}
+        <>
+            <Select
+                items={[...statusItems, archivedItem]}
+                value={status}
+                disabled={disabled}
+                onValueChange={changeStatus}
             >
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                    <SelectLabel>Status</SelectLabel>
-                    {statusItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                        </SelectItem>
-                    ))}
-                </SelectGroup>
-            </SelectContent>
-        </Select>
+                {/* No visible label: the selected value ("Watching") already explains the control. */}
+                <SelectTrigger
+                    id={`quick-status-${videoId}`}
+                    size="sm"
+                    aria-label="Change status"
+                    className={className}
+                >
+                    <SelectValue />
+                </SelectTrigger>
+                <SelectContent alignItemWithTrigger={false}>
+                    <SelectGroup>
+                        <SelectLabel>Status</SelectLabel>
+                        {statusItems.map((item) => (
+                            <SelectItem key={item.value} value={item.value}>
+                                {item.label}
+                            </SelectItem>
+                        ))}
+                    </SelectGroup>
+                    {/* Set apart, because the video disappears from the lists. */}
+                    <SelectSeparator />
+                    <SelectGroup>
+                        <SelectItem value={archivedItem.value}>{archivedItem.label}</SelectItem>
+                    </SelectGroup>
+                </SelectContent>
+            </Select>
+            <ArchiveVideoDialog
+                open={archiveOpen}
+                onOpenChange={setArchiveOpen}
+                onConfirm={() => onChange("archived")}
+            />
+        </>
     );
 }
 

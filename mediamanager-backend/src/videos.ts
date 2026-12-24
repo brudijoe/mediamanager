@@ -88,7 +88,7 @@ const videoDetailsSchema = z.object({
     publishedAt: dateOnly.nullable(),
     rating: z.int().min(1).max(10).nullable(),
     skipped: z.boolean(),
-    status: z.enum(['to-watch', 'watching', 'watched']),
+    status: z.enum(['to-watch', 'watching', 'watched', 'archived']),
     artistId: databaseId.nullable(),
     isCollaboration: z.boolean(),
     memberIds: memberIdList,
@@ -180,6 +180,12 @@ async function fetchVideoMetadata(
             ?? null,
         ...subtitles,
     };
+}
+
+// Both mean "seen": watched videos join the artist's collection, archived ones are only
+// kept for looking back on a year (ADR 0034).
+function isSeen(status: string): boolean {
+    return status === 'watched' || status === 'archived';
 }
 
 type VideoRow = typeof videosTable.$inferSelect;
@@ -377,9 +383,9 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
         }
 
         // Only the first time counts, so watching it again does not move it to another year.
-        // Editing a video that is already watched says nothing about when it was watched.
+        // Editing or archiving a video that is already watched says nothing about when it was watched.
         let watchedAt = previousVideo.watchedAt;
-        if (status === 'watched' && previousVideo.status !== 'watched' && watchedAt === null) {
+        if (isSeen(status) && !isSeen(previousVideo.status) && watchedAt === null) {
             watchedAt = new Date();
         }
 

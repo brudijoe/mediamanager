@@ -18,7 +18,9 @@ other at once.
 Add a link first, then move it between To-Watch and Watching. When marking it
 watched, add an artist; members, collaboration status, a rating from 1 to
 10 and a description are optional (without one, the YouTube title is shown). A video can also be skipped: watched,
-but deliberately not rated. Watched videos are grouped under their artist by
+but deliberately not rated. A video that was seen but is nothing special can
+be archived instead of deleted: it needs no artist, appears in no list, and is
+kept with the day it was seen for a look back on the year. Watched videos are grouped under their artist by
 publication year.
 
 When configured, the backend uses the YouTube Data API for title, channel,

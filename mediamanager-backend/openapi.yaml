@@ -1333,6 +1333,7 @@ components:
             - to-watch
             - watching
             - watched
+            - archived
         artistId:
           type: integer
           nullable: true
@@ -1829,6 +1830,7 @@ components:
             - to-watch
             - watching
             - watched
+            - archived
         artistId:
           type: integer
           nullable: true
@@ -1861,7 +1863,7 @@ components:
           format: date-time
           nullable: true
           description: >-
-            When it was marked as watched for the first time (ADR 0033). Null when it
+            When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it
             never was, or for videos watched before the date was saved.
         createdAt:
           type: string

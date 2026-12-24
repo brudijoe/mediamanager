@@ -102,7 +102,7 @@ export async function checkVideo(id: number) {
 }
 
 // Only videos whose answer is still open can bring news. Asking YouTube again
-// about watched videos or ones with English subtitles already found only spends
+// about watched or archived videos or ones with English subtitles already found only spends
 // requests: checking all 222 videos in a row got the Pi throttled (HTTP 429).
 // Videos that are not Korean need no subtitles at all (ADR 0013).
 export function needsSubtitleCheck(video: {
@@ -110,7 +110,7 @@ export function needsSubtitleCheck(video: {
     englishSubtitles: boolean | null;
     title: string | null;
 }): boolean {
-    if (video.status === 'watched') {
+    if (video.status === 'watched' || video.status === 'archived') {
         return false;
     }
     if (video.englishSubtitles === true) {

@@ -15,7 +15,7 @@ import { ToWatchVideoCard } from "./to-watch-video-card";
 
 /**
  * Watching and To-Watch side by side. Watched videos are not listed here:
- * they move to their artist page.
+ * they move to their artist page. Archived ones are only kept for looking back (ADR 0034).
  */
 export function VideoBoard() {
     const { data: videos = [], dataUpdatedAt, isPending } = useVideos();

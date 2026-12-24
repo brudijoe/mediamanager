@@ -101,8 +101,10 @@ export const videosTable = pgTable('videos', {
     rating: integer(),
     // Watched, but deliberately not rated, like a skipped song (ADR 0019). Never has a rating.
     skipped: boolean().notNull().default(false),
+    // 'to-watch', 'watching', 'watched' (in the artist's collection) or 'archived'
+    // (seen, nothing special, no artist needed; ADR 0034).
     status: text().notNull().default('to-watch'),
-    // When it was marked as watched for the first time, for looking back on a year (ADR 0033).
+    // When it was marked as watched or archived for the first time, for looking back on a year (ADR 0033).
     // Null for videos watched before this column existed.
     watchedAt: timestamp('watched_at'),
     isCollaboration: boolean().notNull().default(false),

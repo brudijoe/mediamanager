@@ -26,6 +26,7 @@ const STATUS_OPTIONS: { value: Status; label: string }[] = [
     { value: "to-watch", label: "To-Watch" },
     { value: "watching", label: "Watching" },
     { value: "watched", label: "Watched" },
+    { value: "archived", label: "Archived" },
 ];
 
 export type DetailSection = "members" | "status" | "rating" | "keywords" | "description";

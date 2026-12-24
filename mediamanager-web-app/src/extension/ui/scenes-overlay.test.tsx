@@ -1026,6 +1026,18 @@ describe("ScenesOverlay video details", () => {
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
     });
 
+    it("archives a video", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup();
+        const panel = await detailsPanel();
+
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Archived" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].status).toBe("archived");
+    });
+
     it("saves a watched video without members, rating and description", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS" })] });

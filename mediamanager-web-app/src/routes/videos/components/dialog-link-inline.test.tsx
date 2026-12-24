@@ -45,9 +45,11 @@ function startEmptyBackend(worker: SetupWorker) {
 
 /** The saved videos, and a backend that answers like the real one for a duplicate link. */
 function startBackendWithSavedVideo(worker: SetupWorker, savedVideo: VideoDto) {
-    worker.use(...createVideoBackend([savedVideo]).handlers)
+    const backend = createVideoBackend([savedVideo])
+    worker.use(...backend.handlers)
     worker.use(http.post("/videos", ({ response }) =>
         response(409).json({ error: "This video has already been added.", videoId: savedVideo.id })))
+    return backend
 }
 
 async function addLink(user: ReturnType<typeof renderWithQueryClient>["user"], url: string) {
@@ -148,6 +150,21 @@ describe("DialogLinkInline", () => {
         await user.click(within(note).getByRole("button", { name: "Show video" }))
 
         await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+        expect(screen.getByText("Card of First video")).toHaveFocus()
+    })
+
+    test("puts an archived video without a page back into To-Watch", async ({ worker }) => {
+        const savedVideo = { ...testVideo, id: 71, artistId: null, artistName: null, members: [], status: "archived" as const }
+        const backend = startBackendWithSavedVideo(worker, savedVideo)
+        const { user } = renderOnVideosPage(savedVideo)
+
+        await addLink(user, CONTROL_URL)
+        const note = await within(screen.getByRole("dialog")).findByRole("note")
+        expect(note).toHaveTextContent("You have archived it.")
+        await user.click(within(note).getByRole("button", { name: "Move to To-Watch" }))
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument())
+        expect(backend.videos[0].status).toBe("to-watch")
         expect(screen.getByText("Card of First video")).toHaveFocus()
     })
 

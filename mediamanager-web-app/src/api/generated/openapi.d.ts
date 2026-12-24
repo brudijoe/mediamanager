@@ -525,7 +525,7 @@ export interface components {
             /** @description Watched, but deliberately not rated. */
             skipped: boolean;
             /** @enum {string} */
-            status: "to-watch" | "watching" | "watched";
+            status: "to-watch" | "watching" | "watched" | "archived";
             artistId: number | null;
             isCollaboration: boolean;
             memberIds: number[];
@@ -721,7 +721,7 @@ export interface components {
             /** @description Watched, but deliberately not rated. */
             skipped: boolean;
             /** @enum {string} */
-            status: "to-watch" | "watching" | "watched";
+            status: "to-watch" | "watching" | "watched" | "archived";
             artistId: number | null;
             artistName: string | null;
             isCollaboration: boolean;
@@ -732,7 +732,7 @@ export interface components {
             framesBlocked: boolean;
             /**
              * Format: date-time
-             * @description When it was marked as watched for the first time (ADR 0033). Null when it never was, or for videos watched before the date was saved.
+             * @description When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it never was, or for videos watched before the date was saved.
              */
             watchedAt: string | null;
             /** Format: date-time */

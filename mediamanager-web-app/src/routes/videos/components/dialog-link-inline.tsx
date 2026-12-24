@@ -16,9 +16,10 @@ import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/in
 import { Link2, Plus } from "lucide-react"
 import { useState } from "react"
 import { AlreadyAddedError } from "@/api/api-error"
-import { useCreateVideo, useVideos } from "@/hooks/useVideos"
+import { useCreateVideo, useUpdateVideoDetails, useVideos } from "@/hooks/useVideos"
 import { videoPath } from "@/lib/slug"
 import { videoCardElementId } from "@/lib/card-element-id"
+import { detailsWith } from "@/lib/video-details"
 import type { VideoDto } from "@/types/types"
 
 type DialogLinkInlineProps = {
@@ -33,6 +34,9 @@ function whereItIs(video: VideoDto) {
     if (video.status === "to-watch") {
         return "It is in To-Watch."
     }
+    if (video.status === "archived") {
+        return "You have archived it."
+    }
     return "You have watched it."
 }
 
@@ -40,19 +44,29 @@ type AlreadySavedVideoNoteProps = {
     video: VideoDto | undefined
     /** Closes the dialog and moves the focus to the video's card on this page. */
     onShowCard: () => void
+    /** Puts an archived video back into To-Watch. */
+    onReopen: (video: VideoDto) => void
 }
 
 /**
  * Its page needs an artist; without one the video is still open, so its card is on
- * this page behind the dialog.
+ * this page behind the dialog. An archived video without an artist is shown nowhere,
+ * so it can be put back into To-Watch.
  */
-function AlreadySavedVideoNote({ video, onShowCard }: AlreadySavedVideoNoteProps) {
+function AlreadySavedVideoNote({ video, onShowCard, onReopen }: AlreadySavedVideoNoteProps) {
     if (!video) {
         return <AlreadySavedNote thing="video" />
     }
     if (video.artistName) {
         return (
             <AlreadySavedNote thing="video" to={videoPath(video.artistName, video.publishedAt, video.id)}>
+                {whereItIs(video)}
+            </AlreadySavedNote>
+        )
+    }
+    if (video.status === "archived") {
+        return (
+            <AlreadySavedNote thing="video" onShow={() => onReopen(video)} showLabel="Move to To-Watch">
                 {whereItIs(video)}
             </AlreadySavedNote>
         )
@@ -66,6 +80,7 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     // Set by "Show video", so closing moves the focus to that card instead of back to "Add video".
     const [cardToFocus, setCardToFocus] = useState<number | null>(null)
     const createMutation = useCreateVideo()
+    const reopenMutation = useUpdateVideoDetails()
     const { data: videos = [] } = useVideos()
 
     let alreadySaved: AlreadyAddedError | null = null
@@ -77,13 +92,29 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
     if (createMutation.isError && !alreadySaved) {
         errorMessage = createMutation.error.message
     }
+    if (reopenMutation.isError) {
+        errorMessage = reopenMutation.error.message
+    }
 
     function changeOpen(nextOpen: boolean) {
         setOpen(nextOpen)
         if (nextOpen) {
             setCardToFocus(null)
             createMutation.reset()
+            reopenMutation.reset()
         }
+    }
+
+    function showCard(videoId: number) {
+        setCardToFocus(videoId)
+        setOpen(false)
+    }
+
+    function reopenVideo(video: VideoDto) {
+        reopenMutation.mutate(
+            { id: video.id, details: detailsWith(video, { status: "to-watch" }) },
+            { onSuccess: () => showCard(video.id) },
+        )
     }
 
     function finalFocus() {
@@ -139,7 +170,10 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                                 onChange={(event) => {
                                     setLink(event.target.value)
                                     // The note was about the old link.
-                                    if (alreadySaved) createMutation.reset()
+                                    if (alreadySaved) {
+                                        createMutation.reset()
+                                        reopenMutation.reset()
+                                    }
                                 }}
                             />
                             <InputGroupAddon>
@@ -151,10 +185,8 @@ export function DialogLinkInline({ className }: DialogLinkInlineProps) {
                     {alreadySaved && (
                         <AlreadySavedVideoNote
                             video={savedVideo}
-                            onShowCard={() => {
-                                setCardToFocus(alreadySaved.existingId)
-                                setOpen(false)
-                            }}
+                            onShowCard={() => showCard(alreadySaved.existingId)}
+                            onReopen={reopenVideo}
                         />
                     )}
                     <DialogFooter>

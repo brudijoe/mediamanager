@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
@@ -70,6 +70,7 @@ describe("VideoBoard", () => {
             { ...video, id: 2, status: "to-watch" },
             { ...video, id: 3, status: "to-watch" },
             { ...video, id: 4, status: "watched" },
+            { ...video, id: 5, status: "archived" },
         ]);
         renderWithQueryClient(<VideoBoard />);
 
@@ -80,6 +81,7 @@ describe("VideoBoard", () => {
         expect(within(toWatch).getByTestId("video-card-3")).toBeInTheDocument();
         // Watched videos live on the artist page.
         expect(screen.queryByTestId("video-card-4")).not.toBeInTheDocument();
+        expect(screen.queryByTestId("video-card-5")).not.toBeInTheDocument();
         expect(screen.queryByRole("searchbox")).not.toBeInTheDocument();
         expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     });
@@ -249,6 +251,27 @@ describe("VideoBoard", () => {
 
         // The fake backend finds English subtitles; the reloaded list shows them.
         expect(await screen.findByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+    });
+
+    test("archives a video without an artist only after confirmation", async ({ worker }) => {
+        const unassigned = { ...video, status: "watching" as const, durationSeconds: 600, artistId: null, artistName: null, members: [] };
+        const backend = startBackend(worker, [unassigned]);
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByLabelText("Change status"));
+        await user.click(await screen.findByRole("option", { name: "Archived" }));
+        await user.click(within(await screen.findByRole("dialog", { name: "Archive this video?" })).getByRole("button", { name: "Cancel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.videos[0].status).toBe("watching");
+        expect(screen.getByLabelText("Change status")).toHaveTextContent("Watching");
+
+        await user.click(screen.getByLabelText("Change status"));
+        await user.click(await screen.findByRole("option", { name: "Archived" }));
+        await user.click(within(await screen.findByRole("dialog", { name: "Archive this video?" })).getByRole("button", { name: "Archive video" }));
+
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        expect(backend.videos[0]).toMatchObject({ status: "archived", artistId: null });
     });
 
     test.for(["to-watch", "watching"] as const)(
