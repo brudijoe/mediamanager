@@ -19,13 +19,13 @@ function renderHeader() {
 const GITHUB_URL = "https://github.com/brudijoe/mediamanager";
 
 describe("Header", () => {
-    it("links the finished main pages and hides the Entertainment placeholder", () => {
+    it("links the main pages", () => {
         renderHeader();
 
         const navigation = screen.getByRole("navigation", { name: "Main categories" });
         const labels = within(navigation).getAllByRole("link").map((video) => video.textContent);
         // Videos and Music look alike, so they sit side by side; Artists links to both.
-        expect(labels).toEqual(["Videos", "Music", "Artists"]);
+        expect(labels).toEqual(["Videos", "Music", "Artists", "Entertainment"]);
     });
 
     it("links the logo to the videos page", () => {
@@ -62,15 +62,17 @@ describe("Header", () => {
         expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
     });
 
-    it("shows only keywords, system and GitHub in the mobile menu", async () => {
+    it("shows entertainment, keywords, system and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();
 
         await user.click(screen.getByRole("button", { name: "Open menu" }));
 
         const menu = await screen.findByRole("dialog", { name: "Menu" });
-        // The main pages are already in the header, so the menu only has these links.
-        const links = within(menu).getAllByRole("link");
+        // The other main pages are already in the header; a fourth one does not fit there.
+        const [entertainment, ...links] = within(menu).getAllByRole("link");
+        expect(entertainment).toHaveAccessibleName("Entertainment");
+        expect(entertainment).toHaveAttribute("href", "/entertainment");
         expect(links).toHaveLength(3);
         expect(links[0]).toHaveAccessibleName("Keywords");
         expect(links[0]).toHaveAttribute("href", "/keywords");

@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Hono } from 'hono';
 import { isNotNull, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { backupsTable, membersTable, videoHighlightsTable, youtubeChannelsTable } from './db/schema.js';
+import { backupsTable, entertainmentChannelsTable, membersTable, videoHighlightsTable, youtubeChannelsTable } from './db/schema.js';
 import { getImagesDir, imageKinds, listStoredImages, type ImageKind } from './lib/images.js';
 
 // What the System page shows about the Pi, so nobody has to log in there to check it.
@@ -122,13 +122,14 @@ async function readDisk() {
 
 /** The picture files the database still points to. */
 async function readUsedImageFiles(): Promise<Set<string>> {
-    const [members, channels, highlights] = await Promise.all([
+    const [members, channels, entertainmentChannels, highlights] = await Promise.all([
         db.select({ file: membersTable.imageFile }).from(membersTable).where(isNotNull(membersTable.imageFile)),
         db.select({ file: youtubeChannelsTable.imageFile }).from(youtubeChannelsTable).where(isNotNull(youtubeChannelsTable.imageFile)),
+        db.select({ file: entertainmentChannelsTable.imageFile }).from(entertainmentChannelsTable).where(isNotNull(entertainmentChannelsTable.imageFile)),
         db.select({ file: videoHighlightsTable.imageFile }).from(videoHighlightsTable).where(isNotNull(videoHighlightsTable.imageFile)),
     ]);
     const used = new Set<string>();
-    for (const row of [...members, ...channels, ...highlights]) {
+    for (const row of [...members, ...channels, ...entertainmentChannels, ...highlights]) {
         if (row.file) {
             used.add(row.file);
         }

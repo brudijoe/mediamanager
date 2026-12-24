@@ -15,7 +15,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import type { VideoRowProps } from "@/types/types";
+import type { VideoDetailsInput, VideoDto, VideoRowProps } from "@/types/types";
 import { ArchiveVideoDialog } from "@/pages/archive-video-dialog";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
@@ -73,19 +73,20 @@ export function VideoCardSkeleton() {
     );
 }
 
-type VideoStatus = VideoRowProps["video"]["status"];
+type VideoStatus = VideoDto["status"];
+
+/** What the status select changes; archiving can also set the rating. */
+export type VideoStatusChange = Pick<VideoDetailsInput, "status"> & Partial<Pick<VideoDetailsInput, "rating" | "skipped">>;
 
 export function VideoStatusSelect({
-    videoId,
-    status,
+    video,
     disabled,
     onChange,
     className,
 }: {
-    videoId: number;
-    status: VideoStatus;
+    video: VideoDto;
     disabled: boolean;
-    onChange: (status: VideoStatus) => void;
+    onChange: (change: VideoStatusChange) => void;
     className?: string;
 }) {
     const [archiveOpen, setArchiveOpen] = useState(false);
@@ -96,20 +97,20 @@ export function VideoStatusSelect({
             setArchiveOpen(true);
             return;
         }
-        if (value) onChange(value);
+        if (value) onChange({ status: value });
     }
 
     return (
         <>
             <Select
                 items={[...statusItems, archivedItem]}
-                value={status}
+                value={video.status}
                 disabled={disabled}
                 onValueChange={changeStatus}
             >
                 {/* No visible label: the selected value ("Watching") already explains the control. */}
                 <SelectTrigger
-                    id={`quick-status-${videoId}`}
+                    id={`quick-status-${video.id}`}
                     size="sm"
                     aria-label="Change status"
                     className={className}
@@ -132,11 +133,14 @@ export function VideoStatusSelect({
                     </SelectGroup>
                 </SelectContent>
             </Select>
-            <ArchiveVideoDialog
-                open={archiveOpen}
-                onOpenChange={setArchiveOpen}
-                onConfirm={() => onChange("archived")}
-            />
+            {/* Only mounted while open, so every opening starts from the saved rating. */}
+            {archiveOpen && (
+                <ArchiveVideoDialog
+                    video={video}
+                    onClose={() => setArchiveOpen(false)}
+                    onConfirm={(rating) => onChange({ status: "archived", ...rating })}
+                />
+            )}
         </>
     );
 }
@@ -258,14 +262,14 @@ export function VideoCard({
         if (!isRefreshing) onRefresh();
     }, [isRefreshing, video.durationSeconds, video.id, video.status, onRefresh]);
 
-    function changeStatus(status: VideoStatus) {
+    function changeStatus(change: VideoStatusChange) {
         // Watched videos need an artist and a description, so ask for them first.
-        if (status === "watched") {
+        if (change.status === "watched") {
             setDetailsDialogOpen(true);
             return;
         }
 
-        onSaveDetails(detailsWith(video, { status }), () => undefined);
+        onSaveDetails(detailsWith(video, change), () => undefined);
     }
 
     // The same controls appear in the card row (no thumbnail) and on the thumbnail,
@@ -273,8 +277,7 @@ export function VideoCard({
     function renderStatusSelect(className?: string) {
         return (
             <VideoStatusSelect
-                videoId={video.id}
-                status={video.status}
+                video={video}
                 disabled={isSavingDetails}
                 onChange={changeStatus}
                 className={className}

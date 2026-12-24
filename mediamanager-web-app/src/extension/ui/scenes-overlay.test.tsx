@@ -1055,6 +1055,18 @@ describe("ScenesOverlay video details", () => {
         }
     });
 
+    it("asks for no artist when the video's channel is in Entertainment", async () => {
+        const user = userEvent.setup();
+        const { backend } = setup({ videos: [createVideo({ entertainmentChannelId: 3 })] });
+        const panel = await detailsPanel();
+        await openSection(panel, "Status");
+        await user.click(within(panel).getByRole("button", { name: "Watched" }));
+
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].status).toBe("watched");
+    });
+
     it("keeps all details closed after saving", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [createVideo({ artistId: 1, artistName: "tripleS" })] });

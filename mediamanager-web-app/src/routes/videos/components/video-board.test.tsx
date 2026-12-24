@@ -6,6 +6,7 @@ import type { VideoDto } from "@/types/types";
 import { queryKeys } from "@/hooks/query-keys";
 import { testKeywords } from "@/testing/keyword-fixtures";
 import { artistsHandler, makeArtist, makeMember } from "@/testing/msw/artists";
+import { createEntertainmentBackend } from "@/testing/msw/entertainment";
 import { http } from "@/testing/msw/http";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -35,6 +36,7 @@ const video: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
+    entertainmentChannelId: null,
     isCollaboration: false,
     keywords: [],
     members: [{
@@ -267,11 +269,98 @@ describe("VideoBoard", () => {
 
         await user.click(screen.getByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Archived" }));
-        await user.click(within(await screen.findByRole("dialog", { name: "Archive this video?" })).getByRole("button", { name: "Archive video" }));
+        const dialog = await screen.findByRole("dialog", { name: "Archive this video?" });
+        await user.click(within(dialog).getByRole("radio", { name: "4" }));
+        await user.click(within(dialog).getByRole("button", { name: "Archive video" }));
 
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-        expect(backend.videos[0]).toMatchObject({ status: "archived", artistId: null });
+        // A mediocre video counts in its channel's average, too.
+        expect(backend.videos[0]).toMatchObject({ status: "archived", artistId: null, rating: 4 });
+    });
+
+    test("asks for no artist when a video of an Entertainment channel is watched", async ({ worker }) => {
+        const show = { ...video, publishedAt: "2026-12-01", durationSeconds: 600, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 };
+        const backend = startBackend(worker, [show]);
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByLabelText("Change status"));
+        await user.click(await screen.findByRole("option", { name: "Watched" }));
+        const dialog = await screen.findByRole("dialog");
+        expect(within(dialog).getByText("Recognized as Entertainment")).toBeInTheDocument();
+        expect(within(dialog).queryByRole("radiogroup", { name: "Belongs to" })).not.toBeInTheDocument();
+        await user.click(within(dialog).getByRole("button", { name: "Save video" }));
+
+        expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+        expect(backend.videos[0]).toMatchObject({ status: "watched", artistId: null });
+    });
+
+    describe("a watched video of a channel that is not in Entertainment yet", () => {
+        const newShow = {
+            ...video,
+            publishedAt: "2026-12-01",
+            durationSeconds: 600,
+            channelName: "Workman",
+            channelId: "UCworkman",
+            artistId: null,
+            artistName: null,
+            members: [],
+        };
+
+        test("needs an artist, or goes to Entertainment together with its channel", async ({ worker }) => {
+            const backend = startBackend(worker, [newShow]);
+            const entertainment = createEntertainmentBackend([]);
+            worker.use(...entertainment.handlers);
+            const { user } = renderWithQueryClient(<VideoBoard />);
+
+            await user.click(await screen.findByLabelText("Change status"));
+            await user.click(await screen.findByRole("option", { name: "Watched" }));
+            const dialog = await screen.findByRole("dialog");
+            expect(within(dialog).getByRole("radio", { name: "Artists" })).toBeChecked();
+            // Locked until the artists are loaded.
+            await waitFor(() => expect(within(dialog).getByRole("button", { name: "Save video" })).toBeEnabled());
+            await user.click(within(dialog).getByRole("button", { name: "Save video" }));
+            expect(within(dialog).getByText("Choose an artist.")).toBeInTheDocument();
+
+            await user.click(within(dialog).getByRole("radio", { name: "Entertainment" }));
+            expect(within(dialog).queryByText("Choose an artist.")).not.toBeInTheDocument();
+            expect(within(dialog).getByText("The channel will be added to Entertainment")).toBeInTheDocument();
+            await user.click(within(dialog).getByRole("button", { name: "Save video" }));
+
+            expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+            expect(entertainment.channels.map((channel) => channel.url)).toEqual(["https://www.youtube.com/channel/UCworkman"]);
+            expect(backend.videos[0]).toMatchObject({ status: "watched", artistId: null });
+        });
+
+        test("is saved when the channel was added in the meantime", async ({ worker }) => {
+            const backend = startBackend(worker, [newShow]);
+            worker.use(http.post("/entertainment-channels", ({ response }) =>
+                response(409).json({ error: "This YouTube channel has already been added.", channelId: 3 })));
+            const { user } = renderWithQueryClient(<VideoBoard />);
+
+            await user.click(await screen.findByLabelText("Change status"));
+            await user.click(await screen.findByRole("option", { name: "Watched" }));
+            await user.click(await screen.findByRole("radio", { name: "Entertainment" }));
+            await user.click(screen.getByRole("button", { name: "Save video" }));
+
+            expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+            expect(backend.videos[0].status).toBe("watched");
+        });
+
+        test("stays open with the error when YouTube does not return the channel", async ({ worker }) => {
+            const backend = startBackend(worker, [newShow]);
+            worker.use(http.post("/entertainment-channels", ({ response }) =>
+                response(502).json({ error: "YouTube did not return this channel." })));
+            const { user } = renderWithQueryClient(<VideoBoard />);
+
+            await user.click(await screen.findByLabelText("Change status"));
+            await user.click(await screen.findByRole("option", { name: "Watched" }));
+            await user.click(await screen.findByRole("radio", { name: "Entertainment" }));
+            await user.click(screen.getByRole("button", { name: "Save video" }));
+
+            expect(await screen.findByRole("alert")).toHaveTextContent("YouTube did not return this channel.");
+            expect(backend.videos[0].status).toBe("to-watch");
+        });
     });
 
     test.for(["to-watch", "watching"] as const)(

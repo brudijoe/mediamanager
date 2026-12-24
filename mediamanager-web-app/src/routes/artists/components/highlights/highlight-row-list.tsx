@@ -1,6 +1,6 @@
 import { RatingBadge } from "@/components/common/rating-badge";
 import { LinkRow, RowList } from "@/components/common/row-list";
-import { videoPath } from "@/lib/slug";
+import { videoPagePath } from "@/lib/video-page-path";
 import { formatHighlightTime, highlightTitle } from "../videos/highlight-label";
 import { HighlightPicture } from "../videos/highlight-picture";
 import { videoName } from "../videos/video-name";
@@ -17,13 +17,8 @@ function sortByRating(items: HighlightWithVideo[]): HighlightWithVideo[] {
  */
 function HighlightRow({ artistName, item }: { artistName?: string; item: HighlightWithVideo }) {
     const { highlight, video } = item;
-    // The video's own artist: on a member's page, a collaboration may belong to another artist.
-    const videoArtistName = video.artistName ?? artistName;
-    // A video without an artist has no page of its own, only its card on Videos.
-    let to = "/videos";
-    if (videoArtistName) {
-        to = videoPath(videoArtistName, video.publishedAt, video.id);
-    }
+    // A video without a page has only its card on Videos.
+    const to = videoPagePath(video) ?? "/videos";
     const title = highlightTitle(highlight);
     // A video often takes over the title of its only highlight (ADR 0025); the same name twice says nothing.
     const showVideoName = videoName(video) !== title;

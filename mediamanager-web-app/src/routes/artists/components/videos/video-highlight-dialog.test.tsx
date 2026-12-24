@@ -32,6 +32,7 @@ const video: VideoDto = {
     status: "watched",
     artistId: 1,
     artistName: "tripleS",
+    entertainmentChannelId: null,
     isCollaboration: false,
     keywords: [],
     members: [soomin, nakyoung],

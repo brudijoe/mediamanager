@@ -259,13 +259,13 @@ describe("VideoCard", () => {
 
         await chooseWatched(user);
 
-        const ratingOptions = screen.getAllByRole("radio");
+        const ratingGroup = screen.getByRole("radiogroup", { name: "Rating" });
+        const ratingOptions = within(ratingGroup).getAllByRole("radio");
         // Skip, then 1 to 10.
         expect(ratingOptions).toHaveLength(11);
         expect(ratingOptions[0]).toHaveAccessibleName("Skip");
         expect(ratingOptions[10]).toHaveAccessibleName("10");
         // The options are badges like the members and keywords.
-        const ratingGroup = screen.getByRole("radiogroup", { name: "Rating" });
         expect(ratingOptions[3]).toHaveAttribute("data-slot", "badge");
         expect(ratingGroup).not.toHaveAttribute("aria-required", "true");
         expect(screen.getByRole("combobox", { name: "Artist" })).toHaveAttribute("aria-required", "true");

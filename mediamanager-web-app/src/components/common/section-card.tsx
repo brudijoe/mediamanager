@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { cn } from "cn";
 import { sectionIconClassNames, type SectionColor } from "@/components/common/section-color";
 import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 
 type SectionCardProps = {
     /** Icon of the section, e.g. Video. */
@@ -64,4 +65,15 @@ export function SectionCard({ icon: Icon, color, picture, label, meta, to, linkL
 /** The grid of `SectionCard`s: one column on a phone, three on a wide screen. */
 export function SectionCardGrid({ label, children }: { label: string; children: ReactNode }) {
     return <ul aria-label={label} className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</ul>;
+}
+
+/** The grid while its cards load. The label names what loads, e.g. "Loading artists". */
+export function SectionCardGridSkeleton({ label }: { label: string }) {
+    return (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label={label}>
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+            <Skeleton className="h-20 rounded-xl" />
+        </div>
+    );
 }

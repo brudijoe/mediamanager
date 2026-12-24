@@ -82,6 +82,22 @@ export const youtubeChannelMembersTable = pgTable('youtube_channel_members', {
     primaryKey({ columns: [table.channelId, table.memberId] }),
 ]);
 
+// Channels outside "Artists", e.g. variety shows (ADR 0035). Their videos are found by
+// `youtubeChannelId`, which every video saves as `channelId`, so nothing has to be assigned.
+export const entertainmentChannelsTable = pgTable('entertainment_channels', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    name: text().notNull(),
+    url: text().notNull(),
+    // YouTube's own id ("UC…"); it stays the same when the channel changes its name or handle.
+    youtubeChannelId: text('youtube_channel_id').notNull(),
+    // The channel's picture on the Pi, like youtubeChannelsTable.imageFile.
+    imageFile: text(),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+}, (table) => [
+    uniqueIndex('entertainment_channels_youtube_channel_id_unique').on(table.youtubeChannelId),
+]);
+
 export const videosTable = pgTable('videos', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     url: text().notNull().unique(),

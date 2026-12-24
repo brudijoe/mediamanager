@@ -25,7 +25,7 @@ type ScrollableDialogContentProps = {
     /** Skips the browser's own check, for forms that show their errors next to each field. */
     noValidate?: boolean;
     size?: keyof typeof sizeClassNames;
-    /** As high as its content, for a short form that would leave the fixed height half empty. */
+    /** As high as its content, for forms: a short one would leave the fixed height half empty. */
     fitContent?: boolean;
     children: ReactNode;
 };

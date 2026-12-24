@@ -1,11 +1,12 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { ChevronRight } from "lucide-react";
 import { Card } from "@/components/ui/card";
 
 type LinkBoxProps = {
     title: string;
-    /** Short info next to the title, e.g. "3 videos". */
-    meta: string;
+    /** Short info next to the title, e.g. "3 videos", or a `MetaLine` with a rating. */
+    meta: ReactNode;
     to: string;
     /** Accessible name of the link, e.g. "2026 videos (3)". */
     label: string;

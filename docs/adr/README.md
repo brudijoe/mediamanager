@@ -40,6 +40,7 @@ choice is not undone by accident.
 | [0032](./0032-member-channels-linked-to-members.md) | Member channels are linked to the members who run them | 2026-12-23 |
 | [0033](./0033-first-watched-and-listened-date.md) | The first watched and listened date is saved | 2026-12-24 |
 | [0034](./0034-archived-videos.md) | Seen videos can be archived without an artist | 2026-12-24 |
+| [0035](./0035-entertainment-channels.md) | Entertainment lists channels, rated by their videos | 2026-12-24 |
 
 ## Adding a record
 

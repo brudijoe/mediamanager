@@ -69,7 +69,7 @@ describe('YouTube Data API', () => {
 
         assert.deepEqual(
             await fetchYouTubeDataApiChannelInfo('https://www.youtube.com/@triplescosmos/videos'),
-            { name: 'tripleS official', thumbnailUrl: 'https://yt3.ggpht.com/medium' },
+            { id: null, name: 'tripleS official', thumbnailUrl: 'https://yt3.ggpht.com/medium' },
         );
         assert.equal(endpoint?.pathname, '/youtube/v3/channels');
         assert.equal(endpoint?.searchParams.get('part'), 'snippet');

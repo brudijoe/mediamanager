@@ -17,7 +17,7 @@ import { Link2, Plus } from "lucide-react"
 import { useState } from "react"
 import { AlreadyAddedError } from "@/api/api-error"
 import { useCreateVideo, useUpdateVideoDetails, useVideos } from "@/hooks/useVideos"
-import { videoPath } from "@/lib/slug"
+import { videoPagePath } from "@/lib/video-page-path"
 import { videoCardElementId } from "@/lib/card-element-id"
 import { detailsWith } from "@/lib/video-details"
 import type { VideoDto } from "@/types/types"
@@ -49,17 +49,18 @@ type AlreadySavedVideoNoteProps = {
 }
 
 /**
- * Its page needs an artist; without one the video is still open, so its card is on
- * this page behind the dialog. An archived video without an artist is shown nowhere,
+ * A video without a page is still open, so its card is on this page behind the dialog.
+ * An archived one without a page is shown nowhere,
  * so it can be put back into To-Watch.
  */
 function AlreadySavedVideoNote({ video, onShowCard, onReopen }: AlreadySavedVideoNoteProps) {
     if (!video) {
         return <AlreadySavedNote thing="video" />
     }
-    if (video.artistName) {
+    const page = videoPagePath(video)
+    if (page) {
         return (
-            <AlreadySavedNote thing="video" to={videoPath(video.artistName, video.publishedAt, video.id)}>
+            <AlreadySavedNote thing="video" to={page}>
                 {whereItIs(video)}
             </AlreadySavedNote>
         )

@@ -10,11 +10,11 @@ const tripleS = makeArtist({ id: 1, name: "tripleS", youtubeChannels: [makeChann
 const loona = makeArtist({ id: 2, name: "LOONA", youtubeChannels: [makeChannel({ id: 9, name: "HYUNJIN" })] });
 const loossemble = makeArtist({ id: 3, name: "Loossemble", youtubeChannels: [makeChannel({ id: 10, name: "HYUNJIN" })] });
 
-function renderBadge(channelName: string | null, artist = tripleS, artists = [tripleS, loona, loossemble]) {
+function renderBadge(channelName: string | null, artist = tripleS, artists = [tripleS, loona, loossemble], entertainmentChannelId: number | null = null) {
     render(
         <MemoryRouter>
             <div data-testid="column" style={{ width: 160 }}>
-                <ChannelBadge channelName={channelName} artist={artist} artists={artists} />
+                <ChannelBadge video={{ channelName, entertainmentChannelId }} artist={artist} artists={artists} />
             </div>
         </MemoryRouter>,
     );
@@ -34,6 +34,11 @@ describe("ChannelBadge", () => {
     it("prefers the video's artist when several share the channel", () => {
         renderBadge("HYUNJIN", loossemble);
         expect(screen.getByRole("link", { name: "HYUNJIN" })).toHaveAttribute("href", "/artists/loossemble/channels/10");
+    });
+
+    it("links a channel of Entertainment to its page there", () => {
+        renderBadge("BeHaind", tripleS, [tripleS], 3);
+        expect(screen.getByRole("link", { name: "BeHaind" })).toHaveAttribute("href", "/entertainment/3");
     });
 
     it("shows a channel that is not saved, or missing, without a link", () => {

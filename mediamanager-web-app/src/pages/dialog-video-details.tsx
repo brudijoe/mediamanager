@@ -2,8 +2,10 @@ import { useState, type SubmitEvent } from "react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { ExternalLink } from "lucide-react";
 
+import { AlreadyAddedError } from "@/api/api-error";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
+import { useCreateEntertainmentChannel } from "@/hooks/useEntertainment";
 import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -29,6 +31,7 @@ import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
+import { VideoSectionField, type VideoSection } from "./video-section-field";
 import { RatingChoice } from "@/components/common/rating-choice";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 
@@ -78,6 +81,11 @@ export function DialogVideoDetails({
     const [rating, setRating] = useState({ rating: video.rating, skipped: video.skipped });
     // No status field here: the status select on the card or page picks it before the dialog opens.
     const status = saveStatus ?? video.status;
+    const [section, setSection] = useState<VideoSection>("artists");
+    const addChannel = useCreateEntertainmentChannel();
+    // Recognized by its channel, or chosen here for a channel that is not in Entertainment yet.
+    const channelInEntertainment = video.entertainmentChannelId !== null;
+    const belongsToEntertainment = channelInEntertainment || section === "entertainment";
     // undefined until the user picks or removes an artist. Until then the video's own artist
     // is shown, or for a new video the artist whose YouTube channel uploaded it.
     const [pickedArtistId, setPickedArtistId] = useState<number | null | undefined>(undefined);
@@ -124,7 +132,9 @@ export function DialogVideoDetails({
         publishedAt,
         status,
         artistId: artistIdNumber,
+        artistOptional: belongsToEntertainment,
     });
+    const artistRequired = status === "watched" && !belongsToEntertainment;
     const visibleErrors: DetailErrors = showErrors ? errors : {};
     const fieldIds = {
         publishedAt: `video-published-at-field-${video.id}`,
@@ -140,6 +150,23 @@ export function DialogVideoDetails({
             return;
         }
 
+        if (!belongsToEntertainment || channelInEntertainment) {
+            saveVideo();
+            return;
+        }
+        // The channel first: without it the backend rejects a watched video that has no artist.
+        addChannel.mutate(`https://www.youtube.com/channel/${video.channelId}`, {
+            onSuccess: saveVideo,
+            onError: (addError) => {
+                // Added in the meantime, e.g. in another tab: that is all the video needs.
+                if (addError instanceof AlreadyAddedError) {
+                    saveVideo();
+                }
+            },
+        });
+    }
+
+    function saveVideo() {
         onSave({
             description: description.trim() || null,
             publishedAt,
@@ -153,23 +180,34 @@ export function DialogVideoDetails({
         }, () => onOpenChange(false));
     }
 
+    let dialogDescription = "Add an artist and a description so this video appears in the artist collection.";
+    if (belongsToEntertainment) {
+        dialogDescription = "Add an artist only when idols appear in this video.";
+    }
+    let saveError = error;
+    if (addChannel.error && !(addChannel.error instanceof AlreadyAddedError)) {
+        saveError = addChannel.error.message;
+    }
+    const isSaving = isPending || addChannel.isPending;
     const isCompletingWatchedVideo = status === "watched" && video.status !== "watched";
 
     return (
         <Dialog open={open} onOpenChange={onOpenChange}>
             <ScrollableDialogContent
                 title={isCompletingWatchedVideo ? "Complete watched video details" : "Edit video details"}
-                description="Add an artist and a description so this video appears in the artist collection."
+                description={dialogDescription}
                 onSubmit={handleSubmit}
                 // The artist is a combobox the browser cannot check; handleSubmit marks the fields instead.
                 noValidate
+                // Without an artist there are no members, and the fixed height would stay half empty.
+                fitContent
                 footer={
                     <>
                         <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
                             Cancel
                         </Button>
-                        <Button type="submit" disabled={isPending || (status === "watched" && artists.length === 0)}>
-                            <PendingLabel pending={isPending} label="Save video" pendingLabel="Saving…" />
+                        <Button type="submit" disabled={isSaving || (artistRequired && artists.length === 0)}>
+                            <PendingLabel pending={isSaving} label="Save video" pendingLabel="Saving…" />
                         </Button>
                     </>
                 }
@@ -208,9 +246,18 @@ export function DialogVideoDetails({
                         )}
                     </Field>
                 )}
+                <VideoSectionField
+                    video={video}
+                    value={section}
+                    onValueChange={(nextSection) => {
+                        setSection(nextSection);
+                        // The error was about adding the channel.
+                        addChannel.reset();
+                    }}
+                />
                 <Field id={fieldIds.artist}>
                     <FieldLabel htmlFor={`video-artist-${video.id}`}>
-                        Artist {status === "watched" && <RequiredHint />}
+                        Artist {artistRequired && <RequiredHint />}
                     </FieldLabel>
                     <ArtistCombobox
                         id={`video-artist-${video.id}`}
@@ -221,7 +268,7 @@ export function DialogVideoDetails({
                             setMemberIds([]);
                         }}
                         disabled={artistsPending}
-                        required={status === "watched"}
+                        required={artistRequired}
                         invalid={Boolean(visibleErrors.artist)}
                         clearable
                     />
@@ -328,7 +375,7 @@ export function DialogVideoDetails({
                         className="resize-y"
                     />
                 </Field>
-                <FieldError>{error}</FieldError>
+                <FieldError>{saveError}</FieldError>
             </ScrollableDialogContent>
         </Dialog>
     );

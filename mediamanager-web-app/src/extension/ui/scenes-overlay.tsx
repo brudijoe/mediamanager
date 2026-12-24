@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { videoPath } from "@/lib/slug";
+import { videoPagePath } from "@/lib/video-page-path";
 import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
 import { overlayQueryKeys } from "../lib/query-client";
@@ -292,8 +292,9 @@ export function ScenesOverlay({
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
     const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
     let videoPageUrl: string | null = null;
-    if (appUrl && video?.artistName) {
-        videoPageUrl = `${appUrl}${videoPath(video.artistName, video.publishedAt, video.id)}`;
+    const videoPage = video && videoPagePath(video);
+    if (appUrl && videoPage) {
+        videoPageUrl = `${appUrl}${videoPage}`;
     }
     const readyCount = scenes.filter((scene) => sceneProblem(scene) === null).length;
     const savedHighlights = video?.highlights ?? [];

@@ -56,6 +56,8 @@
   --section-channels: oklch(0.7 0.13 245);
   --section-members: var(--logo-artists);
   --section-related: oklch(0.72 0.14 350);
+  /* The same orange as the System page's storage; the two are never shown together. */
+  --section-entertainment: oklch(0.74 0.15 55);
   /* The parts of the System page, in hues the artist sections do not use: never shown next to
      them, but each part keeps its own color. Lime needs more lightness, like yellow. */
   --section-status: oklch(0.74 0.12 215);
@@ -130,6 +132,7 @@
   --color-section-channels: var(--section-channels);
   --color-section-members: var(--section-members);
   --color-section-related: var(--section-related);
+  --color-section-entertainment: var(--section-entertainment);
   --color-section-status: var(--section-status);
   --color-section-storage: var(--section-storage);
   --color-section-backup: var(--section-backup);

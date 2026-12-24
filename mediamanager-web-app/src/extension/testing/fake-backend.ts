@@ -72,8 +72,8 @@ export function createFakeBackend(data: FakeBackendData = {}) {
             const video = findVideo(Number(match[1]));
             if (!video) return json(404, { error: "Video not found." });
             const details = body as VideoDetailsInput;
-            // Same rule as the backend: a watched video belongs to the artist collection.
-            if (details.status === "watched" && details.artistId === null) {
+            // Same rule as the backend: a watched video belongs to an artist or to Entertainment.
+            if (details.status === "watched" && details.artistId === null && video.entertainmentChannelId === null) {
                 return json(400, { error: "An artist is required when a video is marked as watched." });
             }
             video.artistId = details.artistId;
@@ -206,6 +206,7 @@ export function createVideo(overrides: Partial<Video> = {}): Video {
         status: "watching",
         artistId: null,
         artistName: null,
+        entertainmentChannelId: null,
         isCollaboration: false,
         keywords: [],
         members: [],

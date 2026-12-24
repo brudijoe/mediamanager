@@ -321,6 +321,89 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /entertainment-channels:
+    get:
+      operationId: listEntertainmentChannels
+      summary: List the channels of Entertainment
+      responses:
+        "200":
+          description: Channels sorted by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntertainmentChannelList"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createEntertainmentChannel
+      summary: Add a YouTube channel to Entertainment
+      description: >
+        Needs a YouTube Data API key: only the channel id from YouTube connects
+        the channel to its videos (ADR 0035).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntertainmentChannelInput"
+      responses:
+        "201":
+          description: Channel added
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntertainmentChannel"
+        "400":
+          description: Invalid YouTube channel URL
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: The channel is already in Entertainment
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ChannelAlreadyAddedError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
+        "502":
+          description: YouTube did not return the channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /entertainment-channels/{id}:
+    delete:
+      operationId: deleteEntertainmentChannel
+      summary: Remove a channel from Entertainment; its videos stay
+      parameters:
+        - $ref: "#/components/parameters/YouTubeChannelId"
+      responses:
+        "204":
+          description: Channel removed
+        "404":
+          description: YouTube channel not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /images/{kind}/{file}:
     get:
       operationId: getStoredImage
@@ -494,7 +577,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/VideoDetails"
         "400":
-          description: Invalid video details or a missing artist for watched status
+          description: Invalid video details or a missing artist for watched status (not needed for a channel of Entertainment)
           content:
             application/json:
               schema:
@@ -1276,7 +1359,7 @@ components:
           type: string
         channelId:
           type: integer
-          description: Id of the artist's saved channel with this URL.
+          description: Id of the saved channel.
     VideoAlreadyAddedError:
       type: object
       required:
@@ -1688,6 +1771,55 @@ components:
         updatedAt:
           type: string
           format: date-time
+    EntertainmentChannelInput:
+      type: object
+      required:
+        - url
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+    EntertainmentChannelList:
+      type: object
+      required:
+        - channels
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/EntertainmentChannel"
+    EntertainmentChannel:
+      type: object
+      required:
+        - id
+        - name
+        - url
+        - youtubeChannelId
+        - imageFile
+        - createdAt
+        - updatedAt
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        youtubeChannelId:
+          type: string
+          description: YouTube's id of the channel; its videos have it as `channelId`.
+        imageFile:
+          type: string
+          nullable: true
+          description: Channel picture stored on the server, served at /images/{imageFile}.
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
     VideoList:
       type: object
       required:
@@ -1760,6 +1892,7 @@ components:
         - watchedAt
         - artistId
         - artistName
+        - entertainmentChannelId
         - isCollaboration
         - keywords
         - members
@@ -1837,6 +1970,12 @@ components:
         artistName:
           type: string
           nullable: true
+        entertainmentChannelId:
+          type: integer
+          nullable: true
+          description: >-
+            The channel of Entertainment that uploaded the video (ADR 0035), found by
+            its YouTube channel id. Null when the channel is not in Entertainment.
         isCollaboration:
           type: boolean
         keywords:

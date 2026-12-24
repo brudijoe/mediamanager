@@ -10,6 +10,7 @@ export type YouTubeDataApiVideoInfo = {
 };
 
 export type YouTubeDataApiChannelInfo = {
+    id: string | null;
     name: string | null;
     thumbnailUrl: string | null;
 };
@@ -21,7 +22,7 @@ const optionalText = z.string().trim().transform((value) => value || null).catch
 const itemsResponse = z.object({ items: z.array(z.unknown()) });
 
 const channelSchema = z.object({
-    id: z.string().nullable().catch(null),
+    id: optionalText,
     snippet: z.object({
         title: optionalText,
         thumbnails: z.record(z.string(), z.unknown()).catch({}),
@@ -82,11 +83,12 @@ function apiEndpoint(resource: 'channels' | 'videos', apiKey: string, parameters
 }
 
 export async function fetchYouTubeDataApiChannelInfo(url: string): Promise<YouTubeDataApiChannelInfo | null> {
-    const snippet = (await fetchYouTubeDataApiChannel(url))?.snippet;
-    if (!snippet) {
+    const channel = await fetchYouTubeDataApiChannel(url);
+    if (!channel?.snippet) {
         return null;
     }
-    return { name: snippet.title, thumbnailUrl: pickChannelThumbnailUrl(snippet.thumbnails) };
+    const { title, thumbnails } = channel.snippet;
+    return { id: channel.id, name: title, thumbnailUrl: pickChannelThumbnailUrl(thumbnails) };
 }
 
 // Channel avatars come as default (88px), medium (240px) and high (800px).

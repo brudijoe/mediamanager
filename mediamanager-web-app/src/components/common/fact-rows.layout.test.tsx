@@ -25,7 +25,7 @@ describe("fact rows", () => {
                     <DetailRow label="Published">29.11.2026</DetailRow>
                     <DetailRow label="Rating"><Badge>10</Badge></DetailRow>
                     <DetailRow label="Channel">
-                        <ChannelBadge channelName="tripleS official" artist={tripleS} artists={[tripleS]} />
+                        <ChannelBadge video={{ channelName: "tripleS official", entertainmentChannelId: null }} artist={tripleS} artists={[tripleS]} />
                     </DetailRow>
                     <DetailRow label="Other groups">
                         <OtherGroups

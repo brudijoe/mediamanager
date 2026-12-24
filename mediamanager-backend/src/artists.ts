@@ -10,6 +10,7 @@ import {
     youtubeChannelMembersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
+import { storeChannelImage, youtubeChannelUrl } from './lib/youtube-channel.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
@@ -140,36 +141,8 @@ function memberDatabaseError(context: Context, error: unknown) {
     throw error;
 }
 
-// Turns the ways users paste a channel ("youtube.com/@name", ".../channel/UC…/videos")
-// into one form. Anything that is not a channel page returns null.
-function normalizeYouTubeChannelUrl(rawUrl: string): string | null {
-    try {
-        const url = new URL(/^https?:\/\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`);
-        if (
-            !['http:', 'https:'].includes(url.protocol) ||
-            !['youtube.com', 'www.youtube.com'].includes(url.hostname.toLocaleLowerCase()) ||
-            url.username ||
-            url.password ||
-            url.port
-        ) {
-            return null;
-        }
-
-        const path = url.pathname.replace(/\/+$/, '').replace(/\/videos$/i, '');
-        const decodedPath = decodeURIComponent(path);
-        if (!/^\/(?:@[\p{L}\p{M}\p{N}._-]+|(?:channel|c|user)\/[\p{L}\p{M}\p{N}._-]+)$/iu.test(decodedPath)) {
-            return null;
-        }
-
-        return `https://www.youtube.com${path}/videos`;
-    } catch {
-        return null;
-    }
-}
-
 const youtubeChannelSchema = z.object({
-    // pipe(z.string()) rejects the null that normalizeYouTubeChannelUrl returns for non-channel URLs.
-    url: z.string().trim().max(MAX_URL_LENGTH).transform(normalizeYouTubeChannelUrl).pipe(z.string()),
+    url: youtubeChannelUrl,
     type: z.enum(['official', 'fan', 'member']),
     // Who runs a member channel. undefined = keep the current members.
     memberIds: z.array(databaseId).max(100).optional(),
@@ -238,19 +211,6 @@ async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise
     }
 
     return { name: getYouTubeChannelUrlName(input.url), thumbnailUrl: null };
-}
-
-// The channel works without a picture, so a failed download is only logged.
-async function storeChannelImage(thumbnailUrl: string | null): Promise<string | null> {
-    if (!thumbnailUrl) {
-        return null;
-    }
-    try {
-        return await downloadAndStoreImage('channels', thumbnailUrl);
-    } catch (error) {
-        console.error('Could not store the YouTube channel picture:', error);
-        return null;
-    }
 }
 
 function databaseError(context: Context, error: unknown) {

@@ -1,5 +1,6 @@
 import type { TestCounts } from "@/routes/coverage/coverage-history";
-import { WeekChange, WeekRow, WeekTable, WeekTableCell } from "@/routes/coverage/week-table";
+import { NumberChange } from "@/components/common/number-change";
+import { WeekRow, WeekTable, WeekTableCell } from "@/routes/coverage/week-table";
 import { formatCount, totalTests, type TestWeek } from "./test-history";
 
 /** "+12" or "−3", nothing without a change or a week to compare with. */
@@ -8,7 +9,7 @@ function Change({ current, previous }: { current: number; previous: number | und
         return null;
     }
     // Fewer tests (red) is worth a look: one may have been lost in a refactoring.
-    return <WeekChange change={current - previous} formatNumber={formatCount} />;
+    return <NumberChange change={current - previous} formatNumber={formatCount} />;
 }
 
 type CountCellProps = {

@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -172,7 +172,7 @@ old code.
   **One color per kind of content**, the same everywhere (`SectionColor` from
   `@/components/common/section-color`, tokens `--section-*`): videos red,
   highlights yellow (the star), music teal, channels blue, members and
-  artists violet, related artists pink; videos, music and artists are the
+  artists violet, related artists pink, entertainment orange; videos, music and artists are the
   logo's colors. The System page's parts have their own hues, unused by the
   artist sections: status cyan, storage orange, backup mint, Raspberry Pi magenta,
   coverage lime, tests indigo. An icon in a circle takes the token for the icon and the
@@ -419,6 +419,21 @@ old code.
   Music's "Import releases" is the header's action left of "Filters";
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
   Old `?tab=` links are sent to the section's page.
+- **Entertainment pages** (`/entertainment`, ADR 0035): channels outside
+  "Artists", laid out like the artists page (search, `SectionCard`s). A card
+  shows the average rating of the videos seen this year and its change
+  (`AverageRating`: "[8.2] +0.4"), the best channel first. A channel's page
+  (`ChannelMediaCard`, shared with the artist's channels) lists "All videos"
+  and one `LinkBox` per year, a year one `CollapsibleBox` per month. Years and
+  months are those in which a video was **seen** (`groupSeenVideos` in
+  `lib/seen-videos.ts`). A video's page is the artist's (`VideoDetails`);
+  links to a video use `videoPagePath`. The details dialog recognizes a video of
+  such a channel; for any other channel "Belongs to" (`VideoSectionField`)
+  switches from Artists to Entertainment and adds the channel on saving. Keep it easy to remove: its own code
+  stays in `routes/entertainment/`, `api/entertainment.ts`,
+  `hooks/useEntertainment.ts` and `lib/entertainment-paths.ts`, and shared
+  components get props instead of importing from there (the details dialog is
+  the exception: it adds the channel).
 - **System page** (`/system`, ADR 0029): facts for the developer, not for
   daily use, built like an artist's page: the breadcrumb "System" alone
   (`sr-only` h1), so nothing changes its look when "› Status" joins it, and one
@@ -449,8 +464,9 @@ old code.
   and `FactsCard` stay for the detail pages (artist, member, video, channel).
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
-  The main pages are in the order Videos, Music, Artists: Videos and Music
-  look alike, and Artists links to both. Every header link has its icon
+  The main pages are in the order Videos, Music, Artists, Entertainment: Videos and Music
+  look alike, and Artists links to both. Four do not fit a phone's header, so
+  Entertainment is a row of the menu there. Every header link has its icon
   right of the label (`size-4`): the main pages the same icons as the
   artist's sections (`Video`, `Music`, `Users`), like Keywords; System shows
   the status dot (traffic light) in place of an icon.
@@ -560,7 +576,9 @@ old code.
   dialogs with tables or lists use `sm:max-w-4xl`.
   Long dialogs whose body scrolls while header and buttons stay visible use
   `ScrollableDialogContent` from `@/components/common/scrollable-dialog-content`
-  (`size="2xl"` or `"4xl"`, `onSubmit` makes it a form).
+  (`size="2xl"` or `"4xl"`, `onSubmit` makes it a form). Forms set
+  `fitContent`, so no empty space is left below a short one; only a list that
+  loads (import releases) keeps the fixed height, so it does not jump.
 - **Links:** do not put a `Button` inside a `Link` (nested interactive
   elements). Style the link, or use `<Button render={<Link to="…" />}>`.
 - Use `cn()` to combine class names instead of template strings. Import it

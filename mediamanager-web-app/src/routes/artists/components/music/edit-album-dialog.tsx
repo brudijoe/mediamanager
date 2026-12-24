@@ -129,6 +129,7 @@ export function EditAlbumDialog({ album, trigger, onSaved }: EditAlbumDialogProp
                 title="Edit album"
                 description={album.title}
                 onSubmit={handleSubmit}
+                fitContent
                 footer={
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />

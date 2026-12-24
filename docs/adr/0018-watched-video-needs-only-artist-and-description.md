@@ -1,6 +1,6 @@
 # 0018: A watched video needs only an artist and a description
 
-- **Status:** Accepted; the description is optional since [0024](./0024-video-description-is-optional.md)
+- **Status:** Accepted; the description is optional since [0024](./0024-video-description-is-optional.md), the artist for channels of Entertainment since [0035](./0035-entertainment-channels.md)
 - **Date:** 2026-12-20
 
 ## Context

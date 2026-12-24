@@ -1,7 +1,7 @@
 import { RatingBadge } from "@/components/common/rating-badge";
 import { LinkRow, RowList } from "@/components/common/row-list";
 import { countLabel } from "@/lib/count-label";
-import { videoPath } from "@/lib/slug";
+import { videoPagePath } from "@/lib/video-page-path";
 import type { VideoDto } from "@/types/types";
 import { videoName } from "./video-name";
 import { VideoThumbnail } from "./video-thumbnail";
@@ -11,21 +11,12 @@ function sortByRating(videos: VideoDto[]): VideoDto[] {
     return [...videos].sort((first, second) => (second.rating ?? 0) - (first.rating ?? 0));
 }
 
-/** The video's page. It belongs to the artist, so a video without one leads to the Videos page, where it is listed. */
-function videoLink(artistName: string | null, video: VideoDto): string {
-    if (!artistName) {
-        return "/videos";
-    }
-    return videoPath(artistName, video.publishedAt, video.id);
-}
-
 /** One video: "[10] · 4 members · 2 highlights", each part only when there is something to show. */
-// artistName is our artist's name, because the URL needs it.
-function VideoRow({ artistName, video }: { artistName?: string; video: VideoDto }) {
+function VideoRow({ artistName, video, to }: { artistName?: string; video: VideoDto; to: string }) {
     const highlightCount = video.highlights?.length ?? 0;
     return (
         <LinkRow
-            to={videoLink(artistName ?? video.artistName, video)}
+            to={to}
             picture={<VideoThumbnail url={video.thumbnailUrl} title={video.title || "video"} className="w-20" />}
             title={videoName(video)}
             meta={[
@@ -38,20 +29,26 @@ function VideoRow({ artistName, video }: { artistName?: string; video: VideoDto 
     );
 }
 
+function defaultLink(video: VideoDto): string {
+    return videoPagePath(video) ?? "/videos";
+}
+
 type VideoRowListProps = {
     /** The artist of the page. Left out for videos of several artists: then each row names its own. */
     artistName?: string;
     videos: VideoDto[];
+    /** Where a row leads, for a list with video pages of its own. Default: the video's page, else the Videos page with its card. */
+    linkTo?: (video: VideoDto) => string;
     /** Names the list for screen readers, e.g. "tripleS videos from 2026". */
     label: string;
 };
 
-/** Videos as short rows, best rating first. Used on an artist's videos and the keyword page. */
-export function VideoRowList({ artistName, videos, label }: VideoRowListProps) {
+/** Videos as short rows, best rating first. Used on an artist's videos, the keyword page and Entertainment. */
+export function VideoRowList({ artistName, videos, linkTo = defaultLink, label }: VideoRowListProps) {
     return (
         <RowList label={label}>
             {sortByRating(videos).map((video) => (
-                <VideoRow key={video.id} artistName={artistName} video={video} />
+                <VideoRow key={video.id} artistName={artistName} video={video} to={linkTo(video)} />
             ))}
         </RowList>
     );

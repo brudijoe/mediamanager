@@ -139,6 +139,16 @@ describe("DialogLinkInline", () => {
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026/71")
     })
 
+    test("leads to a video of an Entertainment channel below its channel", async ({ worker }) => {
+        const savedVideo = { ...testVideo, id: 71, artistId: null, artistName: null, members: [], entertainmentChannelId: 3, status: "archived" as const }
+        startBackendWithSavedVideo(worker, savedVideo)
+        const { user } = renderOnVideosPage(savedVideo)
+
+        await addLink(user, CONTROL_URL)
+
+        expect(await screen.findByRole("link", { name: "Go to video" })).toHaveAttribute("href", "/entertainment/3/videos/71")
+    })
+
     test("shows the card of a saved video that has no page yet", async ({ worker }) => {
         const savedVideo = { ...testVideo, id: 71, artistId: null, artistName: null, status: "to-watch" as const }
         startBackendWithSavedVideo(worker, savedVideo)

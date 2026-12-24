@@ -9,12 +9,14 @@ import { describe, expect } from "vitest";
 import type { ReactNode } from "react";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
+import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { KeywordsPage } from "@/routes/keywords/keywords-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
+import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/msw/entertainment";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { http } from "@/testing/msw/http";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -28,6 +30,7 @@ function startBackend(worker: SetupWorker) {
         ...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers,
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
+        ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,
         ...createKeywordBackend([{ id: 1, name: "funny", videoCount: 1, highlightCount: 0 }]).handlers,
     );
 }
@@ -55,11 +58,13 @@ describe("First row of the pages", () => {
         const videos = await firstCardTop(worker, width, <VideosPage />, /^Watching video$/);
         const music = await firstCardTop(worker, width, <MusicPage />, /tripleS/);
         const keywords = await firstCardTop(worker, width, <KeywordsPage />, /^funny$/);
+        const entertainment = await firstCardTop(worker, width, <EntertainmentPage />, /^BeHaind$/);
         const coverage = await firstCardTop(worker, width, <CoveragePage />, /^All coverage$/);
 
         // The 32px first row, then the 12px gap of the page's space-y-3.
         expect(artists).toBe(44);
         expect({ videos, music, keywords, coverage }).toEqual({ videos: artists, music: artists, keywords: artists, coverage: artists });
+        expect(entertainment).toBe(artists);
     });
 
     test("starts the loading placeholder of the first card at the same height", async ({ worker }) => {

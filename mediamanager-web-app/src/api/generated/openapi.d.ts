@@ -128,6 +128,44 @@ export interface paths {
         patch: operations["updateMember"];
         trace?: never;
     };
+    "/entertainment-channels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the channels of Entertainment */
+        get: operations["listEntertainmentChannels"];
+        put?: never;
+        /**
+         * Add a YouTube channel to Entertainment
+         * @description Needs a YouTube Data API key: only the channel id from YouTube connects the channel to its videos (ADR 0035).
+         */
+        post: operations["createEntertainmentChannel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/entertainment-channels/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove a channel from Entertainment; its videos stay */
+        delete: operations["deleteEntertainmentChannel"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/images/{kind}/{file}": {
         parameters: {
             query?: never;
@@ -504,7 +542,7 @@ export interface components {
         };
         ChannelAlreadyAddedError: {
             error: string;
-            /** @description Id of the artist's saved channel with this URL. */
+            /** @description Id of the saved channel. */
             channelId: number;
         };
         VideoAlreadyAddedError: {
@@ -683,6 +721,26 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        EntertainmentChannelInput: {
+            url: string;
+        };
+        EntertainmentChannelList: {
+            channels: components["schemas"]["EntertainmentChannel"][];
+        };
+        EntertainmentChannel: {
+            id: number;
+            name: string;
+            /** Format: uri */
+            url: string;
+            /** @description YouTube's id of the channel; its videos have it as `channelId`. */
+            youtubeChannelId: string;
+            /** @description Channel picture stored on the server, served at /images/{imageFile}. */
+            imageFile: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         VideoList: {
             videos: components["schemas"]["Video"][];
         };
@@ -724,6 +782,8 @@ export interface components {
             status: "to-watch" | "watching" | "watched" | "archived";
             artistId: number | null;
             artistName: string | null;
+            /** @description The channel of Entertainment that uploaded the video (ADR 0035), found by its YouTube channel id. Null when the channel is not in Entertainment. */
+            entertainmentChannelId: number | null;
             isCollaboration: boolean;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
@@ -1455,6 +1515,134 @@ export interface operations {
             };
         };
     };
+    listEntertainmentChannels: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Channels sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntertainmentChannelList"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createEntertainmentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentChannelInput"];
+            };
+        };
+        responses: {
+            /** @description Channel added */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntertainmentChannel"];
+                };
+            };
+            /** @description Invalid YouTube channel URL */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The channel is already in Entertainment */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelAlreadyAddedError"];
+                };
+            };
+            429: components["responses"]["TooManyYouTubeRequests"];
+            /** @description YouTube did not return the channel */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteEntertainmentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["YouTubeChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Channel removed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description YouTube channel not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     getStoredImage: {
         parameters: {
             query?: never;
@@ -1695,7 +1883,7 @@ export interface operations {
                     "application/json": components["schemas"]["VideoDetails"];
                 };
             };
-            /** @description Invalid video details or a missing artist for watched status */
+            /** @description Invalid video details or a missing artist for watched status (not needed for a channel of Entertainment) */
             400: {
                 headers: {
                     [name: string]: unknown;

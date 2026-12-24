@@ -116,6 +116,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                 title={member ? `Edit ${member.name}` : "Add a member"}
                 description="Add the member name and searchable spellings such as Korean or romanized names."
                 onSubmit={handleSubmit}
+                fitContent
                 footer={
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />

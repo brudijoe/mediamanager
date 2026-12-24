@@ -28,6 +28,7 @@ function video(overrides: Partial<VideoDto> = {}): VideoDto {
         status: "watched",
         artistId: 1,
         artistName: "tripleS",
+        entertainmentChannelId: null,
         isCollaboration: false,
         keywords: ["dance"],
         members: [member("Nakyoung"), member("Yooyeon")],

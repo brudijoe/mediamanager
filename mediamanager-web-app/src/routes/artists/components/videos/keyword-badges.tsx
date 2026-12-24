@@ -1,9 +1,10 @@
 import { Link } from "react-router";
 import { Badge } from "@/components/ui/badge";
-import { artistSearchPath } from "@/lib/slug";
+import { artistSearchPath, keywordPath } from "@/lib/slug";
 
 type KeywordBadgesProps = {
-    artistName: string;
+    /** Null for a video without an artist: its keywords open the keyword's own page. */
+    artistName: string | null;
     keywords: string[];
 };
 
@@ -19,7 +20,7 @@ export function KeywordBadges({ artistName, keywords }: KeywordBadgesProps) {
                 <Badge
                     key={keyword}
                     variant="secondary"
-                    render={<Link to={artistSearchPath(artistName, "videos", keyword)} />}
+                    render={<Link to={artistName ? artistSearchPath(artistName, "videos", keyword) : keywordPath(keyword)} />}
                 >
                     {keyword}
                 </Badge>

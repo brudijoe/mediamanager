@@ -13,7 +13,7 @@ import { FieldError } from "@/components/ui/field";
 import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideos";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { ThumbnailControls } from "@/pages/video-card";
-import { artistSearchPath } from "@/lib/slug";
+import { artistSearchPath, keywordPath } from "@/lib/slug";
 import { youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
 import { formatHighlightTime, highlightTitle } from "./highlight-label";
@@ -133,11 +133,11 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                                         <span className="flex flex-wrap gap-1">
                                             {highlight.keywords.map((keyword) => (
                                                 // Opens the artist's highlights searched for it, like a video's keyword opens its videos.
-                                                // A video on its page always has an artist; the check only satisfies the type.
+                                                // Without an artist, it opens the keyword's own page.
                                                 <Badge
                                                     key={keyword}
                                                     variant="secondary"
-                                                    render={video.artistName ? <Link to={artistSearchPath(video.artistName, "highlights", keyword)} /> : undefined}
+                                                    render={<Link to={video.artistName ? artistSearchPath(video.artistName, "highlights", keyword) : keywordPath(keyword)} />}
                                                 >
                                                     {keyword}
                                                 </Badge>

@@ -5,6 +5,7 @@ import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     artistsTable,
+    entertainmentChannelsTable,
     videoMembersTable,
     videosTable,
     membersTable,
@@ -192,18 +193,20 @@ type VideoRow = typeof videosTable.$inferSelect;
 
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
 async function toVideoDtos(videos: VideoRow[]) {
-    const [artists, members, videoMembers, highlights, highlightMembers] = await Promise.all([
+    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels] = await Promise.all([
         db.select().from(artistsTable),
         db.select().from(membersTable),
         db.select().from(videoMembersTable),
         db.select().from(videoHighlightsTable),
         db.select().from(videoHighlightMembersTable),
+        db.select().from(entertainmentChannelsTable),
     ]);
     const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
     const membersById = new Map(members.map((member) => [member.id, member]));
 
     return videos.map((video) => {
         const artist = video.artistId ? artistsById.get(video.artistId) : undefined;
+        const entertainmentChannel = entertainmentChannels.find((channel) => channel.youtubeChannelId === video.channelId);
         const linkedMembers = videoMembers
             .filter((videoMember) => videoMember.videoId === video.id)
             .map((videoMember) => membersById.get(videoMember.memberId))
@@ -236,6 +239,7 @@ async function toVideoDtos(videos: VideoRow[]) {
             positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
             durationSeconds: video.durationSeconds ?? null,
             artistName: artist?.name ?? null,
+            entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,
             highlights: videoHighlights,
         });
@@ -324,13 +328,19 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
         return context.json(alreadyAddedError(sameUrl.id), 409);
     }
 
-    return context.json(addThumbnail({
-        ...video,
-        artistName: null,
-        members: [],
-        highlights: [],
-    }), 201);
+    const [videoDto] = await toVideoDtos([video]);
+    return context.json(videoDto, 201);
 });
+
+/** Whether the video was uploaded by a channel of Entertainment, which then says where it belongs. */
+async function isEntertainmentVideo(videoId: number): Promise<boolean> {
+    const channels = await db
+        .select({ id: entertainmentChannelsTable.id })
+        .from(videosTable)
+        .innerJoin(entertainmentChannelsTable, eq(entertainmentChannelsTable.youtubeChannelId, videosTable.channelId))
+        .where(eq(videosTable.id, videoId));
+    return channels.length > 0;
+}
 
 // Update user-managed video details.
 app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSchema, 'Please provide valid video details.'), async (context) => {
@@ -338,7 +348,7 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
 
     const body = context.req.valid('json');
     const { rating, skipped, status, artistId, memberIds, isCollaboration, keywords } = body;
-    if (status === 'watched' && artistId === null) {
+    if (status === 'watched' && artistId === null && !await isEntertainmentVideo(id)) {
         return context.json({ error: 'An artist is required when a video is marked as watched.' }, 400);
     }
     if (artistId === null && memberIds.length > 0) {

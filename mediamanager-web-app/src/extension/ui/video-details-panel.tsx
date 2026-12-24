@@ -126,7 +126,14 @@ export function VideoDetailsPanel({
     const addableArtists = artists.filter((artist) => artist.id !== artistId
         && !collaborationArtists.some((added) => added.id === artist.id));
 
-    const errors = getDetailErrors({ needsPublishedAt: false, publishedAt: "", status, artistId });
+    const errors = getDetailErrors({
+        needsPublishedAt: false,
+        publishedAt: "",
+        status,
+        artistId,
+        // A new video's channel is only known once it is saved.
+        artistOptional: video !== null && video.entertainmentChannelId !== null,
+    });
     const visibleErrors: DetailErrors = showErrors ? errors : {};
 
     function toggleSection(section: DetailSection) {

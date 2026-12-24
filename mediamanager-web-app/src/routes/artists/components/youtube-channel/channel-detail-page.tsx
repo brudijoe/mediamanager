@@ -1,16 +1,12 @@
 import { useNavigate, useOutletContext, useParams } from "react-router";
-import { CircleAlert, ExternalLink, Tv } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
-import { CopyLinkButton } from "@/components/common/copy-link-button";
-import { DetailMediaCard, DetailRow } from "@/components/common/detail-card";
+import { ChannelMediaCard } from "@/components/common/channel-media-card";
+import { DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
-import { ProfilePicture } from "@/components/common/profile-picture";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { buttonVariants } from "@/components/ui/button";
 import { useUpdateYouTubeChannel } from "@/hooks/useArtists";
-import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
-import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
 import { youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { MemberBadges } from "../videos/member-badges";
@@ -49,22 +45,10 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                 current={channel.name}
             />
 
-            <DetailMediaCard
-                title={channel.name}
+            <ChannelMediaCard
+                channel={channel}
                 actions={(
                     <>
-                        {/* A real link (not a Button with an <a>), so it keeps the link role. */}
-                        <a
-                            href={channel.url}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            aria-label="Open on YouTube"
-                            title="Open on YouTube"
-                            className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
-                        >
-                            <ExternalLink aria-hidden="true" />
-                        </a>
-                        <CopyLinkButton url={channel.url} title={channel.name} variant="ghost" />
                         <YouTubeChannelFormDialog
                             artistId={artist.id}
                             channel={channel}
@@ -78,7 +62,6 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                         />
                     </>
                 )}
-                media={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-32" />}
             >
                 <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
                 {channel.type === "member" && (
@@ -86,11 +69,7 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
                         <MemberBadges members={channelMembers} artistName={artist.name} artistMembers={artist.members} />
                     </DetailRow>
                 )}
-                <DetailRow label="URL">
-                    <span className="break-all">{displayYouTubeChannelUrl(channel.url)}</span>
-                </DetailRow>
-                <DetailRow label="Added">{formatGermanDate(channel.createdAt.slice(0, 10))}</DetailRow>
-            </DetailMediaCard>
+            </ChannelMediaCard>
         </div>
     );
 }

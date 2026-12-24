@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router";
-import { Tags } from "lucide-react";
+import { Tags, type LucideIcon } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDot } from "@/components/system-status";
 import { buttonVariants } from "@/components/ui/button";
@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES, SYSTEM_PATH } from "./header-links";
+import { ENTERTAINMENT_LINK, GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES, SYSTEM_PATH } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
 /**
@@ -22,6 +22,24 @@ function navLinkClassName(isActive: boolean, activeClassName: string) {
     isActive
       ? cn("text-foreground", activeClassName)
       : "text-muted-foreground hover:bg-muted hover:text-foreground",
+  );
+}
+
+type MainLinkProps = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  iconClassName: string;
+  activeClassName: string;
+  className?: string;
+};
+
+function MainLink({ label, href, icon: Icon, iconClassName, activeClassName, className }: MainLinkProps) {
+  return (
+    <NavLink to={href} className={({ isActive }) => cn(navLinkClassName(isActive, activeClassName), className)}>
+      {label}
+      <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
+    </NavLink>
   );
 }
 
@@ -57,12 +75,8 @@ export function Header() {
           className="flex flex-1 items-center gap-1"
           aria-label="Main categories"
         >
-          {MAIN_CATEGORIES.map(({ label, href, icon: Icon, iconClassName, activeClassName }) => (
-            <NavLink key={href} to={href} className={({ isActive }) => navLinkClassName(isActive, activeClassName)}>
-              {label}
-              <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
-            </NavLink>
-          ))}
+          {MAIN_CATEGORIES.map((category) => <MainLink key={category.href} {...category} />)}
+          <MainLink {...ENTERTAINMENT_LINK} className="hidden md:inline-flex" />
         </nav>
 
         {/* Labels with icons like hono.dev; on smaller screens they move into the menu. */}

@@ -1,6 +1,6 @@
 import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
-import { Skeleton } from "@/components/ui/skeleton";
+import { SectionCardGridSkeleton } from "@/components/common/section-card";
 import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useArtists } from "@/hooks/useArtists";
@@ -8,16 +8,6 @@ import { ArtistList } from "./artist-list";
 import { ArtistFilters } from "./artist-filters";
 import { useArtistFilterParams } from "./artist-filter-params";
 import { useSearchParam } from "./search-param";
-
-function ArtistListSkeleton() {
-  return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="status" aria-label="Loading artists">
-      <Skeleton className="h-20 rounded-xl" />
-      <Skeleton className="h-20 rounded-xl" />
-      <Skeleton className="h-20 rounded-xl" />
-    </div>
-  );
-}
 
 /** All artists in one list, narrowed down by the search and the "Filters" menu. */
 export function ArtistBrowser() {
@@ -47,7 +37,7 @@ export function ArtistBrowser() {
   // Without the loading check the list said "No artists yet" while loading.
   let content = <ArtistList artists={filteredArtists} />;
   if (isPending) {
-    content = <ArtistListSkeleton />;
+    content = <SectionCardGridSkeleton label="Loading artists" />;
   } else if (filteredArtists.length === 0 && normalizedSearch) {
     content = <EmptyState icon={SearchX} title="No artists match your search and filters" />;
   } else if (filteredArtists.length === 0 && artists.length > 0) {

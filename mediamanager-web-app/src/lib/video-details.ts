@@ -27,11 +27,13 @@ export type DetailErrors = {
 // Same order as in the form, so the first missing field is the one furthest up.
 export const DETAIL_FIELD_ORDER = ["publishedAt", "artist"] as const;
 
-export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId }: {
+export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistId, artistOptional }: {
     needsPublishedAt: boolean;
     publishedAt: string;
     status: VideoDetailsInput["status"];
     artistId: number | null;
+    /** The video already belongs somewhere else: its channel is in Entertainment (ADR 0035). */
+    artistOptional: boolean;
 }): DetailErrors {
     const errors: DetailErrors = {};
     // Without a date the video ends up under "Unknown year".
@@ -41,7 +43,7 @@ export function getDetailErrors({ needsPublishedAt, publishedAt, status, artistI
     // A watched video appears in the artist collection, which needs its artist. Members,
     // rating and description are optional (ADR 0018, 0024): without a description the
     // YouTube title is shown.
-    if (status === "watched" && artistId === null) {
+    if (status === "watched" && artistId === null && !artistOptional) {
         errors.artist = "Choose an artist.";
     }
     return errors;

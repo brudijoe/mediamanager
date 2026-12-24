@@ -5,8 +5,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 
 type CollapsibleBoxProps = {
     title: string;
-    /** Short info next to the title, e.g. "3 videos". */
-    meta: string;
+    /** Short info next to the title, e.g. "3 videos", or a `MetaLine` with a rating. */
+    meta: ReactNode;
     /** Accessible name of the toggle button, e.g. "2026 videos (3)". */
     label: string;
     open: boolean;

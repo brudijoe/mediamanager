@@ -8,10 +8,8 @@ import { useDeleteVideo, useRefreshVideoMetadata, useUpdateVideoDetails } from "
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { detailsWith } from "@/lib/video-details";
 import { videoCardElementId } from "@/lib/card-element-id";
-import { DeleteVideoButton, ThumbnailControls, VideoStatusSelect } from "@/pages/video-card";
+import { DeleteVideoButton, ThumbnailControls, VideoStatusSelect, type VideoStatusChange } from "@/pages/video-card";
 import type { VideoDto } from "@/types/types";
-
-type VideoStatus = VideoDto["status"];
 
 type ToWatchVideoCardProps = {
     video: VideoDto;
@@ -32,20 +30,19 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
     const title = video.title?.trim() || "Video title unavailable";
     const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
 
-    function changeStatus(status: VideoStatus) {
+    function changeStatus(change: VideoStatusChange) {
         // Watched videos need an artist and a description, so ask for them first.
-        if (status === "watched") {
+        if (change.status === "watched") {
             setDetailsDialogOpen(true);
             return;
         }
-        updateMutation.mutate({ id: video.id, details: detailsWith(video, { status }) });
+        updateMutation.mutate({ id: video.id, details: detailsWith(video, change) });
     }
 
     function renderStatusSelect(className?: string) {
         return (
             <VideoStatusSelect
-                videoId={video.id}
-                status={video.status}
+                video={video}
                 disabled={updateMutation.isPending}
                 onChange={changeStatus}
                 className={className}

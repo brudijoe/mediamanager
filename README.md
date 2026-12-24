@@ -36,6 +36,15 @@ Albums are imported from YouTube Music and their songs rated. Artists can be
 filtered by type (group, band, solo) and have searchable member rosters with
 active/former status.
 
+## Entertainment
+
+Channels outside "Artists", e.g. shows. Only the channel is added, here or in
+a video's details dialog ("Belongs to"); its saved videos appear on their own
+and need no artist. Its rating is the average of
+its rated videos of this year, with the change since the year before; the
+channel's page shows the years, a year its months. Adding a channel needs the
+YouTube Data API key.
+
 ## Chrome extension: Mediamanager for YouTube
 
 The extension (`mediamanager-web-app/src/extension/`) is built from the web
@@ -239,6 +248,7 @@ erDiagram
     youtube_channels ||--o{ youtube_channel_members : ""
     members ||--o{ youtube_channel_members : ""
     artists |o--o{ videos : "assigned to"
+    entertainment_channels |o..o{ videos : "same YouTube channel id"
     videos ||--o{ video_members : ""
     members ||--o{ video_members : ""
     videos ||--o{ video_highlights : "has"
@@ -275,10 +285,16 @@ erDiagram
         int channelId PK, FK
         int memberId PK, FK
     }
+    entertainment_channels {
+        int id PK
+        text name
+        text youtubeChannelId UK
+    }
     videos {
         int id PK
         text url UK
         int artistId FK
+        text channelId
         text status
         timestamp watchedAt
         boolean englishSubtitles

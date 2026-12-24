@@ -14,7 +14,11 @@ import { SystemStatusPage } from "@/routes/system/system-status-page";
 import { TestsPage } from "@/routes/system/tests-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { MusicPage } from "@/routes/music/music-page";
+import { EntertainmentChannelLayout } from "@/routes/entertainment/entertainment-channel-layout";
+import { EntertainmentChannelPage } from "@/routes/entertainment/entertainment-channel-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
+import { EntertainmentVideoPage } from "@/routes/entertainment/entertainment-video-page";
+import { EntertainmentYearPage } from "@/routes/entertainment/entertainment-year-page";
 import { ArtistDetailLayout } from "@/routes/artists/components/artist/artist-detail-layout";
 import { ArtistDetailPage } from "@/routes/artists/components/artist/artist-detail-page";
 import { ArtistDetailsPage } from "@/routes/artists/components/artist/artist-details-page";
@@ -80,6 +84,11 @@ function App() {
 
         <Route path="music" element={<MusicPage />} />
         <Route path="entertainment" element={<EntertainmentPage />} />
+        <Route path="entertainment/:channelId" element={<EntertainmentChannelLayout />}>
+          <Route index element={<EntertainmentChannelPage />} />
+          <Route path=":year" element={<EntertainmentYearPage />} />
+          <Route path="videos/:videoId" element={<EntertainmentVideoPage />} />
+        </Route>
       </Route>
     </Routes>
   );

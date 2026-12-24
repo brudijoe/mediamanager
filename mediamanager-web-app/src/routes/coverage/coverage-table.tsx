@@ -1,5 +1,6 @@
 import type { CoverageTotals, CoverageWeek } from "./coverage-history";
-import { WeekChange, WeekRow, WeekTable, WeekTableCell } from "./week-table";
+import { NumberChange } from "@/components/common/number-change";
+import { WeekRow, WeekTable, WeekTableCell } from "./week-table";
 
 const metricLabels: Record<keyof CoverageTotals, string> = {
     lines: "Lines",
@@ -25,7 +26,7 @@ function Change({ current, previous }: { current: number; previous: number | und
     if (Math.abs(change) < MIN_SHOWN_CHANGE) {
         return null;
     }
-    return <WeekChange change={change} formatNumber={(value) => value.toFixed(2)} />;
+    return <NumberChange change={change} formatNumber={(value) => value.toFixed(2)} />;
 }
 
 /** "App", "Extension", "Backend" above the numbers, only while the cells are stacked. */

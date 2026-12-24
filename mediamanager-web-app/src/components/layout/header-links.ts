@@ -1,4 +1,4 @@
-import { Music, Users, Video } from "lucide-react";
+import { Clapperboard, Music, Users, Video } from "lucide-react";
 
 export const GITHUB_URL = "https://github.com/brudijoe/mediamanager";
 
@@ -18,6 +18,13 @@ export const MAIN_CATEGORIES = [
   { label: "Videos", href: "/videos", icon: Video, iconClassName: "text-logo-videos", activeClassName: "bg-logo-videos/15" },
   { label: "Music", href: "/music", icon: Music, iconClassName: "text-logo-music", activeClassName: "bg-logo-music/15" },
   { label: "Artists", href: "/artists", icon: Users, iconClassName: "text-logo-artists", activeClassName: "bg-logo-artists/15" },
-  // "Entertainment" is hidden until that page is built: it is still a placeholder,
-  // and without it the header fits on small phones. The /entertainment route still exists.
 ] as const;
+
+// A main page, too, but four do not fit a phone's header: there it is a row of the menu (ADR 0035).
+export const ENTERTAINMENT_LINK = {
+  label: "Entertainment",
+  href: "/entertainment",
+  icon: Clapperboard,
+  iconClassName: "text-section-entertainment",
+  activeClassName: "bg-section-entertainment/15",
+} as const;
