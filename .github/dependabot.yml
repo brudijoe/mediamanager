@@ -2,10 +2,12 @@ version: 2
 updates:
   # npm: only what `npm outdated` lists as "Wanted" (minor and patch).
   # Major updates are done by hand, on purpose.
+  # "increase" also raises the minimum version in package.json, not only the lock file.
   - package-ecosystem: npm
     directory: /
+    versioning-strategy: increase
     schedule:
-      interval: monthly
+      interval: weekly
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
@@ -17,8 +19,9 @@ updates:
 
   - package-ecosystem: npm
     directory: /mediamanager-backend
+    versioning-strategy: increase
     schedule:
-      interval: monthly
+      interval: weekly
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
@@ -34,8 +37,9 @@ updates:
 
   - package-ecosystem: npm
     directory: /mediamanager-web-app
+    versioning-strategy: increase
     schedule:
-      interval: monthly
+      interval: weekly
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
