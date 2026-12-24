@@ -278,6 +278,7 @@ erDiagram
         text url UK
         int artistId FK
         text status
+        timestamp watchedAt
         boolean englishSubtitles
         text_array keywords
     }
@@ -305,6 +306,7 @@ erDiagram
         int artistId FK
         text youtubeBrowseId UK
         text status
+        timestamp listenedAt
     }
     album_tracks {
         int id PK

@@ -33,6 +33,7 @@ export const testVideo: VideoDto = {
     }],
     highlights: [],
     framesBlocked: false,
+    watchedAt: null,
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };

@@ -730,6 +730,11 @@ export interface components {
             highlights: components["schemas"]["VideoHighlight"][];
             /** @description The extension cannot take frames of this video (DRM), so its highlights get no picture (ADR 0028). False again once a frame is saved. */
             framesBlocked: boolean;
+            /**
+             * Format: date-time
+             * @description When it was marked as watched for the first time (ADR 0033). Null when it never was, or for videos watched before the date was saved.
+             */
+            watchedAt: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -857,6 +862,11 @@ export interface components {
             /** @description Album playlist ID (OLAK5uy_…). */
             youtubePlaylistId: string | null;
             status: components["schemas"]["AlbumStatus"];
+            /**
+             * Format: date-time
+             * @description When it was marked as listened for the first time (ADR 0033). Null when it never was, or for albums listened before the date was saved.
+             */
+            listenedAt: string | null;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */

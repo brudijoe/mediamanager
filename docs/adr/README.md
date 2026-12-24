@@ -38,6 +38,7 @@ choice is not undone by accident.
 | [0030](./0030-backups-reported-by-the-pc.md) | The PC reports each backup to the app | 2026-12-22 |
 | [0031](./0031-typed-api-client-from-openapi.md) | The app calls the API through openapi-fetch, typed from openapi.yaml | 2026-12-22 |
 | [0032](./0032-member-channels-linked-to-members.md) | Member channels are linked to the members who run them | 2026-12-23 |
+| [0033](./0033-first-watched-and-listened-date.md) | The first watched and listened date is saved | 2026-12-24 |
 
 ## Adding a record
 

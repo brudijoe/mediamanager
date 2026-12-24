@@ -465,6 +465,43 @@ describe('editing video details', () => {
         assert.equal((await findVideo(video.id)).positionSeconds, 2283);
     });
 
+    it('remembers when a video was watched for the first time', async () => {
+        const { video, details } = await addWatchedVideoData();
+        const before = new Date();
+
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, status: 'watching' });
+        assert.equal((await findVideo(video.id)).watchedAt, null);
+
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', details);
+        const { watchedAt } = await findVideo(video.id);
+        assert.ok(watchedAt && watchedAt >= before && watchedAt <= new Date());
+
+        const list = await (await app.request('/videos')).json();
+        assert.equal(list.videos[0].watchedAt, watchedAt.toISOString());
+    });
+
+    it('keeps the first date when a video is watched again', async () => {
+        const { video, details } = await addWatchedVideoData();
+        const watchedAt = new Date('2026-03-01T20:00:00.000Z');
+        await testDb.update(videosTable).set({ status: 'watched', watchedAt }).where(eq(videosTable.id, video.id));
+
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, status: 'to-watch' });
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', details);
+
+        assert.deepEqual((await findVideo(video.id)).watchedAt, watchedAt);
+    });
+
+    it('does not invent a date when an already watched video is edited', async () => {
+        const { video, details } = await addWatchedVideoData();
+        await testDb.update(videosTable).set({ status: 'watched' }).where(eq(videosTable.id, video.id));
+
+        await jsonRequest(`/videos/${video.id}`, 'PATCH', { ...details, rating: 7 });
+
+        const saved = await findVideo(video.id);
+        assert.equal(saved.rating, 7);
+        assert.equal(saved.watchedAt, null);
+    });
+
     it('requires an artist for a watched video', async () => {
         const { video, details } = await addWatchedVideoData();
 

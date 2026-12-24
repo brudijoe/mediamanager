@@ -367,6 +367,22 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
     }
 
     const updatedVideo = await db.transaction(async (transaction) => {
+        const [previousVideo] = await transaction
+            .select({ status: videosTable.status, watchedAt: videosTable.watchedAt })
+            .from(videosTable)
+            .where(eq(videosTable.id, id))
+            .for('update');
+        if (!previousVideo) {
+            return null;
+        }
+
+        // Only the first time counts, so watching it again does not move it to another year.
+        // Editing a video that is already watched says nothing about when it was watched.
+        let watchedAt = previousVideo.watchedAt;
+        if (status === 'watched' && previousVideo.status !== 'watched' && watchedAt === null) {
+            watchedAt = new Date();
+        }
+
         const [savedVideo] = await transaction
             .update(videosTable)
             .set({
@@ -375,6 +391,7 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
                 rating,
                 skipped,
                 status,
+                watchedAt,
                 artistId,
                 isCollaboration,
                 keywords: uniqueKeywords,
@@ -382,9 +399,6 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
             })
             .where(eq(videosTable.id, id))
             .returning();
-        if (!savedVideo) {
-            return null;
-        }
 
         await transaction.delete(videoMembersTable).where(eq(videoMembersTable.videoId, id));
         if (uniqueMemberIds.length > 0) {

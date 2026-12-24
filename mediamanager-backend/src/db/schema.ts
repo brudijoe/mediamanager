@@ -102,6 +102,9 @@ export const videosTable = pgTable('videos', {
     // Watched, but deliberately not rated, like a skipped song (ADR 0019). Never has a rating.
     skipped: boolean().notNull().default(false),
     status: text().notNull().default('to-watch'),
+    // When it was marked as watched for the first time, for looking back on a year (ADR 0033).
+    // Null for videos watched before this column existed.
+    watchedAt: timestamp('watched_at'),
     isCollaboration: boolean().notNull().default(false),
     keywords: text().array().notNull().default(sql`'{}'::text[]`),
     // The extension cannot take frames of this video (DRM), so its highlights get no
@@ -186,6 +189,8 @@ export const albumsTable = pgTable('albums', {
     youtubeBrowseId: text('youtube_browse_id').notNull().unique(),
     youtubePlaylistId: text('youtube_playlist_id'),
     status: text().notNull().default('to-listen'),
+    // When it was marked as listened for the first time, like videos.watchedAt.
+    listenedAt: timestamp('listened_at'),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 });

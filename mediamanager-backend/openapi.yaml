@@ -1756,6 +1756,7 @@ components:
         - rating
         - skipped
         - status
+        - watchedAt
         - artistId
         - artistName
         - isCollaboration
@@ -1855,6 +1856,13 @@ components:
           description: >-
             The extension cannot take frames of this video (DRM), so its highlights
             get no picture (ADR 0028). False again once a frame is saved.
+        watchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When it was marked as watched for the first time (ADR 0033). Null when it
+            never was, or for videos watched before the date was saved.
         createdAt:
           type: string
           format: date-time
@@ -2126,6 +2134,7 @@ components:
         - youtubeBrowseId
         - youtubePlaylistId
         - status
+        - listenedAt
         - createdAt
         - updatedAt
         - tracks
@@ -2168,6 +2177,13 @@ components:
           description: Album playlist ID (OLAK5uy_…).
         status:
           $ref: "#/components/schemas/AlbumStatus"
+        listenedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            When it was marked as listened for the first time (ADR 0033). Null when it
+            never was, or for albums listened before the date was saved.
         createdAt:
           type: string
           format: date-time

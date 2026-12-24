@@ -32,6 +32,7 @@ export function makeAlbum(overrides: Partial<AlbumDto> = {}): AlbumDto {
         youtubeBrowseId: "MPREb_WeIqZ7U4ro3",
         youtubePlaylistId: "OLAK5uy_keT1bopQp2dyhfNj8zQPARC-_nTP8Ibeo",
         status: "listening",
+        listenedAt: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         tracks: [

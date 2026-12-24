@@ -42,6 +42,7 @@ function makeAlbum(overrides: Partial<Album> = {}): Album {
         youtubeBrowseId: ALBUM_BROWSE_ID,
         youtubePlaylistId: ALBUM_PLAYLIST_ID,
         status: 'to-listen',
+        listenedAt: null,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
         ...overrides,
@@ -372,6 +373,42 @@ describe('editing an album', () => {
         const [saved] = await savedAlbums();
         assert.equal(saved.status, 'listened');
         assert.equal(saved.artistId, artist.id);
+    });
+
+    it('remembers when an album was listened to for the first time', async () => {
+        const artist = await addArtist();
+        const { album } = await addAlbum({ artistId: artist.id });
+        const before = new Date();
+
+        await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listening' }));
+        assert.equal((await savedAlbums())[0].listenedAt, null);
+
+        const response = await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listened' }));
+        const { listenedAt } = await response.json();
+        assert.ok(new Date(listenedAt) >= before && new Date(listenedAt) <= new Date());
+        assert.equal((await savedAlbums())[0].listenedAt?.toISOString(), listenedAt);
+    });
+
+    it('keeps the first date when an album is listened to again', async () => {
+        const artist = await addArtist();
+        const listenedAt = new Date('2026-03-01T20:00:00.000Z');
+        const { album } = await addAlbum({ artistId: artist.id, status: 'listened', listenedAt });
+
+        await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listening' }));
+        await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listened' }));
+
+        assert.deepEqual((await savedAlbums())[0].listenedAt, listenedAt);
+    });
+
+    it('does not invent a date when an already listened album is edited', async () => {
+        const artist = await addArtist();
+        const { album } = await addAlbum({ artistId: artist.id, status: 'listened' });
+
+        await app.request(`/albums/${album.id}`, jsonRequest('PATCH', { status: 'listened', type: 'ep' }));
+
+        const [saved] = await savedAlbums();
+        assert.equal(saved.type, 'ep');
+        assert.equal(saved.listenedAt, null);
     });
 
     it('rejects an artist that does not exist', async () => {

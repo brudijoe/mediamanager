@@ -253,6 +253,10 @@ app.patch('/:id', idParams(['id'], 'Album not found.'), jsonBody(albumUpdateSche
     if (input.releaseDate) {
         changes.releaseYear = Number(input.releaseDate.slice(0, 4));
     }
+    // Like videos: only the first time counts, and only when the status changes.
+    if (nextStatus === 'listened' && album.status !== 'listened' && album.listenedAt === null) {
+        changes.listenedAt = new Date();
+    }
 
     const [updatedAlbum] = await db
         .update(albumsTable)
