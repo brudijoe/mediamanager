@@ -1,6 +1,6 @@
 # Use an official Node runtime as a parent image for the build.
 # Pinned so a rebuilt or new Pi gets the same base images; update on purpose.
-FROM node:26.15.0-alpine3.25 AS build
+FROM node:26.15.1-alpine3.25 AS build
 
 # Set the working directory to /app
 WORKDIR /app
