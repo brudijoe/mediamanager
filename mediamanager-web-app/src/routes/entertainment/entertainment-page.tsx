@@ -9,8 +9,8 @@ import { isSeen } from "@/lib/seen-videos";
 import { useSearchParam } from "@/routes/artists/components/search-param";
 import { useUrlParams } from "@/routes/artists/components/url-params";
 import { AddChannelDialog } from "./components/add-channel-dialog";
+import { ChannelFilters } from "./components/channel-filters";
 import { EntertainmentChannelList } from "./components/entertainment-channel-list";
-import { TopicFilter } from "./components/topic-filter";
 import { topicsOf, useTopicNames } from "./topics";
 
 /** "/entertainment": the channels outside "Artists", laid out like the artists page (ADR 0035). */
@@ -29,6 +29,12 @@ export function EntertainmentPage() {
     // An old link may name a topic that is gone; the menu could not switch it off.
     const topic = topics.find((name) => name === searchParams.get("topic")) ?? null;
 
+    // Like "Only disbanded" for artists: inactive channels stay hidden until asked for.
+    const hasInactive = channels.some((channel) => channel.status === "inactive");
+    // An old link may ask for inactive channels when there are none.
+    const onlyInactive = hasInactive && searchParams.get("status") === "inactive";
+    const shownStatus = onlyInactive ? "inactive" : "active";
+
     function matchesTopic(channelId: number) {
         return topic === null || channelVideos.some((video) =>
             video.entertainmentChannelId === channelId && video.keywords.includes(topic));
@@ -36,7 +42,12 @@ export function EntertainmentPage() {
 
     const normalizedSearch = search.trim().toLocaleLowerCase();
     const matchingChannels = channels.filter((channel) =>
-        channel.name.toLocaleLowerCase().includes(normalizedSearch) && matchesTopic(channel.id));
+        channel.name.toLocaleLowerCase().includes(normalizedSearch) && channel.status === shownStatus && matchesTopic(channel.id));
+
+    let noMatchTitle = "No channels match the filters";
+    if (normalizedSearch) {
+        noMatchTitle = "No channels match your search and filters";
+    }
 
     let content = <EntertainmentChannelList channels={matchingChannels} allChannels={channels} videos={videos} topicNames={topicNames} />;
     // Also waits for the videos: the cards are sorted by their rating and would jump.
@@ -45,7 +56,7 @@ export function EntertainmentPage() {
     } else if (channels.length === 0) {
         content = <EmptyState icon={Clapperboard} color="entertainment" title="No channels yet" />;
     } else if (matchingChannels.length === 0) {
-        content = <EmptyState icon={SearchX} title={topic ? "No channels match your search and topic" : "No channels match your search"} />;
+        content = <EmptyState icon={SearchX} title={noMatchTitle} />;
     }
 
     return (
@@ -54,8 +65,15 @@ export function EntertainmentPage() {
             <h1 className="sr-only">Entertainment</h1>
             <Toolbar
                 action={<AddChannelDialog />}
-                filters={topics.length > 0 && (
-                    <TopicFilter topics={topics} value={topic} onValueChange={(next) => setParam("topic", next)} />
+                filters={(topics.length > 0 || hasInactive) && (
+                    <ChannelFilters
+                        topics={topics}
+                        topic={topic}
+                        onTopicChange={(next) => setParam("topic", next)}
+                        hasInactive={hasInactive}
+                        onlyInactive={onlyInactive}
+                        onOnlyInactiveChange={(next) => setParam("status", next ? "inactive" : null)}
+                    />
                 )}
             >
                 <ToolbarSearch label="Search channels" value={search} onChange={setSearch} />

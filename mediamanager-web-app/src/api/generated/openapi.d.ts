@@ -163,7 +163,8 @@ export interface paths {
         delete: operations["deleteEntertainmentChannel"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Change whether a channel of Entertainment is still active */
+        patch: operations["updateEntertainmentChannel"];
         trace?: never;
     };
     "/images/{kind}/{file}": {
@@ -732,6 +733,14 @@ export interface components {
         EntertainmentChannelInput: {
             url: string;
         };
+        /**
+         * @description Inactive when the channel uploads nothing new.
+         * @enum {string}
+         */
+        EntertainmentChannelStatus: "active" | "inactive";
+        EntertainmentChannelStatusInput: {
+            status: components["schemas"]["EntertainmentChannelStatus"];
+        };
         EntertainmentChannelList: {
             channels: components["schemas"]["EntertainmentChannel"][];
         };
@@ -744,6 +753,7 @@ export interface components {
             youtubeChannelId: string;
             /** @description Channel picture stored on the server, served at /images/{imageFile}. */
             imageFile: string | null;
+            status: components["schemas"]["EntertainmentChannelStatus"];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1630,6 +1640,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description YouTube channel not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateEntertainmentChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["YouTubeChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["EntertainmentChannelStatusInput"];
+            };
+        };
+        responses: {
+            /** @description Channel saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EntertainmentChannel"];
+                };
+            };
+            /** @description Invalid status */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description YouTube channel not found */
             404: {

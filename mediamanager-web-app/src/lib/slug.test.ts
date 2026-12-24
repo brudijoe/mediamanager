@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { UNKNOWN_YEAR } from "./published-year";
-import { albumPath, artistYearPath, artistSearchPath, artistPath, memberPath, slugify, videoPath, yearFromSegment, keywordPath } from "./slug";
+import { albumPath, artistYearPath, artistSearchPath, artistPath, memberPath, slugify, videoPath, yearFromSegment, tagPath } from "./slug";
 
 describe("slugify", () => {
     it.each([
@@ -41,8 +41,8 @@ describe("paths", () => {
     });
 
     it("keeps a keyword's exact name in its URL, also with a slash", () => {
-        expect(keywordPath("dance break")).toBe("/keywords/dance%20break");
-        expect(keywordPath("on/off")).toBe("/keywords/on%2Foff");
+        expect(tagPath("artists", "dance break")).toBe("/tags/keywords/dance%20break");
+        expect(tagPath("topics", "on/off")).toBe("/tags/topics/on%2Foff");
     });
 
     it("encodes non-Latin slugs so the URL stays valid", () => {

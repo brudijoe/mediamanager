@@ -4,12 +4,14 @@ import { useMutation } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { PendingLabel } from "@/components/common/pending-label";
+import { TagFieldSets } from "@/components/common/tag-field-sets";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Field, FieldDescription, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
+import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
-import { getHighlightKeywords } from "@/lib/video-keywords";
+import { tagGroupInfo, type TagField } from "@/lib/tag-groups";
+import { getEditableKeywords, getHighlightKeywords } from "@/lib/video-keywords";
 import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
@@ -29,7 +31,7 @@ const STATUS_OPTIONS: { value: Status; label: string }[] = [
     { value: "archived", label: "Archived" },
 ];
 
-export type DetailSection = "members" | "status" | "rating" | "keywords" | "description";
+export type DetailSection = "members" | "status" | "rating" | "tags" | "description";
 
 // The overlay has no counts of videos per member, so members keep the artist's order.
 const NO_VIDEO_COUNTS = new Map<number, number>();
@@ -42,8 +44,8 @@ type VideoDetailsPanelProps = {
     artistId: number | null;
     /** The artist picker above the panel; a missing artist moves the focus there. */
     artistField: RefObject<HTMLElement | null>;
-    /** The keywords that fit the video. */
-    keywords: string[];
+    /** "Topics", "Keywords" or both, whatever fits the video. */
+    tagFieldsFor: (selected: string[], highlightTags: string[]) => TagField[];
     /** The members in the video; the scenes offer only these. */
     memberIds: number[];
     onMemberIdsChange: (memberIds: number[]) => void;
@@ -82,7 +84,7 @@ function focusField(field: RefObject<HTMLElement | null>) {
  * the overlay).
  */
 export function VideoDetailsPanel({
-    video, artists, artistId, artistField, keywords, memberIds, onMemberIdsChange, videoPageUrl, onSave, openSection, onOpenSectionChange,
+    video, artists, artistId, artistField, tagFieldsFor, memberIds, onMemberIdsChange, videoPageUrl, onSave, openSection, onOpenSectionChange,
 }: VideoDetailsPanelProps) {
     const descriptionId = useId();
     const collaborationId = useId();
@@ -97,11 +99,13 @@ export function VideoDetailsPanel({
     const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
     // Only keywords set on the video itself are saved; highlight keywords are added on display.
     const highlightKeywords = video ? getHighlightKeywords(video) : [];
-    const [videoKeywords, setVideoKeywords] = useState(
-        (video?.keywords ?? []).filter((keyword) => !highlightKeywords.includes(keyword)),
-    );
-    // Chosen ones stay visible although they are in another group, so they can be removed.
-    const keywordNames = [...new Set([...keywords, ...videoKeywords, ...highlightKeywords])];
+    const [videoKeywords, setVideoKeywords] = useState(video ? getEditableKeywords(video) : []);
+    const fields = tagFieldsFor(videoKeywords, highlightKeywords);
+    // "Topics" or "Keywords"; a show with idols has both.
+    let tagsTitle = "Tags";
+    if (fields.length === 1) {
+        tagsTitle = tagGroupInfo(fields[0].group).label;
+    }
     const [showErrors, setShowErrors] = useState(false);
     // On success the overlay builds the panel anew from the saved video (its `key`).
     const saving = useMutation({ mutationFn: onSave });
@@ -170,11 +174,11 @@ export function VideoDetailsPanel({
                     onOpenSectionChange(section);
                 }
             });
-            const fields = {
+            const requiredFields = {
                 publishedAt: publishedAtField,
                 artist: artistField,
             };
-            focusField(fields[firstMissing]);
+            focusField(requiredFields[firstMissing]);
             return;
         }
         saving.mutate({
@@ -239,7 +243,7 @@ export function VideoDetailsPanel({
                 <DetailButton title="Status" {...buttonProps("status")} />
                 {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
                 <DetailButton title="Rating" {...buttonProps("rating")} />
-                <DetailButton title="Keywords" {...buttonProps("keywords")} />
+                <DetailButton title={tagsTitle} {...buttonProps("tags")} />
                 <DetailButton title="Description" {...buttonProps("description")} />
                 <Button type="button" size="sm" className="ml-auto" disabled={saving.isPending} onClick={save}>
                     <PendingLabel pending={saving.isPending} label="Save video" pendingLabel="Saving…" />
@@ -307,21 +311,14 @@ export function VideoDetailsPanel({
                         />
                     </FieldSet>
                 )}
-                {openSection === "keywords" && (
-                    <FieldSet className="gap-2">
-                        <FieldLegend className="sr-only">Keywords</FieldLegend>
-                        {keywordNames.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
-                        <ChoiceChips
-                            kind="keyword"
-                            options={keywordNames.map((keyword) => ({ value: keyword, label: keyword }))}
-                            selected={videoKeywords}
-                            locked={highlightKeywords}
-                            onToggle={(keyword) => setVideoKeywords((current) => toggleItem(current, keyword))}
+                {openSection === "tags" && (
+                    <div className="space-y-3">
+                        <TagFieldSets
+                            fields={fields}
+                            onToggle={(tag) => setVideoKeywords((current) => toggleItem(current, tag))}
+                            hideSingleLegend
                         />
-                        {highlightKeywords.length > 0 && (
-                            <FieldDescription>Keywords of highlights are added automatically and can only be changed there.</FieldDescription>
-                        )}
-                    </FieldSet>
+                    </div>
                 )}
                 {openSection === "description" && (
                     <Field>

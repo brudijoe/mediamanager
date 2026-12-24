@@ -6,24 +6,13 @@ import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { testVideo } from "@/testing/video-fixtures";
-import type { VideoDto, VideoHighlightDto } from "@/types/types";
-import { KeywordPage } from "./keyword-page";
-import { KeywordsPage } from "./keywords-page";
+import { makeHighlight, testVideo } from "@/testing/video-fixtures";
+import type { VideoDto } from "@/types/types";
+import { OldKeywordRedirect } from "./old-keyword-redirect";
+import { TagGroupPage } from "./tag-group-page";
+import { TagPage } from "./tag-page";
 
-const highlight: VideoHighlightDto = {
-    id: 10,
-    videoId: 2,
-    description: "Slow motion",
-    positionSeconds: 65,
-    endSeconds: null,
-    rating: null,
-    keywords: ["dramatic"],
-    members: [],
-    imageFile: null,
-    createdAt: "2026-01-01T00:00:00.000Z",
-    updatedAt: "2026-01-01T00:00:00.000Z",
-};
+const highlight = makeHighlight({ id: 10, videoId: 2, description: "Slow motion", keywords: ["dramatic"] });
 
 const base: VideoDto = { ...testVideo, status: "watched", publishedAt: "2026-03-12", thumbnailUrl: null, highlights: [], keywords: [] };
 const videos: VideoDto[] = [
@@ -32,7 +21,7 @@ const videos: VideoDto[] = [
     { ...base, id: 2, artistId: 2, artistName: "LE SSERAFIM", description: "Relay dance", highlights: [highlight] },
     // The word in a description is no keyword.
     { ...base, id: 3, artistId: 1, artistName: "tripleS", description: "A dramatic day", keywords: ["funny"] },
-    { ...base, id: 4, status: "to_watch" as VideoDto["status"], artistId: null, artistName: null, description: "Unknown artist", keywords: ["cool"] },
+    { ...base, id: 4, status: "to-watch", artistId: null, artistName: null, description: "Unknown artist", keywords: ["cool"] },
 ];
 
 function renderAt(worker: SetupWorker, path: string) {
@@ -47,16 +36,17 @@ function renderAt(worker: SetupWorker, path: string) {
     return renderWithQueryClient(
         <MemoryRouter initialEntries={[path]}>
             <Routes>
-                <Route path="/keywords" element={<KeywordsPage />} />
-                <Route path="/keywords/:keyword" element={<KeywordPage />} />
+                <Route path="/tags/:group" element={<TagGroupPage />} />
+                <Route path="/tags/:group/:tag" element={<TagPage />} />
+                <Route path="/keywords/:keyword" element={<OldKeywordRedirect />} />
             </Routes>
         </MemoryRouter>,
     );
 }
 
-describe("KeywordPage", () => {
+describe("TagPage", () => {
     test("opens from the table with every video and highlight that uses the keyword, naming their artists", async ({ worker }) => {
-        const { user } = renderAt(worker, "/keywords");
+        const { user } = renderAt(worker, "/tags/keywords");
         await user.click(await screen.findByRole("link", { name: "dramatic" }));
 
         const videoList = await screen.findByRole("list", { name: "Videos with dramatic" });
@@ -75,12 +65,13 @@ describe("KeywordPage", () => {
         expect(highlightLink).toHaveTextContent("LE SSERAFIM");
 
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
-        expect(within(breadcrumb).getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/keywords");
+        expect(within(breadcrumb).getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/tags/keywords");
+        expect(within(breadcrumb).getByRole("link", { name: "Tags" })).toHaveAttribute("href", "/tags");
         expect(screen.getByRole("heading", { level: 1, name: "dramatic" })).toHaveClass("sr-only");
     });
 
     test("leads to the Videos page for a video without an artist, which has no page of its own", async ({ worker }) => {
-        renderAt(worker, "/keywords/cool");
+        renderAt(worker, "/tags/keywords/cool");
 
         const list = await screen.findByRole("list", { name: "Videos with cool" });
         expect(within(list).getByRole("link")).toHaveAttribute("href", "/videos");
@@ -88,15 +79,28 @@ describe("KeywordPage", () => {
     });
 
     test("says when nothing uses the keyword", async ({ worker }) => {
-        renderAt(worker, "/keywords/dance%20break");
+        renderAt(worker, "/tags/keywords/dance%20break");
 
         expect(await screen.findByText("No video or highlight uses this keyword")).toBeInTheDocument();
     });
 
     test("says when there is no such keyword", async ({ worker }) => {
-        const { queryClient } = renderAt(worker, "/keywords/typo");
+        const { queryClient } = renderAt(worker, "/tags/keywords/typo");
 
         expect(await screen.findByText("Keyword not found")).toBeInTheDocument();
         await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+    });
+
+    test("does not find a keyword among the topics", async ({ worker }) => {
+        renderAt(worker, "/tags/topics/cool");
+
+        expect(await screen.findByText("Topic not found")).toBeInTheDocument();
+    });
+
+    test("leads an old keyword link to the tag", async ({ worker }) => {
+        renderAt(worker, "/keywords/cool");
+
+        expect(await screen.findByRole("list", { name: "Videos with cool" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/tags/keywords");
     });
 });

@@ -7,13 +7,13 @@ import { formatHighlightTime, highlightTitle } from "@/routes/artists/components
 import { sceneProblem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
 import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
-import { SceneDetailFields, SceneTimes, type SceneChanges } from "./scene-fields";
+import { SceneDetailFields, SceneTimes, type SceneChanges, type TagFieldsFor } from "./scene-fields";
 
 type SceneEditorProps = {
     scene: Scene;
     /** All of the artist's members and the others in the video; empty until the artist is known. */
     members: Member[];
-    keywords: string[];
+    tagFieldsFor: TagFieldsFor;
     onChange: (changes: SceneChanges) => void;
     onRemove: () => void;
     /** Controls the video for this scene, from its start to its end. */
@@ -28,7 +28,7 @@ type SceneEditorProps = {
     framesBlocked: boolean;
 };
 
-export function SceneEditor({ scene, members, keywords, onChange, onRemove, playback, currentTime, durationSeconds, captureFrame, framesBlocked }: SceneEditorProps) {
+export function SceneEditor({ scene, members, tagFieldsFor, onChange, onRemove, playback, currentTime, durationSeconds, captureFrame, framesBlocked }: SceneEditorProps) {
     const selectedMembers = members.filter((member) => scene.memberIds.includes(member.id));
     const fallbackTitle = highlightTitle({ description: null, members: selectedMembers, keywords: scene.keywords });
     const timeLabel = formatHighlightTime({ positionSeconds: scene.start, endSeconds: scene.end });
@@ -79,7 +79,7 @@ export function SceneEditor({ scene, members, keywords, onChange, onRemove, play
                 <SceneDetailFields
                     scene={scene}
                     members={members}
-                    keywords={keywords}
+                    tagFieldsFor={tagFieldsFor}
                     captureFrame={captureFrame}
                     framesBlocked={framesBlocked}
                     onChange={onChange}

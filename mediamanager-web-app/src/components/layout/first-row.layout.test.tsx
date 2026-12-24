@@ -10,7 +10,7 @@ import type { ReactNode } from "react";
 import { ArtistsPage } from "@/routes/artists/artists-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
-import { KeywordsPage } from "@/routes/keywords/keywords-page";
+import { TagsPage } from "@/routes/tags/tags-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { makeAlbum } from "@/testing/album-fixtures";
@@ -51,19 +51,19 @@ async function firstCardTop(worker: SetupWorker, width: number, pageElement: Rea
 }
 
 describe("First row of the pages", () => {
-    // Videos and Music start with their status heading, the artists page with its search, keywords
+    // Videos and Music start with their status heading, the artists page with its search, tags
     // and coverage with their breadcrumb. The first card must start at the same height, so nothing jumps.
     test.for([432, 1920])("starts the first card at the same height on every page at %i px", async (width, { worker }) => {
         const artists = await firstCardTop(worker, width, <ArtistsPage />, /^tripleS$/);
         const videos = await firstCardTop(worker, width, <VideosPage />, /^Watching video$/);
         const music = await firstCardTop(worker, width, <MusicPage />, /tripleS/);
-        const keywords = await firstCardTop(worker, width, <KeywordsPage />, /^funny$/);
+        const tags = await firstCardTop(worker, width, <TagsPage />, /^Keywords$/);
         const entertainment = await firstCardTop(worker, width, <EntertainmentPage />, /^BeHaind$/);
         const coverage = await firstCardTop(worker, width, <CoveragePage />, /^All coverage$/);
 
         // The 32px first row, then the 12px gap of the page's space-y-3.
         expect(artists).toBe(44);
-        expect({ videos, music, keywords, coverage }).toEqual({ videos: artists, music: artists, keywords: artists, coverage: artists });
+        expect({ videos, music, tags, coverage }).toEqual({ videos: artists, music: artists, tags: artists, coverage: artists });
         expect(entertainment).toBe(artists);
     });
 

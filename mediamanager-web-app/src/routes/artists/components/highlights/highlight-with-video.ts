@@ -30,11 +30,6 @@ export function artistHighlightsOf(videos: VideoDto[], artistId: number): Highli
     return highlightsOf(videos, (video) => video.artistId === artistId, () => true);
 }
 
-/** The highlights with a keyword, of every artist. */
-export function keywordHighlightsOf(videos: VideoDto[], keyword: string): HighlightWithVideo[] {
-    return highlightsOf(videos, () => true, (highlight) => highlight.keywords.includes(keyword));
-}
-
 /** The highlights a member is in, also in videos of other artists (collaborations). */
 export function memberHighlightsOf(videos: VideoDto[], memberId: number): HighlightWithVideo[] {
     return highlightsOf(videos, () => true, (highlight) => highlight.members.some((member) => member.id === memberId));

@@ -9,8 +9,12 @@ import { toggleItem, type Scene } from "../lib/scenes";
 import type { Member } from "../lib/types";
 import { ChoiceChips } from "@/components/common/choice-chips";
 import { RatingChoice } from "@/components/common/rating-choice";
+import { TagFieldSets } from "@/components/common/tag-field-sets";
 import { TimeInput } from "@/components/common/time-input";
-import { KeywordPicker } from "./keyword-picker";
+import type { TagField } from "@/lib/tag-groups";
+
+/** The tag fields of a highlight, which the overlay knows from the video: "Keywords", "Moments" or both. */
+export type TagFieldsFor = (selected: string[]) => TagField[];
 
 export type SceneChanges = Partial<Omit<Scene, "id">>;
 
@@ -61,7 +65,7 @@ type SceneDetailFieldsProps = {
     scene: Scene;
     /** The members to offer; empty until the artist is known. */
     members: Member[];
-    keywords: string[];
+    tagFieldsFor: TagFieldsFor;
     /** The saved highlight's description, to bring it back; empty for a new scene. */
     savedDescription?: string;
     /** The saved highlight's picture, which stays unless a new frame is taken; left out without one. */
@@ -174,7 +178,7 @@ function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked
 }
 
 /** Members, rating, keywords, description and picture of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, keywords, savedDescription = "", savedPicture, captureFrame, framesBlocked = false, footer, onChange }: SceneDetailFieldsProps) {
+export function SceneDetailFields({ scene, members, tagFieldsFor, savedDescription = "", savedPicture, captureFrame, framesBlocked = false, footer, onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
     const ratingId = useId();
 
@@ -219,10 +223,9 @@ export function SceneDetailFields({ scene, members, keywords, savedDescription =
                 />
             </FieldSet>
 
-            <KeywordPicker
-                selected={scene.keywords}
-                keywords={keywords}
-                onChange={(next) => changeChoice(scene.memberIds, next)}
+            <TagFieldSets
+                fields={tagFieldsFor(scene.keywords)}
+                onToggle={(tag) => changeChoice(scene.memberIds, toggleItem(scene.keywords, tag))}
             />
 
             <Field className="gap-2">

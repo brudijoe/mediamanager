@@ -1,3 +1,4 @@
+import { tagGroupInfo, type TagGroup } from "@/lib/tag-groups";
 import { getPublishedYear, UNKNOWN_YEAR } from "@/lib/published-year";
 
 /**
@@ -100,9 +101,14 @@ export function channelPath(artistName: string, channelId: number): string {
     return `${artistPath(artistName)}/channels/${channelId}`;
 }
 
-/** URL of the page with everything that uses a keyword, e.g. "/keywords/dance%20break". */
-export function keywordPath(keyword: string): string {
-    return `/keywords/${encodeURIComponent(keyword)}`;
+/** URL of the tags of one kind, e.g. "/tags/topics". */
+export function tagGroupPath(group: TagGroup): string {
+    return `/tags/${tagGroupInfo(group).segment}`;
+}
+
+/** URL of the page with everything that uses a tag, e.g. "/tags/keywords/dance%20break". */
+export function tagPath(group: TagGroup, name: string): string {
+    return `${tagGroupPath(group)}/${encodeURIComponent(name)}`;
 }
 
 /** The videos or highlights of an artist searched for a word, e.g. "/artists/triples/videos?q=funny". */

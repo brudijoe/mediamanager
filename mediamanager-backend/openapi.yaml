@@ -384,6 +384,42 @@ paths:
               schema:
                 $ref: "#/components/schemas/ApiError"
   /entertainment-channels/{id}:
+    patch:
+      operationId: updateEntertainmentChannel
+      summary: Change whether a channel of Entertainment is still active
+      parameters:
+        - $ref: "#/components/parameters/YouTubeChannelId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/EntertainmentChannelStatusInput"
+      responses:
+        "200":
+          description: Channel saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/EntertainmentChannel"
+        "400":
+          description: Invalid status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: YouTube channel not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
     delete:
       operationId: deleteEntertainmentChannel
       summary: Remove a channel from Entertainment; its videos stay
@@ -1805,6 +1841,19 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
+    EntertainmentChannelStatus:
+      type: string
+      description: Inactive when the channel uploads nothing new.
+      enum:
+        - active
+        - inactive
+    EntertainmentChannelStatusInput:
+      type: object
+      required:
+        - status
+      properties:
+        status:
+          $ref: "#/components/schemas/EntertainmentChannelStatus"
     EntertainmentChannelList:
       type: object
       required:
@@ -1822,6 +1871,7 @@ components:
         - url
         - youtubeChannelId
         - imageFile
+        - status
         - createdAt
         - updatedAt
       properties:
@@ -1839,6 +1889,8 @@ components:
           type: string
           nullable: true
           description: Channel picture stored on the server, served at /images/{imageFile}.
+        status:
+          $ref: "#/components/schemas/EntertainmentChannelStatus"
         createdAt:
           type: string
           format: date-time

@@ -1,11 +1,11 @@
 import { useKeywords } from "@/hooks/useKeywords";
-import { keywordNamesIn } from "@/lib/keyword-groups";
+import { tagNamesIn } from "@/lib/tag-groups";
 import type { VideoDto } from "@/types/types";
 
 /** All keywords that say what an Entertainment video is about, e.g. "movies" (ADR 0036). */
 export function useTopicNames() {
     const { data: keywords = [], isPending } = useKeywords();
-    return { topicNames: keywordNamesIn(keywords, ["topics"]), isPending };
+    return { topicNames: tagNamesIn(keywords, "topics"), isPending };
 }
 
 /** The topics of these videos, most frequent first. A channel has no topics of its own: they change with its videos. */

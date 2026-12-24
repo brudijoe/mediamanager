@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { ENTERTAINMENT_LINK, GITHUB_URL, KEYWORDS_PATH, MAIN_CATEGORIES, SYSTEM_PATH } from "./header-links";
+import { ENTERTAINMENT_LINK, GITHUB_URL, MAIN_CATEGORIES, SYSTEM_PATH, TAGS_PATH } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
 /**
@@ -16,7 +16,7 @@ import { pageContainerClassName } from "./page-container";
  */
 function navLinkClassName(isActive: boolean, activeClassName: string) {
   return cn(
-    // Icon right of the label, like Keywords and System on the right side of the header.
+    // Icon right of the label, like Tags and System on the right side of the header.
     // px-2 below lg: with the icons, px-3 would not fit the 320px phone or the 768px header.
     "inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium transition-colors lg:px-3",
     isActive
@@ -43,7 +43,7 @@ function MainLink({ label, href, icon: Icon, iconClassName, activeClassName, cla
   );
 }
 
-function keywordsLinkClassName({ isActive }: { isActive: boolean }) {
+function utilityLinkClassName({ isActive }: { isActive: boolean }) {
   return cn(
     buttonVariants({ variant: "ghost" }),
     isActive ? "text-foreground" : "text-muted-foreground",
@@ -81,12 +81,12 @@ export function Header() {
 
         {/* Labels with icons like hono.dev; on smaller screens they move into the menu. */}
         <div className="hidden items-center gap-1 md:flex">
-          <NavLink to={KEYWORDS_PATH} className={keywordsLinkClassName}>
-            Keywords
+          <NavLink to={TAGS_PATH} className={utilityLinkClassName}>
+            Tags
             <Tags aria-hidden="true" />
           </NavLink>
           {/* The status dot takes the place of an icon: it shows at a glance whether everything is online. */}
-          <NavLink to={SYSTEM_PATH} className={keywordsLinkClassName}>
+          <NavLink to={SYSTEM_PATH} className={utilityLinkClassName}>
             System
             <SystemStatusDot />
           </NavLink>

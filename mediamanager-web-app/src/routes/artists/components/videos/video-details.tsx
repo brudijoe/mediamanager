@@ -13,18 +13,19 @@ import { FieldError } from "@/components/ui/field";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useArtists } from "@/hooks/useArtists";
+import { useKeywords } from "@/hooks/useKeywords";
 import { useUpdateVideoDetails } from "@/hooks/useVideos";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
+import { videoTags } from "@/lib/tag-groups";
 import { detailsWith } from "@/lib/video-details";
-import { getVideoKeywords } from "@/lib/video-keywords";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { VideoStatusSelect, type VideoStatusChange } from "@/pages/video-card";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { ChannelBadge } from "./channel-badge";
 import { DeleteArtistVideoButton } from "./delete-artist-video-button";
-import { KeywordBadges } from "./keyword-badges";
 import { MemberBadges } from "./member-badges";
+import { TagRows } from "./tag-badges";
 import { VideoHighlights } from "./video-highlights";
 import { videoName } from "./video-name";
 import { VideoDetailThumbnail } from "./video-detail-thumbnail";
@@ -102,6 +103,7 @@ type VideoDetailsProps = {
 /** The content of a video's page, below an artist or below a channel of Entertainment. */
 export function VideoDetails({ video, parents, showArtist = false, onSaved, onDeleted }: VideoDetailsProps) {
     const { data: artists = [] } = useArtists();
+    const { data: tags } = useKeywords();
     const artist = artists.find((item) => item.id === video.artistId);
     const updateMutation = useUpdateVideoDetails();
     // Its own mutation, so a failed status change shows its error below the select, not in the dialog.
@@ -110,6 +112,9 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
     // Set when "Watched" was picked in the status select, so the dialog saves that status.
     const [editStatus, setEditStatus] = useState<VideoStatus | undefined>(undefined);
     const name = videoName(video);
+    const description = video.description?.trim();
+    // A video of Entertainment often has neither, so there an empty row says nothing; an artist's video should have both.
+    const hidesEmptyRows = video.entertainmentChannelId !== null;
 
     function saveDetails(details: VideoDetailsInput, onSuccess: () => void) {
         updateMutation.mutate({ id: video.id, details }, {
@@ -185,7 +190,9 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                             // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
                             footer={<FieldError>{statusMutation.error?.message}</FieldError>}
                         >
-                            <DetailRow label="Description">{video.description?.trim() || "—"}</DetailRow>
+                            {(description || !hidesEmptyRows) && (
+                                <DetailRow label="Description">{description || "—"}</DetailRow>
+                            )}
                             <DetailRow label="Rating">
                                 <RatingBadge rating={video.rating} skipped={video.skipped} />
                             </DetailRow>
@@ -199,12 +206,12 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                     <Badge variant="outline" render={<Link to={artistPath(video.artistName)} />}>{video.artistName}</Badge>
                                 </DetailRow>
                             )}
-                            <DetailRow label="Members">
-                                <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist?.members ?? []} />
-                            </DetailRow>
-                            <DetailRow label="Keywords">
-                                <KeywordBadges artistName={video.artistName} keywords={getVideoKeywords(video)} />
-                            </DetailRow>
+                            {(video.members.length > 0 || !hidesEmptyRows) && (
+                                <DetailRow label="Members">
+                                    <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist?.members ?? []} />
+                                </DetailRow>
+                            )}
+                            <TagRows tags={videoTags(video, tags)} artistName={video.artistName} section="videos" />
                         </DetailMediaCard>
                     </StatusSection>
                 )}

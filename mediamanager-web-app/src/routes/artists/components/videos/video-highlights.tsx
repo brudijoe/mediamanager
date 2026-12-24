@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { Sparkles } from "lucide-react";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { playerControlClassName } from "@/components/common/player-control";
@@ -7,18 +6,20 @@ import { EmptyState } from "@/components/common/empty-state";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { TimestampButton } from "@/components/common/timestamp-button";
 import { StatusSection } from "@/components/layout/status-board";
-import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
+import type { KeywordDto } from "@/api/keywords";
+import { useKeywords } from "@/hooks/useKeywords";
 import { useDeleteVideoHighlight, useSaveVideoHighlight } from "@/hooks/useVideos";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { ThumbnailControls } from "@/pages/video-card";
-import { artistSearchPath, keywordPath } from "@/lib/slug";
+import { highlightTags } from "@/lib/tag-groups";
 import { youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
 import type { HighlightInput, VideoDto, VideoHighlightDto } from "@/types/types";
 import { formatHighlightTime, highlightTitle } from "./highlight-label";
 import { HighlightPicture } from "./highlight-picture";
 import { HighlightMembers } from "./highlight-members";
+import { TagRows } from "./tag-badges";
 import { VideoHighlightDialog } from "./video-highlight-dialog";
 
 type SaveHighlight = (
@@ -31,6 +32,8 @@ type SaveHighlight = (
 type HighlightCardProps = {
     video: VideoDto;
     highlight: VideoHighlightDto;
+    /** All tags, to tell moments from keywords; undefined while they load. */
+    tags: KeywordDto[] | undefined;
     isSaving: boolean;
     saveError?: string;
     isDeleting: boolean;
@@ -45,7 +48,7 @@ type HighlightCardProps = {
  * first, with the time at the bottom left and edit and delete at the right, then description,
  * rating, members and keywords. The picture starts level with the video's thumbnail beside it.
  */
-function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
+function HighlightCard({ video, highlight, tags, isSaving, saveError, isDeleting, deleteError, onSave, onOpenDelete, onDelete }: HighlightCardProps) {
     const time = formatHighlightTime(highlight);
     const title = highlightTitle(highlight);
 
@@ -128,23 +131,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
                                         <HighlightMembers members={highlight.members} videoArtistName={video.artistName} />
                                     </DetailRow>
                                 )}
-                                {highlight.keywords.length > 0 && (
-                                    <DetailRow label="Keywords">
-                                        <span className="flex flex-wrap gap-1">
-                                            {highlight.keywords.map((keyword) => (
-                                                // Opens the artist's highlights searched for it, like a video's keyword opens its videos.
-                                                // Without an artist, it opens the keyword's own page.
-                                                <Badge
-                                                    key={keyword}
-                                                    variant="secondary"
-                                                    render={<Link to={video.artistName ? artistSearchPath(video.artistName, "highlights", keyword) : keywordPath(keyword)} />}
-                                                >
-                                                    {keyword}
-                                                </Badge>
-                                            ))}
-                                        </span>
-                                    </DetailRow>
-                                )}
+                                <TagRows tags={highlightTags(video, highlight, tags)} artistName={video.artistName} section="highlights" />
                             </DetailList>
                             <FieldError>{saveError}</FieldError>
                         </div>
@@ -160,6 +147,7 @@ function HighlightCard({ video, highlight, isSaving, saveError, isDeleting, dele
  * state, and "Add highlight" at the end. Add, edit, delete, and jump to a highlight on YouTube.
  */
 export function VideoHighlights({ video }: { video: VideoDto }) {
+    const { data: tags } = useKeywords();
     const saveMutation = useSaveVideoHighlight();
     const deleteMutation = useDeleteVideoHighlight();
     const highlights = [...(video.highlights ?? [])].sort((first, second) => first.positionSeconds - second.positionSeconds);
@@ -195,6 +183,7 @@ export function VideoHighlights({ video }: { video: VideoDto }) {
                             key={highlight.id}
                             video={video}
                             highlight={highlight}
+                            tags={tags}
                             isSaving={saveMutation.isPending && savedHighlightId === highlight.id}
                             saveError={saveError}
                             isDeleting={deleteMutation.isPending && deletedHighlightId === highlight.id}

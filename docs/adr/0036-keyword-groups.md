@@ -1,6 +1,6 @@
 # 0036: Keywords belong to groups
 
-- **Status:** Accepted
+- **Status:** Accepted (shown as three kinds of tags since [0038](./0038-tags-page-with-three-kinds.md))
 - **Date:** 2026-12-24
 
 ## Context
@@ -38,5 +38,5 @@ fixed type for a channel would soon be wrong.
 
 - Adding a keyword takes one more choice, without a default: a wrong guess
   would put topics into the artists' list.
-- To remove Entertainment, drop the column `groups` and `lib/keyword-groups.ts`
+- To remove Entertainment, drop the column `groups` and `lib/tag-groups.ts`
   as well; the keywords themselves can stay.

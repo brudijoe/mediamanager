@@ -10,13 +10,14 @@ export function makeEntertainmentChannel(overrides: Partial<EntertainmentChannel
         url: "https://www.youtube.com/@BeHaind/videos",
         youtubeChannelId: "UCBeHaindChannelId",
         imageFile: null,
+        status: "active",
         createdAt: "2026-12-24T10:00:00.000Z",
         updatedAt: "2026-12-24T10:00:00.000Z",
         ...overrides,
     };
 }
 
-/** A fake backend that remembers added and deleted channels, like `createKeywordBackend`. */
+/** A fake backend that remembers added, changed and deleted channels, like `createKeywordBackend`. */
 export function createEntertainmentBackend(initialChannels: EntertainmentChannelDto[]) {
     let channels = [...initialChannels];
 
@@ -33,6 +34,17 @@ export function createEntertainmentBackend(initialChannels: EntertainmentChannel
             const channel = makeEntertainmentChannel({ id: channels.length + 100, name: "New channel", url });
             channels = [...channels, channel];
             return response(201).json(channel);
+        }),
+
+        http.patch("/entertainment-channels/{id}", async ({ params, request, response }) => {
+            const { status } = await request.json();
+            const channel = channels.find((item) => item.id === Number(params.id));
+            if (!channel) {
+                return response(404).json({ error: "YouTube channel not found." });
+            }
+            const savedChannel = { ...channel, status };
+            channels = channels.map((item) => (item.id === channel.id ? savedChannel : item));
+            return response(200).json(savedChannel);
         }),
 
         http.delete("/entertainment-channels/{id}", ({ params, response }) => {

@@ -4,7 +4,7 @@ import { cn } from "cn";
 type ChoiceChipsProps<T extends string | number> = {
     /**
      * Members and keywords look like their badges on the video page
-     * (MemberBadges, KeywordBadges); a status looks like a member.
+     * (MemberBadges, TagBadges); a status looks like a member.
      */
     kind: "member" | "keyword" | "status";
     options: { value: T; label: string }[];

@@ -99,7 +99,7 @@ describe("Entertainment", () => {
         expect(screen.queryByRole("link", { name: /BeHaind/ })).not.toBeInTheDocument();
 
         await user.type(screen.getByRole("searchbox", { name: "Search channels" }), "x");
-        expect(screen.getByText("No channels match your search")).toBeInTheDocument();
+        expect(screen.getByText("No channels match your search and filters")).toBeInTheDocument();
     });
 
     test("shows the topics of a channel's videos and filters by them", async ({ worker }) => {
@@ -128,7 +128,7 @@ describe("Entertainment", () => {
         await user.click(screen.getByRole("link", { name: /BeHaind/ }));
         expect(await screen.findByRole("link", { name: `${thisYear} videos (2)` })).toHaveTextContent("movies");
         expect(screen.getByRole("link", { name: `${lastYear} videos (1)` })).toHaveTextContent("games");
-        expect(screen.getByRole("link", { name: "games" })).toHaveAttribute("href", "/keywords/games");
+        expect(screen.getByRole("link", { name: "games" })).toHaveAttribute("href", "/tags/topics/games");
     });
 
     test("adds a channel, and leads to one that is already saved", async ({ worker }) => {
@@ -182,6 +182,8 @@ describe("Entertainment", () => {
 
         expect(await screen.findByRole("heading", { level: 1, name: "Mediocre one" })).toBeInTheDocument();
         expect(screen.queryByText("Artist")).not.toBeInTheDocument();
+        expect(await screen.findByText("Topics", { selector: "dt" })).toBeInTheDocument();
+        expect(screen.queryByText("Keywords", { selector: "dt" })).not.toBeInTheDocument();
         // The year it was published in leads to its neighbours, like below an artist.
         expect(within(screen.getByRole("navigation")).getByRole("link", { name: String(thisYear) })).toHaveAttribute("href", `/entertainment/behaind/${thisYear}`);
         await user.click(within(screen.getByRole("navigation")).getByRole("link", { name: "BeHaind" }));
@@ -191,6 +193,19 @@ describe("Entertainment", () => {
         expect(await screen.findByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
     });
 
+    test("leaves out the description and members of a video that has none", async ({ worker }) => {
+        const { unmount } = renderApp(worker, "/entertainment/behaind/videos/4");
+
+        expect(await screen.findByText("Topics", { selector: "dt" })).toBeInTheDocument();
+        expect(screen.queryByText("Description", { selector: "dt" })).not.toBeInTheDocument();
+        expect(screen.queryByText("Members", { selector: "dt" })).not.toBeInTheDocument();
+        unmount();
+
+        renderApp(worker, "/entertainment/behaind/videos/7", [makeVideo({ id: 7, description: "Worth seeing", members: testVideo.members })]);
+        expect(await screen.findByText("Description", { selector: "dt" })).toBeInTheDocument();
+        expect(screen.getByText("Members", { selector: "dt" })).toBeInTheDocument();
+    });
+
     test("deletes a video from its page", async ({ worker }) => {
         const { user } = renderApp(worker, "/entertainment/behaind/videos/4");
 
@@ -198,6 +213,29 @@ describe("Entertainment", () => {
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
 
         await waitFor(() => expect(screen.getByTestId("current-path").textContent).toBe("/entertainment/behaind"));
+    });
+
+    test("marks a channel as inactive, which the list then shows only on request", async ({ worker }) => {
+        const { user, backend } = renderApp(worker, "/entertainment/behaind");
+
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+        const dialog = within(await screen.findByRole("dialog", { name: "Edit BeHaind" }));
+        // Only the status can be edited, not the link.
+        expect(dialog.queryByRole("textbox")).not.toBeInTheDocument();
+        await user.click(dialog.getByLabelText("Status"));
+        await user.click(await screen.findByRole("option", { name: "Inactive" }));
+        await user.click(dialog.getByRole("button", { name: "Save channel" }));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(await screen.findByText("Inactive")).toBeInTheDocument();
+        expect(backend.channels.map((channel) => channel.status)).toEqual(["active", "inactive"]);
+
+        await user.click(within(screen.getByRole("navigation")).getByRole("link", { name: "Entertainment" }));
+        expect(await screen.findByRole("link", { name: /NileRed/ })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /BeHaind/ })).not.toBeInTheDocument();
+        await user.click(screen.getByRole("button", { name: "Filters" }));
+        await user.click(await screen.findByRole("menuitemcheckbox", { name: "Only inactive" }));
+        expect(screen.getByRole("link", { name: /BeHaind/ })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /NileRed/ })).not.toBeInTheDocument();
     });
 
     test("removes a channel", async ({ worker }) => {

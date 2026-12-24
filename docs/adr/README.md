@@ -43,6 +43,7 @@ choice is not undone by accident.
 | [0035](./0035-entertainment-channels.md) | Entertainment lists channels, rated by their videos | 2026-12-24 |
 | [0036](./0036-keyword-groups.md) | Keywords belong to groups | 2026-12-24 |
 | [0037](./0037-entertainment-years-by-publication.md) | Entertainment groups videos by the year they were published | 2026-12-24 |
+| [0038](./0038-tags-page-with-three-kinds.md) | One Tags page with keywords, topics and moments | 2026-12-24 |
 
 ## Adding a record
 

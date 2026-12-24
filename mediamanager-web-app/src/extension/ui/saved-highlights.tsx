@@ -11,7 +11,7 @@ import { overlayQueryKeys } from "../lib/query-client";
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
 import { PlaybackButtons, PlaybackProgress, type Playback } from "./playback-buttons";
-import { SceneDetailFields, SceneTimes, type SavedPicture } from "./scene-fields";
+import { SceneDetailFields, SceneTimes, type SavedPicture, type TagFieldsFor } from "./scene-fields";
 
 type Highlight = Video["highlights"][number];
 
@@ -19,7 +19,7 @@ type SavedHighlightsProps = {
     highlights: Video["highlights"];
     /** The members a highlight can name: all of the artist's and the others in the video. */
     members: Member[];
-    keywords: string[];
+    tagFieldsFor: TagFieldsFor;
     /**
      * Controls the video for one highlight, from its start to its end. While it is
      * edited, the times being edited, so a changed start or end can be tried at once.
@@ -87,7 +87,7 @@ function toScene(highlight: Highlight): Scene {
  * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
  * happen in the row.
  */
-function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentTime, durationSeconds, loadImage, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
+function SavedHighlightRow({ highlight, members, tagFieldsFor, playbackFor, currentTime, durationSeconds, loadImage, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
     const playback = playbackFor(highlight.id, highlight.positionSeconds, highlight.endSeconds);
     const [confirming, setConfirming] = useState(false);
     // On success the row goes away: the overlay drops the highlight from its list.
@@ -109,7 +109,7 @@ function SavedHighlightRow({ highlight, members, keywords, playbackFor, currentT
                 imageFile={highlight.imageFile}
                 loadImage={loadImage}
                 members={members}
-                keywords={keywords}
+                tagFieldsFor={tagFieldsFor}
                 playback={playbackFor(highlight.id, editing.start, editing.end)}
                 currentTime={currentTime}
                 durationSeconds={durationSeconds}
@@ -175,7 +175,7 @@ type HighlightEditorProps = {
     imageFile: string | null;
     loadImage: (imageFile: string) => Promise<string>;
     members: Member[];
-    keywords: string[];
+    tagFieldsFor: TagFieldsFor;
     /** Plays the times being edited. */
     playback: Playback;
     currentTime: () => number;
@@ -211,7 +211,7 @@ function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string
  * A saved highlight with the fields of a new scene, cancel and save at the bottom right.
  * Restart and play sit right of the times, to try a start or end a second earlier or later.
  */
-function HighlightEditor({ scene, savedDescription, imageFile, loadImage, members, keywords, playback, currentTime, durationSeconds, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
+function HighlightEditor({ scene, savedDescription, imageFile, loadImage, members, tagFieldsFor, playback, currentTime, durationSeconds, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
     // On success the editor closes (onSave ends the editing).
     const saving = useMutation({ mutationFn: onSave });
     let error: string | null = null;
@@ -240,7 +240,7 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
             <SceneDetailFields
                 scene={scene}
                 members={members}
-                keywords={keywords}
+                tagFieldsFor={tagFieldsFor}
                 savedDescription={savedDescription}
                 savedPicture={savedPicture}
                 captureFrame={captureFrame}

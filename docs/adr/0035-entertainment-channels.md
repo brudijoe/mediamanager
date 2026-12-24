@@ -33,6 +33,10 @@ to remove.
   rated, and every channel would look better than it is.
 - Adding a channel needs the YouTube Data API, because only YouTube knows the
   id behind a link like `/@BeHaind`.
+- A channel is active or inactive (it uploads nothing new). Inactive ones are
+  hidden from `/entertainment` until "Only inactive" is chosen, like disbanded
+  artists. The status is all that can be edited: name and picture come from
+  YouTube, and with another link it would be another channel.
 
 ## How to remove it
 

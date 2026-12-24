@@ -10,7 +10,7 @@ import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { getHighlightKeywords } from "@/lib/video-keywords";
+import { getEditableKeywords, getHighlightKeywords } from "@/lib/video-keywords";
 import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import {
     Field,
@@ -24,11 +24,11 @@ import {
 } from "@/components/ui/dialog";
 import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-content";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
+import { TagChoice } from "@/components/common/tag-choice";
 import { ArtistCombobox } from "@/components/common/artist-combobox";
 import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
-import { VideoKeywordFields } from "./video-keyword-fields";
 import { VideoMemberGroup } from "./video-member-group";
 import { VideoSectionField, type VideoSection } from "./video-section-field";
 import { RatingChoice } from "@/components/common/rating-choice";
@@ -92,9 +92,7 @@ export function DialogVideoDetails({
     const [memberIds, setMemberIds] = useState(video.members.map((member) => member.id));
     // Only keywords set on the video itself are saved; highlight keywords are added on display.
     const highlightKeywords = getHighlightKeywords(video);
-    const [keywords, setKeywords] = useState(
-        video.keywords.filter((keyword) => !highlightKeywords.includes(keyword)),
-    );
+    const [keywords, setKeywords] = useState(getEditableKeywords(video));
     // Artists added to a collaboration in this dialog. Only members are saved,
     // so artists of already selected members are shown automatically as well.
     const [addedArtistIds, setAddedArtistIds] = useState<number[]>([]);
@@ -347,12 +345,12 @@ export function DialogVideoDetails({
                         onValueChange={setRating}
                     />
                 </FieldSet>
-                <VideoKeywordFields
+                <TagChoice
+                    item="video"
+                    belonging={{ hasArtist: artistIdNumber !== null, inEntertainment: belongsToEntertainment }}
                     selected={keywords}
                     onChange={setKeywords}
-                    highlightKeywords={highlightKeywords}
-                    hasArtist={artistIdNumber !== null}
-                    inEntertainment={belongsToEntertainment}
+                    highlightTags={highlightKeywords}
                 />
                 <Field>
                     <FieldLabel htmlFor={`video-description-${video.id}`}>Description</FieldLabel>

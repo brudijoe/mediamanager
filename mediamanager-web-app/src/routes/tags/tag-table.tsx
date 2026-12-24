@@ -1,5 +1,4 @@
-import { useState } from "react";
-import { Tags } from "lucide-react";
+import { Fragment, useState } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { roundedTableBodyClassName } from "@/components/common/rounded-rows";
 import { SortButton } from "@/components/common/sort-button";
@@ -7,22 +6,14 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useKeywords } from "@/hooks/useKeywords";
-import { KeywordRow } from "./keyword-row";
-import {
-    DEFAULT_KEYWORD_SORT,
-    nextKeywordSort,
-    sortKeywords,
-    type KeywordSort,
-    type KeywordSortColumn,
-} from "./keyword-sort";
+import { useVideos } from "@/hooks/useVideos";
+import type { TagGroupInfo } from "@/lib/tag-groups";
+import { tagGroupLooks } from "./tag-group-looks";
+import { TagRow } from "./tag-row";
+import { defaultTagSort, nextTagSort, sortTags, type TagSort, type TagSortColumn } from "./tag-sort";
+import { tagUsage } from "./tag-usage";
 
-const columnLabels: Record<KeywordSortColumn, string> = {
-    name: "Keyword",
-    videos: "Videos",
-    highlights: "Highlights",
-};
-
-function ariaSort(sort: KeywordSort, column: KeywordSortColumn) {
+function ariaSort(sort: TagSort, column: TagSortColumn) {
     if (sort.column !== column) {
         return "none";
     }
@@ -36,9 +27,9 @@ function ariaSort(sort: KeywordSort, column: KeywordSortColumn) {
 const SKELETON_ROWS = 12;
 
 /** The table while loading: a header and rows as high as the real ones. */
-function KeywordTableSkeleton() {
+function TagTableSkeleton({ label }: { label: string }) {
     return (
-        <Card role="status" aria-label="Loading keywords" className="gap-0 divide-y p-2">
+        <Card role="status" aria-label={label} className="gap-0 divide-y p-2">
             <div className="flex h-10 items-center px-2">
                 <Skeleton className="h-5 w-40" />
             </div>
@@ -51,24 +42,39 @@ function KeywordTableSkeleton() {
     );
 }
 
-/** All keywords with an edit button each. Sorted by usage, or by a column the user clicks. */
-export function KeywordTable() {
-    const { data: keywords = [], isPending } = useKeywords();
-    const [sort, setSort] = useState<KeywordSort>(DEFAULT_KEYWORD_SORT);
+/** The tags of one kind with an edit button each. Sorted by usage, or by a column the user clicks. */
+export function TagTable({ group }: { group: TagGroupInfo }) {
+    const { data: allTags = [], isPending: tagsPending } = useKeywords();
+    const { data: videos = [], isPending: videosPending } = useVideos();
+    const [sort, setSort] = useState<TagSort>(defaultTagSort(group));
 
-    if (isPending) {
-        return <KeywordTableSkeleton />;
-    }
-    if (keywords.length === 0) {
-        return <EmptyState icon={Tags} title="No keywords yet" />;
+    if (tagsPending || videosPending) {
+        return <TagTableSkeleton label={`Loading ${group.plural}`} />;
     }
 
-    function sortButton(column: KeywordSortColumn, centered = false) {
+    // The backend counts every use of the word; here only those as this kind count.
+    const tags = allTags
+        .filter((tag) => tag.groups.includes(group.value))
+        .map((tag) => {
+            const usage = tagUsage(tag, group.value, videos);
+            return { ...tag, videoCount: usage.videos.length, highlightCount: usage.highlights.length };
+        });
+    if (tags.length === 0) {
+        return <EmptyState {...tagGroupLooks[group.value]} title={`No ${group.plural} yet`} />;
+    }
+
+    const columnLabels: Record<TagSortColumn, string> = {
+        name: group.singularLabel,
+        videos: "Videos",
+        highlights: "Highlights",
+    };
+
+    function sortButton(column: TagSortColumn, centered = false) {
         let direction = null;
         if (sort.column === column) {
             direction = sort.direction;
         }
-        const next = nextKeywordSort(sort, column);
+        const next = nextTagSort(sort, column);
         return (
             <SortButton
                 label={columnLabels[column]}
@@ -83,16 +89,14 @@ export function KeywordTable() {
     return (
         // In a card like the lists on the other pages, so the table does not float on the background.
         <Card className="p-2">
-            {/* Fixed layout: the keyword column takes the free space and wraps long names,
+            {/* Fixed layout: the name takes the free space and wraps long names,
                 the others keep their width, so the edit button always fits on small screens. */}
-            <Table aria-label="Keywords" className="table-fixed">
+            <Table aria-label={group.label} className="table-fixed">
                 {/* The widths, because the first header row has only one cell on small screens. */}
                 <colgroup>
                     <col />
-                    <col className="hidden w-72 md:table-column" />
-                    <col className="hidden w-28 sm:table-column" />
-                    <col className="hidden w-32 sm:table-column" />
-                    {/* Room for edit and delete; delete only shows for unused keywords. */}
+                    {group.countColumns.map((column) => <col key={column} className="hidden w-32 sm:table-column" />)}
+                    {/* Room for edit and delete; delete only shows for unused tags. */}
                     <col className="w-20" />
                 </colgroup>
                 <TableHeader>
@@ -101,28 +105,25 @@ export function KeywordTable() {
                         <TableHead colSpan={2} aria-sort={ariaSort(sort, "name")}>
                             <div className="flex flex-wrap gap-x-2">
                                 {sortButton("name")}
-                                {sortButton("videos")}
-                                {sortButton("highlights")}
+                                {group.countColumns.map((column) => <Fragment key={column}>{sortButton(column)}</Fragment>)}
                             </div>
                         </TableHead>
                     </TableRow>
                     <TableRow className="hidden hover:bg-transparent sm:table-row">
                         <TableHead aria-sort={ariaSort(sort, "name")}>{sortButton("name")}</TableHead>
-                        <TableHead className="hidden md:table-cell">Used for</TableHead>
-                        <TableHead aria-sort={ariaSort(sort, "videos")} className="text-center">
-                            {sortButton("videos", true)}
-                        </TableHead>
-                        <TableHead aria-sort={ariaSort(sort, "highlights")} className="text-center">
-                            {sortButton("highlights", true)}
-                        </TableHead>
+                        {group.countColumns.map((column) => (
+                            <TableHead key={column} aria-sort={ariaSort(sort, column)} className="text-center">
+                                {sortButton(column, true)}
+                            </TableHead>
+                        ))}
                         <TableHead>
                             <span className="sr-only">Actions</span>
                         </TableHead>
                     </TableRow>
                 </TableHeader>
                 <TableBody className={roundedTableBodyClassName}>
-                    {sortKeywords(keywords, sort).map((keyword) => (
-                        <KeywordRow key={keyword.id} keyword={keyword} />
+                    {sortTags(tags, sort).map((tag) => (
+                        <TagRow key={tag.id} tag={tag} group={group} />
                     ))}
                 </TableBody>
             </Table>

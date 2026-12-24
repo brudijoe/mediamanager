@@ -76,6 +76,10 @@ app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema
 
     await db.transaction(async (transaction) => {
         await transaction.update(keywordsTable).set({ name: newName, groups }).where(eq(keywordsTable.id, id));
+        // Only the groups changed: no video or highlight has to be written.
+        if (newName === oldName) {
+            return;
+        }
         await transaction.update(videosTable)
             .set({
                 keywords: sql`array_replace(${videosTable.keywords}, ${oldName}::text, ${newName}::text)`,

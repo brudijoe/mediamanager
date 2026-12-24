@@ -1,17 +1,49 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { MemoryRouter } from "react-router";
+import type { SetupWorker } from "msw/browser";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect } from "vitest";
+import type { KeywordDto } from "@/api/keywords";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
+import { createVideoBackend } from "@/testing/msw/videos";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { KeywordsPage } from "./keywords-page";
+import { makeHighlight, testVideo } from "@/testing/video-fixtures";
+import type { VideoDto } from "@/types/types";
+import { TagGroupPage } from "./tag-group-page";
+import { TagsPage } from "./tags-page";
 
-// Sorted by name, like the backend sends them.
+// Sorted by name, like the backend sends them. Its counts are for the word, whatever kind it is used as.
 const keywords = [
     { id: 1, name: "cool", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
-    { id: 2, name: "dramatic", groups: ["artists" as const], videoCount: 3, highlightCount: 5 },
-    { id: 3, name: "funny", groups: ["artists" as const], videoCount: 91, highlightCount: 7 },
+    { id: 2, name: "dramatic", groups: ["artists" as const], videoCount: 3, highlightCount: 2 },
+    { id: 3, name: "funny", groups: ["artists" as const], videoCount: 5, highlightCount: 4 },
 ];
+
+let nextId = 1;
+
+/** Videos with the keyword, the first of them with highlights that have it, too. */
+function videosWith(keyword: string, videoCount: number, highlightCount: number, belonging: Partial<VideoDto> = {}): VideoDto[] {
+    return Array.from({ length: videoCount }, (_, index) => {
+        const highlights = Array.from({ length: index === 0 ? highlightCount : 0 }, () => makeHighlight({ id: nextId++, keywords: [keyword] }));
+        return { ...testVideo, id: nextId++, keywords: [keyword], highlights, ...belonging };
+    });
+}
+
+const videos = [...videosWith("cool", 1, 0), ...videosWith("dramatic", 3, 2), ...videosWith("funny", 5, 4)];
+
+function renderPage(worker: SetupWorker, tags: KeywordDto[] = keywords, path = "/tags/keywords", shownVideos = videos) {
+    const backend = createKeywordBackend(tags);
+    worker.use(...backend.handlers, ...createVideoBackend(shownVideos).handlers);
+    const view = renderWithQueryClient(
+        <MemoryRouter initialEntries={[path]}>
+            <Routes>
+                <Route path="/tags" element={<TagsPage />} />
+                <Route path="/tags/:group" element={<TagGroupPage />} />
+            </Routes>
+        </MemoryRouter>,
+    );
+    return { backend, user: view.user };
+}
 
 function keywordNames(table: HTMLElement) {
     return [...table.querySelectorAll<HTMLElement>("tbody tr")]
@@ -33,10 +65,9 @@ function recordAlerts() {
     return { alerts, stop: () => observer.disconnect() };
 }
 
-describe("KeywordsPage", () => {
+describe("TagGroupPage", () => {
     test("lists the keywords with the most used first", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
-        renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        renderPage(worker);
 
         const table = await screen.findByRole("table", { name: "Keywords" });
         // The breadcrumb names the page, so the heading is only for screen readers.
@@ -49,12 +80,11 @@ describe("KeywordsPage", () => {
             expect.stringContaining("cool"),
         ]);
         expect(within(rows[1]).getByText("3 videos")).toBeInTheDocument();
-        expect(within(rows[1]).getByText("5 highlights")).toBeInTheDocument();
+        expect(within(rows[1]).getByText("2 highlights")).toBeInTheDocument();
     });
 
     test("sorts the table by a column the user clicks", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { user } = renderPage(worker);
         const table = await screen.findByRole("table", { name: "Keywords" });
         // Small screens get their own copy of the count sort buttons; take the first one.
         async function clickSort(name: string) {
@@ -81,9 +111,7 @@ describe("KeywordsPage", () => {
     });
 
     test("adds a keyword in a dialog that lists the existing ones", async ({ worker }) => {
-        const backend = createKeywordBackend(keywords);
-        worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { backend, user } = renderPage(worker);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -93,11 +121,6 @@ describe("KeywordsPage", () => {
             .toEqual(["funny", "dramatic", "cool"]);
 
         await user.type(within(dialog).getByLabelText("Keyword"), "bickering");
-        // The app cannot guess where it belongs, so it asks.
-        await user.click(within(dialog).getByRole("button", { name: "Add keyword" }));
-        expect(within(dialog).getByRole("alert")).toHaveTextContent("Choose at least one.");
-        await user.click(within(dialog).getByRole("button", { name: "Topics" }));
-        expect(within(dialog).queryByRole("alert")).not.toBeInTheDocument();
         const recorder = recordAlerts();
         await user.click(within(dialog).getByRole("button", { name: "Add keyword" }));
 
@@ -105,15 +128,14 @@ describe("KeywordsPage", () => {
         // The reloaded list comes from the backend, so the keyword was saved.
         const table = screen.getByRole("table", { name: "Keywords" });
         await waitFor(() => expect(keywordNames(table)).toContain("bickering"));
-        expect(backend.keywords.find((keyword) => keyword.name === "bickering")?.groups).toEqual(["topics"]);
+        expect(backend.keywords.find((keyword) => keyword.name === "bickering")?.groups).toEqual(["artists"]);
         // The new keyword is in the reloaded list, but it is not "already there".
         recorder.stop();
         expect(recorder.alerts).toEqual([]);
     });
 
     test("does not save a keyword that already exists", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { user } = renderPage(worker);
         await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(screen.getByRole("button", { name: "Add keyword" }));
@@ -125,8 +147,7 @@ describe("KeywordsPage", () => {
     });
 
     test("renames a keyword in the Edit keyword dialog", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { user } = renderPage(worker);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -148,25 +169,63 @@ describe("KeywordsPage", () => {
         expect(recorder.alerts).toEqual([]);
     });
 
-    test("changes where a keyword is offered", async ({ worker }) => {
-        const backend = createKeywordBackend(keywords);
-        worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
-        const table = await screen.findByRole("table", { name: "Keywords" });
+    test("adds a word that is already a keyword as a moment, too", async ({ worker }) => {
+        const { backend, user } = renderPage(worker, keywords, "/tags/moments");
+        await screen.findByText("No moments yet");
 
-        await user.click(within(table).getByRole("button", { name: "Edit funny" }));
+        await user.click(screen.getByRole("button", { name: "Add moment" }));
+        const dialog = await screen.findByRole("dialog", { name: "Add moment" });
+        await user.type(within(dialog).getByLabelText("Moment"), "funny");
+        expect(within(dialog).getByRole("note")).toHaveTextContent('"funny" is already under Keywords. It will be offered in both.');
+        await user.click(within(dialog).getByRole("button", { name: "Add moment" }));
+
+        // Its uses as a keyword do not count here.
+        const table = await screen.findByRole("table", { name: "Moments" });
+        expect(within(table).getByText("0 highlights")).toBeInTheDocument();
+        expect(backend.keywords).toHaveLength(3);
+        expect(backend.keywords[2]).toMatchObject({ name: "funny", groups: ["artists", "entertainment-highlights"] });
+    });
+
+    test("takes a word only out of the kind whose page is open", async ({ worker }) => {
+        const funny = { ...keywords[2], groups: ["artists" as const, "entertainment-highlights" as const] };
+        const { backend, user } = renderPage(worker, [funny], "/tags/moments");
+
+        await user.click(await screen.findByRole("button", { name: "Delete funny" }));
+        const dialog = await screen.findByRole("dialog", { name: "Delete this moment?" });
+        expect(dialog).toHaveTextContent('"funny" is not used as a moment. It stays under Keywords.');
+        await user.click(within(dialog).getByRole("button", { name: "Delete moment" }));
+
+        expect(await screen.findByText("No moments yet")).toBeInTheDocument();
+        expect(backend.keywords).toMatchObject([{ name: "funny", groups: ["artists"] }]);
+    });
+
+    test("says that renaming also changes the other kind", async ({ worker }) => {
+        const funny = { ...keywords[2], groups: ["artists" as const, "entertainment-highlights" as const] };
+        const { user } = renderPage(worker, [funny]);
+
+        await user.click(await screen.findByRole("button", { name: "Edit funny" }));
+
         const dialog = await screen.findByRole("dialog", { name: "Edit keyword" });
-        expect(within(dialog).getByRole("button", { name: "Artists" })).toBePressed();
-        await user.click(within(dialog).getByRole("button", { name: "Entertainment highlights" }));
-        await user.click(within(dialog).getByRole("button", { name: "Save keyword" }));
+        expect(within(dialog).getByRole("note")).toHaveTextContent('"funny" is also under Moments and is renamed there, too.');
+    });
 
-        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-        expect(backend.keywords.find((keyword) => keyword.name === "funny")?.groups).toEqual(["artists", "entertainment-highlights"]);
+    test("shows only the count of videos for topics", async ({ worker }) => {
+        const movies: KeywordDto = { id: 9, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 };
+        renderPage(worker, [movies], "/tags/topics", videosWith("movies", 2, 0, { artistId: null, entertainmentChannelId: 3 }));
+
+        const table = await screen.findByRole("table", { name: "Topics" });
+        expect(within(table).getByText("2 videos")).toBeInTheDocument();
+        expect(within(table).queryByText(/highlight/i)).not.toBeInTheDocument();
+    });
+
+    test("says when there is no such kind", async ({ worker }) => {
+        renderPage(worker, keywords, "/tags/typo");
+
+        expect(await screen.findByText("Tags not found")).toBeInTheDocument();
     });
 
     test("does not rename a keyword to one that already exists", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { user } = renderPage(worker);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Edit dramatic" }));
@@ -180,9 +239,7 @@ describe("KeywordsPage", () => {
     });
 
     test("deletes an unused keyword after asking", async ({ worker }) => {
-        const backend = createKeywordBackend([...keywords, { id: 4, name: "bickring", groups: ["artists" as const], videoCount: 0, highlightCount: 0 }]);
-        worker.use(...backend.handlers);
-        const { user } = renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const { user } = renderPage(worker, [...keywords, { id: 4, name: "bickring", groups: ["artists" as const], videoCount: 0, highlightCount: 0 }]);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Delete bickring" }));
@@ -194,17 +251,30 @@ describe("KeywordsPage", () => {
     });
 
     test("offers delete only for keywords that no video or highlight uses", async ({ worker }) => {
-        worker.use(...createKeywordBackend([
-            ...keywords,
-            { id: 4, name: "bickering", groups: ["artists" as const], videoCount: 0, highlightCount: 0 },
-            { id: 5, name: "teasing", groups: ["artists" as const], videoCount: 0, highlightCount: 2 },
-        ]).handlers);
-        renderWithQueryClient(<MemoryRouter><KeywordsPage /></MemoryRouter>);
+        const extra = ["bickering", "teasing"].map((name, index): KeywordDto => ({ id: index + 4, name, groups: ["artists"], videoCount: 0, highlightCount: 0 }));
+        const onlyOnHighlight = videosWith("teasing", 1, 1).map((video) => ({ ...video, keywords: [] }));
+        renderPage(worker, [...keywords, ...extra], "/tags/keywords", [...videos, ...onlyOnHighlight]);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         expect(within(table).getByRole("button", { name: "Delete bickering" })).toBeInTheDocument();
-        // "cool" is on one video, "teasing" only on highlights.
+        // "cool" is on one video, "teasing" only on a highlight.
         expect(within(table).queryByRole("button", { name: "Delete cool" })).not.toBeInTheDocument();
         expect(within(table).queryByRole("button", { name: "Delete teasing" })).not.toBeInTheDocument();
+    });
+});
+
+describe("TagsPage", () => {
+    test("opens each kind from a card with its count", async ({ worker }) => {
+        const movies: KeywordDto = { id: 9, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 };
+        const { user } = renderPage(worker, [...keywords, movies], "/tags");
+
+        const cards = within(screen.getByRole("list", { name: "Kinds of tags" }));
+        expect(await cards.findByRole("link", { name: /Keywords.*3 keywords/ })).toBeInTheDocument();
+        expect(cards.getByRole("link", { name: /Moments.*0 moments/ })).toBeInTheDocument();
+        await user.click(cards.getByRole("link", { name: /Topics.*1 topic/ }));
+
+        expect(await screen.findByRole("table", { name: "Topics" })).toBeInTheDocument();
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "Tags" })).toHaveAttribute("href", "/tags");
     });
 });

@@ -1,4 +1,4 @@
-import type { VideoDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 
 // Shared test data: one video of tripleS, as the backend returns it.
 export const testVideo: VideoDto = {
@@ -38,3 +38,21 @@ export const testVideo: VideoDto = {
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
+
+/** A highlight of `testVideo` without members, keywords and picture, unless overridden. */
+export function makeHighlight(overrides: Partial<VideoHighlightDto> = {}): VideoHighlightDto {
+    return {
+        id: 1,
+        videoId: 1,
+        description: null,
+        positionSeconds: 65,
+        endSeconds: null,
+        rating: null,
+        keywords: [],
+        members: [],
+        imageFile: null,
+        createdAt: "2026-01-01T00:00:00.000Z",
+        updatedAt: "2026-01-01T00:00:00.000Z",
+        ...overrides,
+    };
+}

@@ -127,7 +127,6 @@ describe("VideoDetailPage layout", () => {
     });
 
     test("the video card keeps its height next to a long highlights column", async ({ worker }) => {
-        await page.viewport(1920, 1000);
         const highlights = Array.from({ length: 6 }, (_, index) => ({
             id: index + 1,
             videoId: 1,
@@ -146,6 +145,7 @@ describe("VideoDetailPage layout", () => {
             ...createKeywordBackend([]).handlers,
             artistsHandler([tripleS]),
         );
+        await page.viewport(1920, 1000);
         renderVideoPage();
 
         const factsElement = await findFacts();

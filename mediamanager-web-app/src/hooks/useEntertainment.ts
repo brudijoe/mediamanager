@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { createEntertainmentChannel, deleteEntertainmentChannel, fetchEntertainmentChannels } from "@/api/entertainment";
+import { createEntertainmentChannel, deleteEntertainmentChannel, fetchEntertainmentChannels, updateEntertainmentChannel } from "@/api/entertainment";
 import { queryKeys } from "@/hooks/query-keys";
 
 // The videos name their channel of Entertainment, so they reload, too.
@@ -23,6 +23,15 @@ export function useCreateEntertainmentChannel() {
     return useMutation({
         mutationFn: createEntertainmentChannel,
         onSuccess: () => invalidateChannelsAndVideos(queryClient),
+    });
+}
+
+// The status changes nothing about its videos, so only the channels reload.
+export function useUpdateEntertainmentChannel() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: updateEntertainmentChannel,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
     });
 }
 

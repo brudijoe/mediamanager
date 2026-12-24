@@ -43,9 +43,15 @@ a video's details dialog ("Belongs to"); its saved videos appear on their own
 and need no artist. Its rating is the average of
 its rated videos; the channel's page lists them by the year they were
 published, like for artists. Its videos have topics
-(e.g. "movies"), which the channels can be filtered by; the Keywords page
-decides which keywords are topics. Adding a channel needs the
-YouTube Data API key.
+(e.g. "movies"), which the channels can be filtered by. Adding a channel needs
+the YouTube Data API key.
+
+## Tags
+
+Videos and highlights are tagged with words from three lists on the Tags page:
+keywords (what happens between the people, for artists), topics (what an
+Entertainment video is about) and moments (what happens in an Entertainment
+highlight). Each tag has a page with everything that uses it.
 
 ## Chrome extension: Mediamanager for YouTube
 
@@ -102,7 +108,7 @@ description ("Use highlight title").
   deleted.
 - Scenes are kept in the browser until they are sent, and they show up on
   YouTube's timeline. Sending saves them as highlights and adds the chosen
-  members to the video (it removes none). New keywords are added in
+  members to the video (it removes none). New tags are added in
   Mediamanager.
 
 A video that is not in Mediamanager yet is added when the details are saved
@@ -291,6 +297,7 @@ erDiagram
         int id PK
         text name
         text youtubeChannelId UK
+        text status
     }
     videos {
         int id PK

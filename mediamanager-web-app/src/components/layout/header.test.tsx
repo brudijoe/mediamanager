@@ -45,24 +45,24 @@ describe("Header", () => {
         expect(video).toHaveAttribute("target", "_blank");
     });
 
-    it("links the keywords and system pages next to the utilities, not in the main navigation", () => {
+    it("links the tags and system pages next to the utilities, not in the main navigation", () => {
         renderHeader();
 
         const navigation = screen.getByRole("navigation", { name: "Main categories" });
-        expect(within(navigation).queryByRole("link", { name: "Keywords" })).not.toBeInTheDocument();
+        expect(within(navigation).queryByRole("link", { name: "Tags" })).not.toBeInTheDocument();
         expect(within(navigation).queryByRole("link", { name: "System" })).not.toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Keywords" })).toHaveAttribute("href", "/keywords");
+        expect(screen.getByRole("link", { name: "Tags" })).toHaveAttribute("href", "/tags");
         expect(screen.getByRole("link", { name: "System" })).toHaveAttribute("href", "/system");
     });
 
-    it("shows the keywords link with a visible label and separates GitHub from the utilities", () => {
+    it("shows the tags link with a visible label and separates GitHub from the utilities", () => {
         renderHeader();
 
-        expect(screen.getByRole("link", { name: "Keywords" })).toHaveTextContent("Keywords");
+        expect(screen.getByRole("link", { name: "Tags" })).toHaveTextContent("Tags");
         expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
     });
 
-    it("shows entertainment, keywords, system and GitHub in the mobile menu", async () => {
+    it("shows entertainment, tags, system and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();
 
@@ -74,8 +74,8 @@ describe("Header", () => {
         expect(entertainment).toHaveAccessibleName("Entertainment");
         expect(entertainment).toHaveAttribute("href", "/entertainment");
         expect(links).toHaveLength(3);
-        expect(links[0]).toHaveAccessibleName("Keywords");
-        expect(links[0]).toHaveAttribute("href", "/keywords");
+        expect(links[0]).toHaveAccessibleName("Tags");
+        expect(links[0]).toHaveAttribute("href", "/tags");
         expect(links[1]).toHaveAccessibleName("System");
         expect(links[1]).toHaveAttribute("href", "/system");
         expect(links[2]).toHaveAccessibleName("GitHub repository");
@@ -110,13 +110,13 @@ describe("Header", () => {
         });
     });
 
-    it("closes the mobile menu when opening the keywords page", async () => {
+    it("closes the mobile menu when opening the tags page", async () => {
         const user = userEvent.setup();
         renderHeader();
 
         await user.click(screen.getByRole("button", { name: "Open menu" }));
         const menu = await screen.findByRole("dialog", { name: "Menu" });
-        await user.click(within(menu).getByRole("link", { name: "Keywords" }));
+        await user.click(within(menu).getByRole("link", { name: "Tags" }));
 
         await waitFor(() => {
             expect(screen.queryByRole("dialog", { name: "Menu" })).not.toBeInTheDocument();

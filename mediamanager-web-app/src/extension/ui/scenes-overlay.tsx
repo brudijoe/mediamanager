@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { highlightKeywordGroups, keywordNamesIn, videoKeywordGroups } from "@/lib/keyword-groups";
+import { tagFields } from "@/lib/tag-groups";
 import { videoPagePath } from "@/lib/video-page-path";
 import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
@@ -288,10 +288,17 @@ export function ScenesOverlay({
     const artistId = video?.artistId ?? chosenArtistId;
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
     const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
-    // The same choices as in the app: topics for Entertainment, keywords about people with an artist.
+    // The same choices as in the app: topics and moments for Entertainment, keywords with an artist.
     const belonging = { hasArtist: artistId !== null, inEntertainment: Boolean(video && video.entertainmentChannelId !== null) };
-    const videoKeywordNames = keywordNamesIn(loaded?.keywords ?? [], videoKeywordGroups(belonging));
-    const highlightKeywordNames = keywordNamesIn(loaded?.keywords ?? [], highlightKeywordGroups(belonging));
+    const tags = loaded?.keywords ?? [];
+
+    function videoTagFields(selected: string[], highlightTags: string[]) {
+        return tagFields({ item: "video", belonging, tags, selected, highlightTags });
+    }
+
+    function highlightTagFields(selected: string[]) {
+        return tagFields({ item: "highlight", belonging, tags, selected });
+    }
     let videoPageUrl: string | null = null;
     const videoPage = video && videoPagePath(video);
     if (appUrl && videoPage) {
@@ -534,7 +541,7 @@ export function ScenesOverlay({
                             artists={loaded.artists}
                             artistId={artistId}
                             artistField={artistField}
-                            keywords={videoKeywordNames}
+                            tagFieldsFor={videoTagFields}
                             memberIds={chosenMemberIds}
                             onMemberIdsChange={changeVideoMembers}
                             videoPageUrl={videoPageUrl}
@@ -557,7 +564,7 @@ export function ScenesOverlay({
                                 highlights={savedHighlights}
                                 playbackFor={(highlightId, start, end) => playbackFor(`highlight-${highlightId}`, start, end)}
                                 members={highlightMembers}
-                                keywords={highlightKeywordNames}
+                                tagFieldsFor={highlightTagFields}
                                 currentTime={() => player.currentTime()}
                                 durationSeconds={player.duration()}
                                 // The client's own function, the same on every render, so the picture loads once.
@@ -575,7 +582,7 @@ export function ScenesOverlay({
                                         key={scene.id}
                                         scene={scene}
                                         members={highlightMembers}
-                                        keywords={highlightKeywordNames}
+                                        tagFieldsFor={highlightTagFields}
                                         onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
                                         playback={playbackFor(`scene-${scene.id}`, scene.start, scene.end)}

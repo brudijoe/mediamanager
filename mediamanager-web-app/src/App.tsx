@@ -1,8 +1,10 @@
 import { Routes, Route, Navigate } from "react-router";
 import { RootLayout } from "@/components/layout/root-layout";
 import { VideosPage } from "@/routes/videos/videos-page";
-import { KeywordPage } from "@/routes/keywords/keyword-page";
-import { KeywordsPage } from "@/routes/keywords/keywords-page";
+import { OldKeywordRedirect } from "@/routes/tags/old-keyword-redirect";
+import { TagGroupPage } from "@/routes/tags/tag-group-page";
+import { TagPage } from "@/routes/tags/tag-page";
+import { TagsPage } from "@/routes/tags/tags-page";
 import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { CoverageYearPage } from "@/routes/coverage/coverage-year-page";
 import { BackupPage } from "@/routes/system/backup-page";
@@ -41,8 +43,12 @@ function App() {
       <Route element={<RootLayout />}>
         <Route index element={<Navigate to="/videos" replace />} />
         <Route path="videos" element={<VideosPage />} />
-        <Route path="keywords" element={<KeywordsPage />} />
-        <Route path="keywords/:keyword" element={<KeywordPage />} />
+        <Route path="tags" element={<TagsPage />} />
+        <Route path="tags/:group" element={<TagGroupPage />} />
+        <Route path="tags/:group/:tag" element={<TagPage />} />
+        {/* Links from before the Tags page (ADR 0038). */}
+        <Route path="keywords" element={<Navigate to="/tags" replace />} />
+        <Route path="keywords/:keyword" element={<OldKeywordRedirect />} />
         <Route path="system" element={<SystemPage />} />
         <Route path="system/status" element={<SystemStatusPage />} />
         <Route path="system/storage" element={<StoragePage />} />
@@ -55,7 +61,7 @@ function App() {
         <Route path="coverage" element={<OldCoverageRedirect />} />
         <Route path="coverage/:year" element={<OldCoverageRedirect />} />
         {/* Old URL, kept so bookmarks still work. */}
-        <Route path="videos/keywords" element={<Navigate to="/keywords" replace />} />
+        <Route path="videos/keywords" element={<Navigate to="/tags" replace />} />
 
         {/* Artists routes with slug-based routing */}
         <Route path="artists" element={<ArtistsPage />} />

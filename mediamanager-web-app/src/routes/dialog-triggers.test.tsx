@@ -5,6 +5,7 @@ import { Header } from "@/components/layout/header";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { createEntertainmentBackend } from "@/testing/msw/entertainment";
+import { createKeywordBackend } from "@/testing/msw/keywords";
 import { healthHandler, operational } from "@/testing/msw/health";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
@@ -30,6 +31,7 @@ describe("dialog triggers", () => {
             ...createAlbumBackend([]).handlers,
             ...createVideoBackend([]).handlers,
             ...createEntertainmentBackend([]).handlers,
+            ...createKeywordBackend([]).handlers,
             artistsHandler([makeArtist()]),
         );
         const { user, queryClient } = renderWithQueryClient(<Page />);

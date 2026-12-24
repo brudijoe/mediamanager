@@ -95,6 +95,26 @@ describe('entertainment channels', () => {
         assert.equal(response.status, 400);
     });
 
+    it('adds a channel as active and changes only its status', async () => {
+        const channel = await addChannel();
+        assert.equal(channel.status, 'active');
+
+        const response = await jsonRequest(`/entertainment-channels/${channel.id}`, 'PATCH', { status: 'inactive', url: 'https://www.youtube.com/@other' });
+
+        assert.equal(response.status, 200);
+        const [saved] = await testDb.select().from(entertainmentChannelsTable);
+        assert.equal(saved.status, 'inactive');
+        // The link cannot be edited.
+        assert.equal(saved.url, BEHAIND.url);
+    });
+
+    it('rejects an unknown status and an unknown channel', async () => {
+        const channel = await addChannel();
+
+        assert.equal((await jsonRequest(`/entertainment-channels/${channel.id}`, 'PATCH', { status: 'disbanded' })).status, 400);
+        assert.equal((await jsonRequest('/entertainment-channels/99', 'PATCH', { status: 'inactive' })).status, 404);
+    });
+
     it('deletes a channel but keeps its videos', async () => {
         const channel = await addChannel();
         await addVideo();

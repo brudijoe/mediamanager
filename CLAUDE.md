@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -202,12 +202,14 @@ old code.
   `--radius`.
 - **Status labels / tags:** use `Badge` with its variants instead of
   hand-styled `<span>`s.
-- **Members and keywords** always look the same: a `Badge`, members
-  `variant="outline"`, keywords `variant="secondary"` (`MemberBadges`,
-  `KeywordBadges` on the video page). Which ones are
-  offered depends on the keyword's groups (`lib/keyword-groups.ts`, ADR 0036):
-  "Topics" for Entertainment videos, others for their highlights, and those
-  about people for everything with an artist. Choosing them (video and highlight
+- **Members and tags** always look the same: a `Badge`, members
+  `variant="outline"`, tags `variant="secondary"` (`MemberBadges`,
+  `TagRows` on the video page). There are three kinds of tags (ADR 0038):
+  "Topics" for Entertainment videos, "Moments" for their highlights, and
+  "Keywords" for everything with an artist. The API calls each one a keyword
+  with groups (ADR 0036); `lib/tag-groups.ts` holds the names and decides
+  which fields a video or highlight gets (`tagFields`). App and extension
+  show them with `TagFieldSets`. Choosing them (video and highlight
   dialogs, extension) uses the same badges as buttons with `ChoiceChips`
   from `@/components/common/choice-chips`; a chosen one is filled
   (`default`). The extension's status and the rating (`RatingChoice` from
@@ -230,7 +232,7 @@ old code.
   navigation or the active tab already says.
 - **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
   Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. Keywords and System do the same, but also show their name as a
+  the name. Tags and System do the same, but also show their name as a
   breadcrumb, like the pages below them (on a phone they are only in the
   menu). `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
@@ -298,7 +300,8 @@ old code.
   or badge, so all rows have the same distance (`fact-rows.layout.test.tsx`);
   a badge that may wrap uses `py-px` to stay that high. A video's rows are in
   the order Description, Rating, Channel, Video title, Published, Members,
-  Keywords. Its description is only that row, not a big title above (`titleHidden`,
+  then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
+  an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
   `sr-only` h1), so the rows are as high as the thumbnail; a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
@@ -414,10 +417,11 @@ old code.
   use `unknown`). Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
   keep them. A keyword badge opens that search (`artistSearchPath`): a video's
   keywords the videos, a highlight's the highlights; old
-  `/artists/…/keywords/…` links go to the videos' search. The Keywords table's
-  badges open the keyword's own page instead (`keywordPath`, `/keywords/funny`):
+  `/artists/…/keywords/…` links go to the videos' search. Topics,
+  moments, tags of a video without an artist and the badges in the tables of
+  the Tags page open the tag's own page instead (`tagPath`, `/tags/topics/movies`):
   every video and highlight that uses it, whoever the artist is, to find where
-  a keyword has to be removed before it can be deleted. Row lists across
+  a tag has to be removed before it can be deleted. Row lists across
   artists leave out `artistName`, so each row names its artist.
   Music's "Import releases" is the header's action left of "Filters";
   below `sm:` it says only "Import", so it fits next to the breadcrumb.
@@ -426,7 +430,8 @@ old code.
   "Artists", laid out like the artists page (search, `SectionCard`s). A card
   shows the average rating of its seen videos (`averageRating` in
   `lib/seen-videos.ts`), the best channel first. A channel's page
-  (`ChannelMediaCard`, shared with the artist's channels) lists "All videos"
+  (`ChannelMediaCard`, shared with the artist's channels, with edit and delete;
+  only its status can be edited, active or inactive) lists "All videos"
   and one `LinkBox` per year of publication, each with its average; a year is
   one list, like an artist's (ADR 0037). No change of a rating ("−2.0") and no
   months: both confused. A channel's topics (badges on its card, the "Filters"
@@ -439,6 +444,14 @@ old code.
   `hooks/useEntertainment.ts` and `lib/entertainment-paths.ts`, and shared
   components get props instead of importing from there (the details dialog is
   the exception: it adds the channel).
+- **Tags pages** (`/tags`, ADR 0038), under `routes/tags/`: the overview is
+  built like System's, one `SectionCard` per kind (`TAG_GROUPS`) in the color of
+  the content it is for (`tagGroupLooks`): keywords violet (artists), topics
+  orange (Entertainment), moments yellow (highlights). A kind's
+  page (`/tags/moments`) is its table with "Add moment"; the page decides the
+  kind, so the form only asks for the name. It counts only the use as this
+  kind (`tagUsage`), and the trash icon takes a tag of two kinds out of this
+  one only. Old `/keywords` links are sent to the new pages.
 - **System page** (`/system`, ADR 0029): facts for the developer, not for
   daily use, built like an artist's page: the breadcrumb "System" alone
   (`sr-only` h1), so nothing changes its look when "› Status" joins it, and one
@@ -461,7 +474,7 @@ old code.
   other, on every screen. Facts are `SystemFact`s in a `SystemCard`
   (`@/components/common/system-card`): muted label at the left edge, value at
   the right edge, without icons, a line between the rows and a hover
-  background like in a table. The lines are inset by 8px like in the keyword
+  background like in a table. The lines are inset by 8px like in the tags
   table, never edge to edge. No title on a page with only one card
   (the breadcrumb names it); a hint goes below the rows as an `InfoAlert` or
   `WarningAlert` in a `SystemNote`, never as plain gray text. Coverage and Tests share `WeekTable` (`routes/coverage/week-table.tsx`);
@@ -473,7 +486,7 @@ old code.
   look alike, and Artists links to both. Four do not fit a phone's header, so
   Entertainment is a row of the menu there. Every header link has its icon
   right of the label (`size-4`): the main pages the same icons as the
-  artist's sections (`Video`, `Music`, `Users`), like Keywords; System shows
+  artist's sections (`Video`, `Music`, `Users`), like Tags; System shows
   the status dot (traffic light) in place of an icon.
 - **First row:** the first row of every page is 32px high, as high as a
   search field: `DetailBreadcrumb` has `min-h-8`, so a breadcrumb alone, with
@@ -481,7 +494,7 @@ old code.
   nothing jumps when the user moves between pages. On Videos and Music the
   first row is the `StatusSection` heading (`min-h-8`, 12px above the cards
   like the toolbar's `space-y-3`); their loading state keeps its place with
-  `StatusSectionSkeleton`. Keywords shows its breadcrumb and "Add keyword"
+  `StatusSectionSkeleton`. A kind of tags shows its breadcrumb and "Add topic"
   in one `Toolbar`. Keep it that way: no
   taller control (`size="lg"`, a second line) in the first row on desktop.
 - **Spacing:** pages use `space-y-3` between their rows (first row, cards,
@@ -494,8 +507,8 @@ old code.
   (built on shadcn's `Empty`) for pages and sections, e.g.
   `<EmptyState icon={Video} color="videos" title="No videos yet" />`. Icons:
   the content's icon in its color for missing content (`Video`, `Sparkles`
-  for highlights, `Music`, `Tv`, `Users`, `Network`; `Tags` for keywords,
-  gray), `SearchX` for "no search results",
+  for highlights, `Music`, `Tv`, `Users`, `Network`; a kind of tags has its
+  own, `tagGroupLooks`), `SearchX` for "no search results",
   `CircleAlert` for "not found", `Construction` for placeholders. Small hints
   inside an already bordered box (table row, dialog) stay plain
   `text-sm text-muted-foreground` text.

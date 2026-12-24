@@ -13,6 +13,7 @@ import { fetchYouTubeDataApiChannelInfo, type YouTubeDataApiChannelInfo } from '
 const app = new Hono();
 
 const newChannelSchema = z.object({ url: youtubeChannelUrl });
+const channelStatusSchema = z.object({ status: z.enum(['active', 'inactive']) });
 
 async function findByYouTubeChannelId(youtubeChannelId: string) {
     const [channel] = await db
@@ -66,6 +67,22 @@ app.post('/', youtubeRateLimit, jsonBody(newChannelSchema, 'Please provide a val
         return context.json(alreadyAddedError(sameChannel.id), 409);
     }
     return context.json(channel, 201);
+});
+
+// Only the status: the link belongs to the channel it was added with. Another channel is added, not edited.
+app.patch('/:id', idParams(['id'], 'YouTube channel not found.'), jsonBody(channelStatusSchema, 'Please provide a valid status.'), async (context) => {
+    const { id } = context.req.valid('param');
+    const { status } = context.req.valid('json');
+
+    const [channel] = await db
+        .update(entertainmentChannelsTable)
+        .set({ status })
+        .where(eq(entertainmentChannelsTable.id, id))
+        .returning();
+    if (!channel) {
+        return context.json({ error: 'YouTube channel not found.' }, 404);
+    }
+    return context.json(channel);
 });
 
 // Only the channel is removed: its videos stay, and they are back once it is added again.

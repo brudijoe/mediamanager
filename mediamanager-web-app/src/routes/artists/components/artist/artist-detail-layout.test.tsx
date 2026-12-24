@@ -24,6 +24,7 @@ import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
 import { createVideoBackend } from "@/testing/msw/videos";
+import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import type { AlbumDto, VideoDto, VideoHighlightDto } from "@/types/types";
@@ -79,7 +80,7 @@ function startBackend(
     { artists = [tripleS], videos = [], albums = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[]; albums?: AlbumDto[] } = {},
 ) {
     const artistBackend = createArtistBackend(artists);
-    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers, ...createKeywordBackend([]).handlers);
     return artistBackend;
 }
 

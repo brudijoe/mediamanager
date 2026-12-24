@@ -7,12 +7,15 @@ import { DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
 import { RatingBadge } from "@/components/common/rating-badge";
+import { Badge } from "@/components/ui/badge";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { entertainmentYearPath } from "@/lib/entertainment-paths";
-import { KeywordBadges } from "@/routes/artists/components/videos/keyword-badges";
+import { TagBadges } from "@/routes/artists/components/videos/tag-badges";
 import { groupByPublishedYear } from "@/lib/published-year";
 import { averageRating, isSeen } from "@/lib/seen-videos";
+import { tagPath } from "@/lib/slug";
 import { DeleteChannelButton } from "./components/delete-channel-button";
+import { EditChannelDialog } from "./components/edit-channel-dialog";
 import { SeenVideoRows, SeenVideosMeta } from "./components/seen-video-rows";
 import { channelPageParents, useChannelContext } from "./channel-context";
 import { topicsOf, useTopicNames } from "./topics";
@@ -25,6 +28,10 @@ export function EntertainmentChannelPage() {
     const [allOpen, setAllOpen] = useState(false);
 
     const seenVideos = videos.filter(isSeen);
+    let status = <Badge>Active</Badge>;
+    if (channel.status === "inactive") {
+        status = <Badge variant="secondary">Inactive</Badge>;
+    }
 
     let content = <EmptyState icon={Video} color="videos" title="No seen videos yet" />;
     if (seenVideos.length > 0) {
@@ -57,10 +64,16 @@ export function EntertainmentChannelPage() {
             <DetailBreadcrumb parents={channelPageParents} current={channel.name} />
             <ChannelMediaCard
                 channel={channel}
-                actions={<DeleteChannelButton channel={channel} onDeleted={() => navigate("/entertainment", { replace: true })} />}
+                actions={(
+                    <>
+                        <EditChannelDialog channel={channel} />
+                        <DeleteChannelButton channel={channel} onDeleted={() => navigate("/entertainment", { replace: true })} />
+                    </>
+                )}
             >
                 <DetailRow label="Rating"><RatingBadge rating={averageRating(seenVideos)} /></DetailRow>
-                <DetailRow label="Topics"><KeywordBadges artistName={null} keywords={topicsOf(seenVideos, topicNames)} /></DetailRow>
+                <DetailRow label="Status">{status}</DetailRow>
+                <DetailRow label="Topics"><TagBadges names={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
             </ChannelMediaCard>
             {content}
         </div>

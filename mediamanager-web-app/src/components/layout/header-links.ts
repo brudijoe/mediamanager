@@ -2,8 +2,8 @@ import { Clapperboard, Music, Users, Video } from "lucide-react";
 
 export const GITHUB_URL = "https://github.com/brudijoe/mediamanager";
 
-// Keywords are used by videos and artists, but rarely, so they sit next to the utilities, not in the main navigation.
-export const KEYWORDS_PATH = "/keywords";
+// Tags (keywords, topics, moments) are used by videos and artists, but rarely, so they sit next to the utilities, not in the main navigation.
+export const TAGS_PATH = "/tags";
 
 // Facts for the developer (status, storage, the Pi, coverage, tests), not for daily use, so it
 // sits with the utilities too. Its sections are in routes/system/system-paths.ts.

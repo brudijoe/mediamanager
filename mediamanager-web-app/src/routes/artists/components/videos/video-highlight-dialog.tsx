@@ -6,7 +6,7 @@ import { Plus, Pencil } from "lucide-react";
 import type { VideoDto, VideoHighlightDto, HighlightInput } from "@/types/types";
 import { Button } from "@/components/ui/button";
 import { ChoiceChips } from "@/components/common/choice-chips";
-import { KeywordChips } from "@/components/common/keyword-chips";
+import { TagChoice } from "@/components/common/tag-choice";
 import { RatingChoice } from "@/components/common/rating-choice";
 import {
     Dialog,
@@ -18,7 +18,6 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { InfoAlert } from "@/components/common/info-alert";
 import { WarningAlert } from "@/components/common/warning-alert";
-import { highlightKeywordGroups } from "@/lib/keyword-groups";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { followMembersAndKeywords, formatHighlightTime, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
@@ -291,14 +290,12 @@ export function VideoHighlightDialog({
                         withSkip={false}
                     />
                 </FieldSet>
-                <FieldSet className="gap-2">
-                    <FieldLegend variant="label">Keywords</FieldLegend>
-                    <KeywordChips
-                        groups={highlightKeywordGroups({ hasArtist, inEntertainment })}
-                        selected={keywords}
-                        onChange={(next) => changeChoice(memberIds, next)}
-                    />
-                </FieldSet>
+                <TagChoice
+                    item="highlight"
+                    belonging={{ hasArtist, inEntertainment }}
+                    selected={keywords}
+                    onChange={(next) => changeChoice(memberIds, next)}
+                />
                 <Field className="gap-2">
                     <FieldLabel htmlFor={`highlight-description-${idSuffix}`}>
                         Description

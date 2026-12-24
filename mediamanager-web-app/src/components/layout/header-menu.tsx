@@ -6,7 +6,7 @@ import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDot } from "@/components/system-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ENTERTAINMENT_LINK, GITHUB_URL, KEYWORDS_PATH, SYSTEM_PATH } from "./header-links";
+import { ENTERTAINMENT_LINK, GITHUB_URL, SYSTEM_PATH, TAGS_PATH } from "./header-links";
 
 const menuRowClassName =
   "flex w-full items-center justify-between border-b border-border py-3 pr-2 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted";
@@ -57,11 +57,11 @@ export function HeaderMenu() {
           </Link>
 
           <Link
-            to={KEYWORDS_PATH}
+            to={TAGS_PATH}
             className={menuRowClassName}
             onClick={() => setIsMenuOpen(false)}
           >
-            Keywords
+            Tags
             <Tags className="size-4" aria-hidden="true" />
           </Link>
 

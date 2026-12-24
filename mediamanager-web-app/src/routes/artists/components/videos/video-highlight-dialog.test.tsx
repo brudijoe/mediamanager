@@ -148,7 +148,7 @@ describe("VideoHighlightDialog", () => {
         expect(within(reopened).getByRole("button", { name: "SooMin" })).toBePressed();
     });
 
-    test("offers other keywords and no members for an Entertainment video without an artist", async ({ worker }) => {
+    test("offers moments and no members for an Entertainment video without an artist", async ({ worker }) => {
         const { user } = renderDialog(worker, {
             video: { ...video, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 },
         });
@@ -159,9 +159,9 @@ describe("VideoHighlightDialog", () => {
         ]).handlers);
 
         await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
-        const keywords = within(await screen.findByRole("group", { name: "Keywords" }));
-        expect(await keywords.findByRole("button", { name: "fun fact" })).toBeInTheDocument();
-        expect(keywords.getAllByRole("button")).toHaveLength(1);
+        const moments = within(await screen.findByRole("group", { name: "Moments" }));
+        expect(await moments.findByRole("button", { name: "fun fact" })).toBeInTheDocument();
+        expect(moments.getAllByRole("button")).toHaveLength(1);
         expect(screen.queryByRole("group", { name: "Members" })).not.toBeInTheDocument();
     });
 

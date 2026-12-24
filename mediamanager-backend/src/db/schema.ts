@@ -93,6 +93,8 @@ export const entertainmentChannelsTable = pgTable('entertainment_channels', {
     youtubeChannelId: text('youtube_channel_id').notNull(),
     // The channel's picture on the Pi, like youtubeChannelsTable.imageFile.
     imageFile: text(),
+    // 'active' or 'inactive' (it uploads nothing new), like artistsTable.status.
+    status: text().notNull().default('active'),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

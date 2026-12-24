@@ -1,4 +1,4 @@
-import type { KeywordGroup } from "@/lib/keyword-groups";
+import type { TagGroup } from "@/lib/tag-groups";
 import { describe, expect, it } from "vitest";
 import type { ReactElement } from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -99,7 +99,7 @@ function createPlayer(time = 565) {
 
 type SetupOptions = {
     /** Keywords that are not only for artists. */
-    keywordGroups?: Record<string, KeywordGroup[]>;
+    keywordGroups?: Record<string, TagGroup[]>;
     videos?: Video[];
     scenes?: Scene[];
     open?: boolean;
@@ -1062,10 +1062,18 @@ describe("ScenesOverlay video details", () => {
         setup({ videos: [createVideo({ entertainmentChannelId: 3 })], keywordGroups: { funny: ["topics"] } });
         const panel = await detailsPanel();
 
-        await openSection(panel, "Keywords");
+        await openSection(panel, "Topics");
 
         expect(within(panel).getByRole("button", { name: "funny" })).toBeInTheDocument();
         expect(within(panel).queryByRole("button", { name: "bickering" })).not.toBeInTheDocument();
+    });
+
+    it("offers moments for the scenes of an Entertainment video", async () => {
+        setup({ videos: [createVideo({ entertainmentChannelId: 3 })], scenes: [scene], keywordGroups: { funny: ["entertainment-highlights"] } });
+
+        const moments = await screen.findByRole("group", { name: "Moments" });
+        expect(within(moments).getByRole("button", { name: "funny" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "bickering" })).not.toBeInTheDocument();
     });
 
     it("asks for no artist when the video's channel is in Entertainment", async () => {

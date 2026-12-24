@@ -24,8 +24,8 @@ describe("Header layout", () => {
         const artists = screen.getByRole("link", { name: "Artists" }).getBoundingClientRect();
         // The last main page must not run into the utilities.
         const entertainment = screen.getByRole("link", { name: "Entertainment" }).getBoundingClientRect();
-        const keywords = screen.getByRole("link", { name: "Keywords" }).getBoundingClientRect();
-        expect(keywords.left).toBeGreaterThanOrEqual(entertainment.right);
+        const tags = screen.getByRole("link", { name: "Tags" }).getBoundingClientRect();
+        expect(tags.left).toBeGreaterThanOrEqual(entertainment.right);
         const system = screen.getByRole("link", { name: "System" }).getBoundingClientRect();
         expect(Math.abs(system.top + system.height / 2 - (artists.top + artists.height / 2))).toBeLessThan(2);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
