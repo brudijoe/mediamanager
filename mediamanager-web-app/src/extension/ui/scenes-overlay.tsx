@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { highlightKeywordGroups, keywordNamesIn, videoKeywordGroups } from "@/lib/keyword-groups";
 import { videoPagePath } from "@/lib/video-page-path";
 import type { Api } from "../lib/api";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
@@ -15,7 +16,7 @@ import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scen
 import { saveDetails, type EditedDetails } from "../lib/save-details";
 import { addMissingMembers, sendPicture, sendScenes } from "../lib/send";
 import type { DraftStore, VideoDraft } from "../lib/storage";
-import type { Artist, HighlightInput, Member, Video } from "../lib/types";
+import type { Artist, HighlightInput, Keyword, Member, Video } from "../lib/types";
 import type { SceneCommand } from "../view-state";
 import { ArtistPicker } from "./artist-picker";
 import { MoveHandle } from "./move-handle";
@@ -83,7 +84,7 @@ type Loaded = {
     /** Null when the video is not in Mediamanager yet. */
     video: Video | null;
     artists: Artist[];
-    keywords: string[];
+    keywords: Keyword[];
 };
 
 function errorText(error: unknown): string {
@@ -199,11 +200,7 @@ export function ScenesOverlay({
     const videoKey = overlayQueryKeys.video(youtubeId);
     const videoQuery = useQuery({ queryKey: videoKey, queryFn: () => api.findVideo(youtubeId) });
     const artistsQuery = useQuery({ queryKey: overlayQueryKeys.artists, queryFn: api.getArtists });
-    const keywordsQuery = useQuery({
-        queryKey: overlayQueryKeys.keywords,
-        queryFn: api.getKeywords,
-        select: (keywords) => keywords.map((keyword) => keyword.name),
-    });
+    const keywordsQuery = useQuery({ queryKey: overlayQueryKeys.keywords, queryFn: api.getKeywords });
     const dataQueries = [videoQuery, artistsQuery, keywordsQuery];
 
     // Shown once all three arrived; a failed reload keeps what was loaded before.
@@ -291,6 +288,10 @@ export function ScenesOverlay({
     const artistId = video?.artistId ?? chosenArtistId;
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
     const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
+    // The same choices as in the app: topics for Entertainment, keywords about people with an artist.
+    const belonging = { hasArtist: artistId !== null, inEntertainment: Boolean(video && video.entertainmentChannelId !== null) };
+    const videoKeywordNames = keywordNamesIn(loaded?.keywords ?? [], videoKeywordGroups(belonging));
+    const highlightKeywordNames = keywordNamesIn(loaded?.keywords ?? [], highlightKeywordGroups(belonging));
     let videoPageUrl: string | null = null;
     const videoPage = video && videoPagePath(video);
     if (appUrl && videoPage) {
@@ -533,7 +534,7 @@ export function ScenesOverlay({
                             artists={loaded.artists}
                             artistId={artistId}
                             artistField={artistField}
-                            keywords={loaded.keywords}
+                            keywords={videoKeywordNames}
                             memberIds={chosenMemberIds}
                             onMemberIdsChange={changeVideoMembers}
                             videoPageUrl={videoPageUrl}
@@ -556,7 +557,7 @@ export function ScenesOverlay({
                                 highlights={savedHighlights}
                                 playbackFor={(highlightId, start, end) => playbackFor(`highlight-${highlightId}`, start, end)}
                                 members={highlightMembers}
-                                keywords={loaded?.keywords ?? []}
+                                keywords={highlightKeywordNames}
                                 currentTime={() => player.currentTime()}
                                 durationSeconds={player.duration()}
                                 // The client's own function, the same on every render, so the picture loads once.
@@ -574,7 +575,7 @@ export function ScenesOverlay({
                                         key={scene.id}
                                         scene={scene}
                                         members={highlightMembers}
-                                        keywords={loaded?.keywords ?? []}
+                                        keywords={highlightKeywordNames}
                                         onChange={(changes) => setDraft(withScenes((current) => updateScene(current, scene.id, changes)))}
                                         onRemove={() => setDraft(withScenes((current) => removeScene(current, scene.id)))}
                                         playback={playbackFor(`scene-${scene.id}`, scene.start, scene.end)}

@@ -432,8 +432,8 @@ export interface paths {
         delete: operations["deleteKeyword"];
         options?: never;
         head?: never;
-        /** Rename a keyword on the keyword list, every video and every highlight */
-        patch: operations["renameKeyword"];
+        /** Change a keyword's groups, or rename it also on every video and every highlight */
+        patch: operations["updateKeyword"];
         trace?: never;
     };
     "/health": {
@@ -517,20 +517,28 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description Where a keyword is offered (ADR 0036): on videos and highlights with an artist, as the topic of an Entertainment video, or on highlights of Entertainment videos.
+         * @enum {string}
+         */
+        KeywordGroup: "artists" | "topics" | "entertainment-highlights";
         KeywordInput: {
+            groups: components["schemas"]["KeywordGroup"][];
             /** @description Saved trimmed and in lowercase. */
             name: string;
         };
         Keyword: {
             id: number;
             name: string;
+            groups: components["schemas"]["KeywordGroup"][];
             /** @description Videos with the keyword on the video or on one of its highlights. */
             videoCount: number;
             highlightCount: number;
         };
-        RenamedKeyword: {
+        UpdatedKeyword: {
             id: number;
             name: string;
+            groups: components["schemas"]["KeywordGroup"][];
         };
         KeywordList: {
             keywords: components["schemas"]["Keyword"][];
@@ -2592,7 +2600,7 @@ export interface operations {
                     "application/json": components["schemas"]["Keyword"];
                 };
             };
-            /** @description Invalid keyword name */
+            /** @description Invalid keyword name, or no group */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -2668,7 +2676,7 @@ export interface operations {
             };
         };
     };
-    renameKeyword: {
+    updateKeyword: {
         parameters: {
             query?: never;
             header?: never;
@@ -2683,16 +2691,16 @@ export interface operations {
             };
         };
         responses: {
-            /** @description Keyword renamed */
+            /** @description Keyword saved */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RenamedKeyword"];
+                    "application/json": components["schemas"]["UpdatedKeyword"];
                 };
             };
-            /** @description Invalid keyword name */
+            /** @description Invalid keyword name, or no group */
             400: {
                 headers: {
                     [name: string]: unknown;

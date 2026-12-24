@@ -10,12 +10,10 @@ import { useVideos } from "@/hooks/useVideos";
 import { countVideosPerMember } from "@/lib/usage-order";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { KeywordChips } from "@/components/common/keyword-chips";
 import { getHighlightKeywords } from "@/lib/video-keywords";
 import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import {
     Field,
-    FieldDescription,
     FieldError,
     FieldLabel,
     FieldLegend,
@@ -30,6 +28,7 @@ import { ArtistCombobox } from "@/components/common/artist-combobox";
 import { findArtistByChannelName } from "@/lib/artist-by-channel";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
+import { VideoKeywordFields } from "./video-keyword-fields";
 import { VideoMemberGroup } from "./video-member-group";
 import { VideoSectionField, type VideoSection } from "./video-section-field";
 import { RatingChoice } from "@/components/common/rating-choice";
@@ -348,19 +347,13 @@ export function DialogVideoDetails({
                         onValueChange={setRating}
                     />
                 </FieldSet>
-                <FieldSet className="gap-2">
-                    <FieldLegend variant="label">Keywords</FieldLegend>
-                    <KeywordChips
-                        selected={keywords}
-                        onChange={setKeywords}
-                        lockedKeywords={highlightKeywords}
-                    />
-                    {highlightKeywords.length > 0 && (
-                        <FieldDescription>
-                            Keywords of highlights are added automatically and can only be changed there.
-                        </FieldDescription>
-                    )}
-                </FieldSet>
+                <VideoKeywordFields
+                    selected={keywords}
+                    onChange={setKeywords}
+                    highlightKeywords={highlightKeywords}
+                    hasArtist={artistIdNumber !== null}
+                    inEntertainment={belongsToEntertainment}
+                />
                 <Field>
                     <FieldLabel htmlFor={`video-description-${video.id}`}>Description</FieldLabel>
                     {/* Empty shows the YouTube title, which the placeholder names. */}

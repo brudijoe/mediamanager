@@ -42,7 +42,7 @@ type VideoDetailsPanelProps = {
     artistId: number | null;
     /** The artist picker above the panel; a missing artist moves the focus there. */
     artistField: RefObject<HTMLElement | null>;
-    /** All keywords of Mediamanager. */
+    /** The keywords that fit the video. */
     keywords: string[];
     /** The members in the video; the scenes offer only these. */
     memberIds: number[];
@@ -100,6 +100,8 @@ export function VideoDetailsPanel({
     const [videoKeywords, setVideoKeywords] = useState(
         (video?.keywords ?? []).filter((keyword) => !highlightKeywords.includes(keyword)),
     );
+    // Chosen ones stay visible although they are in another group, so they can be removed.
+    const keywordNames = [...new Set([...keywords, ...videoKeywords, ...highlightKeywords])];
     const [showErrors, setShowErrors] = useState(false);
     // On success the overlay builds the panel anew from the saved video (its `key`).
     const saving = useMutation({ mutationFn: onSave });
@@ -308,10 +310,10 @@ export function VideoDetailsPanel({
                 {openSection === "keywords" && (
                     <FieldSet className="gap-2">
                         <FieldLegend className="sr-only">Keywords</FieldLegend>
-                        {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
+                        {keywordNames.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
                         <ChoiceChips
                             kind="keyword"
-                            options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
+                            options={keywordNames.map((keyword) => ({ value: keyword, label: keyword }))}
                             selected={videoKeywords}
                             locked={highlightKeywords}
                             onToggle={(keyword) => setVideoKeywords((current) => toggleItem(current, keyword))}

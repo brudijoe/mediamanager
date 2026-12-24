@@ -1,11 +1,12 @@
+import type { KeywordDto } from "@/api/keywords";
 import { describe, expect, it } from "vitest";
 import { DEFAULT_KEYWORD_SORT, nextKeywordSort, sortKeywords } from "./keyword-sort";
 
-const keywords = [
-    { id: 1, name: "cool", videoCount: 1, highlightCount: 0 },
-    { id: 2, name: "dramatic", videoCount: 3, highlightCount: 5 },
-    { id: 3, name: "funny", videoCount: 91, highlightCount: 7 },
-    { id: 4, name: "sad", videoCount: 3, highlightCount: 1 },
+const keywords: KeywordDto[] = [
+    { id: 1, name: "cool", groups: ["artists"], videoCount: 1, highlightCount: 0 },
+    { id: 2, name: "dramatic", groups: ["artists"], videoCount: 3, highlightCount: 5 },
+    { id: 3, name: "funny", groups: ["artists"], videoCount: 91, highlightCount: 7 },
+    { id: 4, name: "sad", groups: ["artists"], videoCount: 3, highlightCount: 1 },
 ];
 
 function names(sorted: typeof keywords) {

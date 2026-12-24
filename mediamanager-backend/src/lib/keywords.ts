@@ -17,6 +17,12 @@ export const DEFAULT_KEYWORDS = [
 export const MAX_KEYWORD_LENGTH = 40;
 
 /**
+ * Where a keyword is offered (ADR 0036): on videos and highlights with an artist, as the
+ * topic of an Entertainment video, or on highlights of Entertainment videos.
+ */
+export const KEYWORD_GROUPS = ['artists', 'topics', 'entertainment-highlights'] as const;
+
+/**
  * Cleans up a keyword typed by the user: trimmed, lowercase, single spaces.
  * Returns null when nothing usable is left.
  * Lowercase keeps "Funny" and "funny" from becoming two keywords.

@@ -1,6 +1,6 @@
 # 0035: Entertainment lists channels, rated by their videos
 
-- **Status:** Accepted
+- **Status:** Accepted; years by publication, without months and changes of the rating, since [0037](./0037-entertainment-years-by-publication.md)
 - **Date:** 2026-12-24
 
 ## Context
@@ -36,7 +36,7 @@ to remove.
 
 ## How to remove it
 
-The shared parts (`seen-videos.ts`, `AverageRating`, `ChannelMediaCard`,
+The shared parts (`seen-videos.ts`, `ChannelMediaCard`,
 `VideoDetails`) know nothing about Entertainment and can stay.
 
 1. First give watched videos without an artist the status `archived`, or they

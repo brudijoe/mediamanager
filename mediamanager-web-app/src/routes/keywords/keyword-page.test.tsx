@@ -39,9 +39,9 @@ function renderAt(worker: SetupWorker, path: string) {
     worker.use(
         ...createVideoBackend(videos).handlers,
         ...createKeywordBackend([
-            { id: 1, name: "dramatic", videoCount: 2, highlightCount: 1 },
-            { id: 2, name: "cool", videoCount: 1, highlightCount: 0 },
-            { id: 3, name: "dance break", videoCount: 0, highlightCount: 0 },
+            { id: 1, name: "dramatic", groups: ["artists" as const], videoCount: 2, highlightCount: 1 },
+            { id: 2, name: "cool", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
+            { id: 3, name: "dance break", groups: ["artists" as const], videoCount: 0, highlightCount: 0 },
         ]).handlers,
     );
     return renderWithQueryClient(

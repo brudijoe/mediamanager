@@ -41,6 +41,8 @@ choice is not undone by accident.
 | [0033](./0033-first-watched-and-listened-date.md) | The first watched and listened date is saved | 2026-12-24 |
 | [0034](./0034-archived-videos.md) | Seen videos can be archived without an artist | 2026-12-24 |
 | [0035](./0035-entertainment-channels.md) | Entertainment lists channels, rated by their videos | 2026-12-24 |
+| [0036](./0036-keyword-groups.md) | Keywords belong to groups | 2026-12-24 |
+| [0037](./0037-entertainment-years-by-publication.md) | Entertainment groups videos by the year they were published | 2026-12-24 |
 
 ## Adding a record
 

@@ -10,10 +10,10 @@ import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { KeywordTable } from "./keyword-table";
 
 const keywords = [
-    { id: 1, name: "funny", videoCount: 91, highlightCount: 7 },
-    { id: 2, name: "dramatic", videoCount: 3, highlightCount: 5 },
+    { id: 1, name: "funny", groups: ["artists" as const], videoCount: 91, highlightCount: 7 },
+    { id: 2, name: "dramatic", groups: ["artists" as const], videoCount: 3, highlightCount: 5 },
     // Long names have to wrap instead of pushing the edit button off the screen.
-    { id: 3, name: "a very long keyword name", videoCount: 1, highlightCount: 0 },
+    { id: 3, name: "a very long keyword name", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
 ];
 
 /** True when the element is fully visible inside the window, i.e. not cut off. */

@@ -1,3 +1,4 @@
+import type { KeywordGroup } from "@/lib/keyword-groups";
 import { describe, expect, it } from "vitest";
 import type { ReactElement } from "react";
 import { act, screen, waitFor, within } from "@testing-library/react";
@@ -97,6 +98,8 @@ function createPlayer(time = 565) {
 }
 
 type SetupOptions = {
+    /** Keywords that are not only for artists. */
+    keywordGroups?: Record<string, KeywordGroup[]>;
     videos?: Video[];
     scenes?: Scene[];
     open?: boolean;
@@ -106,9 +109,9 @@ type SetupOptions = {
 };
 
 function setup({
-    videos = [createVideo({ artistId: 1, artistName: "tripleS" })], scenes = [], open = true, artists = [triples], failing,
+    videos = [createVideo({ artistId: 1, artistName: "tripleS" })], scenes = [], open = true, artists = [triples], failing, keywordGroups,
 }: SetupOptions = {}) {
-    const backend = createFakeBackend({ videos, artists, keywords: ["bickering", "funny"] });
+    const backend = createFakeBackend({ videos, artists, keywords: ["bickering", "funny"], keywordGroups });
     const transport: Transport = async (request) => {
         const pathFails = !failing?.path || failing.path.test(request.path);
         if (failing && request.method === failing.method && pathFails) {
@@ -1053,6 +1056,16 @@ describe("ScenesOverlay video details", () => {
         for (const name of ["Members", "Rating", "Description"]) {
             expect(within(panel).getByRole("button", { name })).not.toHaveClass("text-destructive");
         }
+    });
+
+    it("offers topics for a video of an Entertainment channel, like the app", async () => {
+        setup({ videos: [createVideo({ entertainmentChannelId: 3 })], keywordGroups: { funny: ["topics"] } });
+        const panel = await detailsPanel();
+
+        await openSection(panel, "Keywords");
+
+        expect(within(panel).getByRole("button", { name: "funny" })).toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "bickering" })).not.toBeInTheDocument();
     });
 
     it("asks for no artist when the video's channel is in Entertainment", async () => {

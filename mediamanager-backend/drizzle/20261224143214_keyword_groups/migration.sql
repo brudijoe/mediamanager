@@ -1,0 +1,1 @@
+ALTER TABLE "keywords" ADD COLUMN "groups" text[] DEFAULT '{artists}'::text[] NOT NULL;

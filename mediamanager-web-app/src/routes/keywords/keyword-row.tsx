@@ -4,6 +4,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { countLabel } from "@/lib/count-label";
+import { keywordGroupNames } from "@/lib/keyword-groups";
 import { keywordPath } from "@/lib/slug";
 import { DeleteKeywordButton } from "./delete-keyword-button";
 import { EditKeywordDialog } from "./edit-keyword-dialog";
@@ -28,10 +29,12 @@ export function KeywordRow({ keyword }: { keyword: KeywordDto }) {
                         items={[
                             countLabel(keyword.videoCount, "video", "videos"),
                             countLabel(keyword.highlightCount, "highlight", "highlights"),
+                            keywordGroupNames(keyword.groups),
                         ]}
                     />
                 </div>
             </TableCell>
+            <TableCell className="hidden md:table-cell">{keywordGroupNames(keyword.groups)}</TableCell>
             <TableCell className="hidden text-center tabular-nums sm:table-cell">{keyword.videoCount}</TableCell>
             <TableCell className="hidden text-center tabular-nums sm:table-cell">{keyword.highlightCount}</TableCell>
             <TableCell>

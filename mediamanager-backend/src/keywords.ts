@@ -7,17 +7,21 @@ import {
     countKeywordUsage,
     DEFAULT_KEYWORDS,
     findUnknownKeywords,
+    KEYWORD_GROUPS,
     normalizeKeywordName,
 } from './lib/keywords.js';
 import { idParams, jsonBody } from './lib/validation.js';
 
 const app = new Hono();
 
-const INVALID_NAME_ERROR = 'Please enter a keyword with 1 to 40 characters.';
+const INVALID_KEYWORD_ERROR = 'Please enter a keyword with 1 to 40 characters and choose at least one group.';
 
 const keywordSchema = z.object({
     // pipe(z.string()) rejects the null that normalizeKeywordName returns for unusable names.
     name: z.string().transform(normalizeKeywordName).pipe(z.string()),
+    groups: z.array(z.enum(KEYWORD_GROUPS)).min(1)
+        // Without duplicates and always in the same order.
+        .transform((groups) => KEYWORD_GROUPS.filter((group) => groups.includes(group))),
 });
 
 async function findKeywordByName(name: string) {
@@ -39,25 +43,27 @@ app.get('/', async (context) => {
         keywords: keywords.map((keyword) => ({
             id: keyword.id,
             name: keyword.name,
+            groups: keyword.groups,
             ...usage.get(keyword.name)!,
         })),
     });
 });
 
-app.post('/', jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
-    const { name } = context.req.valid('json');
+app.post('/', jsonBody(keywordSchema, INVALID_KEYWORD_ERROR), async (context) => {
+    const { name, groups } = context.req.valid('json');
 
     if (await findKeywordByName(name)) {
         return context.json({ error: `The keyword "${name}" already exists.` }, 409);
     }
-    const [keyword] = await db.insert(keywordsTable).values({ name }).returning();
-    return context.json({ id: keyword.id, name: keyword.name, videoCount: 0, highlightCount: 0 }, 201);
+    const [keyword] = await db.insert(keywordsTable).values({ name, groups }).returning();
+    return context.json({ id: keyword.id, name: keyword.name, groups: keyword.groups, videoCount: 0, highlightCount: 0 }, 201);
 });
 
-// Renaming also renames the keyword on every video and highlight.
-app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema, INVALID_NAME_ERROR), async (context) => {
+// Renaming also renames the keyword on every video and highlight. The groups only decide
+// where a keyword is offered, so items that already have it keep it (ADR 0036).
+app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema, INVALID_KEYWORD_ERROR), async (context) => {
     const { id } = context.req.valid('param');
-    const newName = context.req.valid('json').name;
+    const { name: newName, groups } = context.req.valid('json');
 
     const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.id, id)).limit(1);
     if (!keyword) {
@@ -69,7 +75,7 @@ app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema
     }
 
     await db.transaction(async (transaction) => {
-        await transaction.update(keywordsTable).set({ name: newName }).where(eq(keywordsTable.id, id));
+        await transaction.update(keywordsTable).set({ name: newName, groups }).where(eq(keywordsTable.id, id));
         await transaction.update(videosTable)
             .set({
                 keywords: sql`array_replace(${videosTable.keywords}, ${oldName}::text, ${newName}::text)`,
@@ -85,7 +91,7 @@ app.patch('/:id', idParams(['id'], 'Keyword not found.'), jsonBody(keywordSchema
             .where(arrayContains(videoHighlightsTable.keywords, [oldName]));
     });
 
-    return context.json({ id, name: newName });
+    return context.json({ id, name: newName, groups });
 });
 
 // Only an unused keyword can be deleted (ADR 0015), so no video or highlight

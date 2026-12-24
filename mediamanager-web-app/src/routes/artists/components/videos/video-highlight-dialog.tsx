@@ -18,6 +18,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { InfoAlert } from "@/components/common/info-alert";
 import { WarningAlert } from "@/components/common/warning-alert";
+import { highlightKeywordGroups } from "@/lib/keyword-groups";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { followMembersAndKeywords, formatHighlightTime, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
@@ -166,6 +167,11 @@ export function VideoHighlightDialog({
         setOpen(true);
     }
 
+    const hasArtist = video.artistId !== null;
+    const inEntertainment = video.entertainmentChannelId !== null;
+    // Without an artist, Entertainment has no members, so there is nothing to choose or to add.
+    const showsMembers = hasArtist || !inEntertainment || video.members.length > 0;
+
     const idSuffix = `${video.id}-${highlight?.id ?? "new"}`;
     const title = highlight ? highlightTitle(highlight) : "";
 
@@ -252,27 +258,29 @@ export function VideoHighlightDialog({
                         </>
                     )}
                 </FieldSet>
-                <FieldSet className="gap-2">
-                    <FieldLegend variant="label">Members</FieldLegend>
-                    {video.members.length > 0 ? (
-                        <ChoiceChips
-                            kind="member"
-                            options={video.members.map((member) => ({ value: member.id, label: member.name }))}
-                            selected={memberIds}
-                            onToggle={(memberId) => {
-                                if (memberIds.includes(memberId)) {
-                                    changeChoice(memberIds.filter((id) => id !== memberId), keywords);
-                                } else {
-                                    changeChoice([...memberIds, memberId], keywords);
-                                }
-                            }}
-                        />
-                    ) : (
-                        <WarningAlert title="This video has no members yet.">
-                            Add them in the video details first, then assign them to a highlight.
-                        </WarningAlert>
-                    )}
-                </FieldSet>
+                {showsMembers && (
+                    <FieldSet className="gap-2">
+                        <FieldLegend variant="label">Members</FieldLegend>
+                        {video.members.length > 0 ? (
+                            <ChoiceChips
+                                kind="member"
+                                options={video.members.map((member) => ({ value: member.id, label: member.name }))}
+                                selected={memberIds}
+                                onToggle={(memberId) => {
+                                    if (memberIds.includes(memberId)) {
+                                        changeChoice(memberIds.filter((id) => id !== memberId), keywords);
+                                    } else {
+                                        changeChoice([...memberIds, memberId], keywords);
+                                    }
+                                }}
+                            />
+                        ) : (
+                            <WarningAlert title="This video has no members yet.">
+                                Add them in the video details first, then assign them to a highlight.
+                            </WarningAlert>
+                        )}
+                    </FieldSet>
+                )}
                 {/* Rating before keywords, like in the video dialog: keywords and description belong together. */}
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Rating</FieldLegend>
@@ -286,6 +294,7 @@ export function VideoHighlightDialog({
                 <FieldSet className="gap-2">
                     <FieldLegend variant="label">Keywords</FieldLegend>
                     <KeywordChips
+                        groups={highlightKeywordGroups({ hasArtist, inEntertainment })}
                         selected={keywords}
                         onChange={(next) => changeChoice(memberIds, next)}
                     />

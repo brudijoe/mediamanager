@@ -6,6 +6,7 @@ const names = ["cool", "cute", "funny", "sad"];
 export const testKeywords: KeywordDto[] = names.map((name, index) => ({
     id: index + 1,
     name,
+    groups: ["artists"],
     videoCount: 0,
     highlightCount: 0,
 }));

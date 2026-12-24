@@ -41,8 +41,10 @@ active/former status.
 Channels outside "Artists", e.g. shows. Only the channel is added, here or in
 a video's details dialog ("Belongs to"); its saved videos appear on their own
 and need no artist. Its rating is the average of
-its rated videos of this year, with the change since the year before; the
-channel's page shows the years, a year its months. Adding a channel needs the
+its rated videos; the channel's page lists them by the year they were
+published, like for artists. Its videos have topics
+(e.g. "movies"), which the channels can be filtered by; the Keywords page
+decides which keywords are topics. Adding a channel needs the
 YouTube Data API key.
 
 ## Chrome extension: Mediamanager for YouTube
@@ -318,6 +320,7 @@ erDiagram
     keywords {
         int id PK
         text name UK
+        text_array groups
     }
     albums {
         int id PK

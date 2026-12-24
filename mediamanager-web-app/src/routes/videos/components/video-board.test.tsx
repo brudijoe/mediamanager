@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
+import type { KeywordDto } from "@/api/keywords";
 import type { VideoDto } from "@/types/types";
 import { queryKeys } from "@/hooks/query-keys";
 import { testKeywords } from "@/testing/keyword-fixtures";
@@ -293,6 +294,54 @@ describe("VideoBoard", () => {
 
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(backend.videos[0]).toMatchObject({ status: "watched", artistId: null });
+    });
+
+    describe("the keywords of an Entertainment video", () => {
+        const show = { ...video, publishedAt: "2026-12-01", durationSeconds: 600, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 };
+        const keywords: KeywordDto[] = [
+            { id: 1, name: "flirting", groups: ["artists"], videoCount: 0, highlightCount: 0 },
+            { id: 2, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
+        ];
+
+        async function openDetails(worker: SetupWorker, openVideo: VideoDto) {
+            const backend = startBackend(worker, [openVideo]);
+            worker.use(...createKeywordBackend(keywords).handlers);
+            const { user } = renderWithQueryClient(<VideoBoard />);
+            await user.click(await screen.findByLabelText("Change status"));
+            await user.click(await screen.findByRole("option", { name: "Watched" }));
+            const dialog = within(await screen.findByRole("dialog"));
+            const topics = within(await dialog.findByRole("group", { name: "Topics" }));
+            await user.click(await topics.findByRole("button", { name: "movies" }));
+            return { backend, user, dialog, topics };
+        }
+
+        test("are its topics only", async ({ worker }) => {
+            const { backend, user, dialog, topics } = await openDetails(worker, show);
+
+            expect(topics.getByRole("button", { name: "movies" })).toBePressed();
+            expect(dialog.queryByRole("group", { name: "Keywords" })).not.toBeInTheDocument();
+            await user.click(dialog.getByRole("button", { name: "Save video" }));
+            expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+            expect(backend.videos[0].keywords).toEqual(["movies"]);
+        });
+
+        test("are topics and those about people with an artist", async ({ worker }) => {
+            const { backend, user, dialog } = await openDetails(worker, { ...show, artistId: 1, artistName: "tripleS" });
+
+            const people = within(dialog.getByRole("group", { name: "Keywords" }));
+            expect(people.queryByRole("button", { name: "movies" })).not.toBeInTheDocument();
+            await user.click(people.getByRole("button", { name: "flirting" }));
+            await user.click(dialog.getByRole("button", { name: "Save video" }));
+            expect(await screen.findByText("No videos yet")).toBeInTheDocument();
+            expect(backend.videos[0].keywords).toEqual(["movies", "flirting"]);
+        });
+
+        test("keep one from before, so it can be removed", async ({ worker }) => {
+            const { user, dialog } = await openDetails(worker, { ...show, keywords: ["flirting"] });
+
+            await user.click(within(dialog.getByRole("group", { name: "Keywords" })).getByRole("button", { name: "flirting" }));
+            expect(dialog.queryByRole("group", { name: "Keywords" })).not.toBeInTheDocument();
+        });
     });
 
     describe("a watched video of a channel that is not in Entertainment yet", () => {

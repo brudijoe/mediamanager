@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
 
 type MetaLineProps = {
-    /** The parts in order. null, false and "" are left out, so optional parts need no extra check. */
-    items: Array<ReactNode | null | false>;
+    /** The parts in order. null, undefined, false and "" are left out, so optional parts need no extra check. */
+    items: ReactNode[];
 };
 
 /**
@@ -10,7 +10,7 @@ type MetaLineProps = {
  * Like joining texts with " · ", but the parts may be elements such as a rating badge.
  */
 export function MetaLine({ items }: MetaLineProps) {
-    const shownItems = items.filter((item) => item !== null && item !== false && item !== "");
+    const shownItems = items.filter((item) => item !== null && item !== undefined && item !== false && item !== "");
 
     return (
         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-sm text-muted-foreground">

@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createKeyword, deleteKeyword, fetchKeywords, renameKeyword } from "@/api/keywords";
+import { createKeyword, deleteKeyword, fetchKeywords, updateKeyword } from "@/api/keywords";
 import { sortKeywordsByUsage } from "@/lib/usage-order";
 import { queryKeys } from "@/hooks/query-keys";
 
@@ -37,10 +37,10 @@ export function useDeleteKeyword() {
 }
 
 // A rename also changes the keywords of videos and highlights, so videos are reloaded too.
-export function useRenameKeyword() {
+export function useUpdateKeyword() {
     const queryClient = useQueryClient();
     return useMutation({
-        mutationFn: renameKeyword,
+        mutationFn: updateKeyword,
         onSuccess: () => Promise.all([
             queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
             queryClient.invalidateQueries({ queryKey: queryKeys.videos }),

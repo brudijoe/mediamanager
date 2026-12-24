@@ -6,6 +6,8 @@ type FakeBackendData = {
     videos?: Video[];
     artists?: Artist[];
     keywords?: string[];
+    /** The groups of keywords that are not only for artists, by name. */
+    keywordGroups?: Record<string, Keyword["groups"]>;
     /** Answers every picture upload with this error, like a backend that is out of disk space. */
     pictureError?: string;
 };
@@ -174,7 +176,7 @@ export function createFakeBackend(data: FakeBackendData = {}) {
         }
 
         if (route === "GET /keywords") {
-            const list: Keyword[] = keywords.map((name, index) => ({ id: index + 1, name, videoCount: 0, highlightCount: 0 }));
+            const list: Keyword[] = keywords.map((name, index) => ({ id: index + 1, name, groups: data.keywordGroups?.[name] ?? ["artists"], videoCount: 0, highlightCount: 0 }));
             return json(200, { keywords: list });
         }
 

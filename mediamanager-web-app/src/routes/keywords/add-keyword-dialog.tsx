@@ -18,11 +18,10 @@ export function AddKeywordDialog() {
                     Add keyword
                 </Button>
             }
-            initialName=""
             isPending={createKeyword.isPending}
             error={createKeyword.isError ? createKeyword.error.message : undefined}
             onOpen={() => createKeyword.reset()}
-            onSave={(name, onSuccess) => createKeyword.mutate(name, { onSuccess })}
+            onSave={(input, onSuccess) => createKeyword.mutate(input, { onSuccess })}
         />
     );
 }

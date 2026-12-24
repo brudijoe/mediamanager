@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -204,7 +204,10 @@ old code.
   hand-styled `<span>`s.
 - **Members and keywords** always look the same: a `Badge`, members
   `variant="outline"`, keywords `variant="secondary"` (`MemberBadges`,
-  `KeywordBadges` on the video page). Choosing them (video and highlight
+  `KeywordBadges` on the video page). Which ones are
+  offered depends on the keyword's groups (`lib/keyword-groups.ts`, ADR 0036):
+  "Topics" for Entertainment videos, others for their highlights, and those
+  about people for everything with an artist. Choosing them (video and highlight
   dialogs, extension) uses the same badges as buttons with `ChoiceChips`
   from `@/components/common/choice-chips`; a chosen one is filled
   (`default`). The extension's status and the rating (`RatingChoice` from
@@ -274,7 +277,7 @@ old code.
     `size-1/2`.
 - **Submit buttons in dialogs** name the action, never just "Save":
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
-  ("Saving…"), e.g. "Add video", "Save artist", "Rename keyword". The
+  ("Saving…"), e.g. "Add video", "Save artist", "Save keyword". The
   button that opens the dialog says the same ("Add video", "Add album"). If one
   dialog does both, pick the label from whether an existing item was passed.
   Render both texts with `PendingLabel` from
@@ -421,12 +424,14 @@ old code.
   Old `?tab=` links are sent to the section's page.
 - **Entertainment pages** (`/entertainment`, ADR 0035): channels outside
   "Artists", laid out like the artists page (search, `SectionCard`s). A card
-  shows the average rating of the videos seen this year and its change
-  (`AverageRating`: "[8.2] +0.4"), the best channel first. A channel's page
+  shows the average rating of its seen videos (`averageRating` in
+  `lib/seen-videos.ts`), the best channel first. A channel's page
   (`ChannelMediaCard`, shared with the artist's channels) lists "All videos"
-  and one `LinkBox` per year, a year one `CollapsibleBox` per month. Years and
-  months are those in which a video was **seen** (`groupSeenVideos` in
-  `lib/seen-videos.ts`). A video's page is the artist's (`VideoDetails`);
+  and one `LinkBox` per year of publication, each with its average; a year is
+  one list, like an artist's (ADR 0037). No change of a rating ("−2.0") and no
+  months: both confused. A channel's topics (badges on its card, the "Filters"
+  menu, each year's info line) are those of its seen videos (`topicsOf`), never
+  set on the channel (ADR 0036). A video's page is the artist's (`VideoDetails`);
   links to a video use `videoPagePath`. The details dialog recognizes a video of
   such a channel; for any other channel "Belongs to" (`VideoSectionField`)
   switches from Artists to Entertainment and adds the channel on saving. Keep it easy to remove: its own code

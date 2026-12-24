@@ -52,31 +52,52 @@ describe('keywords API', () => {
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), {
             keywords: [
-                { id: 1, name: 'cute', videoCount: 0, highlightCount: 0 },
-                { id: 2, name: 'funny', videoCount: 2, highlightCount: 1 },
+                { id: 1, name: 'cute', groups: ['artists'], videoCount: 0, highlightCount: 0 },
+                { id: 2, name: 'funny', groups: ['artists'], videoCount: 2, highlightCount: 1 },
             ],
         });
     });
 
     it('creates a keyword with a cleaned up name', async () => {
-        const response = await jsonRequest('/keywords', 'POST', { name: '  Bickering ' });
+        const response = await jsonRequest('/keywords', 'POST', { name: '  Bickering ', groups: ['topics', 'artists', 'topics'] });
 
         assert.equal(response.status, 201);
-        assert.deepEqual(await response.json(), { id: 1, name: 'bickering', videoCount: 0, highlightCount: 0 });
+        assert.deepEqual(await response.json(), { id: 1, name: 'bickering', groups: ['artists', 'topics'], videoCount: 0, highlightCount: 0 });
         assert.deepEqual(await keywordNames(), ['bickering']);
     });
 
     it('rejects an empty keyword', async () => {
-        const response = await jsonRequest('/keywords', 'POST', { name: '  ' });
+        const response = await jsonRequest('/keywords', 'POST', { name: '  ', groups: ['artists'] });
 
         assert.equal(response.status, 400);
         assert.deepEqual(await keywordNames(), []);
     });
 
+    it('rejects a keyword without a group or with an unknown one', async () => {
+        for (const groups of [[], ['music']]) {
+            const response = await jsonRequest('/keywords', 'POST', { name: 'movies', groups });
+            assert.equal(response.status, 400);
+        }
+        assert.deepEqual(await keywordNames(), []);
+    });
+
+    it('changes the groups of a keyword, and videos keep it', async () => {
+        const [funny] = await addKeywords('funny');
+        const video = await addVideo('https://youtu.be/one', ['funny']);
+
+        const response = await jsonRequest(`/keywords/${funny.id}`, 'PATCH', { name: 'funny', groups: ['entertainment-highlights'] });
+
+        assert.equal(response.status, 200);
+        const [savedKeyword] = await testDb.select().from(keywordsTable);
+        assert.deepEqual(savedKeyword.groups, ['entertainment-highlights']);
+        const [savedVideo] = await testDb.select().from(videosTable).where(eq(videosTable.id, video.id));
+        assert.deepEqual(savedVideo.keywords, ['funny']);
+    });
+
     it('rejects a keyword that already exists', async () => {
         await addKeywords('funny');
 
-        const response = await jsonRequest('/keywords', 'POST', { name: 'Funny' });
+        const response = await jsonRequest('/keywords', 'POST', { name: 'Funny', groups: ['artists'] });
 
         assert.equal(response.status, 409);
         assert.deepEqual(await response.json(), { error: 'The keyword "funny" already exists.' });
@@ -88,10 +109,10 @@ describe('keywords API', () => {
         const video = await addVideo('https://youtu.be/one', ['cute', 'dramatic']);
         const highlight = await addHighlight(video.id, ['dramatic']);
 
-        const response = await jsonRequest(`/keywords/${dramatic.id}`, 'PATCH', { name: 'Drama' });
+        const response = await jsonRequest(`/keywords/${dramatic.id}`, 'PATCH', { name: 'Drama', groups: ['artists'] });
 
         assert.equal(response.status, 200);
-        assert.deepEqual(await response.json(), { id: dramatic.id, name: 'drama' });
+        assert.deepEqual(await response.json(), { id: dramatic.id, name: 'drama', groups: ['artists'] });
         assert.deepEqual(await keywordNames(), ['cute', 'drama']);
 
         const [savedVideo] = await testDb.select().from(videosTable).where(eq(videosTable.id, video.id));
@@ -110,7 +131,7 @@ describe('keywords API', () => {
         const [dramatic] = await addKeywords('dramatic', 'sad');
         const video = await addVideo('https://youtu.be/one', ['dramatic']);
 
-        const response = await jsonRequest(`/keywords/${dramatic.id}`, 'PATCH', { name: 'sad' });
+        const response = await jsonRequest(`/keywords/${dramatic.id}`, 'PATCH', { name: 'sad', groups: ['artists'] });
 
         assert.equal(response.status, 409);
         assert.deepEqual(await keywordNames(), ['dramatic', 'sad']);
@@ -119,7 +140,7 @@ describe('keywords API', () => {
     });
 
     it('answers 404 when renaming an unknown keyword', async () => {
-        const response = await jsonRequest('/keywords/99', 'PATCH', { name: 'drama' });
+        const response = await jsonRequest('/keywords/99', 'PATCH', { name: 'drama', groups: ['artists'] });
 
         assert.equal(response.status, 404);
     });

@@ -84,7 +84,7 @@ function App() {
 
         <Route path="music" element={<MusicPage />} />
         <Route path="entertainment" element={<EntertainmentPage />} />
-        <Route path="entertainment/:channelId" element={<EntertainmentChannelLayout />}>
+        <Route path="entertainment/:channel" element={<EntertainmentChannelLayout />}>
           <Route index element={<EntertainmentChannelPage />} />
           <Route path=":year" element={<EntertainmentYearPage />} />
           <Route path="videos/:videoId" element={<EntertainmentVideoPage />} />

@@ -1,14 +1,16 @@
 import { CircleAlert } from "lucide-react";
-import { Outlet, useParams } from "react-router";
+import { Navigate, Outlet, useLocation, useParams } from "react-router";
 import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEntertainmentChannels } from "@/hooks/useEntertainment";
 import { useVideos } from "@/hooks/useVideos";
+import { channelSegment, entertainmentChannelPath, findChannelBySegment } from "@/lib/entertainment-paths";
 import type { ChannelContext } from "./channel-context";
 
-/** Loads the channel of the URL and its videos for every page below "/entertainment/:channelId". */
+/** Loads the channel of the URL and its videos for every page below "/entertainment/:channel". */
 export function EntertainmentChannelLayout() {
-    const { channelId } = useParams<{ channelId: string }>();
+    const { channel: urlSegment = "" } = useParams<{ channel: string }>();
+    const { pathname } = useLocation();
     const { data: channels = [], isPending: channelsPending } = useEntertainmentChannels();
     const { data: videos = [], isPending: videosPending } = useVideos();
 
@@ -22,13 +24,21 @@ export function EntertainmentChannelLayout() {
         );
     }
 
-    const channel = channels.find((item) => item.id === Number(channelId));
+    const channel = findChannelBySegment(channels, urlSegment);
     if (!channel) {
         return <EmptyState icon={CircleAlert} title="Channel not found" />;
     }
 
+    const segment = channelSegment(channel, channels);
+    if (urlSegment === String(channel.id) && segment !== urlSegment) {
+        // Opened by its id: show the name in the URL, and keep the part behind it (a year, a video).
+        const rest = pathname.split("/").slice(3).map((part) => `/${part}`).join("");
+        return <Navigate to={entertainmentChannelPath(segment) + rest} replace />;
+    }
+
     const context: ChannelContext = {
         channel,
+        segment,
         videos: videos.filter((video) => video.entertainmentChannelId === channel.id),
     };
     return <Outlet context={context} />;

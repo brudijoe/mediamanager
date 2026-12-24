@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { pgTable, text, integer, boolean, timestamp, date, primaryKey, uniqueIndex, check } from 'drizzle-orm/pg-core';
 import { timestamps } from './shared.js';
+import { KEYWORD_GROUPS } from '../lib/keywords.js';
 
 export const artistsTable = pgTable('artists', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
@@ -171,6 +172,8 @@ export const videoHighlightsTable = pgTable('video_highlights', {
 export const keywordsTable = pgTable('keywords', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     name: text().notNull(),
+    // Where the keyword is offered (ADR 0036). Those from before the groups are about people.
+    groups: text({ enum: KEYWORD_GROUPS }).array().notNull().default(['artists']),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

@@ -148,6 +148,23 @@ describe("VideoHighlightDialog", () => {
         expect(within(reopened).getByRole("button", { name: "SooMin" })).toBePressed();
     });
 
+    test("offers other keywords and no members for an Entertainment video without an artist", async ({ worker }) => {
+        const { user } = renderDialog(worker, {
+            video: { ...video, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 },
+        });
+        worker.use(...createKeywordBackend([
+            { id: 1, name: "flirting", groups: ["artists"], videoCount: 0, highlightCount: 0 },
+            { id: 2, name: "fun fact", groups: ["entertainment-highlights"], videoCount: 0, highlightCount: 0 },
+            { id: 3, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
+        ]).handlers);
+
+        await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
+        const keywords = within(await screen.findByRole("group", { name: "Keywords" }));
+        expect(await keywords.findByRole("button", { name: "fun fact" })).toBeInTheDocument();
+        expect(keywords.getAllByRole("button")).toHaveLength(1);
+        expect(screen.queryByRole("group", { name: "Members" })).not.toBeInTheDocument();
+    });
+
     test("starts empty when the next highlight is added", async ({ worker }) => {
         const { onSave, user, openDialog, typeTime } = renderDialog(worker);
 

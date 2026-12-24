@@ -3,7 +3,7 @@ import type { VideoDto } from "@/types/types";
 import { countVideosPerMember, sortKeywordsByUsage, sortMembersByVideoCount } from "./usage-order";
 
 function keyword(name: string, videoCount: number, highlightCount = 0) {
-    return { id: name.length, name, videoCount, highlightCount };
+    return { id: name.length, name, groups: ["artists" as const], videoCount, highlightCount };
 }
 
 describe("sortKeywordsByUsage", () => {

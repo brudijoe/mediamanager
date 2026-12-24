@@ -89,6 +89,7 @@ export function KeywordTable() {
                 {/* The widths, because the first header row has only one cell on small screens. */}
                 <colgroup>
                     <col />
+                    <col className="hidden w-72 md:table-column" />
                     <col className="hidden w-28 sm:table-column" />
                     <col className="hidden w-32 sm:table-column" />
                     {/* Room for edit and delete; delete only shows for unused keywords. */}
@@ -107,6 +108,7 @@ export function KeywordTable() {
                     </TableRow>
                     <TableRow className="hidden hover:bg-transparent sm:table-row">
                         <TableHead aria-sort={ariaSort(sort, "name")}>{sortButton("name")}</TableHead>
+                        <TableHead className="hidden md:table-cell">Used for</TableHead>
                         <TableHead aria-sort={ariaSort(sort, "videos")} className="text-center">
                             {sortButton("videos", true)}
                         </TableHead>

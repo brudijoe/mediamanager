@@ -1056,7 +1056,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Keyword"
         "400":
-          description: Invalid keyword name
+          description: Invalid keyword name, or no group
           content:
             application/json:
               schema:
@@ -1075,8 +1075,8 @@ paths:
                 $ref: "#/components/schemas/ApiError"
   /keywords/{id}:
     patch:
-      operationId: renameKeyword
-      summary: Rename a keyword on the keyword list, every video and every highlight
+      operationId: updateKeyword
+      summary: Change a keyword's groups, or rename it also on every video and every highlight
       parameters:
         - $ref: "#/components/parameters/KeywordId"
       requestBody:
@@ -1087,13 +1087,13 @@ paths:
               $ref: "#/components/schemas/KeywordInput"
       responses:
         "200":
-          description: Keyword renamed
+          description: Keyword saved
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/RenamedKeyword"
+                $ref: "#/components/schemas/UpdatedKeyword"
         "400":
-          description: Invalid keyword name
+          description: Invalid keyword name, or no group
           content:
             application/json:
               schema:
@@ -1292,11 +1292,26 @@ components:
         type: integer
         minimum: 1
   schemas:
+    KeywordGroup:
+      type: string
+      description: >-
+        Where a keyword is offered (ADR 0036): on videos and highlights with an artist, as the
+        topic of an Entertainment video, or on highlights of Entertainment videos.
+      enum:
+        - artists
+        - topics
+        - entertainment-highlights
     KeywordInput:
       type: object
       required:
         - name
+        - groups
       properties:
+        groups:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/KeywordGroup"
         name:
           type: string
           minLength: 1
@@ -1307,6 +1322,7 @@ components:
       required:
         - id
         - name
+        - groups
         - videoCount
         - highlightCount
       properties:
@@ -1314,21 +1330,30 @@ components:
           type: integer
         name:
           type: string
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordGroup"
         videoCount:
           type: integer
           description: Videos with the keyword on the video or on one of its highlights.
         highlightCount:
           type: integer
-    RenamedKeyword:
+    UpdatedKeyword:
       type: object
       required:
         - id
         - name
+        - groups
       properties:
         id:
           type: integer
         name:
           type: string
+        groups:
+          type: array
+          items:
+            $ref: "#/components/schemas/KeywordGroup"
     KeywordList:
       type: object
       required:

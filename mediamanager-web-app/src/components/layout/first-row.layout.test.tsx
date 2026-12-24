@@ -31,7 +31,7 @@ function startBackend(worker: SetupWorker) {
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
         ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,
-        ...createKeywordBackend([{ id: 1, name: "funny", videoCount: 1, highlightCount: 0 }]).handlers,
+        ...createKeywordBackend([{ id: 1, name: "funny", groups: ["artists" as const], videoCount: 1, highlightCount: 0 }]).handlers,
     );
 }
 

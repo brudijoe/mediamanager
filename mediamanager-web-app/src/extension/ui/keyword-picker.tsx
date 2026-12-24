@@ -11,17 +11,20 @@ type KeywordPickerProps = {
 };
 
 /**
- * All keywords as checkboxes, like in the app. New keywords are added in the
+ * The keywords that fit the video as chips, like in the app. New keywords are added in the
  * app only, so the list stays small and tidy.
  */
 export function KeywordPicker({ selected, keywords, onChange, locked }: KeywordPickerProps) {
+    // A chosen one stays visible although it is in another group, so it can be removed.
+    const names = [...new Set([...keywords, ...selected])];
+
     return (
         <FieldSet className="gap-2">
             <FieldLegend variant="label">Keywords</FieldLegend>
-            {keywords.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
+            {names.length === 0 && <p className="text-sm text-muted-foreground">No keywords yet.</p>}
             <ChoiceChips
                 kind="keyword"
-                options={keywords.map((keyword) => ({ value: keyword, label: keyword }))}
+                options={names.map((keyword) => ({ value: keyword, label: keyword }))}
                 selected={selected}
                 onToggle={(keyword) => onChange(toggleItem(selected, keyword))}
                 locked={locked}
