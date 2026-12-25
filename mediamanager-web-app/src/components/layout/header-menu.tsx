@@ -1,12 +1,11 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { cn } from "cn";
-import { Clapperboard, Menu, Tags, X } from "lucide-react";
+import { Menu, Tags, X } from "lucide-react";
 import { GithubIcon } from "@/components/common/github-icon";
 import { SystemStatusDot } from "@/components/system-status";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
-import { ENTERTAINMENT_LINK, GITHUB_URL, SYSTEM_PATH, TAGS_PATH } from "./header-links";
+import { GITHUB_URL, SYSTEM_PATH, TAGS_PATH } from "./header-links";
 
 const menuRowClassName =
   "flex w-full items-center justify-between border-b border-border py-3 pr-2 text-base font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:bg-muted";
@@ -47,15 +46,6 @@ export function HeaderMenu() {
         {/* Own wrapper, because the sheet's gap-6 would push the rows apart from their separators. */}
         <div>
           {/* The sheet does not close on navigation by itself, so close it on click. */}
-          <Link
-            to={ENTERTAINMENT_LINK.href}
-            className={menuRowClassName}
-            onClick={() => setIsMenuOpen(false)}
-          >
-            {ENTERTAINMENT_LINK.label}
-            <Clapperboard className={cn("size-4", ENTERTAINMENT_LINK.iconClassName)} aria-hidden="true" />
-          </Link>
-
           <Link
             to={TAGS_PATH}
             className={menuRowClassName}

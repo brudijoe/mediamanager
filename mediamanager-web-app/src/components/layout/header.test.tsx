@@ -62,17 +62,15 @@ describe("Header", () => {
         expect(screen.getByRole("separator")).toHaveAttribute("aria-orientation", "vertical");
     });
 
-    it("shows entertainment, tags, system and GitHub in the mobile menu", async () => {
+    it("shows tags, system and GitHub in the mobile menu", async () => {
         const user = userEvent.setup();
         renderHeader();
 
         await user.click(screen.getByRole("button", { name: "Open menu" }));
 
         const menu = await screen.findByRole("dialog", { name: "Menu" });
-        // The other main pages are already in the header; a fourth one does not fit there.
-        const [entertainment, ...links] = within(menu).getAllByRole("link");
-        expect(entertainment).toHaveAccessibleName("Entertainment");
-        expect(entertainment).toHaveAttribute("href", "/entertainment");
+        // The main pages are not repeated here, because the header always shows all of them.
+        const links = within(menu).getAllByRole("link");
         expect(links).toHaveLength(3);
         expect(links[0]).toHaveAccessibleName("Tags");
         expect(links[0]).toHaveAttribute("href", "/tags");

@@ -7,7 +7,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
 import { AppLogo } from "./app-logo";
 import { HeaderMenu } from "./header-menu";
-import { ENTERTAINMENT_LINK, GITHUB_URL, MAIN_CATEGORIES, SYSTEM_PATH, TAGS_PATH } from "./header-links";
+import { GITHUB_URL, MAIN_CATEGORIES, SYSTEM_PATH, TAGS_PATH } from "./header-links";
 import { pageContainerClassName } from "./page-container";
 
 /**
@@ -17,8 +17,8 @@ import { pageContainerClassName } from "./page-container";
 function navLinkClassName(isActive: boolean, activeClassName: string) {
   return cn(
     // Icon right of the label, like Tags and System on the right side of the header.
-    // px-2 below lg: with the icons, px-3 would not fit the 320px phone or the 768px header.
-    "inline-flex items-center gap-1.5 rounded-md px-2 py-2 text-sm font-medium transition-colors lg:px-3",
+    // Phones show only the icon, so px-3 makes it easier to tap. With the labels, px-3 fits only from lg.
+    "inline-flex items-center gap-1.5 rounded-md px-3 py-2 text-sm font-medium transition-colors sm:px-2 lg:px-3",
     isActive
       ? cn("text-foreground", activeClassName)
       : "text-muted-foreground hover:bg-muted hover:text-foreground",
@@ -31,13 +31,13 @@ type MainLinkProps = {
   icon: LucideIcon;
   iconClassName: string;
   activeClassName: string;
-  className?: string;
 };
 
-function MainLink({ label, href, icon: Icon, iconClassName, activeClassName, className }: MainLinkProps) {
+function MainLink({ label, href, icon: Icon, iconClassName, activeClassName }: MainLinkProps) {
   return (
-    <NavLink to={href} className={({ isActive }) => cn(navLinkClassName(isActive, activeClassName), className)}>
-      {label}
+    <NavLink to={href} className={({ isActive }) => navLinkClassName(isActive, activeClassName)}>
+      {/* On phones four labels do not fit; screen readers still hear them. */}
+      <span className="sr-only sm:not-sr-only">{label}</span>
       <Icon aria-hidden="true" className={cn("size-4", iconClassName)} />
     </NavLink>
   );
@@ -61,10 +61,9 @@ export function Header() {
           "flex h-14 items-center justify-between gap-2 sm:h-auto sm:gap-4 sm:py-4",
         )}
       >
-        {/* Hidden on mobile: the navigation needs the space more than the logo. */}
         <Link
           to="/videos"
-          className="hidden items-center gap-2 font-semibold sm:flex"
+          className="flex items-center gap-2 font-semibold"
           aria-label="Mediamanager home"
         >
           <AppLogo className="size-6" />
@@ -76,7 +75,6 @@ export function Header() {
           aria-label="Main categories"
         >
           {MAIN_CATEGORIES.map((category) => <MainLink key={category.href} {...category} />)}
-          <MainLink {...ENTERTAINMENT_LINK} className="hidden md:inline-flex" />
         </nav>
 
         {/* Labels with icons like hono.dev; on smaller screens they move into the menu. */}

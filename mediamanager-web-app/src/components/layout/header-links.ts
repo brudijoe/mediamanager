@@ -11,20 +11,13 @@ export const SYSTEM_PATH = "/system";
 
 // The same icons as the sections on an artist's page, so a page looks the same everywhere.
 // Videos and Music look alike (in progress and queue side by side), so they sit next to each
-// other; Artists links to both and comes last.
+// other; Artists links to both.
 export const MAIN_CATEGORIES = [
   // Each icon in its color of the logo, like the section cards; the active page sits on that color
   // at 15 %, like an icon on its circle. Full class names, so Tailwind finds them.
   { label: "Videos", href: "/videos", icon: Video, iconClassName: "text-logo-videos", activeClassName: "bg-logo-videos/15" },
   { label: "Music", href: "/music", icon: Music, iconClassName: "text-logo-music", activeClassName: "bg-logo-music/15" },
   { label: "Artists", href: "/artists", icon: Users, iconClassName: "text-logo-artists", activeClassName: "bg-logo-artists/15" },
+  // Not in the logo, so it takes the color of its section.
+  { label: "Entertainment", href: "/entertainment", icon: Clapperboard, iconClassName: "text-section-entertainment", activeClassName: "bg-section-entertainment/15" },
 ] as const;
-
-// A main page, too, but four do not fit a phone's header: there it is a row of the menu (ADR 0035).
-export const ENTERTAINMENT_LINK = {
-  label: "Entertainment",
-  href: "/entertainment",
-  icon: Clapperboard,
-  iconClassName: "text-section-entertainment",
-  activeClassName: "bg-section-entertainment/15",
-} as const;

@@ -490,9 +490,10 @@ old code.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
   The main pages are in the order Videos, Music, Artists, Entertainment: Videos and Music
-  look alike, and Artists links to both. Four do not fit a phone's header, so
-  Entertainment is a row of the menu there. Every header link has its icon
-  right of the label (`size-4`): the main pages the same icons as the
+  look alike, and Artists links to both. All four are in the header on
+  every screen, never in the menu. Every header link has its icon
+  right of the label (`size-4`); below `sm:` the main pages show only the
+  icon (the label is `sr-only`), because four labels do not fit. The main pages have the same icons as the
   artist's sections (`Video`, `Music`, `Users`), like Tags; System shows
   the status dot (traffic light) in place of an icon.
 - **First row:** the first row of every page is 32px high, as high as a
