@@ -154,6 +154,19 @@ export const youtubePlayer: Player = {
             watchEnd(video, end);
         }
     },
+    resumeRange(end) {
+        const video = videoElement();
+        if (!video) {
+            return;
+        }
+        stopWatchingEnd?.();
+        // Never set currentTime here: even a jump to the same place makes the browser
+        // decode again from the last keyframe, so the picture stutters (H.264 most).
+        video.play().catch(() => {});
+        if (end !== null) {
+            watchEnd(video, end);
+        }
+    },
     play() {
         // Chrome may refuse to play (no click on the page yet).
         videoElement()?.play().catch(() => {});

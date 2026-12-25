@@ -28,6 +28,7 @@ const player: Player = {
     duration: () => 600,
     play: () => {},
     playRange: () => {},
+    resumeRange: () => {},
     pause: () => {},
     isPaused: () => true,
     subscribe: () => () => {},

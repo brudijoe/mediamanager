@@ -14,6 +14,10 @@ export type Player = {
     duration(): number | null;
     /** Jumps to the start and plays; pauses at the end, if there is one. */
     playRange(start: number, end: number | null): void;
+    /**
+     * Plays on from where the video is, without a jump; pauses at the end, if there is one.
+     */
+    resumeRange(end: number | null): void;
     /** Plays from where the video is. */
     play(): void;
     pause(): void;

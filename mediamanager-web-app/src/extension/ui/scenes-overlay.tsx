@@ -183,7 +183,7 @@ export function ScenesOverlay({
                 const now = player.currentTime();
                 // Plays on where it was paused; also then it stops at the end.
                 if (isCurrent && (end === null || now < end)) {
-                    player.playRange(now, end);
+                    player.resumeRange(end);
                     return;
                 }
                 player.playRange(start, end);

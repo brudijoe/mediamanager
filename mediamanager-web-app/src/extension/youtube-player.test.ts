@@ -32,7 +32,7 @@ describe("youtubePlayer", () => {
     /** A video whose time the test sets, with play and pause noted in `calls`. */
     function createControlledPlayer() {
         const video = createPlayer();
-        Object.defineProperty(video, "currentTime", { value: 0, writable: true });
+        Object.defineProperty(video, "currentTime", { value: 0, writable: true, configurable: true });
         const calls: string[] = [];
         video.play = async () => {
             calls.push("play");
@@ -66,6 +66,20 @@ describe("youtubePlayer", () => {
         moveTo(10.8);
         expect(calls).toEqual(["play"]);
         moveTo(11.1);
+        expect(calls).toEqual(["play", "pause"]);
+    });
+
+    it("plays on without a jump and still pauses at the end", () => {
+        const { video, calls, moveTo } = createControlledPlayer();
+        moveTo(8.4);
+        let jumps = 0;
+        Object.defineProperty(video, "currentTime", { get: () => 8.4, set: () => { jumps++; }, configurable: true });
+
+        youtubePlayer.resumeRange(11);
+
+        expect(jumps).toBe(0);
+        Object.defineProperty(video, "currentTime", { value: 11.1, writable: true });
+        video.dispatchEvent(new Event("timeupdate"));
         expect(calls).toEqual(["play", "pause"]);
     });
 

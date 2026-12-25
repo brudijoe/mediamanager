@@ -71,6 +71,12 @@ function createPlayer(time = 565) {
             player.playedRange = [start, end];
             setPaused(false);
         },
+        /** The end of the part that was played on without a jump. */
+        resumedUntil: null as number | null,
+        resumeRange: (end: number | null) => {
+            player.resumedUntil = end;
+            setPaused(false);
+        },
         pause: () => {
             setPaused(true);
         },
@@ -544,10 +550,14 @@ describe("ScenesOverlay", () => {
 
         await user.click(await screen.findByRole("button", { name: "Play scene from the start" }));
         expect(player.playedRange).toEqual([565, 590]);
+        act(() => player.moveTo(570.4));
         await user.click(screen.getByRole("button", { name: "Pause video" }));
         expect(player.paused).toBe(true);
         await user.click(screen.getByRole("button", { name: "Play video" }));
         expect(player.paused).toBe(false);
+        // Played on without a jump, which would make the picture stutter.
+        expect(player.resumedUntil).toBe(590);
+        expect(player.playedRange).toEqual([565, 590]);
     });
 
     it("follows YouTube's own play button", async () => {
