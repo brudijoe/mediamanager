@@ -53,13 +53,11 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                         key={member.id}
                         to={memberPath(artist.name, member.name)}
                         linkLabel={`Open ${member.name}`}
-                        picture={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-12" />}
+                        picture={<ProfilePicture imageFile={member.imageFile} name={member.name} placeholderIcon={User} focus={{ x: member.imageFocusX, y: member.imageFocusY }} className="size-16" />}
                         label={member.name}
                         meta={<MetaLine items={counts} />}
                     >
-                        <div className="mt-2 empty:hidden">
-                            <OtherGroups otherGroups={member.otherGroups} />
-                        </div>
+                        <OtherGroups otherGroups={member.otherGroups} />
                     </SectionCard>
                 );
             })}

@@ -28,18 +28,19 @@ export function RelatedArtists({ artist, allArtists }: RelatedArtistsProps) {
                 <SectionCard
                     key={related.id}
                     to={artistPath(related.name)}
-                    picture={<ProfilePicture imageFile={officialChannelImageFile(related)} name={related.name} placeholderIcon={Users} className="size-12" />}
+                    picture={<ProfilePicture imageFile={officialChannelImageFile(related)} name={related.name} placeholderIcon={Users} className="size-16" />}
                     label={related.name}
                     meta={
                         <MetaLine
                             items={[
                                 getDebutYear(related),
-                                related.status === "disbanded" && <Badge key="status" variant="secondary">Disbanded</Badge>,
                                 sharedMemberNames.join(", "),
                             ]}
                         />
                     }
-                />
+                >
+                    {related.status === "disbanded" && <Badge variant="secondary">Disbanded</Badge>}
+                </SectionCard>
             ))}
         </SectionCardGrid>
     );

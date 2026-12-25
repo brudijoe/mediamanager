@@ -50,7 +50,7 @@ export function MemberDetailPage() {
                             placeholderIcon={User}
                             focus={{ x: member.imageFocusX, y: member.imageFocusY }}
                             decorative
-                            className="size-12"
+                            className="size-16"
                         />
                     )}
                     label={member.name}

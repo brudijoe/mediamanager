@@ -58,21 +58,19 @@ export function EntertainmentChannelList({ channels, allChannels, videos, topicN
                 <SectionCard
                     key={channel.id}
                     to={entertainmentChannelPath(channelSegment(channel, allChannels))}
-                    picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />}
+                    picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-16" />}
                     label={channel.name}
                     meta={countLabel(videoCount, "video", "videos")}
                 >
                     {/* The rating below the info line, like on an artist's card, and in one row with the topics. */}
-                    <div className="mt-1 flex flex-wrap gap-1">
-                        {channel.rating !== null && <RatingBadge rating={channel.rating} kind="videos" />}
-                        {topics.length > 0 && (
-                            <ul aria-label="Topics" className="flex flex-wrap gap-1">
-                                {topics.map((topic) => (
-                                    <li key={topic.name} className="flex"><Badge variant="secondary"><TagText tag={topic} /></Badge></li>
-                                ))}
-                            </ul>
-                        )}
-                    </div>
+                    {channel.rating !== null && <RatingBadge rating={channel.rating} kind="videos" />}
+                    {topics.length > 0 && (
+                        <ul aria-label="Topics" className="flex flex-wrap gap-1">
+                            {topics.map((topic) => (
+                                <li key={topic.name} className="flex"><Badge variant="secondary"><TagText tag={topic} /></Badge></li>
+                            ))}
+                        </ul>
+                    )}
                 </SectionCard>
             ))}
         </SectionCardGrid>

@@ -30,11 +30,12 @@ export function ChannelList({ artistName, channels, listLabel }: ChannelListProp
                 <SectionCard
                     key={channel.id}
                     to={channelPath(artistName, channel.id)}
-                    picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />}
+                    picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-16" />}
                     label={channel.name}
                     // The URL is on the channel page; the card stays short.
-                    meta={<Badge variant="secondary">{youtubeChannelTypeLabel(channel.type)}</Badge>}
-                />
+                >
+                    <Badge variant="secondary">{youtubeChannelTypeLabel(channel.type)}</Badge>
+                </SectionCard>
             ))}
         </SectionCardGrid>
     );

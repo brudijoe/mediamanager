@@ -74,7 +74,7 @@ export function ArtistList({ artists }: ArtistListProps) {
           to={artistPath(artist.name)}
           linkLabel={`Open ${artist.name}`}
           // The official channel's picture makes an artist quicker to spot than its name.
-          picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} className="size-12" />}
+          picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} className="size-16" />}
           label={artist.name}
           meta={
             <MetaLine
@@ -87,9 +87,7 @@ export function ArtistList({ artists }: ArtistListProps) {
             />
           }
         >
-          <div className="mt-1">
-            <ArtistRatings videoRating={artist.videoRating} musicRating={artist.musicRating} />
-          </div>
+          <ArtistRatings videoRating={artist.videoRating} musicRating={artist.musicRating} />
         </SectionCard>
       ))}
     </SectionCardGrid>

@@ -22,18 +22,21 @@ function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) 
         <li className={cn("flex items-center gap-2 p-2 transition-colors hover:bg-muted/50 sm:gap-3", roundedRowClassName)}>
             <span className="min-w-0 flex-1">
                 <span className="block break-words font-semibold leading-snug">{track.title}</span>
-                <MetaLine
-                    items={[
-                        <RatingBadge key="rating" kind="music" rating={track.rating} />,
-                        <Link
-                            key="album"
-                            to={albumPath(artistName, album.releaseYear, album.id)}
-                            className="min-w-0 break-words hover:text-foreground hover:underline"
-                        >
-                            {album.title} · {album.releaseYear}
-                        </Link>,
-                    ]}
-                />
+                {/* Like in LinkRow. */}
+                <span className="mt-1 block">
+                    <MetaLine
+                        items={[
+                            <RatingBadge key="rating" kind="music" rating={track.rating} />,
+                            <Link
+                                key="album"
+                                to={albumPath(artistName, album.releaseYear, album.id)}
+                                className="min-w-0 break-words hover:text-foreground hover:underline"
+                            >
+                                {album.title} · {album.releaseYear}
+                            </Link>,
+                        ]}
+                    />
+                </span>
             </span>
             <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
                 {formatTrackDuration(track.durationSeconds)}

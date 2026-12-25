@@ -389,11 +389,16 @@ old code.
   header row has no hover (`hover:bg-transparent`).
 - **Cards that open a page** (artists, members, channels, related artists,
   sections) are always a `SectionCard` in a `SectionCardGrid`, never built by hand.
+  Three lines: the name, the counts as plain text, then the badges (`children`),
+  always in a row of their own, 4px below. The picture or icon circle is 64px, as high
+  as these three lines, so cards with and without badges have the same height.
+  Never put a badge directly below a title without that gap; rows (`LinkRow`) keep
+  theirs in the info line, 4px below the title.
   An artist's card shows the averages of the videos and the music below the info
   line (`ArtistRatings`: `RatingBadge`s with the camera or the note, `kind`); an
   Entertainment channel's card does the same, its topics right of the rating.
 - **Artist and member pages** show the name and picture on an
-  `SectionCard` from `@/components/common/section-card` (round 48px picture, name, "N details"; `sr-only` h1)
+  `SectionCard` from `@/components/common/section-card` (round 64px picture, name, "N details"; `sr-only` h1)
   that opens their details page (`artistPath(name, "details")`,
   `memberDetailsPath`). The details are cards as
   wide as the page, one below the other like on System › Storage (`sr-only`
@@ -427,7 +432,7 @@ old code.
   a channel; the member list counts channels only then, too.
 - **Artist pages:** the artist page (`/artists/triples`) shows only
   `SectionCard`s (`sr-only` h1), laid out like the cards on the
-  artists page (round 48px picture or icon, name, info line; same grid):
+  artists page (round 64px picture or icon, name, info line; same grid):
   first the artist's card (official channel picture, name, "4 details"),
   which opens the details
   (`artistPath(name, "details")`: debut, type, gender, status and edit,
@@ -443,7 +448,7 @@ old code.
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
   use `unknown`). Videos (also a member's) and Music show the average rating of
-  each box first, like their cards on the artist page; highlights do not: most
+  each box first (the cards on the artist page show only counts); highlights do not: most
   are not rated. Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
   keep them. A keyword badge opens that search (`artistSearchPath`): a video's
   keywords the videos, a highlight's the highlights; old

@@ -346,20 +346,6 @@ describe("ArtistDetailLayout", () => {
         expect(within(breadcrumb).getByText("Videos")).toHaveAttribute("aria-current", "page");
     });
 
-    test("shows the average ratings on the Videos and the Music card", async ({ worker }) => {
-        startBackend(worker, {
-            artists: [{ ...tripleS, videoRating: 7.5, musicRating: 6.5 }],
-            videos: [video({ id: 1 }), video({ id: 2 })],
-            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened" })],
-        });
-        await renderRoute("/artists/triples");
-
-        const videosCard = await screen.findByRole("link", { name: /^Videos.*2 videos$/ });
-        expect(within(videosCard).getByLabelText("Video rating 7.5")).toBeInTheDocument();
-        const musicCard = await screen.findByRole("link", { name: /^Music.*1 release$/ });
-        expect(within(musicCard).getByLabelText("Music rating 6.5")).toBeInTheDocument();
-    });
-
     test("shows the average rating of all videos and of each year", async ({ worker }) => {
         startBackend(worker, {
             videos: [

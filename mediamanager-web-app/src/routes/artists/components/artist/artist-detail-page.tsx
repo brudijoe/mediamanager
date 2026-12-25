@@ -1,10 +1,7 @@
-import type { ReactNode } from "react";
 import { Navigate, useOutletContext, useSearchParams } from "react-router";
 import { Music, Network, Sparkles, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { RatingBadge } from "@/components/common/rating-badge";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
@@ -36,35 +33,20 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     const { data: videos } = useVideos();
     const { data: albums } = useAlbums();
 
-    let videoMeta: ReactNode = "";
+    let videoMeta = "";
     let highlightMeta = "";
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
         const watched = watchedVideosOf(videos, artist.id);
-        videoMeta = (
-            <MetaLine
-                items={[
-                    artist.videoRating !== null && <RatingBadge key="rating" kind="videos" rating={artist.videoRating} />,
-                    countLabel(watched.length, "video", "videos"),
-                ]}
-            />
-        );
+        videoMeta = countLabel(watched.length, "video", "videos");
         // Every highlight of the artist's videos, like the Highlights page: scenes are mostly marked while watching.
         highlightMeta = countLabel(artistHighlightsOf(videos, artist.id).length, "highlight", "highlights");
     }
 
-    let musicMeta: ReactNode = "";
+    let musicMeta = "";
     if (albums) {
-        const listened = listenedAlbumsOf(albums, artist.id);
-        musicMeta = (
-            <MetaLine
-                items={[
-                    artist.musicRating !== null && <RatingBadge key="rating" kind="music" rating={artist.musicRating} />,
-                    // One count like the other cards; the songs are on the music page.
-                    countLabel(listened.length, "release", "releases"),
-                ]}
-            />
-        );
+        // One count like the other cards; the songs are on the music page.
+        musicMeta = countLabel(listenedAlbumsOf(albums, artist.id).length, "release", "releases");
     }
 
     const formerCount = artist.members.filter((member) => member.status === "former").length;
@@ -114,7 +96,7 @@ export function ArtistDetailPage() {
             <SectionCardGrid label={`${artist.name} sections`}>
                 <SectionCard
                     // The link already says the name, so the picture is only decoration.
-                    picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-12" />}
+                    picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-16" />}
                     label={artist.name}
                     meta={countLabel(countArtistDetails(artist), "detail", "details")}
                     to={artistPath(artist.name, "details")}

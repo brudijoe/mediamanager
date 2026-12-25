@@ -38,7 +38,8 @@ export function LinkRow({ to, picture, title, meta }: LinkRowProps) {
                 {picture}
                 <span className="min-w-0 flex-1">
                     <span className="block break-words font-semibold leading-snug">{title}</span>
-                    <MetaLine items={meta} />
+                    {/* The room keeps a badge in the line from touching the title. */}
+                    <span className="mt-1 block"><MetaLine items={meta} /></span>
                 </span>
             </Link>
         </li>
