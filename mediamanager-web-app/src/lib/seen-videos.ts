@@ -5,6 +5,15 @@ export function isSeen(video: Pick<VideoDto, "status">): boolean {
     return video.status === "watched" || video.status === "archived";
 }
 
+/** The last time a video was seen (ADR 0039). Null when it was not seen yet, or once at an unknown time (before ADR 0033). */
+export function lastWatchedAt(video: Pick<VideoDto, "status" | "watchedAt" | "rewatches">): string | null {
+    if (!isSeen(video)) {
+        return null;
+    }
+    // The backend sends the oldest first.
+    return video.rewatches.at(-1)?.watchedAt ?? video.watchedAt;
+}
+
 /** The average of the rated videos with one decimal, like an album's rating; null when none is rated. */
 export function averageRating(videos: Pick<VideoDto, "rating">[]): number | null {
     const ratings = videos.map((video) => video.rating).filter((rating) => rating !== null);

@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import { Card, CardContent } from "@/components/ui/card";
 import { cn } from "cn";
 
@@ -11,6 +11,8 @@ type DetailMediaCardProps = {
     media: ReactNode;
     /** The rows, as DetailRow elements. */
     children: ReactNode;
+    /** On a wide screen the rows go down beside the thumbnail, and the rest continues in a second column. */
+    flowRows?: boolean;
     /** Icons at the bottom right of the card (edit, delete as the last one), when the picture does not carry them (e.g. a channel). */
     actions?: ReactNode;
     /** Below picture and facts, e.g. the error of a status change. */
@@ -23,7 +25,7 @@ type DetailMediaCardProps = {
  * get less than 176px. The small card padding (12px) matches the cards of a
  * `StatusBoard` column, so the picture starts level with theirs.
  */
-export function DetailMediaCard({ title, titleHidden = false, media, actions, children, footer }: DetailMediaCardProps) {
+export function DetailMediaCard({ title, titleHidden = false, media, actions, children, flowRows = false, footer }: DetailMediaCardProps) {
     return (
         <Card size="sm">
             <CardContent className="space-y-3">
@@ -36,7 +38,9 @@ export function DetailMediaCard({ title, titleHidden = false, media, actions, ch
                             {titleHidden
                                 ? <h1 className="sr-only">{title}</h1>
                                 : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
-                            <DetailList>{children}</DetailList>
+                            {flowRows
+                                ? <FlowingDetailList>{children}</FlowingDetailList>
+                                : <DetailList>{children}</DetailList>}
                         </div>
                     </div>
                     {/* -mr-1 puts the last icon at the corner, like in CardActions. */}
@@ -79,6 +83,29 @@ export function FactsCard({ children, actions }: FactsCardProps) {
  */
 export function DetailList({ children, className }: { children: ReactNode; className?: string }) {
     return <dl className={cn("grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2", className)}>{children}</dl>;
+}
+
+/** 6 rows are 160px high, so they end above the bottom of the 180px thumbnail; a seventh would not. */
+const ROWS_BESIDE_THUMBNAIL = 6;
+
+/**
+ * A DetailList whose first column is as high as the thumbnail; the rest goes into a second one on a
+ * wide screen, where one column would leave half the card empty. Each child counts as one row. The
+ * subgrid shares the label column, so all labels line up while the rows are stacked.
+ */
+function FlowingDetailList({ children }: { children: ReactNode }) {
+    // Leaves out the rows that are not shown (false, null).
+    const rows = Children.toArray(children);
+    const columnClassName = "col-span-2 grid grid-cols-subgrid content-start items-start gap-y-2";
+    if (rows.length <= ROWS_BESIDE_THUMBNAIL) {
+        return <DetailList>{rows}</DetailList>;
+    }
+    return (
+        <DetailList className="2xl:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
+            <div className={columnClassName}>{rows.slice(0, ROWS_BESIDE_THUMBNAIL)}</div>
+            <div className={cn(columnClassName, "2xl:pl-4")}>{rows.slice(ROWS_BESIDE_THUMBNAIL)}</div>
+        </DetailList>
+    );
 }
 
 type DetailRowProps = {

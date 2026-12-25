@@ -8,6 +8,7 @@ import {
     membersTable,
     videoHighlightsTable,
     videoMembersTable,
+    videoRewatchesTable,
     videosTable,
 } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
@@ -655,5 +656,73 @@ describe('deleting a video', () => {
 
         assert.equal(response.status, 404);
         assert.deepEqual(await response.json(), { error: 'Video not found.' });
+    });
+});
+
+describe('watching a video again', () => {
+    for (const status of ['watched', 'archived']) {
+        it(`saves every time for a video that is ${status}, and keeps the first date`, async () => {
+            const watchedAt = new Date('2026-03-01T20:00:00.000Z');
+            const video = await addVideo({ status, watchedAt });
+            const before = new Date();
+
+            const first = await jsonRequest(`/videos/${video.id}/rewatches`, 'POST', { watchedAt: null });
+            const second = await jsonRequest(`/videos/${video.id}/rewatches`, 'POST', { watchedAt: null });
+
+            assert.equal(first.status, 201);
+            assert.equal(second.status, 201);
+            const { videos } = await (await app.request('/videos')).json();
+            assert.deepEqual(videos[0].rewatches, [await first.json(), await second.json()]);
+            assert.ok(new Date(videos[0].rewatches[0].watchedAt) >= before);
+            assert.deepEqual(await findVideo(video.id), video);
+        });
+    }
+
+    it('rejects a video that was not seen yet or does not exist', async () => {
+        const video = await addVideo({ status: 'watching' });
+
+        assert.equal((await jsonRequest(`/videos/${video.id}/rewatches`, 'POST', { watchedAt: null })).status, 400);
+        assert.equal((await jsonRequest('/videos/999/rewatches', 'POST', { watchedAt: null })).status, 404);
+        assert.equal((await testDb.select().from(videoRewatchesTable)).length, 0);
+    });
+
+    it('brings back a deleted time at its old place, and rejects an invalid one', async () => {
+        const video = await addVideo({ status: 'watched' });
+        await testDb.insert(videoRewatchesTable).values({ videoId: video.id, watchedAt: new Date('2026-06-01T20:00:00.000Z') });
+
+        const restored = await jsonRequest(`/videos/${video.id}/rewatches`, 'POST', { watchedAt: '2026-05-01T20:00:00.000Z' });
+        const invalid = await jsonRequest(`/videos/${video.id}/rewatches`, 'POST', { watchedAt: 'yesterday' });
+
+        assert.equal(restored.status, 201);
+        assert.equal(invalid.status, 400);
+        const { videos } = await (await app.request('/videos')).json();
+        assert.deepEqual(videos[0].rewatches.map((rewatch: { watchedAt: string }) => rewatch.watchedAt), [
+            '2026-05-01T20:00:00.000Z',
+            '2026-06-01T20:00:00.000Z',
+        ]);
+    });
+
+    it('takes back one time, but only through its own video', async () => {
+        const video = await addVideo({ status: 'watched' });
+        const other = await addVideo({ url: 'https://www.youtube.com/watch?v=hOavoHSG7qc', status: 'watched' });
+        const [mistake, kept] = await testDb.insert(videoRewatchesTable).values([
+            { videoId: video.id, watchedAt: new Date('2026-05-01T20:00:00.000Z') },
+            { videoId: video.id, watchedAt: new Date('2026-06-01T20:00:00.000Z') },
+        ]).returning();
+
+        assert.equal((await app.request(`/videos/${other.id}/rewatches/${mistake.id}`, { method: 'DELETE' })).status, 404);
+        assert.equal((await app.request(`/videos/${video.id}/rewatches/${mistake.id}`, { method: 'DELETE' })).status, 204);
+
+        const left = await testDb.select().from(videoRewatchesTable);
+        assert.deepEqual(left.map((rewatch) => rewatch.id), [kept.id]);
+    });
+
+    it('is deleted together with the video', async () => {
+        const video = await addVideo({ status: 'watched' });
+        await testDb.insert(videoRewatchesTable).values({ videoId: video.id });
+
+        assert.equal((await app.request(`/videos/${video.id}`, { method: 'DELETE' })).status, 204);
+
+        assert.equal((await testDb.select().from(videoRewatchesTable)).length, 0);
     });
 });

@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
-import { Clock, Image as ImageIcon, Undo2 } from "lucide-react";
+import { Clock, Image as ImageIcon } from "lucide-react";
+import { UndoIconButton } from "@/components/common/undo-icon-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Field, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
@@ -165,10 +166,7 @@ function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked
                     {takeLabel}
                 </Button>
                 {before !== NOTHING_TO_UNDO && (
-                    <Button type="button" size="sm" variant="ghost" onClick={undo}>
-                        <Undo2 data-icon="inline-start" />
-                        Undo
-                    </Button>
+                    <UndoIconButton label="Undo new thumbnail" onClick={undo} />
                 )}
                 {footer && <div className="ml-auto flex gap-2">{footer}</div>}
             </div>

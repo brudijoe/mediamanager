@@ -1,6 +1,6 @@
 # 0019: Videos are rated from 1 to 10 or skipped
 
-- **Status:** Accepted
+- **Status:** Accepted; only 6 to 10 are offered since [0039](./0039-rewatches-and-ratings-from-6.md)
 - **Date:** 2026-12-20
 
 ## Context

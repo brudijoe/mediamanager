@@ -50,6 +50,11 @@ async function measure() {
     };
 }
 
+/** The box of a label in the video's card, e.g. "Published". The first one: the highlights below have the same labels. */
+function labelBox(label: string) {
+    return screen.getAllByText(label, { selector: "dt" })[0].getBoundingClientRect();
+}
+
 // A 1×1 PNG: a highlight's stored picture, so it has its real size without the network.
 const pngBytes = Uint8Array.from(atob(
     "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
@@ -62,7 +67,7 @@ async function findFacts() {
 }
 
 describe("VideoDetailPage layout", () => {
-    test("puts the facts beside the thumbnail, level with its top and about as high", async ({ worker }) => {
+    test("fills the room beside the thumbnail with facts, then continues in a second column", async ({ worker }) => {
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         await page.viewport(1920, 1000);
         renderVideoPage();
@@ -70,8 +75,13 @@ describe("VideoDetailPage layout", () => {
         const { thumbnail, facts } = await measure();
         expect(facts.left).toBeGreaterThan(thumbnail.right);
         expect(facts.top).toBe(thumbnail.top);
-        // Eight rows are a little higher than the thumbnail, but by less than two rows (28px each with their gap).
-        expect(Math.abs(facts.height - thumbnail.height)).toBeLessThan(56);
+        expect(facts.height).toBeLessThanOrEqual(thumbnail.height);
+        const description = labelBox("Description");
+        // The sixth row is the last beside the thumbnail, the seventh starts the second column.
+        expect(labelBox("Duration").left).toBe(description.left);
+        const members = labelBox("Members");
+        expect(members.top).toBe(description.top);
+        expect(members.left).toBeGreaterThan(description.right);
     });
 
     test("starts the first highlight's picture level with the video's thumbnail", async ({ worker }) => {
@@ -149,13 +159,13 @@ describe("VideoDetailPage layout", () => {
         await page.viewport(1920, 1000);
         renderVideoPage();
 
+        const { thumbnail } = await measure();
         const factsElement = await findFacts();
-        const facts = factsElement.getBoundingClientRect();
         const card = factsElement.closest("[data-slot=card]")!.getBoundingClientRect();
         const list = screen.getByRole("list", { name: "Highlights" }).getBoundingClientRect();
         // The highlights reach further down; the card ends below its own content.
         expect(list.bottom).toBeGreaterThan(card.bottom);
-        expect(card.bottom - facts.bottom).toBeLessThan(40);
+        expect(card.bottom - thumbnail.bottom).toBeLessThan(40);
     });
 
     // The thumbnail takes the whole width of the phone, so the facts follow below it.
@@ -167,10 +177,36 @@ describe("VideoDetailPage layout", () => {
         const { thumbnail, facts } = await measure();
         expect(facts.top).toBeGreaterThanOrEqual(thumbnail.bottom);
         expect(facts.left).toBe(thumbnail.left);
+        // One column: the second one follows below, with its labels in line.
+        expect(labelBox("Members").top).toBeGreaterThan(labelBox("Duration").top);
+        expect(labelBox("Members").left).toBe(labelBox("Duration").left);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    // Status, copy link, edit, and delete share the bar on the thumbnail, also on the smallest phone.
+    test.for([320, 1920])("a second click on the trash icon of a rewatch hits nothing at %ipx", async (width, { worker }) => {
+        const rewatches = [{ id: 1, watchedAt: "2026-05-01T12:00:00.000Z" }];
+        const backend = createVideoBackend([{ ...video, rewatches }]);
+        worker.use(...backend.handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
+        await page.viewport(width, 900);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Rewatch video" }));
+        const trash = await screen.findByRole("button", { name: /^Delete rewatch/ });
+        await Promise.all(document.getAnimations().map((animation) => animation.finished));
+        const box = trash.getBoundingClientRect();
+        await user.click(trash);
+        // "Undo" sits left of it; the trash icon keeps its place, disabled.
+        const undo = (await screen.findByRole("button", { name: "Undo delete" })).getBoundingClientRect();
+        expect(undo.right).toBeLessThanOrEqual(box.left);
+        expect(undo.top).toBe(box.top);
+
+        const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+        expect(hit?.closest("[role=dialog]")).not.toBeNull();
+        expect(hit?.closest("button, a")).toBeNull();
+        await expect.poll(() => backend.videos[0].rewatches).toEqual([]);
+    });
+
+    // Status, copy link, rewatch, edit, and delete share the bar on the thumbnail, also on the smallest phone.
     test("keeps the controls on the thumbnail in one row on a 320px phone", async ({ worker }) => {
         worker.use(...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers, artistsHandler([tripleS]));
         await page.viewport(320, 900);
@@ -178,8 +214,10 @@ describe("VideoDetailPage layout", () => {
 
         await findFacts();
         const status = screen.getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
+        const rewatchButton = screen.getByRole("button", { name: "Rewatch video" }).getBoundingClientRect();
         const edit = screen.getByRole("button", { name: "Edit video" }).getBoundingClientRect();
         const deleteButton = screen.getByRole("button", { name: "Delete video" }).getBoundingClientRect();
+        expect(rewatchButton.top).toBe(status.top);
         expect(edit.top).toBe(status.top);
         expect(deleteButton.top).toBe(status.top);
         // Delete is the last control, right of edit.

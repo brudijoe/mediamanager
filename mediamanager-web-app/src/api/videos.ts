@@ -33,6 +33,26 @@ export async function refreshVideoMetadata(id: number): Promise<void> {
     await request(api.POST("/videos/{id}/refresh", { params: { path: { id } } }), "Failed to refresh video metadata");
 }
 
+/** Saves that a seen video was watched again (ADR 0039): now, or at `watchedAt` to bring back a deleted rewatch. */
+export async function addRewatch(input: { videoId: number; watchedAt: string | null }): Promise<void> {
+    await request(
+        api.POST("/videos/{id}/rewatches", {
+            params: { path: { id: input.videoId } },
+            body: { watchedAt: input.watchedAt },
+        }),
+        "Failed to save the rewatch",
+    );
+}
+
+export async function deleteRewatch(input: { videoId: number; rewatchId: number }): Promise<void> {
+    await request(
+        api.DELETE("/videos/{id}/rewatches/{rewatchId}", {
+            params: { path: { id: input.videoId, rewatchId: input.rewatchId } },
+        }),
+        "Failed to delete the rewatch",
+    );
+}
+
 /** Adds the highlight, or saves it when it has an id already. */
 export function saveVideoHighlight(input: {
     videoId: number;

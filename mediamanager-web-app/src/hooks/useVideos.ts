@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/hooks/query-keys";
 import {
+    addRewatch,
     createVideo,
+    deleteRewatch,
     deleteVideo,
     deleteVideoHighlight,
     fetchVideos,
@@ -61,6 +63,24 @@ export function useUpdateVideoDetails() {
     return useMutation({
         mutationFn: updateVideoDetails,
         onSuccess: () => invalidateVideosAndKeywords(queryClient),
+    });
+}
+
+export function useAddRewatch() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: addRewatch,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+    });
+}
+
+export function useDeleteRewatch() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: deleteRewatch,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
     });
 }
 

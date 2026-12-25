@@ -16,9 +16,11 @@ other at once.
 ## Videos
 
 Add a link first, then move it between To-Watch and Watching. When marking it
-watched, add an artist; members, collaboration status, a rating from 1 to
+watched, add an artist; members, collaboration status, a rating from 6 to
 10 and a description are optional (without one, the YouTube title is shown). A video can also be skipped: watched,
-but deliberately not rated. A video that was seen but is nothing special can
+but deliberately not rated. "Rewatch video" on a seen video's page opens it on YouTube and saves each
+further time, so its page and the lists show how often it was watched again: "1x" in bronze, "2x" in silver, from
+"3x" on in gold. A video that was seen but is nothing special can
 be archived instead of deleted: it needs no artist, appears in no list, and is
 kept with the day it was seen for a look back on the year. Watched videos are grouped under their artist by
 publication year.
@@ -260,6 +262,7 @@ erDiagram
     videos ||--o{ video_members : ""
     members ||--o{ video_members : ""
     videos ||--o{ video_highlights : "has"
+    videos ||--o{ video_rewatches : "watched again"
     video_highlights ||--o{ video_highlight_members : ""
     members ||--o{ video_highlight_members : ""
     artists |o--o{ albums : "assigned to"
@@ -308,6 +311,11 @@ erDiagram
         timestamp watchedAt
         boolean englishSubtitles
         text_array keywords
+    }
+    video_rewatches {
+        int id PK
+        int videoId FK
+        timestamp watchedAt
     }
     video_members {
         int videoId PK, FK

@@ -13,6 +13,16 @@ export function formatGermanDate(isoDate: string): string {
     return format(parseIsoDate(isoDate), "dd.MM.yyyy");
 }
 
+/** A point in time from the backend ("2026-12-25T19:30:00.000Z") → "25.12.2026, 20:30" in local time. */
+export function formatGermanDateTime(timestamp: string): string {
+    return format(new Date(timestamp), "dd.MM.yyyy, HH:mm");
+}
+
+/** Like formatGermanDateTime, but only the day: "25.12.2026". */
+export function formatGermanDay(timestamp: string): string {
+    return format(new Date(timestamp), "dd.MM.yyyy");
+}
+
 /** A local Date → "2026-11-25". toISOString() would use UTC and could shift the day. */
 export function toIsoDate(date: Date): string {
     return format(date, "yyyy-MM-dd");

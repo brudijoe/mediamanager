@@ -177,6 +177,15 @@ describe("Entertainment", () => {
         expect(within(list).getByRole("link", { name: /February one/ })).toHaveAttribute("href", "/entertainment/behaind/videos/3");
     });
 
+    test("shows how often a video of a year was watched again", async ({ worker }) => {
+        const rewatched = makeVideo({ id: 7, title: "Seen twice", publishedAt: `${lastYear}-03-10`, rewatches: [{ id: 1, watchedAt: "2026-12-24T12:00:00.000Z" }] });
+        renderApp(worker, `/entertainment/behaind/${lastYear}`, [...videos, rewatched]);
+
+        const row = await screen.findByRole("link", { name: /Seen twice/ });
+        expect(within(row).getByLabelText("Rewatched once")).toHaveTextContent("1x");
+        expect(screen.getAllByLabelText(/^Rewatched/)).toHaveLength(1);
+    });
+
     test("gives a video without an artist a page, and names the artist of one that has one", async ({ worker }) => {
         const { user } = renderApp(worker, "/entertainment/behaind/videos/4");
 

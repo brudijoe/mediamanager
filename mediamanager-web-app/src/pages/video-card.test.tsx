@@ -261,10 +261,10 @@ describe("VideoCard", () => {
 
         const ratingGroup = screen.getByRole("radiogroup", { name: "Rating" });
         const ratingOptions = within(ratingGroup).getAllByRole("radio");
-        // Skip, then 1 to 10.
-        expect(ratingOptions).toHaveLength(11);
+        // Skip, then 6 to 10.
+        expect(ratingOptions).toHaveLength(6);
         expect(ratingOptions[0]).toHaveAccessibleName("Skip");
-        expect(ratingOptions[10]).toHaveAccessibleName("10");
+        expect(ratingOptions[5]).toHaveAccessibleName("10");
         // The options are badges like the members and keywords.
         expect(ratingOptions[3]).toHaveAttribute("data-slot", "badge");
         expect(ratingGroup).not.toHaveAttribute("aria-required", "true");
@@ -533,12 +533,12 @@ describe("VideoCard", () => {
         expect(description).toHaveValue("My note");
 
         // Nothing changed yet, so nothing to restore.
-        expect(screen.queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
         await user.clear(description);
-        await user.click(screen.getByRole("button", { name: "Restore saved description" }));
+        await user.click(screen.getByRole("button", { name: "Undo description changes" }));
 
         expect(description).toHaveValue("My note");
-        expect(screen.queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
     });
 
     test("takes over the title of the video's only highlight as its description", async () => {

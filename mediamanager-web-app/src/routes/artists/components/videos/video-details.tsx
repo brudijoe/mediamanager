@@ -17,6 +17,7 @@ import { useKeywords } from "@/hooks/useKeywords";
 import { useUpdateVideoDetails } from "@/hooks/useVideos";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
+import { isSeen, lastWatchedAt } from "@/lib/seen-videos";
 import { videoTags } from "@/lib/tag-groups";
 import { detailsWith } from "@/lib/video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
@@ -30,10 +31,12 @@ import { TagRows } from "./tag-badges";
 import { VideoHighlights } from "./video-highlights";
 import { videoName } from "./video-name";
 import { VideoDetailThumbnail } from "./video-detail-thumbnail";
+import { RewatchButton } from "./rewatch-button";
+import { WatchedInfo } from "./watched-info";
 
 type VideoStatus = VideoDto["status"];
 
-/** The video card while loading: thumbnail, beside it eight fact rows, like the real card. */
+/** The video card while loading: thumbnail, beside it the fact rows, on a wide screen six and the rest in a second column like the real card. */
 function VideoCardSkeleton() {
     return (
         <Card size="sm">
@@ -41,7 +44,7 @@ function VideoCardSkeleton() {
                 {/* Wraps like DetailMediaCard: the rows sit beside the thumbnail when they fit. */}
                 <div className="flex flex-wrap items-start gap-4">
                     <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
-                    <div className="min-w-44 flex-1 space-y-2">
+                    <div className="grid min-w-44 flex-1 gap-x-4 gap-y-2 2xl:grid-flow-col 2xl:grid-cols-2 2xl:grid-rows-6">
                         {Array.from({ length: 8 }, (_, index) => (
                             <Skeleton key={index} className="h-5 w-3/4" />
                         ))}
@@ -164,6 +167,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                     // Edit and delete sit on the thumbnail too, like delete on the Watching card.
                                     actions={(
                                         <>
+                                            {isSeen(video) && <RewatchButton video={video} />}
                                             {/* Outlined like copy link next to it. */}
                                             <EditIconButton
                                                 thing="video"
@@ -188,6 +192,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                     )}
                                 />
                             )}
+                            flowRows
                             // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
                             footer={<FieldError>{statusMutation.error?.message}</FieldError>}
                         >
@@ -204,6 +209,11 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                             <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
                             {video.durationSeconds !== null && (
                                 <DetailRow label="Duration">{formatYouTubeTimestamp(video.durationSeconds)}</DetailRow>
+                            )}
+                            {lastWatchedAt(video) !== null && (
+                                <DetailRow label={video.rewatches.length > 0 ? "Rewatched" : "Watched"}>
+                                    <WatchedInfo video={video} />
+                                </DetailRow>
                             )}
                             {showArtist && video.artistName && (
                                 <DetailRow label="Artist">

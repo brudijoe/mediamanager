@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { pgTable, text, integer, boolean, timestamp, date, primaryKey, uniqueIndex, check } from 'drizzle-orm/pg-core';
+import { pgTable, text, integer, boolean, timestamp, date, primaryKey, index, uniqueIndex, check } from 'drizzle-orm/pg-core';
 import { timestamps } from './shared.js';
 import { KEYWORD_GROUPS } from '../lib/keywords.js';
 
@@ -135,6 +135,17 @@ export const videosTable = pgTable('videos', {
     updatedAt: timestamps.updatedAt,
 }, (table) => [
     check('videos_skipped_without_rating', sql`NOT (${table.skipped} AND ${table.rating} IS NOT NULL)`),
+]);
+
+// Every time a video was watched again (ADR 0039). The first time is videosTable.watchedAt.
+export const videoRewatchesTable = pgTable('video_rewatches', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    videoId: integer()
+        .notNull()
+        .references(() => videosTable.id, { onDelete: 'cascade' }),
+    watchedAt: timestamp('watched_at').notNull().defaultNow(),
+}, (table) => [
+    index('video_rewatches_video_id_index').on(table.videoId),
 ]);
 
 export const videoMembersTable = pgTable('video_members', {

@@ -14,7 +14,7 @@ function dialogBodyWidth(viewportWidth: number) {
 }
 
 describe("RatingChoice layout", () => {
-    it("puts Skip and all ten ratings in one row in the dialog on a desktop", async () => {
+    it("puts Skip and all ratings in one row in the dialog on a desktop", async () => {
         await page.viewport(1920, 800);
         render(
             <div style={{ width: dialogBodyWidth(1920) }}>
@@ -46,9 +46,9 @@ describe("RatingChoice layout", () => {
         await page.viewport(1920, 800);
         render(<RatingChoice idPrefix="rating" value={NO_RATING} onValueChange={() => {}} />);
 
-        const one = screen.getByRole("radio", { name: "1" }).getBoundingClientRect().width;
+        const six = screen.getByRole("radio", { name: "6" }).getBoundingClientRect().width;
         const ten = screen.getByRole("radio", { name: "10" }).getBoundingClientRect().width;
-        expect(ten).toBe(one);
+        expect(ten).toBe(six);
     });
 
     it("fills the chosen rating with its color, so it stands out", async () => {

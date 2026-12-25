@@ -1,6 +1,7 @@
 import { useRef, type ComponentProps } from "react";
-import { RotateCcw, Sparkles } from "lucide-react";
+import { Sparkles } from "lucide-react";
 import { cn } from "cn";
+import { UndoIconButton } from "@/components/common/undo-icon-button";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
@@ -46,10 +47,7 @@ export function DescriptionTextarea({ value, savedValue, highlightTitle = "", on
             {(canRestore || highlightTitle !== "") && (
                 <div className="flex flex-wrap gap-1">
                     {canRestore && (
-                        <Button type="button" size="sm" variant="ghost" onClick={() => use(savedValue)}>
-                            <RotateCcw />
-                            Restore saved description
-                        </Button>
+                        <UndoIconButton label="Undo description changes" onClick={() => use(savedValue)} />
                     )}
                     {highlightTitle !== "" && (
                         <Button type="button" size="sm" variant="ghost" disabled={value === highlightTitle} onClick={() => use(highlightTitle)}>

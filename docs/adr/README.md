@@ -24,14 +24,14 @@ choice is not undone by accident.
 | [0016](./0016-live-updates-over-a-websocket.md) | Live updates over a WebSocket | 2026-12-19 |
 | [0017](./0017-extension-edits-video-details.md) | The extension edits a video's details (required fields superseded by 0018, overlay layout by 0020, moving only up or down by 0021) | 2026-12-19 |
 | [0018](./0018-watched-video-needs-only-artist-and-description.md) | A watched video needs only an artist and a description (description optional since 0024) | 2026-12-20 |
-| [0019](./0019-videos-rated-1-to-10-or-skipped.md) | Videos are rated from 1 to 10 or skipped | 2026-12-20 |
+| [0019](./0019-videos-rated-1-to-10-or-skipped.md) | Videos are rated from 1 to 10 or skipped (offered from 6 since 0039) | 2026-12-20 |
 | [0020](./0020-extension-overlay-stays-out-of-the-way.md) | The extension's overlay stays out of the way of the video | 2026-12-20 |
 | [0021](./0021-extension-overlay-moves-freely.md) | The extension's overlay moves freely in the player | 2026-12-20 |
 | [0022](./0022-extension-version-counted-from-commits.md) | The extension's version is counted from the commits | 2026-12-20 |
 | [0023](./0023-description-starts-as-the-youtube-title.md) | A video's description starts as the YouTube title (superseded by 0024) | 2026-12-21 |
 | [0024](./0024-video-description-is-optional.md) | A video's description is optional | 2026-12-21 |
 | [0025](./0025-video-takes-over-its-only-highlight-title.md) | A video can take over the title of its only highlight | 2026-12-21 |
-| [0026](./0026-highlights-rated-1-to-10-without-skip.md) | Highlights are rated from 1 to 10, without a skip | 2026-12-21 |
+| [0026](./0026-highlights-rated-1-to-10-without-skip.md) | Highlights are rated from 1 to 10, without a skip (offered from 6 since 0039) | 2026-12-21 |
 | [0027](./0027-highlight-pictures-from-the-video.md) | A highlight gets a picture from its own scene (no picture possible added by 0028) | 2026-12-21 |
 | [0028](./0028-video-remembers-when-no-picture-is-possible.md) | A video remembers when no picture of a scene is possible | 2026-12-21 |
 | [0029](./0029-system-page-for-the-developer.md) | A System page for the developer | 2026-12-22 |
@@ -44,6 +44,7 @@ choice is not undone by accident.
 | [0036](./0036-keyword-groups.md) | Keywords belong to groups | 2026-12-24 |
 | [0037](./0037-entertainment-years-by-publication.md) | Entertainment groups videos by the year they were published | 2026-12-24 |
 | [0038](./0038-tags-page-with-three-kinds.md) | One Tags page with keywords, topics and moments | 2026-12-24 |
+| [0039](./0039-rewatches-and-ratings-from-6.md) | Rewatches and ratings from 6 to 10 | 2026-12-25 |
 
 ## Adding a record
 

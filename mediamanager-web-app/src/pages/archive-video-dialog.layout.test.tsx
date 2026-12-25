@@ -12,7 +12,7 @@ describe("ArchiveVideoDialog layout", () => {
         render(<ArchiveVideoDialog video={{ id: 1, rating: null, skipped: false }} onClose={vi.fn()} onConfirm={vi.fn()} />);
 
         const tops = screen.getAllByRole("radio").map((chip) => chip.offsetTop);
-        expect(tops).toHaveLength(10);
+        expect(tops).toHaveLength(5);
         expect(new Set(tops).size).toBe(1);
     });
 });

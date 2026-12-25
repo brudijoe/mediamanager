@@ -11,6 +11,7 @@ import {
     membersTable,
     videoHighlightMembersTable,
     videoHighlightsTable,
+    videoRewatchesTable,
 } from './db/schema.js';
 import {
     getYouTubeThumbnailUrl,
@@ -98,6 +99,11 @@ const videoDetailsSchema = z.object({
     positionSeconds: positionSeconds.nullable().optional(),
 // A skipped video has no rating, like a skipped song.
 }).refine((details) => !(details.skipped && details.rating !== null));
+
+const rewatchSchema = z.object({
+    // Null for now; a time brings back a rewatch that was deleted by mistake (ADR 0039).
+    watchedAt: z.iso.datetime().nullable(),
+});
 
 const highlightSchema = z.object({
     // Blank counts as "no description", so the app falls back to members and keywords.
@@ -193,13 +199,14 @@ type VideoRow = typeof videosTable.$inferSelect;
 
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
 async function toVideoDtos(videos: VideoRow[]) {
-    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels] = await Promise.all([
+    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches] = await Promise.all([
         db.select().from(artistsTable),
         db.select().from(membersTable),
         db.select().from(videoMembersTable),
         db.select().from(videoHighlightsTable),
         db.select().from(videoHighlightMembersTable),
         db.select().from(entertainmentChannelsTable),
+        db.select().from(videoRewatchesTable).orderBy(asc(videoRewatchesTable.watchedAt), asc(videoRewatchesTable.id)),
     ]);
     const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
     const membersById = new Map(members.map((member) => [member.id, member]));
@@ -242,6 +249,9 @@ async function toVideoDtos(videos: VideoRow[]) {
             entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,
             highlights: videoHighlights,
+            rewatches: rewatches
+                .filter((rewatch) => rewatch.videoId === video.id)
+                .map((rewatch) => ({ id: rewatch.id, watchedAt: rewatch.watchedAt })),
         });
     });
 }
@@ -438,6 +448,38 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
         keywords: uniqueKeywords,
         ...(body.positionSeconds === undefined ? {} : { positionSeconds: updatedVideo.positionSeconds }),
     });
+});
+
+// Saves that a seen video was watched once more, now or at the given time (ADR 0039). The video itself stays
+// unchanged, so its first date and `updatedAt` do, too.
+app.post('/:id/rewatches', idParams(['id'], 'Video not found.'), jsonBody(rewatchSchema, 'Please provide a valid time.'), async (context) => {
+    const { id: videoId } = context.req.valid('param');
+    const { watchedAt } = context.req.valid('json');
+
+    const [video] = await db.select({ status: videosTable.status }).from(videosTable).where(eq(videosTable.id, videoId)).limit(1);
+    if (!video) return context.json({ error: 'Video not found.' }, 404);
+    // Otherwise the first time would be counted as a repeat.
+    if (!isSeen(video.status)) {
+        return context.json({ error: 'Only a watched or archived video can be watched again.' }, 400);
+    }
+
+    const [rewatch] = await db
+        .insert(videoRewatchesTable)
+        .values({ videoId, watchedAt: watchedAt === null ? new Date() : new Date(watchedAt) })
+        .returning({ id: videoRewatchesTable.id, watchedAt: videoRewatchesTable.watchedAt });
+    return context.json(rewatch, 201);
+});
+
+// Takes back a time that was saved by mistake.
+app.delete('/:id/rewatches/:rewatchId', idParams(['id', 'rewatchId'], 'Rewatch not found.'), async (context) => {
+    const { id: videoId, rewatchId } = context.req.valid('param');
+
+    const deleted = await db.delete(videoRewatchesTable).where(and(
+        eq(videoRewatchesTable.id, rewatchId),
+        eq(videoRewatchesTable.videoId, videoId),
+    )).returning({ id: videoRewatchesTable.id });
+    if (deleted.length === 0) return context.json({ error: 'Rewatch not found.' }, 404);
+    return context.body(null, 204);
 });
 
 app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {

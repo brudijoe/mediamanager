@@ -50,6 +50,7 @@ const video: VideoDto = {
     highlights: [],
     framesBlocked: false,
     watchedAt: null,
+    rewatches: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -271,13 +272,13 @@ describe("VideoBoard", () => {
         await user.click(screen.getByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Archived" }));
         const dialog = await screen.findByRole("dialog", { name: "Archive this video?" });
-        await user.click(within(dialog).getByRole("radio", { name: "4" }));
+        await user.click(within(dialog).getByRole("radio", { name: "6" }));
         await user.click(within(dialog).getByRole("button", { name: "Archive video" }));
 
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
         // A mediocre video counts in its channel's average, too.
-        expect(backend.videos[0]).toMatchObject({ status: "archived", artistId: null, rating: 4 });
+        expect(backend.videos[0]).toMatchObject({ status: "archived", artistId: null, rating: 6 });
     });
 
     test("asks for no artist when a video of an Entertainment channel is watched", async ({ worker }) => {

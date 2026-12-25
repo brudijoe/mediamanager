@@ -39,6 +39,7 @@ const video: VideoDto = {
     highlights: [],
     framesBlocked: false,
     watchedAt: null,
+    rewatches: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
@@ -180,12 +181,13 @@ describe("VideoHighlightDialog", () => {
         expect(timeField(next, "Start")).toHaveValue("");
     });
 
-    test("rates a highlight from 1 to 10 without a skip", async ({ worker }) => {
+    test("rates a highlight from 6 to 10 without a skip", async ({ worker }) => {
         const { onSave, user, openDialog } = renderDialog(worker, { highlight: { ...highlight, rating: 7 } });
 
         const dialog = await openDialog("Edit highlight Funny face");
         const rating = within(dialog).getByRole("radiogroup", { name: "Rating" });
         expect(within(rating).getByRole("radio", { name: "7" })).toBeChecked();
+        expect(within(rating).getAllByRole("radio").map((option) => option.textContent)).toEqual(["6", "7", "8", "9", "10"]);
         expect(within(rating).queryByRole("radio", { name: "Skip" })).not.toBeInTheDocument();
 
         await user.click(within(rating).getByRole("radio", { name: "9" }));
@@ -210,13 +212,13 @@ describe("VideoHighlightDialog", () => {
         const dialog = await openDialog("Edit highlight Funny face");
         const description = within(dialog).getByLabelText("Description");
         // Nothing changed yet, so nothing to restore.
-        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
 
         await user.clear(description);
-        await user.click(within(dialog).getByRole("button", { name: "Restore saved description" }));
+        await user.click(within(dialog).getByRole("button", { name: "Undo description changes" }));
 
         expect(description).toHaveValue("Funny face");
-        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
     });
 
     test("offers nothing to restore for a new highlight", async ({ worker }) => {
@@ -225,7 +227,7 @@ describe("VideoHighlightDialog", () => {
         const dialog = await openDialog("Add highlight to First video");
         await user.type(within(dialog).getByLabelText("Description"), "Dance break");
 
-        expect(within(dialog).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(dialog).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
     });
 
     test("adds a scene from start to end, named after its members and keywords", async ({ worker }) => {

@@ -57,6 +57,34 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
             return response(200).json(details);
         }),
 
+        http.post("/videos/{id}/rewatches", async ({ params, request, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found." });
+            }
+
+            const { watchedAt } = await request.json();
+            const rewatch = {
+                id: Math.max(0, ...video.rewatches.map((item) => item.id)) + 1,
+                watchedAt: watchedAt ?? new Date().toISOString(),
+            };
+            // Like the backend: oldest first, also after a deleted one came back.
+            const rewatches = [...video.rewatches, rewatch].sort((first, second) => first.watchedAt.localeCompare(second.watchedAt));
+            replaceVideo({ ...video, rewatches });
+            return response(201).json(rewatch);
+        }),
+
+        http.delete("/videos/{id}/rewatches/{rewatchId}", ({ params, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Rewatch not found." });
+            }
+
+            const rewatches = video.rewatches.filter((rewatch) => rewatch.id !== Number(params.rewatchId));
+            replaceVideo({ ...video, rewatches });
+            return response(204).empty();
+        }),
+
         http.delete("/videos/{id}", ({ params, response }) => {
             videos = videos.filter((video) => video.id !== Number(params.id));
             return response(204).empty();

@@ -306,6 +306,43 @@ export interface paths {
         patch: operations["updateVideoHighlight"];
         trace?: never;
     };
+    "/videos/{id}/rewatches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Save that a seen video was watched again
+         * @description Only for watched and archived videos (ADR 0039). The first time is the video's watchedAt.
+         */
+        post: operations["addVideoRewatch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/videos/{id}/rewatches/{rewatchId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Take back a time that was saved by mistake */
+        delete: operations["deleteVideoRewatch"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/videos/{id}/frames-blocked": {
         parameters: {
             query?: never;
@@ -813,10 +850,24 @@ export interface components {
              * @description When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it never was, or for videos watched before the date was saved.
              */
             watchedAt: string | null;
+            /** @description Every time it was watched again, oldest first (ADR 0039). */
+            rewatches: components["schemas"]["VideoRewatch"][];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        RewatchInput: {
+            /**
+             * Format: date-time
+             * @description Null for now; a time brings back a rewatch that was deleted by mistake.
+             */
+            watchedAt: string | null;
+        };
+        VideoRewatch: {
+            id: number;
+            /** Format: date-time */
+            watchedAt: string;
         };
         VideoMember: {
             id: number;
@@ -2169,6 +2220,98 @@ export interface operations {
                 };
             };
             /** @description Video or highlight not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    addVideoRewatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RewatchInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoRewatch"];
+                };
+            };
+            /** @description The video was not seen yet, or the time is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteVideoRewatch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+                rewatchId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Rewatch not found */
             404: {
                 headers: {
                     [name: string]: unknown;

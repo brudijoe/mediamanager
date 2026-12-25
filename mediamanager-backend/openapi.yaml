@@ -779,6 +779,71 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /videos/{id}/rewatches:
+    post:
+      operationId: addVideoRewatch
+      summary: Save that a seen video was watched again
+      description: Only for watched and archived videos (ADR 0039). The first time is the video's watchedAt.
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RewatchInput"
+      responses:
+        "201":
+          description: Saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/VideoRewatch"
+        "400":
+          description: The video was not seen yet, or the time is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /videos/{id}/rewatches/{rewatchId}:
+    delete:
+      operationId: deleteVideoRewatch
+      summary: Take back a time that was saved by mistake
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+        - name: rewatchId
+          in: path
+          required: true
+          schema:
+            type: integer
+            minimum: 1
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          description: Rewatch not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /videos/{id}/frames-blocked:
     put:
       operationId: markVideoFramesBlocked
@@ -1967,6 +2032,7 @@ components:
         - skipped
         - status
         - watchedAt
+        - rewatches
         - artistId
         - artistName
         - entertainmentChannelId
@@ -2081,10 +2147,36 @@ components:
           description: >-
             When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it
             never was, or for videos watched before the date was saved.
+        rewatches:
+          type: array
+          description: Every time it was watched again, oldest first (ADR 0039).
+          items:
+            $ref: "#/components/schemas/VideoRewatch"
         createdAt:
           type: string
           format: date-time
         updatedAt:
+          type: string
+          format: date-time
+    RewatchInput:
+      type: object
+      required:
+        - watchedAt
+      properties:
+        watchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: Null for now; a time brings back a rewatch that was deleted by mistake.
+    VideoRewatch:
+      type: object
+      required:
+        - id
+        - watchedAt
+      properties:
+        id:
+          type: integer
+        watchedAt:
           type: string
           format: date-time
     VideoMember:

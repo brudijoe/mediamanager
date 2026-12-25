@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -213,10 +213,14 @@ old code.
   dialogs, extension) uses the same badges as buttons with `ChoiceChips`
   from `@/components/common/choice-chips`; a chosen one is filled
   (`default`). The extension's status and the rating (`RatingChoice` from
-  `@/components/common/rating-choice`: "Skip" and 1 to 10, a radio group
+  `@/components/common/rating-choice`: "Skip" and 6 to 10 (ADR 0039; songs keep
+  1 to 10), a radio group
   whose options are badges, filled with the rating's color once chosen,
   Skip in gray; a second click takes the choice away) look the same. A
-  skipped item shows a gray "Skipped" badge (`RatingBadge` with `skipped`). No checkbox lists for them. "Select all members" stays a
+  skipped item shows a gray "Skipped" badge (`RatingBadge` with `skipped`). A video watched again
+  shows how often right of the rating (`RewatchBadge`, ADR 0039): "1x" bronze,
+  "2x" silver, from "3x" gold (`--medal-*`), with the `Repeat` icon; the first
+  time is not counted. No checkbox lists for them. "Select all members" stays a
   checkbox and is locked while only some members are chosen, so one slip
   cannot replace them.
 - **Badges for names lead somewhere:** on a detail page a name in a badge opens
@@ -299,10 +303,12 @@ old code.
   hangs below and the labels stay evenly spaced. Every line is 20px high, text
   or badge, so all rows have the same distance (`fact-rows.layout.test.tsx`);
   a badge that may wrap uses `py-px` to stay that high. A video's rows are in
-  the order Description, Rating, Channel, Video title, Published, Duration, Members,
+  the order Description, Rating, Channel, Video title, Published, Duration, Watched (the day, only when known; "Rewatched", "[3x] last on 24.12.2026", after a rewatch), Members,
   then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
   an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
-  `sr-only` h1), so the rows are about as high as the thumbnail; a highlight's card
+  `sr-only` h1). From `2xl:` six rows go down beside the thumbnail, as many as
+  fit its height, and the rest continues in a second column (`flowRows` of
+  `DetailMediaCard`; each child is one row); a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a
@@ -314,8 +320,8 @@ old code.
   than its rows. Only on phones a channel gives them their own row, so its
   title fits beside the picture. A channel's open and copy link icons sit left
   of edit there, so it needs no "YouTube" row. A video shows them like the Watching card instead: play on the
-  thumbnail, status, copy link, edit and delete in the bar at its bottom
-  (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
+  thumbnail, status, copy link, "Rewatch video" (`RewatchButton`, only for a seen video),
+  edit and delete in the bar at its bottom (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
   `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without
   a count) with a `DetailMediaCard`, the facts beside the
   thumbnail like an album's header; "Highlights" on the right, like
@@ -479,7 +485,8 @@ old code.
   (the breadcrumb names it); a hint goes below the rows as an `InfoAlert` or
   `WarningAlert` in a `SystemNote`, never as plain gray text. Coverage and Tests share `WeekTable` (`routes/coverage/week-table.tsx`);
   stacked on a phone, their numbers sit at the right edge, too. `DetailRow`
-  and `FactsCard` stay for the detail pages (artist, member, video, channel).
+  and `FactsCard` stay for the detail pages (artist, member, video, channel). The
+  "Rewatch this video?" dialog lists its times with the same rows.
 - **Navigation:** no "Back" buttons – the header navigation leads back to
   every main page, the breadcrumb to the pages above a detail page.
   The main pages are in the order Videos, Music, Artists, Entertainment: Videos and Music
@@ -570,6 +577,17 @@ old code.
   the dialog uses `variant="destructive"`. Edit dialogs have no delete
   button (a song in the album dialog is the exception: it is part of what
   the dialog edits).
+- **Never a dialog on top of a dialog**, so no `DeleteIconButton` inside a
+  dialog. Something small that can be saved again (a rewatch, ADR 0039) is
+  deleted at once: its row stays, struck through, until the dialog closes, with
+  "Undo" left of the trash icon, which stays in its place, disabled. Never put a
+  button that confirms or undoes where the trash icon was: a double click would
+  hit it.
+- **Undo** always looks the same, in the app and the extension:
+  `UndoIconButton` from `@/components/common/undo-icon-button` (the `Undo2`
+  icon without text, named by its `label`, e.g. "Undo delete"), next to what made the change
+  and only while there is something to undo. `RotateCcw` means "from the start"
+  (playing a highlight), never undo.
 - **Base UI triggers:** `DialogTrigger`, `DialogClose`, `DropdownMenuTrigger`, …
   already render a `<button>`. Never nest a `<Button>` inside them; pass it via
   the `render` prop instead:

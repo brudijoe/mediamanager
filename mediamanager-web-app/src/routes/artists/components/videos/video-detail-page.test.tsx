@@ -110,6 +110,59 @@ describe("VideoDetailPage", () => {
             .toHaveAttribute("href", "/artists/triples/videos?q=funny");
     });
 
+    test("counts another time after asking, deletes one and brings it back", async ({ worker }) => {
+        const backend = startBackend(worker, [{ ...video, watchedAt: "2026-03-13T12:00:00.000Z" }]);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Rewatch video" }));
+        expect(detailValue("Watched")).toHaveTextContent("13.03.2026");
+        await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Add rewatch" }));
+        await waitFor(() => expect(detailValue("Rewatched")).toHaveTextContent("1x last on"));
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        const addedAt = backend.videos[0].rewatches[0].watchedAt;
+
+        await user.click(screen.getByRole("button", { name: "Rewatch video" }));
+        // Not the trash icon above it: Enter must not delete.
+        await waitFor(() => expect(screen.getByRole("link", { name: "Rewatch video" })).toHaveFocus());
+        await user.click(await screen.findByRole("button", { name: /^Delete rewatch/ }));
+        // Deleted at once, without a second dialog on top; the row stays to undo it.
+        await waitFor(() => expect(detailValue("Watched")).toHaveTextContent("13.03.2026"));
+        expect(screen.getAllByRole("dialog")).toHaveLength(1);
+        const undo = screen.getByRole("button", { name: "Undo delete" });
+        expect(undo).toHaveFocus();
+
+        await user.click(undo);
+        await waitFor(() => expect(detailValue("Rewatched")).toHaveTextContent("1x last on"));
+        // The same time as before, not a new one.
+        expect(backend.videos[0].rewatches.map((rewatch) => rewatch.watchedAt)).toEqual([addedAt]);
+        expect(await screen.findByRole("button", { name: /^Delete rewatch/ })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
+    });
+
+    test("opens the video on YouTube from the start and counts it", async ({ worker }) => {
+        const backend = startBackend(worker, [{ ...video, url: "https://www.youtube.com/watch?v=first&t=2283s" }]);
+        const { user } = renderVideoPage();
+
+        await user.click(await screen.findByRole("button", { name: "Rewatch video" }));
+        const link = await screen.findByRole("link", { name: "Rewatch video" });
+        expect(link).toHaveAttribute("href", "https://www.youtube.com/watch?v=first&t=0");
+        expect(link).toHaveAttribute("target", "_blank");
+        // Only the new tab is stopped; the click still reaches the dialog.
+        window.addEventListener("click", (event) => event.preventDefault(), { once: true });
+        await user.click(link);
+
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.videos[0].rewatches).toHaveLength(1);
+    });
+
+    test("offers no rewatch for a video that is still open", async ({ worker }) => {
+        startBackend(worker, [{ ...video, status: "watching" }]);
+        renderVideoPage();
+
+        expect(await screen.findByRole("button", { name: "Edit video" })).toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "Rewatch video" })).not.toBeInTheDocument();
+    });
+
     test("plays the video on YouTube from the thumbnail after asking", async ({ worker }) => {
         startBackend(worker);
         const { user } = renderVideoPage();

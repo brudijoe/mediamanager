@@ -38,6 +38,10 @@
   --rating-3: oklch(0.74 0.18 48);
   --rating-2: oklch(0.7 0.19 35);
   --rating-1: oklch(0.66 0.2 22);
+  /* How often a video was watched again (ADR 0039): once, twice, three times or more. */
+  --medal-bronze: oklch(0.68 0.11 50);
+  --medal-silver: oklch(0.84 0.01 250);
+  --medal-gold: oklch(0.84 0.16 88);
   /* YouTube's own red, so the progress bar is recognizable as YouTube's. */
   --youtube: oklch(0.628 0.258 29.234);
   /* Controls on a video thumbnail, like YouTube's player: black at 30 %, lighter on hover. */
@@ -120,6 +124,9 @@
   --color-rating-3: var(--rating-3);
   --color-rating-2: var(--rating-2);
   --color-rating-1: var(--rating-1);
+  --color-medal-bronze: var(--medal-bronze);
+  --color-medal-silver: var(--medal-silver);
+  --color-medal-gold: var(--medal-gold);
   --color-youtube: var(--youtube);
   --color-player-control: var(--player-control);
   --color-player-control-hover: var(--player-control-hover);

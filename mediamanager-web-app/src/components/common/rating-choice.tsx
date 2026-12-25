@@ -5,7 +5,7 @@ import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { RadioGroup } from "@/components/ui/radio-group";
 
-/** A rating from 1 to 10, or skipped: seen, but deliberately not rated (ADR 0019). Never both. */
+/** A rating from 6 to 10, or skipped: seen, but deliberately not rated (ADR 0019). Never both. */
 export type RatingChoiceValue = {
     rating: number | null;
     skipped: boolean;
@@ -14,16 +14,12 @@ export type RatingChoiceValue = {
 const NO_RATING: RatingChoiceValue = { rating: null, skipped: false };
 
 const SKIP_VALUE = "skip";
-const ratingNumbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+// Nothing below 6: the user picks the videos, so a bad one is deleted, not rated (ADR 0039).
+const ratingNumbers = [6, 7, 8, 9, 10];
 
 // Per level: the number in its rating color (like RatingBadge), and the whole
 // chip filled with that color once chosen. Full class names, so Tailwind finds them.
 const ratingChipClassNames: Record<number, string> = {
-    1: "text-rating-1 data-checked:border-rating-1 data-checked:bg-rating-1",
-    2: "text-rating-2 data-checked:border-rating-2 data-checked:bg-rating-2",
-    3: "text-rating-3 data-checked:border-rating-3 data-checked:bg-rating-3",
-    4: "text-rating-4 data-checked:border-rating-4 data-checked:bg-rating-4",
-    5: "text-rating-5 data-checked:border-rating-5 data-checked:bg-rating-5",
     6: "text-rating-6 data-checked:border-rating-6 data-checked:bg-rating-6",
     7: "text-rating-7 data-checked:border-rating-7 data-checked:bg-rating-7",
     8: "text-rating-8 data-checked:border-rating-8 data-checked:bg-rating-8",
@@ -60,7 +56,7 @@ type RatingChoiceProps = {
 };
 
 /**
- * "Skip" (unless `withSkip` is false) and the ratings 1 to 10 as chips like the members and keywords
+ * "Skip" (unless `withSkip` is false) and the ratings 6 to 10 as chips like the members and keywords
  * (ChoiceChips), in one wrapping row. Used by the app's video dialog and the
  * extension's overlay. Unchosen chips are outlined with the number in its
  * rating color; the chosen one is filled. A second click on it takes the

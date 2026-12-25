@@ -33,8 +33,7 @@ export function ArchiveVideoDialog({ video, onClose, onConfirm }: ArchiveVideoDi
 
     return (
         <Dialog open onOpenChange={onClose}>
-            {/* As wide as a form: in the narrower confirmation the "10" wrapped into a second row. */}
-            <DialogContent className="sm:max-w-lg">
+            <DialogContent>
                 <DialogHeader>
                     <DialogTitle>Archive this video?</DialogTitle>
                     <DialogDescription>

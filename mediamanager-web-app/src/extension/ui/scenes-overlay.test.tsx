@@ -716,18 +716,20 @@ describe("ScenesOverlay", () => {
         const user = userEvent.setup();
         const { player, saved } = setup({ scenes: [{ ...scene, image: FRAME }] });
         const row = await screen.findByRole("listitem", { name: "Scene 09:25–09:50" });
-        expect(within(row).queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+        expect(within(row).queryByRole("button", { name: "Undo new thumbnail" })).not.toBeInTheDocument();
 
         player.frame = "data:image/webp;base64,b3RoZXI=";
         await user.click(within(row).getByRole("button", { name: "Replace thumbnail" }));
         await user.click(within(row).getByRole("button", { name: "Replace thumbnail" }));
         await expect.poll(() => saved.draft.scenes[0].image).toBe(player.frame);
 
-        await user.click(within(row).getByRole("button", { name: "Undo" }));
+        // The icon is shared with the app; the overlay has no tooltips.
+        expect(within(row).getByRole("button", { name: "Undo new thumbnail" })).not.toHaveAttribute("title");
+        await user.click(within(row).getByRole("button", { name: "Undo new thumbnail" }));
 
         await expect.poll(() => saved.draft.scenes[0].image).toBe(FRAME);
         expect(within(row).getByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", FRAME);
-        expect(within(row).queryByRole("button", { name: "Undo" })).not.toBeInTheDocument();
+        expect(within(row).queryByRole("button", { name: "Undo new thumbnail" })).not.toBeInTheDocument();
     });
 
     it("keeps a saved highlight's thumbnail when the new frame is undone", async () => {
@@ -741,7 +743,7 @@ describe("ScenesOverlay", () => {
 
         await user.click(within(editor).getByRole("button", { name: "Replace thumbnail" }));
         expect(within(editor).getByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", FRAME);
-        await user.click(within(editor).getByRole("button", { name: "Undo" }));
+        await user.click(within(editor).getByRole("button", { name: "Undo new thumbnail" }));
         expect(await within(editor).findByRole("img", { name: "Thumbnail of the scene" })).toHaveAttribute("src", `data:image/webp;base64,${SAVED_PICTURE}`);
         await user.click(within(editor).getByRole("button", { name: "Save highlight" }));
 
@@ -817,7 +819,7 @@ describe("ScenesOverlay", () => {
         const editor = screen.getByRole("listitem", { name: "Edit highlight" });
         const description = within(editor).getByRole("textbox", { name: "Description" });
         await user.clear(description);
-        await user.click(within(editor).getByRole("button", { name: "Restore saved description" }));
+        await user.click(within(editor).getByRole("button", { name: "Undo description changes" }));
 
         expect(description).toHaveValue("Mochiz bickering");
     });
@@ -1236,7 +1238,7 @@ describe("ScenesOverlay video details", () => {
         expect(description).toHaveAttribute("placeholder", "tripleS Mochiz");
         // Nothing saved, so nothing to restore.
         await userEvent.type(description, "Mochiz");
-        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
     });
 
     it("brings back a description cleared by mistake", async () => {
@@ -1248,14 +1250,14 @@ describe("ScenesOverlay video details", () => {
         const description = within(panel).getByRole("textbox", { name: "Description" });
         expect(description).toHaveValue(saved);
         // Only after a change, so an unchanged description costs no line.
-        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
 
         await user.clear(description);
-        await user.click(within(panel).getByRole("button", { name: "Restore saved description" }));
+        await user.click(within(panel).getByRole("button", { name: "Undo description changes" }));
 
         expect(description).toHaveValue(saved);
         expect(description).toHaveFocus();
-        expect(within(panel).queryByRole("button", { name: "Restore saved description" })).not.toBeInTheDocument();
+        expect(within(panel).queryByRole("button", { name: "Undo description changes" })).not.toBeInTheDocument();
     });
 
     it("takes over the title of the only highlight as the description and saves it", async () => {
