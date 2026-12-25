@@ -106,7 +106,7 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
                     {/* Small screens hide the count columns, so all sort buttons share one row as wide as the table. */}
                     <TableRow className="hover:bg-transparent sm:hidden">
                         <TableHead colSpan={2} aria-sort={ariaSort(sort, "name")}>
-                            <div className="flex flex-wrap gap-x-2">
+                            <div className="flex flex-wrap gap-x-1">
                                 {sortButton("name")}
                                 {sortButton("rating")}
                                 {group.countColumns.map((column) => <Fragment key={column}>{sortButton(column)}</Fragment>)}

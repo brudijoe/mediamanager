@@ -49,6 +49,8 @@ describe("TagTable columns", () => {
         renderWithQueryClient(<MemoryRouter><div className="px-4"><TagTable group={tagGroupInfo("artists")} /></div></MemoryRouter>);
 
         await screen.findByRole("link", { name: "funny" });
+        // The fallback font has other widths, on GitHub's Linux wide enough to wrap the buttons.
+        await document.fonts.ready;
         const tops = screen.getAllByRole("button", { name: /^Sort by/ }).map((button) => button.getBoundingClientRect().top);
         expect(tops).toHaveLength(4);
         expect(new Set(tops).size).toBe(1);
