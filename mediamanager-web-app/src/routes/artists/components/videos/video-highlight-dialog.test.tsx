@@ -154,7 +154,7 @@ describe("VideoHighlightDialog", () => {
             video: { ...video, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 },
         });
         worker.use(...createKeywordBackend([
-            { id: 1, name: "flirting", groups: ["artists"], videoCount: 0, highlightCount: 0 },
+            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
             { id: 2, name: "fun fact", groups: ["entertainment-highlights"], videoCount: 0, highlightCount: 0 },
             { id: 3, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
         ]).handlers);

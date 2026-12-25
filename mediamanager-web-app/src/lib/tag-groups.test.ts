@@ -3,7 +3,7 @@ import { makeHighlight, testVideo } from "@/testing/video-fixtures";
 import { highlightTags, offeredGroups, tagFields, tagNamesIn, videoTags } from "./tag-groups";
 
 const tags = [
-    { name: "flirting", groups: ["artists" as const] },
+    { name: "cute", groups: ["artists" as const] },
     { name: "funny", groups: ["artists" as const, "entertainment-highlights" as const] },
     { name: "movies", groups: ["topics" as const] },
     { name: "plot twist", groups: ["entertainment-highlights" as const] },
@@ -27,27 +27,27 @@ describe("offeredGroups", () => {
 
 describe("tagNamesIn", () => {
     it("finds the tags of a group, also those in several", () => {
-        expect(tagNamesIn(tags, "artists")).toEqual(["flirting", "funny"]);
+        expect(tagNamesIn(tags, "artists")).toEqual(["cute", "funny"]);
         expect(tagNamesIn(tags, "entertainment-highlights")).toEqual(["funny", "plot twist"]);
     });
 });
 
 describe("tagFields", () => {
     it("shows a tag of both kinds in one field only", () => {
-        const fields = tagFields({ item: "highlight", belonging: showWithIdols, tags, selected: ["funny", "flirting"] });
+        const fields = tagFields({ item: "highlight", belonging: showWithIdols, tags, selected: ["funny", "cute"] });
 
         expect(fields).toEqual([
             { group: "entertainment-highlights", names: ["funny", "plot twist"], selected: ["funny"], locked: [] },
-            { group: "artists", names: ["flirting"], selected: ["flirting"], locked: [] },
+            { group: "artists", names: ["cute"], selected: ["cute"], locked: [] },
         ]);
     });
 
     it("keeps an older keyword removable after the video came to Entertainment", () => {
-        const fields = tagFields({ item: "video", belonging: show, tags, selected: ["flirting", "movies"] });
+        const fields = tagFields({ item: "video", belonging: show, tags, selected: ["cute", "movies"] });
 
         expect(fields).toEqual([
             { group: "topics", names: ["movies"], selected: ["movies"], locked: [] },
-            { group: "artists", names: ["flirting"], selected: ["flirting"], locked: [] },
+            { group: "artists", names: ["cute"], selected: ["cute"], locked: [] },
         ]);
     });
 
@@ -60,10 +60,10 @@ describe("tagFields", () => {
 
     it("locks the keywords of an artist's highlights, but not the moments of a show", () => {
         const [keywords] = tagFields({ item: "video", belonging: artistVideo, tags, selected: [], highlightTags: ["funny"] });
-        const [, showKeywords] = tagFields({ item: "video", belonging: showWithIdols, tags, selected: [], highlightTags: ["funny", "flirting"] });
+        const [, showKeywords] = tagFields({ item: "video", belonging: showWithIdols, tags, selected: [], highlightTags: ["funny", "cute"] });
 
         expect(keywords.locked).toEqual(["funny"]);
-        expect(showKeywords.locked).toEqual(["flirting"]);
+        expect(showKeywords.locked).toEqual(["cute"]);
     });
 });
 

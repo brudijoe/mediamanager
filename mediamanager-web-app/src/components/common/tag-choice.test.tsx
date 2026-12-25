@@ -32,14 +32,14 @@ describe("TagChoice", () => {
 
     test("offers only the keywords that fit, and says when there are none", async ({ worker }) => {
         worker.use(...createKeywordBackend([
-            { id: 1, name: "flirting", groups: ["artists"], videoCount: 0, highlightCount: 0 },
+            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
             { id: 2, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
         ]).handlers);
         const { rerender } = renderWithQueryClient(<TagChoice item="video" belonging={show} selected={[]} onChange={vi.fn()} />);
 
         expect(await screen.findByRole("button", { name: "movies" })).toBeInTheDocument();
         expect(screen.getByRole("group", { name: "Topics" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: "flirting" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("button", { name: "cute" })).not.toBeInTheDocument();
 
         rerender(<TagChoice item="highlight" belonging={show} selected={[]} onChange={vi.fn()} />);
         expect(screen.getByText("No moments yet. Add them on the Tags page.")).toBeInTheDocument();

@@ -300,7 +300,7 @@ describe("VideoBoard", () => {
     describe("the keywords of an Entertainment video", () => {
         const show = { ...video, publishedAt: "2026-12-01", durationSeconds: 600, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 };
         const keywords: KeywordDto[] = [
-            { id: 1, name: "flirting", groups: ["artists"], videoCount: 0, highlightCount: 0 },
+            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
             { id: 2, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
         ];
 
@@ -331,16 +331,16 @@ describe("VideoBoard", () => {
 
             const people = within(dialog.getByRole("group", { name: "Keywords" }));
             expect(people.queryByRole("button", { name: "movies" })).not.toBeInTheDocument();
-            await user.click(people.getByRole("button", { name: "flirting" }));
+            await user.click(people.getByRole("button", { name: "cute" }));
             await user.click(dialog.getByRole("button", { name: "Save video" }));
             expect(await screen.findByText("No videos yet")).toBeInTheDocument();
-            expect(backend.videos[0].keywords).toEqual(["movies", "flirting"]);
+            expect(backend.videos[0].keywords).toEqual(["movies", "cute"]);
         });
 
         test("keep one from before, so it can be removed", async ({ worker }) => {
-            const { user, dialog } = await openDetails(worker, { ...show, keywords: ["flirting"] });
+            const { user, dialog } = await openDetails(worker, { ...show, keywords: ["cute"] });
 
-            await user.click(within(dialog.getByRole("group", { name: "Keywords" })).getByRole("button", { name: "flirting" }));
+            await user.click(within(dialog.getByRole("group", { name: "Keywords" })).getByRole("button", { name: "cute" }));
             expect(dialog.queryByRole("group", { name: "Keywords" })).not.toBeInTheDocument();
         });
     });

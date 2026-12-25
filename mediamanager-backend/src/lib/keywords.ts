@@ -1,18 +1,6 @@
-// The keywords the app started with. They are only used to fill an empty
-// keywords table once; after that the keywords are managed in the app.
-export const DEFAULT_KEYWORDS = [
-    'funny',
-    'flirting',
-    'cute',
-    'kissing',
-    'sexy',
-    'sad',
-    'crying',
-    'cool',
-    'dramatic',
-    'teasing',
-    'mocking',
-];
+// Fills an empty keywords table once; after that the keywords are managed in the app.
+// Only one neutral word, because everyone tags their videos differently.
+export const DEFAULT_KEYWORDS = ['funny'];
 
 export const MAX_KEYWORD_LENGTH = 40;
 

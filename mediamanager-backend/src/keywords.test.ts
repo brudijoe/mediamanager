@@ -189,7 +189,7 @@ describe('keywords API', () => {
 
 describe('ensureKeywords', () => {
     it('fills an empty table with the default keywords and the used ones', async () => {
-        await addVideo('https://youtu.be/one', ['funny', 'bickering']);
+        await addVideo('https://youtu.be/one', ['bickering']);
 
         await ensureKeywords();
 
@@ -197,13 +197,13 @@ describe('ensureKeywords', () => {
     });
 
     it('only adds used keywords that are missing once the table has keywords', async () => {
-        await addKeywords('funny');
-        const video = await addVideo('https://youtu.be/one', ['funny']);
+        await addKeywords('cute');
+        const video = await addVideo('https://youtu.be/one', ['cute']);
         await addHighlight(video.id, ['bickering']);
 
         await ensureKeywords();
 
-        // Deleted default keywords such as "dramatic" do not come back.
-        assert.deepEqual(await keywordNames(), ['bickering', 'funny']);
+        // The default keyword "funny" does not come back after it was deleted.
+        assert.deepEqual(await keywordNames(), ['bickering', 'cute']);
     });
 });

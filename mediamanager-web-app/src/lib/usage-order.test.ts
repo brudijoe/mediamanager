@@ -8,8 +8,8 @@ function keyword(name: string, videoCount: number, highlightCount = 0) {
 
 describe("sortKeywordsByUsage", () => {
     it("puts the keywords with the most videos first", () => {
-        const sorted = sortKeywordsByUsage([keyword("cool", 1), keyword("funny", 91), keyword("sexy", 9)]);
-        expect(sorted.map((item) => item.name)).toEqual(["funny", "sexy", "cool"]);
+        const sorted = sortKeywordsByUsage([keyword("cool", 1), keyword("funny", 91), keyword("cute", 9)]);
+        expect(sorted.map((item) => item.name)).toEqual(["funny", "cute", "cool"]);
     });
 
     it("breaks ties by highlights, then by name", () => {

@@ -416,7 +416,7 @@ describe('editing video details', () => {
             { artistId: artist.id, name: 'Kotone' },
         ]).returning();
         const [heejin] = await testDb.insert(membersTable).values({ artistId: otherArtist.id, name: 'HeeJin' }).returning();
-        await testDb.insert(keywordsTable).values([{ name: 'funny' }, { name: 'flirting' }]);
+        await testDb.insert(keywordsTable).values([{ name: 'funny' }, { name: 'cute' }]);
         const video = await addVideo();
         const details = {
             description: 'Funny moment',
@@ -427,7 +427,7 @@ describe('editing video details', () => {
             artistId: artist.id,
             isCollaboration: false,
             memberIds: [sooMin.id],
-            keywords: ['funny', 'flirting'],
+            keywords: ['funny', 'cute'],
             positionSeconds: 2283,
         };
         return { video, details, sooMin, kotone, heejin };
@@ -446,7 +446,7 @@ describe('editing video details', () => {
         assert.equal(saved.rating, 9);
         assert.equal(saved.status, 'watched');
         assert.equal(saved.artistId, details.artistId);
-        assert.deepEqual(saved.keywords, ['funny', 'flirting']);
+        assert.deepEqual(saved.keywords, ['funny', 'cute']);
         assert.equal(saved.positionSeconds, 2283);
         assert.deepEqual(await savedMemberIds(video.id), [sooMin.id]);
     });

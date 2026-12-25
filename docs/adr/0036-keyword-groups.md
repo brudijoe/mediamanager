@@ -6,10 +6,10 @@
 ## Context
 
 The keywords were made for artists and describe what happens between people
-("flirting", "teasing"). A video of Entertainment
+("teasing", "bickering"). A video of Entertainment
 ([0035](./0035-entertainment-channels.md)) is first of all *about* something:
 movies, games, science. Its highlights are rarely about relationships either.
-One list for everything would offer "kissing" for a film essay and "movies"
+One list for everything would offer "teasing" for a film essay and "movies"
 for a dance practice.
 
 Channels change: one that played games may talk only about movies today, so a
