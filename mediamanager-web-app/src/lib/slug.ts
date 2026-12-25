@@ -68,6 +68,16 @@ export function memberDetailsPath(artistName: string, memberName: string): strin
     return `${memberPath(artistName, memberName)}/details`;
 }
 
+/** URL of a member's videos, e.g. "/artists/triples/members/chae-won/videos". */
+export function memberVideosPath(artistName: string, memberName: string): string {
+    return `${memberPath(artistName, memberName)}/videos`;
+}
+
+/** URL of a member's videos of one year, e.g. "/artists/triples/members/chae-won/videos/2026". */
+export function memberVideoYearPath(artistName: string, memberName: string, year: string): string {
+    return `${memberVideosPath(artistName, memberName)}/${yearSegment(year)}`;
+}
+
 /** URL of a member's highlights, e.g. "/artists/triples/members/chae-won/highlights". */
 export function memberHighlightsPath(artistName: string, memberName: string): string {
     return `${memberPath(artistName, memberName)}/highlights`;

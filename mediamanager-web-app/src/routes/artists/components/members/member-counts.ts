@@ -1,5 +1,6 @@
 import type { MemberWithGroupsDto } from "@/api/artists";
 import type { VideoDto } from "@/types/types";
+import { memberHighlightsOf } from "../highlights/highlight-with-video";
 
 export type MemberCounts = {
     videoCount: number;
@@ -7,28 +8,25 @@ export type MemberCounts = {
 };
 
 /**
+ * The videos a member is in, whatever their status and artist: tagged on the video or on one of
+ * its highlights. The counts and the member's videos page use it, so both show the same videos.
+ */
+export function memberVideosOf(videos: VideoDto[], memberId: number): VideoDto[] {
+    return videos.filter((video) => {
+        const taggedOnVideo = video.members.some((member) => member.id === memberId);
+        return taggedOnVideo || memberHighlightsOf([video], memberId).length > 0;
+    });
+}
+
+/**
  * Counts the videos and highlights of one member.
  * Used by the member list and the member page, so both show the same numbers.
  */
 export function countMemberVideosAndHighlights(videos: VideoDto[], memberId: number): MemberCounts {
-    let videoCount = 0;
-    let highlightCount = 0;
-
-    videos.forEach((video) => {
-        const highlights = video.highlights ?? [];
-        const memberHighlights = highlights.filter((highlight) =>
-            highlight.members.some((m) => m.id === memberId)
-        );
-        highlightCount += memberHighlights.length;
-
-        // A member counts as "in" a video when they are tagged on the video or on one of its highlights.
-        const taggedOnVideo = video.members.some((m) => m.id === memberId);
-        if (taggedOnVideo || memberHighlights.length > 0) {
-            videoCount += 1;
-        }
-    });
-
-    return { videoCount, highlightCount };
+    return {
+        videoCount: memberVideosOf(videos, memberId).length,
+        highlightCount: memberHighlightsOf(videos, memberId).length,
+    };
 }
 
 /**

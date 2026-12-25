@@ -33,6 +33,7 @@ import { MemberChannelsPage } from "@/routes/artists/components/members/member-c
 import { MemberDetailPage } from "@/routes/artists/components/members/member-detail-page";
 import { MemberDetailsPage } from "@/routes/artists/components/members/member-details-page";
 import { MemberHighlightsPage, MemberHighlightYearPage } from "@/routes/artists/components/members/member-highlights-page";
+import { MemberVideosPage, MemberVideoYearPage } from "@/routes/artists/components/members/member-videos-page";
 import { OldKeywordPageRedirect } from "@/routes/artists/components/keywords/old-keyword-page-redirect";
 import { VideoDetailPage } from "@/routes/artists/components/videos/video-detail-page";
 import { ChannelDetailPage } from "@/routes/artists/components/youtube-channel/channel-detail-page";
@@ -82,6 +83,8 @@ function App() {
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
           <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />
           <Route path="members/:memberSlug/channels" element={<MemberChannelsPage />} />
+          <Route path="members/:memberSlug/videos" element={<MemberVideosPage />} />
+          <Route path="members/:memberSlug/videos/:year" element={<MemberVideoYearPage />} />
           <Route path="members/:memberSlug/highlights" element={<MemberHighlightsPage />} />
           <Route path="members/:memberSlug/highlights/:year" element={<MemberHighlightYearPage />} />
           <Route path="related" element={<ArtistRelatedPage />} />

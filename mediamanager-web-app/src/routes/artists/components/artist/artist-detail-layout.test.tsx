@@ -14,6 +14,7 @@ import { ArtistHighlightsPage, ArtistHighlightYearPage } from "../highlights/art
 import { MemberDetailPage } from "../members/member-detail-page";
 import { MemberDetailsPage } from "../members/member-details-page";
 import { MemberHighlightsPage, MemberHighlightYearPage } from "../members/member-highlights-page";
+import { MemberVideosPage, MemberVideoYearPage } from "../members/member-videos-page";
 import { OldKeywordPageRedirect } from "../keywords/old-keyword-page-redirect";
 import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
@@ -120,6 +121,8 @@ function renderRouteWithoutWaiting(path: string) {
                     <Route path="members" element={<ArtistMembersPage />} />
                     <Route path="members/:memberSlug" element={<MemberDetailPage />} />
                     <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />
+                    <Route path="members/:memberSlug/videos" element={<MemberVideosPage />} />
+                    <Route path="members/:memberSlug/videos/:year" element={<MemberVideoYearPage />} />
                     <Route path="members/:memberSlug/highlights" element={<MemberHighlightsPage />} />
                     <Route path="members/:memberSlug/highlights/:year" element={<MemberHighlightYearPage />} />
                     <Route path="related" element={<ArtistRelatedPage />} />
@@ -796,6 +799,69 @@ describe("ArtistDetailLayout", () => {
         expect(within(list).getByRole("link", { name: /^With ARTMS/ })).toHaveAttribute("href", "/artists/artms/videos/2026/31");
         expect(within(list).getByRole("link", { name: /^In tripleS/ })).toHaveAttribute("href", "/artists/triples/videos/2026/21");
         expect(within(list).queryByText("Long ago")).not.toBeInTheDocument();
+    });
+
+    test("opens a member's videos from their card, as many as the members page counts", async ({ worker }) => {
+        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        const other = member({ id: 23, name: "Other" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [chaeWon, other] }],
+            videos: [
+                video({ id: 21, description: "Tagged on the video", members: [onVideo(chaeWon)] }),
+                // Not watched yet and only tagged on one of its highlights: the members page counts it, too.
+                video({
+                    id: 31,
+                    description: "Tagged on a highlight",
+                    status: "watching",
+                    highlights: [
+                        highlight({ id: 10, videoId: 31, description: "Hers", members: [onVideo(chaeWon)] }),
+                        highlight({ id: 11, videoId: 31, description: "Not hers", members: [onVideo(other)] }),
+                    ],
+                }),
+                video({ id: 41, description: "Without her", members: [onVideo(other)] }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples/members/chaewon");
+        const card = screen.getByRole("link", { name: /^Videos/ });
+        expect(card).toHaveTextContent("2 videos");
+        await user.click(card);
+
+        expect(await screen.findByRole("heading", { level: 1, name: "ChaeWon videos" })).toBeInTheDocument();
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/chaewon/videos");
+        expect(screen.getByRole("link", { name: "2026 videos (2)" })).toHaveAttribute("href", "/artists/triples/members/chaewon/videos/2026");
+
+        const allVideos = screen.getByRole("button", { name: "All videos (2)" });
+        expect(allVideos).toHaveTextContent("2 videos · 1 highlight");
+        await user.click(allVideos);
+        const list = screen.getByRole("list", { name: "All ChaeWon videos" });
+        expect(within(list).getByRole("link", { name: /Tagged on the video/ })).toHaveAttribute("href", "/artists/triples/videos/2026/21");
+        expect(within(list).getByRole("link", { name: /Tagged on a highlight/ })).toBeInTheDocument();
+        expect(screen.queryByText("Without her")).not.toBeInTheDocument();
+    });
+
+    test("lists a member's videos of one year, also from another artist", async ({ worker }) => {
+        const heeJin = member({ id: 22, name: "HeeJin" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [heeJin] }],
+            videos: [
+                video({ id: 31, description: "With ARTMS", artistId: 2, artistName: "ARTMS", members: [onVideo(heeJin)] }),
+                video({ id: 41, description: "Long ago", publishedAt: "2024-01-01", members: [onVideo(heeJin)] }),
+            ],
+        });
+        await renderRoute("/artists/triples/members/heejin/videos/2026");
+
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
+        expect(within(breadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples/members/heejin/videos");
+        const list = screen.getByRole("list", { name: "HeeJin videos from 2026" });
+        expect(within(list).getByRole("link", { name: /With ARTMS/ })).toHaveAttribute("href", "/artists/artms/videos/2026/31");
+        expect(within(list).queryByText("Long ago")).not.toBeInTheDocument();
+    });
+
+    test("says when a member has no videos yet", async ({ worker }) => {
+        startBackend(worker, { artists: [{ ...tripleS, members: [member({ id: 22, name: "YeonJi" })] }] });
+        await renderRoute("/artists/triples/members/yeonji/videos");
+
+        expect(screen.getByText("No videos featuring YeonJi yet")).toBeInTheDocument();
     });
 
     test("says when a member has no highlights yet", async ({ worker }) => {

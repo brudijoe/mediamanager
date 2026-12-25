@@ -398,10 +398,14 @@ old code.
   `md:` (still an "Under construction" `EmptyState`); phones stack both. A
   card as wide as the page would stay mostly empty, because a few facts are
   narrow. The member page shows its card in the artist page's grid, next
-  to a "Highlights" card that opens the member's highlights
-  (`memberHighlightsPath`), built like the artist's (`HighlightsOverview`,
-  `HighlightsOfYear` from `highlights/highlight-list-pages.tsx`), and a
-  "Channels" card (`memberChannelsPath`, ADR 0032) only when the member runs
+  to a "Videos" and a "Highlights" card that open the member's videos and
+  highlights (`memberVideosPath`, `memberHighlightsPath`), built like the
+  artist's (`VideosOverview`, `VideosOfYear` from `videos/video-list-pages.tsx`,
+  `HighlightsOverview`, `HighlightsOfYear` from
+  `highlights/highlight-list-pages.tsx`). A member's videos are all they are
+  tagged in, on the video or a highlight, whatever its status
+  (`memberVideosOf`), so the page lists as many as the member list counts. A
+  "Channels" card (`memberChannelsPath`, ADR 0032) appears only when the member runs
   a channel; the member list counts channels only then, too.
 - **Artist pages:** the artist page (`/artists/triples`) shows only
   `SectionCard`s (`sr-only` h1), laid out like the cards on the

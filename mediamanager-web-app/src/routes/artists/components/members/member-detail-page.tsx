@@ -1,27 +1,20 @@
-import { CircleAlert, Sparkles, Tv, User } from "lucide-react";
+import { CircleAlert, Sparkles, Tv, User, Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useVideos } from "@/hooks/useVideos";
-import { memberChannelsPath, memberDetailsPath, memberHighlightsPath } from "@/lib/slug";
+import { countLabel } from "@/lib/count-label";
+import { memberChannelsPath, memberDetailsPath, memberHighlightsPath, memberVideosPath } from "@/lib/slug";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
-import { memberHighlightsOf } from "../highlights/highlight-with-video";
 import { channelCountLabel, memberChannelsOf } from "./member-channels";
-import { countMemberDetails } from "./member-counts";
+import { countMemberDetails, countMemberVideosAndHighlights } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
-
-function highlightCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 highlight";
-    }
-    return `${count} highlights`;
-}
 
 /**
  * "/artists/:artist/members/:member": cards like the artist page, one with the member's name and
- * picture that opens the details, one that opens the member's highlights,
- * and one for the channels the member runs.
+ * picture that opens the details, one each for the member's videos and
+ * highlights, and one for the channels the member runs.
  */
 export function MemberDetailPage() {
     const { artist, member } = useRouteMember();
@@ -32,9 +25,12 @@ export function MemberDetailPage() {
         return <EmptyState icon={CircleAlert} title="Member not found" />;
     }
 
+    let videoMeta = "";
     let highlightMeta = "";
     if (videos) {
-        highlightMeta = highlightCountLabel(memberHighlightsOf(videos, member.id).length);
+        const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
+        videoMeta = countLabel(videoCount, "video", "videos");
+        highlightMeta = countLabel(highlightCount, "highlight", "highlights");
     }
 
     // Most members run no channel, so the card only appears once it has content.
@@ -60,6 +56,13 @@ export function MemberDetailPage() {
                     label={member.name}
                     meta={`${countMemberDetails(member)} details`}
                     to={memberDetailsPath(artist.name, member.name)}
+                />
+                <SectionCard
+                    icon={Video}
+                    color="videos"
+                    label="Videos"
+                    meta={videoMeta}
+                    to={memberVideosPath(artist.name, member.name)}
                 />
                 <SectionCard
                     icon={Sparkles}
