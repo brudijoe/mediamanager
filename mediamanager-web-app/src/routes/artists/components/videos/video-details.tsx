@@ -19,6 +19,7 @@ import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
 import { videoTags } from "@/lib/tag-groups";
 import { detailsWith } from "@/lib/video-details";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { VideoStatusSelect, type VideoStatusChange } from "@/pages/video-card";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
@@ -32,7 +33,7 @@ import { VideoDetailThumbnail } from "./video-detail-thumbnail";
 
 type VideoStatus = VideoDto["status"];
 
-/** The video card while loading: thumbnail, beside it seven fact rows, like the real card. */
+/** The video card while loading: thumbnail, beside it eight fact rows, like the real card. */
 function VideoCardSkeleton() {
     return (
         <Card size="sm">
@@ -41,7 +42,7 @@ function VideoCardSkeleton() {
                 <div className="flex flex-wrap items-start gap-4">
                     <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
                     <div className="min-w-44 flex-1 space-y-2">
-                        {Array.from({ length: 7 }, (_, index) => (
+                        {Array.from({ length: 8 }, (_, index) => (
                             <Skeleton key={index} className="h-5 w-3/4" />
                         ))}
                     </div>
@@ -201,6 +202,9 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                             </DetailRow>
                             <DetailRow label="Video title">{video.title || "—"}</DetailRow>
                             <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
+                            {video.durationSeconds !== null && (
+                                <DetailRow label="Duration">{formatYouTubeTimestamp(video.durationSeconds)}</DetailRow>
+                            )}
                             {showArtist && video.artistName && (
                                 <DetailRow label="Artist">
                                     <Badge variant="outline" render={<Link to={artistPath(video.artistName)} />}>{video.artistName}</Badge>

@@ -190,7 +190,7 @@ old code.
   `@/components/common/rating-badge`, also in info lines (`MetaLine` from
   `@/components/common/meta-line`): only the badge, no "Rating:" label (it
   carries `aria-label="Rating 9"` for screen readers), and always as the
-  first item of the line ("[9] · 4 members · 2 highlights"), so the ratings
+  first item of the line ("[9] · 26:33 · 4 members · 2 highlights"), so the ratings
   of a list sit below each other.
   Each level has its own token, `--rating-10` (green) over `--rating-6`
   (yellow) to `--rating-1` (red); the level is the whole number below the
@@ -299,10 +299,10 @@ old code.
   hangs below and the labels stay evenly spaced. Every line is 20px high, text
   or badge, so all rows have the same distance (`fact-rows.layout.test.tsx`);
   a badge that may wrap uses `py-px` to stay that high. A video's rows are in
-  the order Description, Rating, Channel, Video title, Published, Members,
+  the order Description, Rating, Channel, Video title, Published, Duration, Members,
   then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
   an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
-  `sr-only` h1), so the rows are as high as the thumbnail; a highlight's card
+  `sr-only` h1), so the rows are about as high as the thumbnail; a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row
   (`CardActions`): the status select at the bottom left (`status`), not as a

@@ -252,7 +252,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     test("lists the videos of a year as rows that open the video page", async ({ worker }) => {
-        startBackend(worker, { videos: [video({ rating: 9 })] });
+        startBackend(worker, { videos: [video({ rating: 9, durationSeconds: 1593 })] });
         const { user } = await renderRoute("/artists/triples/videos");
 
         await user.click(screen.getByRole("link", { name: "2026 videos (1)" }));
@@ -266,7 +266,7 @@ describe("ArtistDetailLayout", () => {
         // The rating as a plain badge, first in the info line.
         expect(within(row).getByLabelText("Rating 9")).toBeInTheDocument();
         expect(row).not.toHaveTextContent("Rating:");
-        expect(row).toHaveTextContent("Video description9");
+        expect(row).toHaveTextContent("Video description9·26:33");
         // The row is only a link; everything else is on the video page.
         expect(within(list).queryByRole("button")).not.toBeInTheDocument();
 

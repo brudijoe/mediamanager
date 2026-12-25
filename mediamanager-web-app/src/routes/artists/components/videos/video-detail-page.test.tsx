@@ -102,6 +102,7 @@ describe("VideoDetailPage", () => {
         expect(detailValue("Description")).toHaveTextContent("Funny dance practice");
         expect(detailValue("Rating")).toHaveTextContent("9");
         expect(detailValue("Published")).toHaveTextContent("12.03.2026");
+        expect(detailValue("Duration")).toHaveTextContent("26:33");
         expect(detailValue("Channel")).toHaveTextContent("Example Channel");
         expect(detailValue("Video title")).toHaveTextContent("Dance Practice");
         expect(within(detailValue("Members") as HTMLElement).getByText("SooMin")).toBeInTheDocument();

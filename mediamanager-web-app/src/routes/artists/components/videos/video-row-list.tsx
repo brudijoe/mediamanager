@@ -2,6 +2,7 @@ import { RatingBadge } from "@/components/common/rating-badge";
 import { LinkRow, RowList } from "@/components/common/row-list";
 import { countLabel } from "@/lib/count-label";
 import { videoPagePath } from "@/lib/video-page-path";
+import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import type { VideoDto } from "@/types/types";
 import { videoName } from "./video-name";
 import { VideoThumbnail } from "./video-thumbnail";
@@ -11,7 +12,7 @@ function sortByRating(videos: VideoDto[]): VideoDto[] {
     return [...videos].sort((first, second) => (second.rating ?? 0) - (first.rating ?? 0));
 }
 
-/** One video: "[10] · 4 members · 2 highlights", each part only when there is something to show. */
+/** One video: "[10] · 26:33 · 4 members · 2 highlights", each part only when there is something to show. */
 function VideoRow({ artistName, video, to }: { artistName?: string; video: VideoDto; to: string }) {
     const highlightCount = video.highlights?.length ?? 0;
     return (
@@ -22,6 +23,7 @@ function VideoRow({ artistName, video, to }: { artistName?: string; video: Video
             meta={[
                 (video.rating !== null || video.skipped) && <RatingBadge key="rating" rating={video.rating} skipped={video.skipped} />,
                 !artistName && video.artistName,
+                video.durationSeconds !== null && formatYouTubeTimestamp(video.durationSeconds),
                 video.members.length > 0 && countLabel(video.members.length, "member", "members"),
                 highlightCount > 0 && countLabel(highlightCount, "highlight", "highlights"),
             ]}

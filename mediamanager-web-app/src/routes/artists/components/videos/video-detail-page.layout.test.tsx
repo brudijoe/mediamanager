@@ -70,7 +70,8 @@ describe("VideoDetailPage layout", () => {
         const { thumbnail, facts } = await measure();
         expect(facts.left).toBeGreaterThan(thumbnail.right);
         expect(facts.top).toBe(thumbnail.top);
-        expect(Math.abs(facts.height - thumbnail.height)).toBeLessThan(20);
+        // Eight rows are a little higher than the thumbnail, but by less than two rows (28px each with their gap).
+        expect(Math.abs(facts.height - thumbnail.height)).toBeLessThan(56);
     });
 
     test("starts the first highlight's picture level with the video's thumbnail", async ({ worker }) => {

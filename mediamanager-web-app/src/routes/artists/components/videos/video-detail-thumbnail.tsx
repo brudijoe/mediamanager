@@ -23,7 +23,7 @@ export function VideoDetailThumbnail({ video, statusSelect, actions }: {
     return (
         <DialogOpenYouTubeLink url={video.url}>
             {(openDialog) => (
-                // 320px wide = 180px high: a bit higher than the six fact rows, so the play button stays clear of the controls bar.
+                // 320px wide = 180px high: about as high as the fact rows, and the play button stays clear of the controls bar.
                 <div className="relative w-full overflow-hidden rounded-md sm:w-80">
                     <PlayableThumbnail title={title} onPlay={() => openDialog()}>
                         <VideoThumbnail url={video.thumbnailUrl} title={title} highQuality className="w-full" />
