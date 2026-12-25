@@ -9,8 +9,7 @@ import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
-import { listenedAlbumsOf, songsOf } from "@/lib/album";
-import { averageRating } from "@/lib/seen-videos";
+import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { artistHighlightsOf } from "../highlights/highlight-with-video";
@@ -42,11 +41,10 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
         const watched = watchedVideosOf(videos, artist.id);
-        const rating = averageRating(watched);
         videoMeta = (
             <MetaLine
                 items={[
-                    rating !== null && <RatingBadge key="rating" kind="videos" rating={rating} />,
+                    artist.videoRating !== null && <RatingBadge key="rating" kind="videos" rating={artist.videoRating} />,
                     countLabel(watched.length, "video", "videos"),
                 ]}
             />
@@ -58,11 +56,10 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     let musicMeta: ReactNode = "";
     if (albums) {
         const listened = listenedAlbumsOf(albums, artist.id);
-        const rating = averageRating(songsOf(listened));
         musicMeta = (
             <MetaLine
                 items={[
-                    rating !== null && <RatingBadge key="rating" kind="music" rating={rating} />,
+                    artist.musicRating !== null && <RatingBadge key="rating" kind="music" rating={artist.musicRating} />,
                     // One count like the other cards; the songs are on the music page.
                     countLabel(listened.length, "release", "releases"),
                 ]}

@@ -1646,7 +1646,17 @@ components:
             - members
             - highlights
             - youtubeChannels
+            - videoRating
+            - musicRating
           properties:
+            videoRating:
+              type: number
+              nullable: true
+              description: Average rating of the artist's watched videos, rounded to one decimal; null if none is rated.
+            musicRating:
+              type: number
+              nullable: true
+              description: Average rating of all songs of the artist's listened albums (each song counts the same), rounded to one decimal; null if none is rated.
             members:
               type: array
               items:
@@ -1927,7 +1937,18 @@ components:
         channels:
           type: array
           items:
-            $ref: "#/components/schemas/EntertainmentChannel"
+            $ref: "#/components/schemas/EntertainmentChannelWithRating"
+    EntertainmentChannelWithRating:
+      allOf:
+        - $ref: "#/components/schemas/EntertainmentChannel"
+        - type: object
+          required:
+            - rating
+          properties:
+            rating:
+              type: number
+              nullable: true
+              description: Average rating of the channel's seen videos (watched or archived), rounded to one decimal; null if none is rated.
     EntertainmentChannel:
       type: object
       required:

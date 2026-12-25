@@ -1,15 +1,18 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { DrizzleQueryError, and, asc, eq, inArray } from 'drizzle-orm';
+import { DrizzleQueryError, and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
+    albumTracksTable,
     albumsTable,
     artistsTable,
     idolsTable,
     membersTable,
+    videosTable,
     youtubeChannelMembersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
+import { averageRating } from './lib/average-rating.js';
 import { storeChannelImage, youtubeChannelUrl } from './lib/youtube-channel.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
@@ -246,16 +249,33 @@ async function youtubeChannelDatabaseError(context: Context, error: unknown, art
     throw error;
 }
 
+type ArtistRating = { artistId: number | null; rating: number | null };
+
+function ratingOfArtist(ratings: ArtistRating[], artistId: number): number | null {
+    return averageRating(ratings.filter((item) => item.artistId === artistId));
+}
+
 app.get('/', async (context) => {
-    const [artists, members, youtubeChannels, channelMembers] = await Promise.all([
+    const [artists, members, youtubeChannels, channelMembers, videoRatings, songRatings] = await Promise.all([
         db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
         db.select().from(membersTable).orderBy(asc(membersTable.name)),
         db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
         db.select().from(youtubeChannelMembersTable).orderBy(asc(youtubeChannelMembersTable.memberId)),
+        // Only what is in the artist's collection counts, like in the app's lists (ADR 0041).
+        db.select({ artistId: videosTable.artistId, rating: videosTable.rating })
+            .from(videosTable)
+            .where(and(eq(videosTable.status, 'watched'), isNotNull(videosTable.rating))),
+        // Songs, not albums: every song counts the same, so a single does not weigh as much as a whole album.
+        db.select({ artistId: albumsTable.artistId, rating: albumTracksTable.rating })
+            .from(albumTracksTable)
+            .innerJoin(albumsTable, eq(albumTracksTable.albumId, albumsTable.id))
+            .where(and(eq(albumsTable.status, 'listened'), isNotNull(albumTracksTable.rating))),
     ]);
     return context.json({
         artists: artists.map((artist) => ({
             ...artist,
+            videoRating: ratingOfArtist(videoRatings, artist.id),
+            musicRating: ratingOfArtist(songRatings, artist.id),
             members: members
                 .filter((member) => member.artistId === artist.id)
                 .map((member) => ({

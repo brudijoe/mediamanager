@@ -14,7 +14,11 @@ export function lastWatchedAt(video: Pick<VideoDto, "status" | "watchedAt" | "re
     return video.rewatches.at(-1)?.watchedAt ?? video.watchedAt;
 }
 
-/** The average of the rated videos (or songs) with one decimal, like an album's rating; null when none is rated. */
+/**
+ * The average of the rated videos (or songs) with one decimal; null when none is rated. Only for lists
+ * the app puts together itself (filters, years, keywords): the overall ratings of artists and channels
+ * come from the backend, which uses the same rule (`lib/average-rating.ts` there, ADR 0041).
+ */
 export function averageRating(items: { rating: number | null }[]): number | null {
     const ratings = items.map((item) => item.rating).filter((rating) => rating !== null);
     if (ratings.length === 0) {

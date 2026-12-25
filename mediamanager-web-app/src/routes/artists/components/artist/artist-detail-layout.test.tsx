@@ -20,7 +20,7 @@ import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
+import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
@@ -235,8 +235,6 @@ describe("ArtistDetailLayout", () => {
         });
         const { user } = await renderRoute("/artists/triples/details");
 
-        // The average of 10 and 7.
-        expect(within(detailValue("Rating") as HTMLElement).getByLabelText("Video rating 8.5")).toBeInTheDocument();
         const rewatched = await screen.findByRole("list", { name: "Rewatched tripleS videos" });
         expect(screen.getByRole("heading", { name: "Rewatched 3x" })).toBeInTheDocument();
         const rows = within(rewatched).getAllByRole("link");
@@ -267,22 +265,10 @@ describe("ArtistDetailLayout", () => {
         expect(within(cute).queryByLabelText(/rating/)).not.toBeInTheDocument();
     });
 
-    test("averages the ratings of the artist's listened songs, each counting the same", async ({ worker }) => {
-        startBackend(worker, {
-            albums: [
-                makeAlbum({ id: 1, artistId: 1, status: "listened", tracks: [makeTrack({ id: 1, rating: 10 })] }),
-                makeAlbum({
-                    id: 2,
-                    artistId: 1,
-                    status: "listened",
-                    tracks: [makeTrack({ id: 2, rating: 7 }), makeTrack({ id: 3, rating: 7 }), makeTrack({ id: 4, skipped: true })],
-                }),
-                makeAlbum({ id: 3, artistId: 1, status: "listening", tracks: [makeTrack({ id: 5, rating: 1 })] }),
-            ],
-        });
+    test("shows the average rating of the artist, only for what is rated", async ({ worker }) => {
+        startBackend(worker, { artists: [{ ...tripleS, musicRating: 8 }] });
         await renderRoute("/artists/triples/details");
 
-        // 24 / 3 songs; the average of the two albums would be 8.5.
         expect(within(detailValue("Rating") as HTMLElement).getByLabelText("Music rating 8")).toBeInTheDocument();
         // No video is rated.
         expect(screen.queryByLabelText(/^Video rating/)).not.toBeInTheDocument();
@@ -362,8 +348,9 @@ describe("ArtistDetailLayout", () => {
 
     test("shows the average ratings on the Videos and the Music card", async ({ worker }) => {
         startBackend(worker, {
-            videos: [video({ id: 1, rating: 9 }), video({ id: 2, rating: 6 })],
-            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened", tracks: [makeTrack({ id: 1, rating: 7 }), makeTrack({ id: 2, rating: 6 })] })],
+            artists: [{ ...tripleS, videoRating: 7.5, musicRating: 6.5 }],
+            videos: [video({ id: 1 }), video({ id: 2 })],
+            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened" })],
         });
         await renderRoute("/artists/triples");
 

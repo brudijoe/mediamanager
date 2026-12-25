@@ -3,7 +3,7 @@ import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
-import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
+import { makeAlbum } from "@/testing/album-fixtures";
 import { testVideo } from "@/testing/video-fixtures";
 import { makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { storedImagesHandler } from "@/testing/msw/images";
@@ -91,21 +91,24 @@ describe("ArtistList", () => {
   });
 
   test("shows the average rating of the videos and of the music, only when there is one", async ({ worker }) => {
-    // Every video of the list has the rating 8.
-    startBackend(worker, [
-      makeAlbum({ id: 1, artistId: 2, status: "listened", tracks: [makeTrack({ id: 1, rating: 6 }), makeTrack({ id: 2, rating: 7 })] }),
-    ]);
+    startBackend(worker);
     renderWithQueryClient(
       <MemoryRouter>
-        <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa"), artist(4, "Kep1er")]} />
+        <ArtistList
+          artists={[
+            { ...artist(2, "tripleS"), videoRating: 8, musicRating: 6.5 },
+            { ...artist(3, "aespa"), videoRating: 7.3 },
+            artist(4, "Kep1er"),
+          ]}
+        />
       </MemoryRouter>
     );
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByLabelText("Video rating 8")).toBeInTheDocument();
-    expect(await within(triples).findByLabelText("Music rating 6.5")).toBeInTheDocument();
+    expect(within(triples).getByLabelText("Video rating 8")).toBeInTheDocument();
+    expect(within(triples).getByLabelText("Music rating 6.5")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
-    expect(within(aespa).getByLabelText("Video rating 8")).toBeInTheDocument();
+    expect(within(aespa).getByLabelText("Video rating 7.3")).toBeInTheDocument();
     expect(within(aespa).queryByLabelText(/Music rating/)).not.toBeInTheDocument();
     expect(within(screen.getByRole("link", { name: "Open Kep1er" })).queryByLabelText(/rating/)).not.toBeInTheDocument();
   });

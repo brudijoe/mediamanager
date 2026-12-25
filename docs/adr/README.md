@@ -46,6 +46,7 @@ choice is not undone by accident.
 | [0038](./0038-tags-page-with-three-kinds.md) | One Tags page with keywords, topics and moments | 2026-12-24 |
 | [0039](./0039-rewatches-and-ratings-from-6.md) | Rewatches and ratings from 6 to 10 | 2026-12-25 |
 | [0040](./0040-contract-end-estimated.md) | The end of a contract is estimated from the debut | 2026-12-25 |
+| [0041](./0041-overall-ratings-from-the-backend.md) | Overall ratings come from the backend, but are not stored | 2026-12-25 |
 
 ## Adding a record
 

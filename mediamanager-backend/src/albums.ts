@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
+import { averageRating } from './lib/average-rating.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
@@ -25,23 +26,6 @@ type AlbumTrack = typeof albumTracksTable.$inferSelect;
 // Response helpers
 // ---------------------------------------------------------------------------
 
-// Average of all rated tracks with one decimal; unrated tracks are ignored.
-export function calculateAlbumRating(tracks: Array<{ rating: number | null }>): number | null {
-    const ratings: number[] = [];
-    for (const track of tracks) {
-        if (track.rating !== null) {
-            ratings.push(track.rating);
-        }
-    }
-    if (ratings.length === 0) {
-        return null;
-    }
-
-    const sum = ratings.reduce((total, rating) => total + rating, 0);
-    // Multiply before dividing, so e.g. 149 / 20 = 7.45 rounds to 7.5 and not 7.4.
-    return Math.round((sum * 10) / ratings.length) / 10;
-}
-
 // Adds the album's tracks and the values derived from them.
 export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
     const tracks = allTracks
@@ -60,7 +44,7 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
         tracks,
         trackCount: tracks.length,
         totalDurationSeconds,
-        rating: calculateAlbumRating(tracks),
+        rating: averageRating(tracks),
     };
 }
 

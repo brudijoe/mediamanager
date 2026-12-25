@@ -1,7 +1,9 @@
 import { api, request } from "@/api/client";
 import type { components } from "@/api/generated/openapi";
 
-export type EntertainmentChannelDto = components["schemas"]["EntertainmentChannel"];
+export type EntertainmentChannelDto = components["schemas"]["EntertainmentChannelWithRating"];
+/** The answer to adding or changing a channel; its rating comes with the reloaded list. */
+type SavedEntertainmentChannelDto = components["schemas"]["EntertainmentChannel"];
 export type EntertainmentChannelStatus = components["schemas"]["EntertainmentChannelStatus"];
 
 export async function fetchEntertainmentChannels(): Promise<EntertainmentChannelDto[]> {
@@ -9,11 +11,11 @@ export async function fetchEntertainmentChannels(): Promise<EntertainmentChannel
     return result.channels;
 }
 
-export function createEntertainmentChannel(url: string): Promise<EntertainmentChannelDto> {
+export function createEntertainmentChannel(url: string): Promise<SavedEntertainmentChannelDto> {
     return request(api.POST("/entertainment-channels", { body: { url } }), "Failed to add channel");
 }
 
-export function updateEntertainmentChannel({ id, status }: { id: number; status: EntertainmentChannelStatus }): Promise<EntertainmentChannelDto> {
+export function updateEntertainmentChannel({ id, status }: { id: number; status: EntertainmentChannelStatus }): Promise<SavedEntertainmentChannelDto> {
     return request(api.PATCH("/entertainment-channels/{id}", { params: { path: { id } }, body: { status } }), "Failed to save channel");
 }
 

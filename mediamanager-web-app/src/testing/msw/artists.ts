@@ -13,6 +13,8 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
         debutDate: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
+        videoRating: null,
+        musicRating: null,
         members: [],
         youtubeChannels: [],
         ...overrides,

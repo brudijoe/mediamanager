@@ -3,7 +3,7 @@ import { beforeEach, describe, it, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 import app from './app.js';
 import { db } from './db/index.js';
-import { artistsTable, idolsTable, membersTable, youtubeChannelMembersTable, youtubeChannelsTable } from './db/schema.js';
+import { albumTracksTable, albumsTable, artistsTable, idolsTable, membersTable, videosTable, youtubeChannelMembersTable, youtubeChannelsTable } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 
 beforeEach(resetTestDatabase);
@@ -93,6 +93,47 @@ describe('listing artists', () => {
             artists[0].youtubeChannels.map((channel: { url: string }) => channel.url),
             ['https://www.youtube.com/@triplescosmos/videos'],
         );
+    });
+
+    it('averages the ratings of the watched videos', async () => {
+        const triples = await addArtist();
+        const aespa = await addArtist({ name: 'aespa' });
+        await testDb.insert(videosTable).values([
+            { url: 'https://www.youtube.com/watch?v=1', artistId: triples.id, status: 'watched', rating: 9 },
+            { url: 'https://www.youtube.com/watch?v=2', artistId: triples.id, status: 'watched', rating: 6 },
+            { url: 'https://www.youtube.com/watch?v=3', artistId: triples.id, status: 'watched', skipped: true },
+            // Not in the artist's collection yet, or not theirs.
+            { url: 'https://www.youtube.com/watch?v=4', artistId: triples.id, status: 'watching', rating: 1 },
+            { url: 'https://www.youtube.com/watch?v=5', artistId: null, status: 'archived', rating: 1 },
+        ]);
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        assert.deepEqual(
+            artists.map((artist: { id: number; videoRating: number | null; musicRating: number | null }) => [artist.id, artist.videoRating, artist.musicRating]),
+            [[aespa.id, null, null], [triples.id, 7.5, null]],
+        );
+    });
+
+    it('averages the ratings of the listened songs, each counting the same', async () => {
+        const artist = await addArtist();
+        async function addAlbum(browseId: string, status: string, ratings: Array<number | null>) {
+            const [album] = await testDb.insert(albumsTable)
+                .values({ artistId: artist.id, artistName: 'tripleS', title: browseId, type: 'album', releaseYear: 2026, youtubeBrowseId: browseId, status })
+                .returning();
+            await testDb.insert(albumTracksTable).values(ratings.map((rating, index) => (
+                { albumId: album.id, position: index + 1, title: `Song ${index + 1}`, videoId: `${browseId}-${index}`, rating }
+            )));
+        }
+        await addAlbum('MPREb_single', 'listened', [10]);
+        await addAlbum('MPREb_album', 'listened', [7, 7, null]);
+        await addAlbum('MPREb_open', 'listening', [1]);
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        // 24 / 3 songs; the average of the two albums would be 8.5.
+        assert.equal(artists[0].musicRating, 8);
+        assert.equal(artists[0].videoRating, null);
     });
 
     it('lists the other artists of a member who is linked to an idol', async () => {

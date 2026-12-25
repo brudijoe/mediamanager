@@ -12,6 +12,15 @@ import {
     updateVideoDetails,
 } from "@/api/videos";
 
+// Artists and channels of Entertainment carry the average rating of their videos (ADR 0041).
+function invalidateVideosKeywordsAndRatings(queryClient: QueryClient) {
+    return Promise.all([
+        invalidateVideosAndKeywords(queryClient),
+        queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
+    ]);
+}
+
 // Saving or deleting videos and highlights changes how often keywords are used.
 function invalidateVideosAndKeywords(queryClient: QueryClient) {
     return Promise.all([
@@ -44,7 +53,7 @@ export function useDeleteVideo() {
 
     return useMutation({
         mutationFn: deleteVideo,
-        onSuccess: () => invalidateVideosAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosKeywordsAndRatings(queryClient),
     });
 }
 
@@ -62,7 +71,7 @@ export function useUpdateVideoDetails() {
 
     return useMutation({
         mutationFn: updateVideoDetails,
-        onSuccess: () => invalidateVideosAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosKeywordsAndRatings(queryClient),
     });
 }
 

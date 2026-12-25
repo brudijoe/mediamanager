@@ -7,8 +7,7 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
 import { useVideos } from "@/hooks/useVideos";
 import { useAlbums } from "@/hooks/useAlbums";
-import { listenedAlbumsOf, releaseCountLabel, songsOf } from "@/lib/album";
-import { averageRating } from "@/lib/seen-videos";
+import { listenedAlbumsOf, releaseCountLabel } from "@/lib/album";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { ArtistRatings } from "./artist-ratings";
 import { watchedVideosOf } from "./videos/watched-videos";
@@ -21,9 +20,6 @@ type ArtistWithVideoCount = {
   artist: ArtistWithMembersDto;
   videoCount: number;
   releaseCount: number;
-  /** The same averages as on the artist's details page; null when nothing is rated. */
-  videoRating: number | null;
-  musicRating: number | null;
 };
 
 // Favorite artists usually have the most videos, so they come first.
@@ -63,22 +59,16 @@ export function ArtistList({ artists }: ArtistListProps) {
   }
 
   const sortedArtists = artists
-    .map((artist) => {
-      const watchedVideos = watchedVideosOf(videos, artist.id);
-      const listenedAlbums = listenedAlbumsOf(albums, artist.id);
-      return {
-        artist,
-        videoCount: watchedVideos.length,
-        releaseCount: listenedAlbums.length,
-        videoRating: averageRating(watchedVideos),
-        musicRating: averageRating(songsOf(listenedAlbums)),
-      };
-    })
+    .map((artist) => ({
+      artist,
+      videoCount: watchedVideosOf(videos, artist.id).length,
+      releaseCount: listenedAlbumsOf(albums, artist.id).length,
+    }))
     .sort(sortByVideoCountThenName);
 
   return (
     <SectionCardGrid label="Artists">
-      {sortedArtists.map(({ artist, videoCount, releaseCount, videoRating, musicRating }) => (
+      {sortedArtists.map(({ artist, videoCount, releaseCount }) => (
         <SectionCard
           key={artist.id}
           to={artistPath(artist.name)}
@@ -98,7 +88,7 @@ export function ArtistList({ artists }: ArtistListProps) {
           }
         >
           <div className="mt-1">
-            <ArtistRatings videoRating={videoRating} musicRating={musicRating} />
+            <ArtistRatings videoRating={artist.videoRating} musicRating={artist.musicRating} />
           </div>
         </SectionCard>
       ))}

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, it, type TestContext } from 'node:test';
 import app from './app.js';
-import { calculateAlbumRating, toAlbumDto } from './albums.js';
+import { toAlbumDto } from './albums.js';
 import { albumsTable, albumTracksTable, artistsTable, youtubeChannelsTable } from './db/schema.js';
 import { parseDiscographyShelves } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH } from './lib/validation.js';
@@ -135,23 +135,6 @@ describe('album helpers', () => {
     it('reports a music video marker that is not loaded yet as false', () => {
         const dto = toAlbumDto(makeAlbum(), [makeTrack({ hasMusicVideo: null }), makeTrack({ id: 2, position: 2, hasMusicVideo: true })]);
         assert.deepEqual(dto.tracks.map((track) => track.hasMusicVideo), [false, true]);
-    });
-
-    it('has no album rating while no track is rated', () => {
-        assert.equal(calculateAlbumRating([]), null);
-        assert.equal(calculateAlbumRating([{ rating: null }, { rating: null }]), null);
-    });
-
-    it('ignores unrated tracks in the album rating', () => {
-        assert.equal(calculateAlbumRating([{ rating: 8 }, { rating: null }, { rating: 7 }]), 7.5);
-    });
-
-    it('rounds the album rating normally to one decimal', () => {
-        const ratings = (values: number[]) => values.map((rating) => ({ rating }));
-        assert.equal(calculateAlbumRating(ratings([7, 7, 8])), 7.3);
-        assert.equal(calculateAlbumRating(ratings([7, 7, 8, 7, 8])), 7.4);
-        // 11 × 7 + 9 × 8 = 149 → 149 / 20 = 7.45 → 7.5
-        assert.equal(calculateAlbumRating(ratings([...Array(11).fill(7), ...Array(9).fill(8)])), 7.5);
     });
 
     it('adds sorted tracks, track count and total duration to an album', () => {

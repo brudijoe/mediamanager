@@ -20,7 +20,7 @@ import { EntertainmentYearPage } from "./entertainment-year-page";
 const thisYear = new Date().getFullYear();
 const lastYear = thisYear - 1;
 
-const behaind = makeEntertainmentChannel();
+const behaind = makeEntertainmentChannel({ rating: 7.6 });
 const nileRed = makeEntertainmentChannel({ id: 4, name: "NileRed", url: "https://www.youtube.com/@NileRed/videos" });
 
 let nextId = 1;
@@ -84,7 +84,6 @@ describe("Entertainment", () => {
 
         const cards = within(await screen.findByRole("list", { name: "Channels" })).getAllByRole("link");
         expect(cards.map((card) => card.getAttribute("href"))).toEqual(["/entertainment/behaind", "/entertainment/nilered"]);
-        // (7 + 8 + 9 + 4 + 10) / 5 = 7.6; the archived video counts, too.
         expect(within(cards[0]).getByLabelText("Video rating 7.6")).toBeInTheDocument();
         expect(cards[0]).toHaveTextContent("5 videos");
         // Without a rating nothing comes before the count, also no separator.

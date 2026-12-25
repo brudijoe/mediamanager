@@ -12,7 +12,7 @@ import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { entertainmentYearPath } from "@/lib/entertainment-paths";
 import { TagBadges } from "@/routes/artists/components/videos/tag-badges";
 import { groupByPublishedYear } from "@/lib/published-year";
-import { averageRating, isSeen } from "@/lib/seen-videos";
+import { isSeen } from "@/lib/seen-videos";
 import { tagPath } from "@/lib/slug";
 import { DeleteChannelButton } from "./components/delete-channel-button";
 import { EditChannelDialog } from "./components/edit-channel-dialog";
@@ -71,7 +71,7 @@ export function EntertainmentChannelPage() {
                     </>
                 )}
             >
-                <DetailRow label="Rating"><RatingBadge kind="videos" rating={averageRating(seenVideos)} /></DetailRow>
+                <DetailRow label="Rating"><RatingBadge kind="videos" rating={channel.rating} /></DetailRow>
                 <DetailRow label="Status">{status}</DetailRow>
                 <DetailRow label="Topics"><TagBadges tags={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
             </ChannelMediaCard>

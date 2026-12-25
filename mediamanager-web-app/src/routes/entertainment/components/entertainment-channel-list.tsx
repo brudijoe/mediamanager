@@ -8,24 +8,23 @@ import { TagText } from "@/components/common/tag-text";
 import { countLabel } from "@/lib/count-label";
 import type { CountedTag } from "@/lib/count-tags";
 import { channelSegment, entertainmentChannelPath } from "@/lib/entertainment-paths";
-import { averageRating, isSeen } from "@/lib/seen-videos";
+import { isSeen } from "@/lib/seen-videos";
 import type { VideoDto } from "@/types/types";
 import { topicsOf } from "../topics";
 
 /** The most frequent ones; more would make one card much higher than the others. */
 const MAX_TOPICS = 3;
 
-type ChannelWithRating = {
+type ChannelWithVideos = {
     channel: EntertainmentChannelDto;
     videoCount: number;
     topics: CountedTag[];
-    rating: number | null;
 };
 
 /** Best rating first, channels without one last; ties by name. */
-function sortByRatingThenName(first: ChannelWithRating, second: ChannelWithRating): number {
-    const firstRating = first.rating ?? 0;
-    const secondRating = second.rating ?? 0;
+function sortByRatingThenName(first: ChannelWithVideos, second: ChannelWithVideos): number {
+    const firstRating = first.channel.rating ?? 0;
+    const secondRating = second.channel.rating ?? 0;
     if (firstRating !== secondRating) {
         return secondRating - firstRating;
     }
@@ -49,14 +48,13 @@ export function EntertainmentChannelList({ channels, allChannels, videos, topicN
                 channel,
                 videoCount: seenVideos.length,
                 topics: topicsOf(seenVideos, topicNames).slice(0, MAX_TOPICS),
-                rating: averageRating(seenVideos),
             };
         })
         .sort(sortByRatingThenName);
 
     return (
         <SectionCardGrid label="Channels">
-            {sortedChannels.map(({ channel, videoCount, topics, rating }) => (
+            {sortedChannels.map(({ channel, videoCount, topics }) => (
                 <SectionCard
                     key={channel.id}
                     to={entertainmentChannelPath(channelSegment(channel, allChannels))}
@@ -66,7 +64,7 @@ export function EntertainmentChannelList({ channels, allChannels, videos, topicN
                 >
                     {/* The rating below the info line, like on an artist's card, and in one row with the topics. */}
                     <div className="mt-1 flex flex-wrap gap-1">
-                        {rating !== null && <RatingBadge rating={rating} kind="videos" />}
+                        {channel.rating !== null && <RatingBadge rating={channel.rating} kind="videos" />}
                         {topics.length > 0 && (
                             <ul aria-label="Topics" className="flex flex-wrap gap-1">
                                 {topics.map((topic) => (

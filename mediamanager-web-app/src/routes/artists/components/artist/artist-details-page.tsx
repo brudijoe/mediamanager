@@ -6,14 +6,11 @@ import { DetailRow, FactsCard } from "@/components/common/detail-card";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { Badge } from "@/components/ui/badge";
-import { useAlbums } from "@/hooks/useAlbums";
 import { useVideos } from "@/hooks/useVideos";
-import { listenedAlbumsOf, songsOf } from "@/lib/album";
 import { ARTIST_GENDER_ITEMS } from "@/lib/artist-gender";
 import { ARTIST_TYPE_ITEMS } from "@/lib/artist-type";
 import { contractEndLabel } from "@/lib/contract-end";
 import { formatGermanDate } from "@/lib/format-date";
-import { averageRating } from "@/lib/seen-videos";
 import { artistPath, artistSearchPath, slugify } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { ArtistRatings } from "../artist-ratings";
@@ -32,7 +29,6 @@ import { ArtistSectionHeader } from "./artist-section-header";
 export function ArtistDetailsPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const { data: videos = [], isPending } = useVideos();
-    const { data: albums = [], isPending: albumsPending } = useAlbums();
     const location = useLocation();
     const navigate = useNavigate();
 
@@ -46,13 +42,8 @@ export function ArtistDetailsPage() {
     const typeLabel = ARTIST_TYPE_ITEMS.find((item) => item.value === artist.type)?.label ?? artist.type;
     const genderLabel = ARTIST_GENDER_ITEMS.find((item) => item.value === artist.gender)?.label ?? artist.gender;
     const watchedVideos = watchedVideosOf(videos, artist.id);
-    const videoRating = averageRating(watchedVideos);
-    const musicRating = averageRating(songsOf(listenedAlbumsOf(albums, artist.id)));
-    let ratings: ReactNode = <ArtistRatings videoRating={videoRating} musicRating={musicRating} />;
-    if (isPending || albumsPending) {
-        // Empty while loading, so "—" never flashes up.
-        ratings = null;
-    } else if (videoRating === null && musicRating === null) {
+    let ratings: ReactNode = <ArtistRatings videoRating={artist.videoRating} musicRating={artist.musicRating} />;
+    if (artist.videoRating === null && artist.musicRating === null) {
         ratings = "—";
     }
     const contractEnd = contractEndLabel(artist);

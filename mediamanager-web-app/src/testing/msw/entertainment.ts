@@ -11,6 +11,7 @@ export function makeEntertainmentChannel(overrides: Partial<EntertainmentChannel
         youtubeChannelId: "UCBeHaindChannelId",
         imageFile: null,
         status: "active",
+        rating: null,
         createdAt: "2026-12-24T10:00:00.000Z",
         updatedAt: "2026-12-24T10:00:00.000Z",
         ...overrides,

@@ -33,7 +33,8 @@ export function useDiscography(artistId: number, enabled: boolean) {
 
 // Every change reloads the album list, so derived values (rating, track count)
 // always come from the backend. The discography is reloaded too, because its
-// "imported" marks change when albums are added or deleted.
+// "imported" marks change when albums are added or deleted, and the artists,
+// because they carry the average rating of their songs (ADR 0041).
 function useAlbumMutation<TInput, TResult>(mutationFn: (input: TInput) => Promise<TResult>) {
     const queryClient = useQueryClient();
 
@@ -42,6 +43,7 @@ function useAlbumMutation<TInput, TResult>(mutationFn: (input: TInput) => Promis
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: queryKeys.albums });
             queryClient.invalidateQueries({ queryKey: queryKeys.discography });
+            queryClient.invalidateQueries({ queryKey: queryKeys.artists });
         },
     });
 }

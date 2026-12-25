@@ -67,6 +67,24 @@ describe('entertainment channels', () => {
         assert.equal(list.channels[0].youtubeChannelId, BEHAIND.youtubeChannelId);
     });
 
+    it('averages the ratings of the seen videos', async () => {
+        await addChannel();
+        await testDb.insert(entertainmentChannelsTable).values({ name: 'NileRed', url: 'https://www.youtube.com/@NileRed/videos', youtubeChannelId: 'UCNileRed' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=1', status: 'watched', rating: 9 });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=2', status: 'archived', rating: 4 });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=3', status: 'archived', skipped: true });
+        // Not seen yet, or of another channel.
+        await addVideo({ url: 'https://www.youtube.com/watch?v=4', status: 'watching', rating: 1 });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=5', status: 'watched', rating: 1, channelId: 'UCOther' });
+
+        const { channels } = await (await app.request('/entertainment-channels')).json();
+
+        assert.deepEqual(
+            channels.map((channel: { name: string; rating: number | null }) => [channel.name, channel.rating]),
+            [['BeHaind', 6.5], ['NileRed', null]],
+        );
+    });
+
     it('names the saved channel when it is added again, also through another link', async (t) => {
         mockYouTube(t, [behaindItem]);
         const saved = await addChannel();

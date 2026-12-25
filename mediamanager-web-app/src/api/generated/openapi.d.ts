@@ -671,6 +671,10 @@ export interface components {
             updatedAt: string;
         };
         ArtistWithMembers: components["schemas"]["Artist"] & {
+            /** @description Average rating of the artist's watched videos, rounded to one decimal; null if none is rated. */
+            videoRating: number | null;
+            /** @description Average rating of all songs of the artist's listened albums (each song counts the same), rounded to one decimal; null if none is rated. */
+            musicRating: number | null;
             members: components["schemas"]["MemberWithGroups"][];
             youtubeChannels: components["schemas"]["YouTubeChannel"][];
         };
@@ -779,7 +783,11 @@ export interface components {
             status: components["schemas"]["EntertainmentChannelStatus"];
         };
         EntertainmentChannelList: {
-            channels: components["schemas"]["EntertainmentChannel"][];
+            channels: components["schemas"]["EntertainmentChannelWithRating"][];
+        };
+        EntertainmentChannelWithRating: components["schemas"]["EntertainmentChannel"] & {
+            /** @description Average rating of the channel's seen videos (watched or archived), rounded to one decimal; null if none is rated. */
+            rating: number | null;
         };
         EntertainmentChannel: {
             id: number;
