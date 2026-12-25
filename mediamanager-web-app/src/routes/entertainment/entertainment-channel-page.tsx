@@ -71,9 +71,9 @@ export function EntertainmentChannelPage() {
                     </>
                 )}
             >
-                <DetailRow label="Rating"><RatingBadge rating={averageRating(seenVideos)} /></DetailRow>
+                <DetailRow label="Rating"><RatingBadge kind="videos" rating={averageRating(seenVideos)} /></DetailRow>
                 <DetailRow label="Status">{status}</DetailRow>
-                <DetailRow label="Topics"><TagBadges names={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
+                <DetailRow label="Topics"><TagBadges tags={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
             </ChannelMediaCard>
             {content}
         </div>

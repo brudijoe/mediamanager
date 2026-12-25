@@ -123,7 +123,7 @@ function HighlightCard({ video, highlight, tags, isSaving, saveError, isDeleting
                                 {/* The others only when saved: empty rows would make the narrow column long. */}
                                 {highlight.rating !== null && (
                                     <DetailRow label="Rating">
-                                        <RatingBadge rating={highlight.rating} />
+                                        <RatingBadge kind="highlights" rating={highlight.rating} />
                                     </DetailRow>
                                 )}
                                 {highlight.members.length > 0 && (

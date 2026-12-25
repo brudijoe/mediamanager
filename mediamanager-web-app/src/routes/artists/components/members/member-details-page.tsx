@@ -1,25 +1,25 @@
 import { useNavigate } from "react-router";
-import { CircleAlert, Construction } from "lucide-react";
+import { CircleAlert } from "lucide-react";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { EmptyState } from "@/components/common/empty-state";
-import { ProfileLayout } from "@/components/layout/profile-layout";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
-import { memberDetailsPath, slugify } from "@/lib/slug";
+import { memberDetailsPath, memberSearchPath, slugify } from "@/lib/slug";
 import { memberParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { MemberFormDialog } from "../member/member-form-dialog";
-import { countMemberVideosAndHighlights } from "./member-counts";
+import { VideoInsights } from "../videos/video-insights";
+import { countMemberVideosAndHighlights, memberVideosOf } from "./member-counts";
 import { MemberFactsCard } from "./member-facts-card";
 import { useRouteMember } from "./use-route-member";
 
 /**
- * "/artists/:artist/members/:member/details": the facts of a member, with "Edit member" at the
- * bottom right. The member page shows the card with name and picture that leads here.
+ * "/artists/:artist/members/:member/details": the facts of a member with "Edit member",
+ * their keywords and the rewatched videos. The member page shows the card with name and picture that leads here.
  */
 export function MemberDetailsPage() {
     const { artist, member } = useRouteMember();
-    const { data: videos = [] } = useVideos();
+    const { data: videos = [], isPending } = useVideos();
     const updateMember = useUpdateMember();
     const navigate = useNavigate();
 
@@ -60,12 +60,16 @@ export function MemberDetailsPage() {
                 current="Details"
                 title={`${member.name} details`}
             />
-            {/* The 320px profile column, like the artist's details; the space right of it is still a placeholder. */}
-            <ProfileLayout
-                profile={<MemberFactsCard member={member} videoCount={videoCount} highlightCount={highlightCount} editButton={editButton} />}
-            >
-                <EmptyState icon={Construction} title="Under construction" />
-            </ProfileLayout>
+            {/* One card below the other, like the artist's details. */}
+            <MemberFactsCard member={member} videoCount={videoCount} highlightCount={highlightCount} editButton={editButton} />
+            <VideoInsights
+                name={member.name}
+                artistName={artist.name}
+                videos={memberVideosOf(videos, member.id)}
+                isPending={isPending}
+                memberId={member.id}
+                searchPath={(keyword) => memberSearchPath(artist.name, member.name, keyword)}
+            />
         </div>
     );
 }

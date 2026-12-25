@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
+import { User } from "lucide-react";
 import type { MemberWithGroupsDto } from "@/api/artists";
 import { DetailRow, FactsCard } from "@/components/common/detail-card";
+import { ProfilePicture } from "@/components/common/profile-picture";
 import { Badge } from "@/components/ui/badge";
 import { OtherGroups } from "./other-groups";
 
@@ -13,8 +15,8 @@ type MemberFactsCardProps = {
 };
 
 /**
- * The facts about the person: status, counts, aliases and other groups. Name and picture are
- * on the member page's card that leads here, so this card does not repeat them.
+ * The facts about the person right of the picture: status, counts, aliases and other groups.
+ * The breadcrumb already shows the name.
  */
 export function MemberFactsCard({ member, videoCount, highlightCount, editButton }: MemberFactsCardProps) {
     let statusLabel = "Former";
@@ -26,7 +28,18 @@ export function MemberFactsCard({ member, videoCount, highlightCount, editButton
 
     // Keep the rows in step with countMemberDetails, which the member's card shows.
     return (
-        <FactsCard actions={editButton}>
+        <FactsCard
+            picture={(
+                <ProfilePicture
+                    imageFile={member.imageFile}
+                    name={member.name}
+                    placeholderIcon={User}
+                    focus={{ x: member.imageFocusX, y: member.imageFocusY }}
+                    className="size-20"
+                />
+            )}
+            actions={editButton}
+        >
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>
             </DetailRow>

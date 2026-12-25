@@ -73,6 +73,11 @@ export function memberVideosPath(artistName: string, memberName: string): string
     return `${memberPath(artistName, memberName)}/videos`;
 }
 
+/** A member's videos searched for a word, e.g. "/artists/triples/members/chae-won/videos?q=funny". */
+export function memberSearchPath(artistName: string, memberName: string, query: string): string {
+    return `${memberVideosPath(artistName, memberName)}?${new URLSearchParams({ q: query })}`;
+}
+
 /** URL of a member's videos of one year, e.g. "/artists/triples/members/chae-won/videos/2026". */
 export function memberVideoYearPath(artistName: string, memberName: string, year: string): string {
     return `${memberVideosPath(artistName, memberName)}/${yearSegment(year)}`;

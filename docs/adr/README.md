@@ -45,6 +45,7 @@ choice is not undone by accident.
 | [0037](./0037-entertainment-years-by-publication.md) | Entertainment groups videos by the year they were published | 2026-12-24 |
 | [0038](./0038-tags-page-with-three-kinds.md) | One Tags page with keywords, topics and moments | 2026-12-24 |
 | [0039](./0039-rewatches-and-ratings-from-6.md) | Rewatches and ratings from 6 to 10 | 2026-12-25 |
+| [0040](./0040-contract-end-estimated.md) | The end of a contract is estimated from the debut | 2026-12-25 |
 
 ## Adding a record
 

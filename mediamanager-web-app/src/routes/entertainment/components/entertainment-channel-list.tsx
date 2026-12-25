@@ -1,11 +1,12 @@
 import { Tv } from "lucide-react";
 import type { EntertainmentChannelDto } from "@/api/entertainment";
-import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
+import { TagText } from "@/components/common/tag-text";
 import { countLabel } from "@/lib/count-label";
+import type { CountedTag } from "@/lib/count-tags";
 import { channelSegment, entertainmentChannelPath } from "@/lib/entertainment-paths";
 import { averageRating, isSeen } from "@/lib/seen-videos";
 import type { VideoDto } from "@/types/types";
@@ -17,7 +18,7 @@ const MAX_TOPICS = 3;
 type ChannelWithRating = {
     channel: EntertainmentChannelDto;
     videoCount: number;
-    topics: string[];
+    topics: CountedTag[];
     rating: number | null;
 };
 
@@ -61,22 +62,19 @@ export function EntertainmentChannelList({ channels, allChannels, videos, topicN
                     to={entertainmentChannelPath(channelSegment(channel, allChannels))}
                     picture={<ProfilePicture imageFile={channel.imageFile} name={channel.name} placeholderIcon={Tv} className="size-12" />}
                     label={channel.name}
-                    meta={(
-                        <MetaLine
-                            items={[
-                                rating !== null && <RatingBadge key="rating" rating={rating} />,
-                                countLabel(videoCount, "video", "videos"),
-                            ]}
-                        />
-                    )}
+                    meta={countLabel(videoCount, "video", "videos")}
                 >
-                    {topics.length > 0 && (
-                        <ul aria-label="Topics" className="mt-1 flex flex-wrap gap-1">
-                            {topics.map((topic) => (
-                                <li key={topic}><Badge variant="secondary">{topic}</Badge></li>
-                            ))}
-                        </ul>
-                    )}
+                    {/* The rating below the info line, like on an artist's card, and in one row with the topics. */}
+                    <div className="mt-1 flex flex-wrap gap-1">
+                        {rating !== null && <RatingBadge rating={rating} kind="videos" />}
+                        {topics.length > 0 && (
+                            <ul aria-label="Topics" className="flex flex-wrap gap-1">
+                                {topics.map((topic) => (
+                                    <li key={topic.name} className="flex"><Badge variant="secondary"><TagText tag={topic} /></Badge></li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
                 </SectionCard>
             ))}
         </SectionCardGrid>

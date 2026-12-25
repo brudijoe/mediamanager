@@ -44,7 +44,7 @@ function VideoCardSkeleton() {
                 {/* Wraps like DetailMediaCard: the rows sit beside the thumbnail when they fit. */}
                 <div className="flex flex-wrap items-start gap-4">
                     <Skeleton className="aspect-video w-full rounded-md sm:w-80" />
-                    <div className="grid min-w-44 flex-1 gap-x-4 gap-y-2 2xl:grid-flow-col 2xl:grid-cols-2 2xl:grid-rows-6">
+                    <div className="grid min-w-44 flex-1 gap-x-4 gap-y-2 xl:grid-flow-col xl:grid-cols-2 xl:grid-rows-6">
                         {Array.from({ length: 8 }, (_, index) => (
                             <Skeleton key={index} className="h-5 w-3/4" />
                         ))}
@@ -200,7 +200,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                 <DetailRow label="Description">{description || "—"}</DetailRow>
                             )}
                             <DetailRow label="Rating">
-                                <RatingBadge rating={video.rating} skipped={video.skipped} />
+                                <RatingBadge kind="videos" rating={video.rating} skipped={video.skipped} />
                             </DetailRow>
                             <DetailRow label="Channel">
                                 <ChannelBadge video={video} artist={artist} artists={artists} />

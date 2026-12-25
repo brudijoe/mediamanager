@@ -28,7 +28,7 @@ function HighlightRow({ artistName, item }: { artistName?: string; item: Highlig
             picture={<HighlightPicture highlight={highlight} framesBlocked={video.framesBlocked} title={title} compact className="w-20 rounded-md" />}
             title={title}
             meta={[
-                highlight.rating !== null && <RatingBadge key="rating" rating={highlight.rating} />,
+                highlight.rating !== null && <RatingBadge key="rating" kind="highlights" rating={highlight.rating} />,
                 !artistName && video.artistName,
                 formatHighlightTime(highlight),
                 // Last, because a long name wraps on a phone.

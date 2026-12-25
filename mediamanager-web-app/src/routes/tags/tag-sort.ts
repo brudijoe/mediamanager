@@ -3,7 +3,10 @@ import type { SortDirection } from "@/components/common/sort-button";
 import type { TagGroupInfo } from "@/lib/tag-groups";
 import { sortKeywordsByUsage } from "@/lib/usage-order";
 
-export type TagSortColumn = "name" | "videos" | "highlights";
+/** A tag with the counts of one kind and the average rating of its seen videos (null with too few). */
+export type RatedTag = KeywordDto & { rating: number | null };
+
+export type TagSortColumn = "name" | "rating" | "videos" | "highlights";
 
 export type TagSort = {
     column: TagSortColumn;
@@ -15,9 +18,12 @@ export function defaultTagSort(group: TagGroupInfo): TagSort {
     return { column: group.countColumns[0], direction: "desc" };
 }
 
-function compareBy(column: TagSortColumn, first: KeywordDto, second: KeywordDto) {
+function compareBy(column: TagSortColumn, first: RatedTag, second: RatedTag) {
     if (column === "name") {
         return first.name.localeCompare(second.name);
+    }
+    if (column === "rating") {
+        return (first.rating ?? 0) - (second.rating ?? 0);
     }
     if (column === "videos") {
         return first.videoCount - second.videoCount;
@@ -29,8 +35,12 @@ function compareBy(column: TagSortColumn, first: KeywordDto, second: KeywordDto)
  * Sorts by the chosen column. Tags with the same value stay in usage order,
  * because the list is sorted by usage first and sort() keeps equal items in place.
  */
-export function sortTags(tags: KeywordDto[], sort: TagSort): KeywordDto[] {
+export function sortTags(tags: RatedTag[], sort: TagSort): RatedTag[] {
     return sortKeywordsByUsage(tags).sort((first, second) => {
+        // Tags without a rating stay last in both directions: there is nothing to compare.
+        if (sort.column === "rating" && (first.rating === null) !== (second.rating === null)) {
+            return first.rating === null ? 1 : -1;
+        }
         const result = compareBy(sort.column, first, second);
         if (sort.direction === "desc") {
             return -result;

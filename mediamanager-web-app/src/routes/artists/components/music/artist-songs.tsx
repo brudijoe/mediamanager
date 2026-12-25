@@ -24,7 +24,7 @@ function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) 
                 <span className="block break-words font-semibold leading-snug">{track.title}</span>
                 <MetaLine
                     items={[
-                        <RatingBadge key="rating" rating={track.rating} />,
+                        <RatingBadge key="rating" kind="music" rating={track.rating} />,
                         <Link
                             key="album"
                             to={albumPath(artistName, album.releaseYear, album.id)}

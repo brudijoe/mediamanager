@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -189,7 +189,8 @@ old code.
   Ratings (videos, songs, album averages) are always a `RatingBadge` from
   `@/components/common/rating-badge`, also in info lines (`MetaLine` from
   `@/components/common/meta-line`): only the badge, no "Rating:" label (it
-  carries `aria-label="Rating 9"` for screen readers), and always as the
+  carries `aria-label="Video rating 9"` for screen readers), always with the icon of what is rated
+  (`kind`: camera, note or star, also where the page already says it), and always as the
   first item of the line ("[9] · 26:33 · 4 members · 2 highlights"), so the ratings
   of a list sit below each other.
   Each level has its own token, `--rating-10` (green) over `--rating-6`
@@ -306,7 +307,7 @@ old code.
   the order Description, Rating, Channel, Video title, Published, Duration, Watched (the day, only when known; "Rewatched", "[3x] last on 24.12.2026", after a rewatch), Members,
   then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
   an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
-  `sr-only` h1). From `2xl:` six rows go down beside the thumbnail, as many as
+  `sr-only` h1). From `xl:` six rows go down beside the thumbnail, as many as
   fit its height, and the rest continues in a second column (`flowRows` of
   `DetailMediaCard`; each child is one row); a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
@@ -388,16 +389,31 @@ old code.
   header row has no hover (`hover:bg-transparent`).
 - **Cards that open a page** (artists, members, channels, related artists,
   sections) are always a `SectionCard` in a `SectionCardGrid`, never built by hand.
-- **Artist and member pages** show the name and picture only on an
+  An artist's card shows the averages of the videos and the music below the info
+  line (`ArtistRatings`: `RatingBadge`s with the camera or the note, `kind`); an
+  Entertainment channel's card does the same, its topics right of the rating.
+- **Artist and member pages** show the name and picture on an
   `SectionCard` from `@/components/common/section-card` (round 48px picture, name, "N details"; `sr-only` h1)
   that opens their details page (`artistPath(name, "details")`,
-  `memberDetailsPath`). The details show only a `FactsCard` from
-  `@/components/common/detail-card` (facts, edit right of the last fact,
-  `sr-only` h1), as the 320px column of `ProfileLayout` from
-  `@/components/layout/profile-layout` with the content right of it from
-  `md:` (still an "Under construction" `EmptyState`); phones stack both. A
-  card as wide as the page would stay mostly empty, because a few facts are
-  narrow. The member page shows its card in the artist page's grid, next
+  `memberDetailsPath`). The details are cards as
+  wide as the page, one below the other like on System › Storage (`sr-only`
+  h1), but compact inside, not table rows, which cost too much height. First a
+  `FactsCard` from `@/components/common/detail-card`: the picture (80px) left
+  of the facts, edit at the bottom right; from `xl:` three rows go down beside
+  it and the rest into the next columns, like on a video's page and at the same
+  distance (`FlowingDetailList`). An artist's "Rating" shows
+  the same badges as the card on `/artists` (`ArtistRatings`): the average of
+  the watched videos, and that of all songs of the listened releases (each song
+  counts the same). An artist's
+  members are only counted there, and "Contract end" is an estimate (ADR 0040). Then `VideoInsights` from
+  `videos/video-insights.tsx`: "Keywords", badges with their number of videos
+  (`countTags`: once per video, whether on the video or its highlights; for a
+  member only their own highlights; a click searches the videos), for an artist
+  with the average rating of these videos as the colored end of the badge (`tagRating`, only from 3
+  rated videos; also a column of the Tags page's tables), and the
+  videos watched again ("Rewatched 3x"). No years: too few videos per year,
+  and a rewatch belongs to another year than the video.
+  The member page shows its card in the artist page's grid, next
   to a "Videos" and a "Highlights" card that open the member's videos and
   highlights (`memberVideosPath`, `memberHighlightsPath`), built like the
   artist's (`VideosOverview`, `VideosOfYear` from `videos/video-list-pages.tsx`,
@@ -424,7 +440,9 @@ old code.
   highlights) keeps its `Toolbar` below the breadcrumb. Videos, Highlights
   and Music list "All …" as a `CollapsibleBox`, then one `LinkBox` per year
   to its own page (`artistYearPath`, `/videos/2026`; videos without a date
-  use `unknown`). Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
+  use `unknown`). Videos (also a member's) and Music show the average rating of
+  each box first, like their cards on the artist page; highlights do not: most
+  are not rated. Filters and the search (`?q=`, `useSearchParam`) live in the URL and the year links
   keep them. A keyword badge opens that search (`artistSearchPath`): a video's
   keywords the videos, a highlight's the highlights; old
   `/artists/…/keywords/…` links go to the videos' search. Topics,
@@ -445,7 +463,7 @@ old code.
   and one `LinkBox` per year of publication, each with its average; a year is
   one list, like an artist's (ADR 0037). No change of a rating ("−2.0") and no
   months: both confused. A channel's topics (badges on its card, the "Filters"
-  menu, each year's info line) are those of its seen videos (`topicsOf`), never
+  menu, each year's info line; the badges with their number of videos, "movies 5", never "5x", which means a rewatch) are those of its seen videos (`topicsOf`), never
   set on the channel (ADR 0036). A video's page is the artist's (`VideoDetails`);
   links to a video use `videoPagePath`. The details dialog recognizes a video of
   such a channel; for any other channel "Belongs to" (`VideoSectionField`)

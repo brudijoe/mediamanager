@@ -82,6 +82,11 @@ export function listenedAlbumsOf(albums: AlbumDto[], artistId: number): AlbumDto
     return albums.filter((album) => album.artistId === artistId && album.status === "listened");
 }
 
+/** All songs of these albums, e.g. for the average: every song counts the same, so a single does not weigh as much as a whole album. */
+export function songsOf(albums: AlbumDto[]): AlbumTrackDto[] {
+    return albums.flatMap((album) => album.tracks);
+}
+
 /**
  * The saved artist of an album. Albums get their artist only when they are listened (or
  * imported from an artist page), so until then the name from YouTube Music has to match:

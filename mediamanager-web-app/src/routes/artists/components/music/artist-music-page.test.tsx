@@ -94,9 +94,9 @@ describe("ArtistMusicPage", () => {
             makeAlbum({ id: 2, artistId: 4, title: "ASSEMBLE24", releaseDate: "2024-08-01", releaseYear: 2024, status: "listened", trackCount: 1 }),
         ]);
 
-        expect(screen.getByRole("button", { name: "All releases (2)" })).toHaveTextContent("2 releases · 11 songs");
-        expect(screen.getByRole("link", { name: "2026 releases (1)" })).toHaveTextContent("1 release · 10 songs");
-        expect(screen.getByRole("link", { name: "2024 releases (1)" })).toHaveTextContent("1 release · 1 song");
+        expect(screen.getByRole("button", { name: "All releases (2)" })).toHaveTextContent("2 releases·11 songs");
+        expect(screen.getByRole("link", { name: "2026 releases (1)" })).toHaveTextContent("1 release·10 songs");
+        expect(screen.getByRole("link", { name: "2024 releases (1)" })).toHaveTextContent("1 release·1 song");
     });
 
     // The page has no search, so "Filters" and the import sit right of the breadcrumb.
@@ -121,6 +121,24 @@ describe("ArtistMusicPage", () => {
         ]);
     });
 
+    test("shows the average rating of all songs and of each year", async ({ worker }) => {
+        await renderWithAlbums(worker, [
+            makeAlbum({ id: 1, artistId: 4, status: "listened", releaseDate: "2024-10-11", releaseYear: 2024, tracks: [makeTrack({ id: 1, rating: 10 })] }),
+            makeAlbum({
+                id: 2,
+                artistId: 4,
+                status: "listened",
+                releaseDate: "2023-10-11",
+                releaseYear: 2023,
+                tracks: [makeTrack({ id: 2, rating: 7 }), makeTrack({ id: 3, rating: 7 })],
+            }),
+        ]);
+
+        // 24 / 3 songs, not the average of the two releases.
+        expect(within(screen.getByRole("button", { name: "All releases (2)" })).getByLabelText("Music rating 8")).toBeInTheDocument();
+        expect(within(screen.getByRole("link", { name: "2023 releases (1)" })).getByLabelText("Music rating 7")).toBeInTheDocument();
+    });
+
     test("shows type, date, rating and skipped songs of a release", async ({ worker }) => {
         const { user } = await renderWithAlbums(worker, [
             makeAlbum({
@@ -140,7 +158,7 @@ describe("ArtistMusicPage", () => {
         expect(release).not.toHaveTextContent("Type:");
         expect(release).not.toHaveTextContent("Rating:");
         // The average as a badge in the color of its level.
-        expect(within(release).getByLabelText("Rating 6.6")).toHaveClass("text-rating-6");
+        expect(within(release).getByLabelText("Music rating 6.6")).toHaveClass("text-rating-6");
     });
 
     test("hides release types that are turned off in the filters", async ({ worker }) => {

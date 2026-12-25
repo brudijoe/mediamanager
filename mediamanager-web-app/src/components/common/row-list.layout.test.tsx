@@ -18,20 +18,20 @@ describe("RowList in a CollapsibleBox", () => {
             <MemoryRouter>
                 <CollapsibleBox title="All videos" meta="2 videos" label="All videos (2)" open onOpenChange={() => {}}>
                     <RowList label="Videos">
-                        <LinkRow to="/1" picture={picture} title="Short" meta={[<RatingBadge key="rating" rating={10} />, "2 members"]} />
+                        <LinkRow to="/1" picture={picture} title="Short" meta={[<RatingBadge kind="videos" key="rating" rating={10} />, "2 members"]} />
                         <LinkRow
                             to="/2"
                             picture={picture}
                             title="A much longer title that wraps on a phone"
-                            meta={[<RatingBadge key="rating" rating={7.25} />, "09:25–09:50", "The name of a video that is long enough to wrap as well"]}
+                            meta={[<RatingBadge kind="videos" key="rating" rating={7.25} />, "09:25–09:50", "The name of a video that is long enough to wrap as well"]}
                         />
                     </RowList>
                 </CollapsibleBox>
             </MemoryRouter>,
         );
 
-        const first = screen.getByLabelText("Rating 10").getBoundingClientRect();
-        const second = screen.getByLabelText("Rating 7.25").getBoundingClientRect();
+        const first = screen.getByLabelText("Video rating 10").getBoundingClientRect();
+        const second = screen.getByLabelText("Video rating 7.25").getBoundingClientRect();
         expect(first.left).toBe(second.left);
 
         // The picture is the first thing in a row: it starts where the box's title starts.

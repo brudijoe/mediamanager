@@ -100,3 +100,29 @@ describe("FactsCard", () => {
         expect(label("Folder").top - label("Device").top).toBeCloseTo(label("Device").top - label("Used").top, 0);
     });
 });
+
+describe("rows beside a picture", () => {
+    // The first width with columns, and the desktop.
+    it.each([1280, 1920])("keeps the same distance between the columns of a narrow and a wide card at %i px", async (width) => {
+        await page.viewport(width, 900);
+        const rows = Array.from({ length: 7 }, (_, index) => (
+            <DetailRow key={index} label={`Row ${index + 1}`}>29.11.2026</DetailRow>
+        ));
+        render(
+            <>
+                <div className="w-[800px]">
+                    <DetailMediaCard title="Video" media={<div className="h-45 w-80" />} flowRows>{rows}</DetailMediaCard>
+                </div>
+                <FactsCard picture={<div className="size-20" />}>{rows}</FactsCard>
+            </>,
+        );
+
+        const labels = screen.getAllByRole("term").map((label) => label.getBoundingClientRect());
+        const [video, facts] = [labels.slice(0, 7), labels.slice(7)];
+        // 6 rows beside a thumbnail, 3 beside a round picture.
+        expect(video[6].top).toBe(video[0].top);
+        expect(facts[3].top).toBe(facts[0].top);
+        expect(facts[6].top).toBe(facts[0].top);
+        expect(facts[3].left - facts[0].left).toBeCloseTo(video[6].left - video[0].left, 0);
+    });
+});

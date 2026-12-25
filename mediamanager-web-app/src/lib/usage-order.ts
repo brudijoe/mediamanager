@@ -5,7 +5,7 @@ import type { VideoDto } from "@/types/types";
  * Most used keywords first, so the usual ones are at the top of every keyword list.
  * Ties: more highlights first, then alphabetical.
  */
-export function sortKeywordsByUsage(keywords: KeywordDto[]): KeywordDto[] {
+export function sortKeywordsByUsage<Keyword extends KeywordDto>(keywords: Keyword[]): Keyword[] {
     return [...keywords].sort((first, second) => {
         if (first.videoCount !== second.videoCount) {
             return second.videoCount - first.videoCount;

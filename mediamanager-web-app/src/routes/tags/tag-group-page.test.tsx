@@ -83,6 +83,21 @@ describe("TagGroupPage", () => {
         expect(within(rows[1]).getByText("2 highlights")).toBeInTheDocument();
     });
 
+    test("shows the average rating of the seen videos with a keyword, from 3 rated ones", async ({ worker }) => {
+        renderPage(worker, keywords, "/tags/keywords", [
+            ...videosWith("funny", 3, 0, { status: "watched", rating: 9 }),
+            // Not seen yet, so it does not count.
+            ...videosWith("funny", 1, 0, { status: "to-watch", rating: 6 }),
+            ...videosWith("dramatic", 2, 0, { status: "watched", rating: 9 }),
+        ]);
+
+        const table = await screen.findByRole("table", { name: "Keywords" });
+        const [funny, dramatic] = [...table.querySelectorAll<HTMLElement>("tbody tr")];
+        // Once in its column and once below the name, for small screens.
+        expect(within(funny).getAllByLabelText("Video rating 9")).toHaveLength(2);
+        expect(within(dramatic).queryByLabelText(/^Video rating/)).not.toBeInTheDocument();
+    });
+
     test("sorts the table by a column the user clicks", async ({ worker }) => {
         const { user } = renderPage(worker);
         const table = await screen.findByRole("table", { name: "Keywords" });

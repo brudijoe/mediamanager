@@ -25,7 +25,7 @@ export function EntertainmentPage() {
 
     // Like the cards: only what was seen says what a channel is about.
     const channelVideos = videos.filter((video) => video.entertainmentChannelId !== null && isSeen(video));
-    const topics = topicsOf(channelVideos, topicNames);
+    const topics = topicsOf(channelVideos, topicNames).map((topic) => topic.name);
     // An old link may name a topic that is gone; the menu could not switch it off.
     const topic = topics.find((name) => name === searchParams.get("topic")) ?? null;
 

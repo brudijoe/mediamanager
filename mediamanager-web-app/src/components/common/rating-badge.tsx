@@ -1,3 +1,4 @@
+import { Music, Sparkles, Video } from "lucide-react";
 import { cn } from "cn";
 import { Badge } from "@/components/ui/badge";
 import { getRatingLevel } from "@/lib/rating";
@@ -17,14 +18,23 @@ const ratingClassNames: Record<number, string> = {
     1: "bg-rating-1/15 text-rating-1",
 };
 
+/** The same icons as the sections: camera, note and star. */
+const kinds = {
+    videos: { icon: Video, label: "Video rating" },
+    music: { icon: Music, label: "Music rating" },
+    highlights: { icon: Sparkles, label: "Highlight rating" },
+};
+
 type RatingBadgeProps = {
     rating: number | null;
+    /** What is rated: a badge always shows its icon, so every rating looks the same on every page. */
+    kind: keyof typeof kinds;
     /** Seen, but deliberately not rated (ADR 0019); then there is no rating. */
     skipped?: boolean;
 };
 
 /** A rating as a small badge, e.g. "9" for a video or "7.5" for an album average. */
-export function RatingBadge({ rating, skipped = false }: RatingBadgeProps) {
+export function RatingBadge({ rating, kind, skipped = false }: RatingBadgeProps) {
     // Gray like the Skip chip: a skip is no judgement, so it gets no rating color.
     if (skipped) {
         return <Badge variant="outline" className="text-muted-foreground">Skipped</Badge>;
@@ -33,20 +43,15 @@ export function RatingBadge({ rating, skipped = false }: RatingBadgeProps) {
         return <span className="text-muted-foreground">—</span>;
     }
 
-    const level = getRatingLevel(rating);
-    // Whole numbers keep one fixed width, so ratings line up in lists and the rating cards stay narrow.
-    // An average like "7.25" needs more room.
-    let widthClassName = "w-8";
-    if (!Number.isInteger(rating)) {
-        widthClassName = "min-w-8";
-    }
-
+    const { icon: Icon, label } = kinds[kind];
     return (
         <Badge
             variant="secondary"
-            className={cn(widthClassName, "tabular-nums", ratingClassNames[level])}
-            aria-label={`Rating ${rating}`}
+            // One width for "8" and "7.8", so the ratings of a list line up.
+            className={cn("min-w-13 tabular-nums", ratingClassNames[getRatingLevel(rating)])}
+            aria-label={`${label} ${rating}`}
         >
+            <Icon aria-hidden="true" data-icon="inline-start" />
             {rating}
         </Badge>
     );

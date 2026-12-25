@@ -7,6 +7,7 @@ import { page } from "vitest/browser";
 import { describe, expect } from "vitest";
 import { pageContainerClassName } from "@/components/layout/page-container";
 import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
+import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -42,7 +43,7 @@ const video = {
 
 async function renderMemberPage(worker: SetupWorker, width: number, path = "/artists/triples/members/chaewon") {
     // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
-    worker.use(...createArtistBackend([tripleS]).handlers, ...createVideoBackend([video]).handlers);
+    worker.use(...createArtistBackend([tripleS]).handlers, ...createVideoBackend([video]).handlers, ...createKeywordBackend([]).handlers);
     await page.viewport(width, 900);
     renderWithQueryClient(
         <div className={pageContainerClassName}>
@@ -93,29 +94,24 @@ describe("MemberDetailPage layout", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    // 768px is the narrowest width with the column, 1920px the desktop.
-    test.for([768, 1920])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
+    test.for([320, 432, 1920])("shows the facts and keywords as wide cards below each other at %i px", async (width, { worker }) => {
         await renderMemberPage(worker, width, "/artists/triples/members/chaewon/details");
 
-        const card = await findFactsCard();
-        expect(card.width).toBe(320);
-        const placeholder = screen.getByText("Under construction").getBoundingClientRect();
-        expect(placeholder.left).toBeGreaterThan(card.right);
+        const facts = await findFactsCard();
+        const keywords = (await screen.findByRole("heading", { name: "Keywords" })).closest('[data-slot="card"]')!.getBoundingClientRect();
+        expect(keywords.top).toBeGreaterThan(facts.bottom);
+        expect(keywords.width).toBe(facts.width);
+        const picture = screen.getByRole("img", { name: /ChaeWon/ }).getBoundingClientRect();
+        const firstFact = screen.getByText("Status", { selector: "dt" }).getBoundingClientRect();
+        if (width === 320) {
+            expect(firstFact.top).toBeGreaterThan(picture.bottom);
+        } else {
+            expect(firstFact.left).toBeGreaterThan(picture.right);
+        }
         // Edit sits at the bottom right of the card.
         const edit = screen.getByRole("button", { name: "Edit member" }).getBoundingClientRect();
-        expect(card.right - edit.right).toBeLessThan(20);
-        expect(card.bottom - edit.bottom).toBeLessThan(20);
-    });
-
-    test.for([
-        { width: 320, cardWidth: 288 },
-        { width: 432, cardWidth: 400 },
-    ])("puts the placeholder below the details on a $width px phone, without horizontal scrolling", async ({ width, cardWidth }, { worker }) => {
-        await renderMemberPage(worker, width, "/artists/triples/members/chaewon/details");
-
-        const card = await findFactsCard();
-        expect(card.width).toBe(cardWidth);
-        expect(screen.getByText("Under construction").getBoundingClientRect().top).toBeGreaterThan(card.bottom);
+        expect(facts.right - edit.right).toBeLessThan(20);
+        expect(facts.bottom - edit.bottom).toBeLessThan(20);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 });

@@ -1,6 +1,6 @@
 import { Link } from "react-router";
-import type { KeywordDto } from "@/api/keywords";
 import { MetaLine } from "@/components/common/meta-line";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { Badge } from "@/components/ui/badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { countLabel } from "@/lib/count-label";
@@ -8,10 +8,11 @@ import { tagPath } from "@/lib/slug";
 import type { TagGroupInfo } from "@/lib/tag-groups";
 import { DeleteTagButton } from "./delete-tag-button";
 import { EditTagDialog } from "./edit-tag-dialog";
+import type { RatedTag } from "./tag-sort";
 
 type TagRowProps = {
     /** With the counts of this kind only. */
-    tag: KeywordDto;
+    tag: RatedTag;
     group: TagGroupInfo;
 };
 
@@ -37,9 +38,15 @@ export function TagRow({ tag, group }: TagRowProps) {
                 </Badge>
                 {/* On small screens the count columns are hidden, so the counts sit below the name. */}
                 <div className="mt-1 sm:hidden">
-                    <MetaLine items={group.countColumns.map((column) => countLabels[column])} />
+                    <MetaLine
+                        items={[
+                            tag.rating !== null && <RatingBadge key="rating" kind="videos" rating={tag.rating} />,
+                            ...group.countColumns.map((column) => countLabels[column]),
+                        ]}
+                    />
                 </div>
             </TableCell>
+            <TableCell className="hidden text-center sm:table-cell"><RatingBadge kind="videos" rating={tag.rating} /></TableCell>
             {group.countColumns.map((column) => (
                 <TableCell key={column} className="hidden text-center tabular-nums sm:table-cell">{counts[column]}</TableCell>
             ))}

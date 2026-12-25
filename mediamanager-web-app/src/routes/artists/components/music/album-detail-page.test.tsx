@@ -82,7 +82,7 @@ describe("AlbumDetailPage", () => {
         expect(card).toHaveTextContent("01.06.2026");
         expect(card).toHaveTextContent("7 songs");
         expect(card).toHaveTextContent("17 minutes");
-        expect(within(card).getByLabelText("Rating 7.5")).toBeInTheDocument();
+        expect(within(card).getByLabelText("Music rating 7.5")).toBeInTheDocument();
         expect(card).not.toHaveTextContent("Rating:");
         // The status is the select at the bottom of the card, not a fact.
         expect(within(card).getByRole("combobox", { name: "Change status of <LOVE&POP> pt.1" })).toHaveTextContent("Listened");

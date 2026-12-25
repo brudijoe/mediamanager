@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { LinkBox } from "@/components/common/link-box";
 import { AlbumCover } from "@/components/music/album-cover";
+import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { LinkRow, RowList } from "@/components/common/row-list";
 import { Badge } from "@/components/ui/badge";
@@ -14,14 +15,25 @@ import {
     releaseTypeLabels,
     skippedSongsLabel,
     songCountLabel,
+    songsOf,
 } from "@/lib/album";
+import { averageRating } from "@/lib/seen-videos";
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "5 releases · 42 songs", the same counts as the Music card on the artist page. */
-function releasesMeta(albums: AlbumDto[]): string {
+/** "[6.7] · 5 releases · 42 songs": the average of all songs, then the counts of the Music card on the artist page. */
+function ReleasesMeta({ albums }: { albums: AlbumDto[] }) {
+    const rating = averageRating(songsOf(albums));
     const songCount = albums.reduce((sum, album) => sum + album.trackCount, 0);
-    return `${releaseCountLabel(albums.length)} · ${songCountLabel(songCount)}`;
+    return (
+        <MetaLine
+            items={[
+                rating !== null && <RatingBadge key="rating" kind="music" rating={rating} />,
+                releaseCountLabel(albums.length),
+                songCountLabel(songCount),
+            ]}
+        />
+    );
 }
 
 /** One release: "[6.6] · [Album] · 11.10.2024 · 1 song skipped"; rating and skipped songs only when there are any. */
@@ -34,7 +46,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
             picture={<AlbumCover coverUrl={album.coverUrl} title={album.title} className="size-12" />}
             title={album.title}
             meta={[
-                album.rating !== null && <RatingBadge key="rating" rating={album.rating} />,
+                album.rating !== null && <RatingBadge key="rating" kind="music" rating={album.rating} />,
                 <Badge key="type" variant="secondary">{releaseTypeLabels[album.type]}</Badge>,
                 formatReleaseDate(album),
                 skippedCount > 0 && skippedSongsLabel(skippedCount),
@@ -74,7 +86,7 @@ export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
         <div className="space-y-3">
             <CollapsibleBox
                 title="All releases"
-                meta={releasesMeta(allAlbums)}
+                meta={<ReleasesMeta albums={allAlbums} />}
                 label={`All releases (${allAlbums.length})`}
                 open={allOpen}
                 onOpenChange={setAllOpen}
@@ -88,7 +100,7 @@ export function ArtistReleases({ artistName, albums }: ArtistReleasesProps) {
                     <LinkBox
                         key={year}
                         title={year}
-                        meta={releasesMeta(group.albums)}
+                        meta={<ReleasesMeta albums={group.albums} />}
                         label={`${year} releases (${group.albums.length})`}
                         // The search keeps the filters, so the year opens filtered the same way.
                         to={artistYearPath(artistName, "music", year) + location.search}

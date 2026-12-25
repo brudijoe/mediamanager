@@ -1,15 +1,14 @@
-import type { KeywordDto } from "@/api/keywords";
 import { tagGroupInfo } from "@/lib/tag-groups";
 import { describe, expect, it } from "vitest";
-import { defaultTagSort, nextTagSort, sortTags } from "./tag-sort";
+import { defaultTagSort, nextTagSort, sortTags, type RatedTag } from "./tag-sort";
 
 const defaultSort = defaultTagSort(tagGroupInfo("artists"));
 
-const keywords: KeywordDto[] = [
-    { id: 1, name: "cool", groups: ["artists"], videoCount: 1, highlightCount: 0 },
-    { id: 2, name: "dramatic", groups: ["artists"], videoCount: 3, highlightCount: 5 },
-    { id: 3, name: "funny", groups: ["artists"], videoCount: 91, highlightCount: 7 },
-    { id: 4, name: "sad", groups: ["artists"], videoCount: 3, highlightCount: 1 },
+const keywords: RatedTag[] = [
+    { id: 1, name: "cool", groups: ["artists"], videoCount: 1, highlightCount: 0, rating: null },
+    { id: 2, name: "dramatic", groups: ["artists"], videoCount: 3, highlightCount: 5, rating: 7 },
+    { id: 3, name: "funny", groups: ["artists"], videoCount: 91, highlightCount: 7, rating: 8.5 },
+    { id: 4, name: "sad", groups: ["artists"], videoCount: 3, highlightCount: 1, rating: null },
 ];
 
 function names(sorted: typeof keywords) {
@@ -32,6 +31,11 @@ describe("sortTags", () => {
             .toEqual(["cool", "sad", "dramatic", "funny"]);
         expect(names(sortTags(keywords, { column: "name", direction: "asc" })))
             .toEqual(["cool", "dramatic", "funny", "sad"]);
+    });
+
+    it("keeps tags without a rating last in both directions", () => {
+        expect(names(sortTags(keywords, { column: "rating", direction: "desc" }))).toEqual(["funny", "dramatic", "sad", "cool"]);
+        expect(names(sortTags(keywords, { column: "rating", direction: "asc" }))).toEqual(["dramatic", "funny", "sad", "cool"]);
     });
 
     it("keeps equal values in usage order", () => {

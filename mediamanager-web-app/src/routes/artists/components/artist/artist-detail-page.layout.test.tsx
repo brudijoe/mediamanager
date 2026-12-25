@@ -9,6 +9,7 @@ import { pageContainerClassName } from "@/components/layout/page-container";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
+import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -40,7 +41,7 @@ const heeJin = makeMember({
 const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin] }, makeArtist({ id: 2, name: "ARTMS" })];
 
 async function renderArtistPage(worker: SetupWorker, width: number, artists = [tripleS], path = "/artists/triples") {
-    worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+    worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers, ...createKeywordBackend([]).handlers);
     await page.viewport(width, 900);
     renderWithQueryClient(
         <div className={pageContainerClassName}>
@@ -100,31 +101,32 @@ describe("ArtistDetailPage layout", () => {
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
-    // 768px is the narrowest width with the column, 1920px the desktop.
-    test.for([768, 1920])("shows the details as a 320px column left of the placeholder at %i px", async (width, { worker }) => {
+    test.for([320, 432, 1920])("shows the facts and keywords as wide cards below each other at %i px", async (width, { worker }) => {
         await renderArtistPage(worker, width, [tripleS], "/artists/triples/details");
 
-        const card = (await findDetailsCard()).getBoundingClientRect();
-        expect(card.width).toBe(320);
-        const placeholder = screen.getByText("Under construction").getBoundingClientRect();
-        expect(placeholder.left).toBeGreaterThan(card.right);
-        // Edit sits at the bottom right of the card, right of the last fact.
-        const debut = screen.getByText("Debut", { selector: "dt" }).getBoundingClientRect();
+        const facts = (await findDetailsCard()).getBoundingClientRect();
+        const keywords = (await screen.findByRole("heading", { name: "Keywords" })).closest('[data-slot="card"]')!.getBoundingClientRect();
+        expect(keywords.top).toBeGreaterThan(facts.bottom);
+        expect(keywords.width).toBe(facts.width);
+        const picture = screen.getByRole("img", { name: /tripleS/ }).getBoundingClientRect();
+        const firstFact = screen.getByText("Rating", { selector: "dt" }).getBoundingClientRect();
+        if (width === 320) {
+            expect(firstFact.top).toBeGreaterThan(picture.bottom);
+        } else {
+            expect(firstFact.left).toBeGreaterThan(picture.right);
+        }
+        // Three rows are as high as the picture; on the desktop the next ones start a new column.
+        const fourthFact = screen.getByText("Gender", { selector: "dt" }).getBoundingClientRect();
+        if (width === 1920) {
+            expect(fourthFact.top).toBe(firstFact.top);
+            expect(fourthFact.left).toBeGreaterThan(firstFact.right);
+        } else {
+            expect(fourthFact.left).toBe(firstFact.left);
+        }
+        // Edit sits at the bottom right of the card.
         const edit = screen.getByRole("button", { name: "Edit artist" }).getBoundingClientRect();
-        expect(edit.top).toBeGreaterThan(debut.top);
-        expect(card.right - edit.right).toBeLessThan(20);
-        expect(card.bottom - edit.bottom).toBeLessThan(20);
-    });
-
-    test.for([
-        { width: 320, cardWidth: 288 },
-        { width: 432, cardWidth: 400 },
-    ])("shows the details card across the whole width of a $width px phone, the placeholder below it", async ({ width, cardWidth }, { worker }) => {
-        await renderArtistPage(worker, width, [tripleS], "/artists/triples/details");
-
-        const card = (await findDetailsCard()).getBoundingClientRect();
-        expect(card.width).toBe(cardWidth);
-        expect(screen.getByText("Under construction").getBoundingClientRect().top).toBeGreaterThan(card.bottom);
+        expect(facts.right - edit.right).toBeLessThan(20);
+        expect(facts.bottom - edit.bottom).toBeLessThan(20);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 

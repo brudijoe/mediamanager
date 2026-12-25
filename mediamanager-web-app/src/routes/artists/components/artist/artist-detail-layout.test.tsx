@@ -20,7 +20,7 @@ import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeAlbum } from "@/testing/album-fixtures";
+import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
@@ -183,26 +183,132 @@ describe("ArtistDetailLayout", () => {
         const { user } = await renderRoute("/artists/triples");
 
         const list = screen.getByRole("list", { name: "tripleS sections" });
-        await user.click(within(list).getByRole("link", { name: /^tripleS\s*4 details$/ }));
+        await user.click(within(list).getByRole("link", { name: /^tripleS\s*6 details$/ }));
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/details");
         expect(await screen.findByText("Debut", { selector: "dt" })).toBeInTheDocument();
     });
 
     test("shows the facts of the artist in one card on the details page", async ({ worker }) => {
-        startBackend(worker, { artists: [{ ...tripleS, debutDate: "2022-05-13" }] });
+        startBackend(worker, {
+            artists: [{
+                ...tripleS,
+                debutDate: "2015-05-13",
+                members: [member({ id: 22, name: "YeonJi" }), member({ id: 23, name: "Other", status: "former" })],
+            }],
+        });
         await renderRoute("/artists/triples/details");
 
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
         expect(within(breadcrumb).getByText("Details")).toHaveAttribute("aria-current", "page");
-        expect(screen.getByText("Under construction")).toBeInTheDocument();
-        // The card on the artist page already showed the name and picture, so the card only has the facts.
+        expect(await screen.findByText("No keywords yet")).toBeInTheDocument();
         expect(screen.getByRole("heading", { level: 1, name: "tripleS details" })).toHaveClass("sr-only");
-        expect(screen.queryByRole("img")).not.toBeInTheDocument();
-        expect(detailValue("Debut")).toHaveTextContent("13.05.2022");
+        expect(screen.getByRole("img", { name: "No picture for tripleS" })).toBeInTheDocument();
+        expect(detailValue("Rating")).toHaveTextContent("—");
+        expect(detailValue("Debut")).toHaveTextContent("13.05.2015");
+        expect(detailValue("Members")).toHaveTextContent("2 · 1 former");
+        expect(detailValue("Contract end")).toHaveTextContent("est. 13.05.2022, likely renewed");
         expect(detailValue("Type")).toHaveTextContent("Group");
         expect(detailValue("Gender")).toHaveTextContent("Female");
         expect(detailValue("Status")).toHaveTextContent("Active");
+    });
+
+    test("counts the artist's keywords once per watched video and lists the rewatched videos", async ({ worker }) => {
+        const rewatch = (id: number) => ({ id, watchedAt: "2026-12-24T12:00:00.000Z" });
+        startBackend(worker, {
+            videos: [
+                video({ id: 1, description: "Once again", rating: 10, keywords: ["funny"], rewatches: [rewatch(1)] }),
+                video({
+                    id: 2,
+                    description: "Twice again",
+                    rating: 7,
+                    keywords: ["funny"],
+                    rewatches: [rewatch(2), rewatch(3)],
+                    highlights: [
+                        highlight({ id: 10, description: null, keywords: ["funny", "bickering"] }),
+                        highlight({ id: 11, description: null, keywords: ["funny"] }),
+                    ],
+                }),
+                // The videos page does not list it, so it does not count either.
+                video({ id: 3, status: "watching", rating: 6, keywords: ["funny"] }),
+            ],
+        });
+        const { user } = await renderRoute("/artists/triples/details");
+
+        // The average of 10 and 7.
+        expect(within(detailValue("Rating") as HTMLElement).getByLabelText("Video rating 8.5")).toBeInTheDocument();
+        const rewatched = await screen.findByRole("list", { name: "Rewatched tripleS videos" });
+        expect(screen.getByRole("heading", { name: "Rewatched 3x" })).toBeInTheDocument();
+        const rows = within(rewatched).getAllByRole("link");
+        expect(rows).toHaveLength(2);
+        expect(rows[0]).toHaveTextContent("Twice again");
+        expect(rows[1]).toHaveTextContent("Once again");
+
+        expect(screen.getByRole("link", { name: "bickering 1" })).toBeInTheDocument();
+        await user.click(screen.getByRole("link", { name: "funny 2" }));
+        expect(await screen.findByRole("button", { name: "All videos (2)" })).toBeInTheDocument();
+        expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos");
+    });
+
+    test("shows the average rating beside a keyword with at least 3 rated videos", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({ id: 1, rating: 10, keywords: ["funny", "cute"] }),
+                video({ id: 2, rating: 8, keywords: ["funny", "cute"] }),
+                video({ id: 3, rating: 6, keywords: ["funny"] }),
+                video({ id: 4, rating: 6 }),
+            ],
+        });
+        await renderRoute("/artists/triples/details");
+
+        const funny = await screen.findByRole("link", { name: /^funny 3/ });
+        expect(within(funny).getByLabelText("Video rating 8")).toBeInTheDocument();
+        const cute = screen.getByRole("link", { name: "cute 2" });
+        expect(within(cute).queryByLabelText(/rating/)).not.toBeInTheDocument();
+    });
+
+    test("averages the ratings of the artist's listened songs, each counting the same", async ({ worker }) => {
+        startBackend(worker, {
+            albums: [
+                makeAlbum({ id: 1, artistId: 1, status: "listened", tracks: [makeTrack({ id: 1, rating: 10 })] }),
+                makeAlbum({
+                    id: 2,
+                    artistId: 1,
+                    status: "listened",
+                    tracks: [makeTrack({ id: 2, rating: 7 }), makeTrack({ id: 3, rating: 7 }), makeTrack({ id: 4, skipped: true })],
+                }),
+                makeAlbum({ id: 3, artistId: 1, status: "listening", tracks: [makeTrack({ id: 5, rating: 1 })] }),
+            ],
+        });
+        await renderRoute("/artists/triples/details");
+
+        // 24 / 3 songs; the average of the two albums would be 8.5.
+        expect(within(detailValue("Rating") as HTMLElement).getByLabelText("Music rating 8")).toBeInTheDocument();
+        // No video is rated.
+        expect(screen.queryByLabelText(/^Video rating/)).not.toBeInTheDocument();
+    });
+
+    test("counts only the keywords of a member's own highlights", async ({ worker }) => {
+        const yeonJi = member({ id: 22, name: "YeonJi" });
+        const other = member({ id: 23, name: "Other" });
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [yeonJi, other] }],
+            videos: [video({
+                keywords: ["funny"],
+                members: [onVideo(yeonJi), onVideo(other)],
+                highlights: [
+                    highlight({ id: 10, description: null, keywords: ["bickering"], members: [onVideo(yeonJi)] }),
+                    highlight({ id: 11, description: null, keywords: ["crying"], members: [onVideo(other)] }),
+                ],
+            })],
+        });
+        await renderRoute("/artists/triples/members/yeonji/details");
+
+        expect(await screen.findByRole("link", { name: "funny 1" })).toHaveAttribute("href", "/artists/triples/members/yeonji/videos?q=funny");
+        expect(screen.getByRole("link", { name: "bickering 1" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: /crying/ })).not.toBeInTheDocument();
+        // Nothing was watched again.
+        expect(screen.queryByRole("heading", { name: /Rewatched/ })).not.toBeInTheDocument();
     });
 
     test("shows an edit button instead of back or delete buttons", async ({ worker }) => {
@@ -254,11 +360,40 @@ describe("ArtistDetailLayout", () => {
         expect(within(breadcrumb).getByText("Videos")).toHaveAttribute("aria-current", "page");
     });
 
+    test("shows the average ratings on the Videos and the Music card", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [video({ id: 1, rating: 9 }), video({ id: 2, rating: 6 })],
+            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened", tracks: [makeTrack({ id: 1, rating: 7 }), makeTrack({ id: 2, rating: 6 })] })],
+        });
+        await renderRoute("/artists/triples");
+
+        const videosCard = await screen.findByRole("link", { name: /^Videos.*2 videos$/ });
+        expect(within(videosCard).getByLabelText("Video rating 7.5")).toBeInTheDocument();
+        const musicCard = await screen.findByRole("link", { name: /^Music.*1 release$/ });
+        expect(within(musicCard).getByLabelText("Music rating 6.5")).toBeInTheDocument();
+    });
+
+    test("shows the average rating of all videos and of each year", async ({ worker }) => {
+        startBackend(worker, {
+            videos: [
+                video({ id: 1, rating: 9, publishedAt: "2026-01-01" }),
+                video({ id: 2, rating: 6, publishedAt: "2025-01-01" }),
+                video({ id: 3, rating: null, publishedAt: "2024-01-01" }),
+            ],
+        });
+        await renderRoute("/artists/triples/videos");
+
+        expect(within(await screen.findByRole("button", { name: "All videos (3)" })).getByLabelText("Video rating 7.5")).toBeInTheDocument();
+        expect(within(screen.getByRole("link", { name: "2026 videos (1)" })).getByLabelText("Video rating 9")).toBeInTheDocument();
+        // Nothing rated, so no badge.
+        expect(within(screen.getByRole("link", { name: "2024 videos (1)" })).queryByLabelText(/rating/)).not.toBeInTheDocument();
+    });
+
     test("lists the videos of a year as rows that open the video page", async ({ worker }) => {
         startBackend(worker, { videos: [video({ rating: 9, durationSeconds: 1593 })] });
         const { user } = await renderRoute("/artists/triples/videos");
 
-        await user.click(screen.getByRole("link", { name: "2026 videos (1)" }));
+        await user.click(await screen.findByRole("link", { name: "2026 videos (1)" }));
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos/2026");
         const yearBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(yearBreadcrumb).getByRole("link", { name: "Videos" })).toHaveAttribute("href", "/artists/triples/videos");
@@ -267,7 +402,7 @@ describe("ArtistDetailLayout", () => {
         const row = within(list).getByRole("link", { name: /Video description/ });
         expect(row).toHaveAttribute("href", "/artists/triples/videos/2026/21");
         // The rating as a plain badge, first in the info line.
-        expect(within(row).getByLabelText("Rating 9")).toBeInTheDocument();
+        expect(within(row).getByLabelText("Video rating 9")).toBeInTheDocument();
         expect(row).not.toHaveTextContent("Rating:");
         expect(row).toHaveTextContent("Video description9·26:33");
         // The row is only a link; everything else is on the video page.
@@ -442,7 +577,7 @@ describe("ArtistDetailLayout", () => {
         const good = within(list).getByRole("link", { name: /^Good/ });
         expect(good).toHaveTextContent("Badge war");
         expect(good).toHaveTextContent("09:25–09:50");
-        expect(within(good).getByLabelText("Rating 8")).toBeInTheDocument();
+        expect(within(good).getByLabelText("Highlight rating 8")).toBeInTheDocument();
         expect(good).toHaveAttribute("href", "/artists/triples/videos/2026/31");
     });
 
@@ -767,7 +902,7 @@ describe("ArtistDetailLayout", () => {
         await user.click(screen.getByRole("button", { name: "All highlights (1)" }));
         const list = screen.getByRole("list", { name: "All YeonJi highlights" });
         const row = within(list).getByRole("link", { name: /^Funny Face/ });
-        expect(within(row).getByLabelText("Rating 8")).toBeInTheDocument();
+        expect(within(row).getByLabelText("Highlight rating 8")).toBeInTheDocument();
         expect(row).toHaveAttribute("href", "/artists/triples/videos/2026/21");
         expect(screen.queryByText("Other highlight")).not.toBeInTheDocument();
     });
@@ -959,7 +1094,7 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/yeonji/details");
         expect(await screen.findByRole("heading", { level: 1, name: "YeonJi details" })).toHaveClass("sr-only");
         expect(screen.getByRole("button", { name: "Edit member" })).toBeInTheDocument();
-        expect(screen.getByText("Under construction")).toBeInTheDocument();
+        expect(await screen.findByText("No keywords yet")).toBeInTheDocument();
         const detailsBreadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(detailsBreadcrumb).getByRole("link", { name: "YeonJi" })).toHaveAttribute("href", "/artists/triples/members/yeonji");
         expect(within(detailsBreadcrumb).getByText("Details")).toHaveAttribute("aria-current", "page");

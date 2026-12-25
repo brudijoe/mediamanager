@@ -14,13 +14,25 @@ export function lastWatchedAt(video: Pick<VideoDto, "status" | "watchedAt" | "re
     return video.rewatches.at(-1)?.watchedAt ?? video.watchedAt;
 }
 
-/** The average of the rated videos with one decimal, like an album's rating; null when none is rated. */
-export function averageRating(videos: Pick<VideoDto, "rating">[]): number | null {
-    const ratings = videos.map((video) => video.rating).filter((rating) => rating !== null);
+/** The average of the rated videos (or songs) with one decimal, like an album's rating; null when none is rated. */
+export function averageRating(items: { rating: number | null }[]): number | null {
+    const ratings = items.map((item) => item.rating).filter((rating) => rating !== null);
     if (ratings.length === 0) {
         return null;
     }
     const sum = ratings.reduce((total, rating) => total + rating, 0);
     // Multiply before dividing, so e.g. 149 / 20 = 7.45 rounds to 7.5 and not 7.4.
     return Math.round((sum * 10) / ratings.length) / 10;
+}
+
+/** With fewer, one good or bad video decides the average. */
+const MIN_RATED_VIDEOS = 3;
+
+/** The average rating of the videos with a tag; null when too few are rated to compare it with other tags. */
+export function tagRating(videos: Pick<VideoDto, "rating">[]): number | null {
+    const ratedCount = videos.filter((video) => video.rating !== null).length;
+    if (ratedCount < MIN_RATED_VIDEOS) {
+        return null;
+    }
+    return averageRating(videos);
 }

@@ -241,7 +241,7 @@ describe("VideoDetailPage", () => {
         renderVideoPage();
 
         const highlights = await screen.findByRole("list", { name: "Highlights" });
-        expect(within(highlights).getByLabelText("Rating 9")).toBeInTheDocument();
+        expect(within(highlights).getByLabelText("Highlight rating 9")).toBeInTheDocument();
     });
 
     test("shows a scene without description by its members and keywords", async ({ worker }) => {

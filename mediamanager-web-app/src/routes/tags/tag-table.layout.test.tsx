@@ -50,7 +50,7 @@ describe("TagTable columns", () => {
 
         await screen.findByRole("link", { name: "funny" });
         const tops = screen.getAllByRole("button", { name: /^Sort by/ }).map((button) => button.getBoundingClientRect().top);
-        expect(tops).toHaveLength(3);
+        expect(tops).toHaveLength(4);
         expect(new Set(tops).size).toBe(1);
     });
 });

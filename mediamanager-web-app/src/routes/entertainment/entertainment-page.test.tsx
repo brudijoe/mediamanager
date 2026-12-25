@@ -85,7 +85,7 @@ describe("Entertainment", () => {
         const cards = within(await screen.findByRole("list", { name: "Channels" })).getAllByRole("link");
         expect(cards.map((card) => card.getAttribute("href"))).toEqual(["/entertainment/behaind", "/entertainment/nilered"]);
         // (7 + 8 + 9 + 4 + 10) / 5 = 7.6; the archived video counts, too.
-        expect(within(cards[0]).getByLabelText("Rating 7.6")).toBeInTheDocument();
+        expect(within(cards[0]).getByLabelText("Video rating 7.6")).toBeInTheDocument();
         expect(cards[0]).toHaveTextContent("5 videos");
         // Without a rating nothing comes before the count, also no separator.
         expect(cards[1].textContent).toMatch(/NileRed0 videos$/);
@@ -117,7 +117,7 @@ describe("Entertainment", () => {
 
         const behaindCard = await screen.findByRole("link", { name: /BeHaind/ });
         // The most frequent first; "funny" is not a topic.
-        expect(within(behaindCard).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["movies", "games"]);
+        expect(within(behaindCard).getAllByRole("listitem").map((item) => item.textContent)).toEqual(["movies 2", "games 1"]);
 
         await user.click(screen.getByRole("button", { name: "Filters" }));
         expect((await screen.findAllByRole("menuitemradio")).map((item) => item.textContent)).toEqual(["All topics", "movies", "games", "science"]);
@@ -128,7 +128,7 @@ describe("Entertainment", () => {
         await user.click(screen.getByRole("link", { name: /BeHaind/ }));
         expect(await screen.findByRole("link", { name: `${thisYear} videos (2)` })).toHaveTextContent("movies");
         expect(screen.getByRole("link", { name: `${lastYear} videos (1)` })).toHaveTextContent("games");
-        expect(screen.getByRole("link", { name: "games" })).toHaveAttribute("href", "/tags/topics/games");
+        expect(screen.getByRole("link", { name: "games 1" })).toHaveAttribute("href", "/tags/topics/games");
     });
 
     test("adds a channel, and leads to one that is already saved", async ({ worker }) => {

@@ -1,22 +1,25 @@
+import type { ReactNode } from "react";
 import { Navigate, useOutletContext, useSearchParams } from "react-router";
 import { Music, Network, Sparkles, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
-import { listenedAlbumsOf } from "@/lib/album";
+import { listenedAlbumsOf, songsOf } from "@/lib/album";
+import { averageRating } from "@/lib/seen-videos";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { artistHighlightsOf } from "../highlights/highlight-with-video";
+import { watchedVideosOf } from "../videos/watched-videos";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
+import { countArtistDetails } from "./artist-facts";
 import { ArtistSectionHeader } from "./artist-section-header";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
-
-// Facts on the details page (debut, type, gender, status).
-const ARTIST_DETAIL_COUNT = 4;
 
 /**
  * The section an old link with ?tab= asked for, or undefined. The channels tab used to be
@@ -34,20 +37,37 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     const { data: videos } = useVideos();
     const { data: albums } = useAlbums();
 
-    let videoMeta = "";
+    let videoMeta: ReactNode = "";
     let highlightMeta = "";
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
-        const watched = videos.filter((video) => video.artistId === artist.id && video.status === "watched");
-        videoMeta = countLabel(watched.length, "video", "videos");
+        const watched = watchedVideosOf(videos, artist.id);
+        const rating = averageRating(watched);
+        videoMeta = (
+            <MetaLine
+                items={[
+                    rating !== null && <RatingBadge key="rating" kind="videos" rating={rating} />,
+                    countLabel(watched.length, "video", "videos"),
+                ]}
+            />
+        );
         // Every highlight of the artist's videos, like the Highlights page: scenes are mostly marked while watching.
         highlightMeta = countLabel(artistHighlightsOf(videos, artist.id).length, "highlight", "highlights");
     }
 
-    let musicMeta = "";
+    let musicMeta: ReactNode = "";
     if (albums) {
-        // One count like the other cards; the songs are on the music page.
-        musicMeta = countLabel(listenedAlbumsOf(albums, artist.id).length, "release", "releases");
+        const listened = listenedAlbumsOf(albums, artist.id);
+        const rating = averageRating(songsOf(listened));
+        musicMeta = (
+            <MetaLine
+                items={[
+                    rating !== null && <RatingBadge key="rating" kind="music" rating={rating} />,
+                    // One count like the other cards; the songs are on the music page.
+                    countLabel(listened.length, "release", "releases"),
+                ]}
+            />
+        );
     }
 
     const formerCount = artist.members.filter((member) => member.status === "former").length;
@@ -99,8 +119,7 @@ export function ArtistDetailPage() {
                     // The link already says the name, so the picture is only decoration.
                     picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-12" />}
                     label={artist.name}
-                    // Debut, type, gender and status: the rows of the details page.
-                    meta={countLabel(ARTIST_DETAIL_COUNT, "detail", "details")}
+                    meta={countLabel(countArtistDetails(artist), "detail", "details")}
                     to={artistPath(artist.name, "details")}
                 />
                 <SectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />

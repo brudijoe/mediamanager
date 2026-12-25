@@ -11,7 +11,7 @@ type DetailMediaCardProps = {
     media: ReactNode;
     /** The rows, as DetailRow elements. */
     children: ReactNode;
-    /** On a wide screen the rows go down beside the thumbnail, and the rest continues in a second column. */
+    /** On a wide screen the rows go down beside the thumbnail, and the rest continues in the next column. */
     flowRows?: boolean;
     /** Icons at the bottom right of the card (edit, delete as the last one), when the picture does not carry them (e.g. a channel). */
     actions?: ReactNode;
@@ -39,7 +39,7 @@ export function DetailMediaCard({ title, titleHidden = false, media, actions, ch
                                 ? <h1 className="sr-only">{title}</h1>
                                 : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
                             {flowRows
-                                ? <FlowingDetailList>{children}</FlowingDetailList>
+                                ? <FlowingDetailList rowsBesidePicture={ROWS_BESIDE_THUMBNAIL}>{children}</FlowingDetailList>
                                 : <DetailList>{children}</DetailList>}
                         </div>
                     </div>
@@ -57,15 +57,21 @@ type FactsCardProps = {
     children: ReactNode;
     /** Edit icon at the bottom right, right of the last row. */
     actions?: ReactNode;
+    /** The round picture (80px) left of the facts. On a wide screen the facts that do not fit beside it go into the next column. */
+    picture?: ReactNode;
 };
 
-/** Only the facts, without a title or picture: for a page whose name the breadcrumb already shows, e.g. the artist's details. */
-export function FactsCard({ children, actions }: FactsCardProps) {
+/** The facts without a title: for a page whose name the breadcrumb already shows, e.g. the artist's details. */
+export function FactsCard({ children, actions, picture }: FactsCardProps) {
     return (
         <Card>
-            <CardContent>
-                <div className="flex items-end gap-2">
-                    <DetailList className="min-w-0 flex-1">{children}</DetailList>
+            <CardContent className="flex flex-wrap items-center gap-4">
+                {picture}
+                {/* The facts move below the picture when they would get less than 176px (a 320px phone). */}
+                <div className="flex min-w-44 flex-1 items-end gap-2 self-stretch">
+                    {picture
+                        ? <FlowingDetailList rowsBesidePicture={ROWS_BESIDE_AVATAR} className="min-w-0 flex-1">{children}</FlowingDetailList>
+                        : <DetailList className="min-w-0 flex-1">{children}</DetailList>}
                     {/* Beside the last row, because a row of its own would only hold the icon.
                         -mr-1 puts it at the corner, like in CardActions. */}
                     {actions && <div className="-mr-1 flex shrink-0 items-center">{actions}</div>}
@@ -88,22 +94,51 @@ export function DetailList({ children, className }: { children: ReactNode; class
 /** 6 rows are 160px high, so they end above the bottom of the 180px thumbnail; a seventh would not. */
 const ROWS_BESIDE_THUMBNAIL = 6;
 
+/** 3 rows are 76px high, as high as the 80px round picture of an artist or member. */
+const ROWS_BESIDE_AVATAR = 3;
+
 /**
- * A DetailList whose first column is as high as the thumbnail; the rest goes into a second one on a
- * wide screen, where one column would leave half the card empty. Each child counts as one row. The
- * subgrid shares the label column, so all labels line up while the rows are stacked.
+ * By the number of columns. A column is as wide as its longest value (up to a share of the card, then
+ * it wraps), so the next one follows at the same distance on every card, however wide the card is.
  */
-function FlowingDetailList({ children }: { children: ReactNode }) {
+const flowingColumnsClassNames: Record<number, string> = {
+    2: "xl:grid-cols-[auto_fit-content(33%)_auto_minmax(0,1fr)]",
+    3: "xl:grid-cols-[auto_fit-content(20%)_auto_fit-content(20%)_auto_minmax(0,1fr)]",
+};
+
+type FlowingDetailListProps = {
+    children: ReactNode;
+    /** How many rows are as high as the picture. */
+    rowsBesidePicture: number;
+    className?: string;
+};
+
+/**
+ * A DetailList whose columns are as high as the picture: on a wide screen the rows that do not fit
+ * go into the next column, where one column would leave half the card empty. Each child counts as one
+ * row. The subgrid shares the label column, so all labels line up while the rows are stacked.
+ */
+function FlowingDetailList({ children, rowsBesidePicture, className }: FlowingDetailListProps) {
     // Leaves out the rows that are not shown (false, null).
     const rows = Children.toArray(children);
-    const columnClassName = "col-span-2 grid grid-cols-subgrid content-start items-start gap-y-2";
-    if (rows.length <= ROWS_BESIDE_THUMBNAIL) {
-        return <DetailList>{rows}</DetailList>;
+    if (rows.length <= rowsBesidePicture) {
+        return <DetailList className={className}>{rows}</DetailList>;
+    }
+
+    const columns: ReactNode[][] = [];
+    for (let start = 0; start < rows.length; start += rowsBesidePicture) {
+        columns.push(rows.slice(start, start + rowsBesidePicture));
     }
     return (
-        <DetailList className="2xl:grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)]">
-            <div className={columnClassName}>{rows.slice(0, ROWS_BESIDE_THUMBNAIL)}</div>
-            <div className={cn(columnClassName, "2xl:pl-4")}>{rows.slice(ROWS_BESIDE_THUMBNAIL)}</div>
+        <DetailList className={cn(flowingColumnsClassNames[columns.length], className)}>
+            {columns.map((columnRows, index) => (
+                <div
+                    key={index}
+                    className={cn("col-span-2 grid grid-cols-subgrid content-start items-start gap-y-2", index > 0 && "xl:pl-8")}
+                >
+                    {columnRows}
+                </div>
+            ))}
         </DetailList>
     );
 }

@@ -4,12 +4,15 @@ import { CircleAlert, SearchX, Video } from "lucide-react";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
+import { MetaLine } from "@/components/common/meta-line";
+import { RatingBadge } from "@/components/common/rating-badge";
 import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
 import { matchesRatingFilter } from "@/lib/rating";
+import { averageRating } from "@/lib/seen-videos";
 import type { VideoDto } from "@/types/types";
 import { RatingFilters } from "../rating-filter";
 import { useRatingParam } from "../rating-filter-params";
@@ -53,7 +56,7 @@ type VideosOverviewProps = {
     emptyTitle: string;
     /** Names the list in "All videos" for screen readers, e.g. "All tripleS videos". */
     listLabel: string;
-    /** The info line of a box, e.g. "43 videos · 27 highlights". */
+    /** The counts of a box, e.g. "43 videos · 27 highlights"; the average rating is added before them. */
     metaOf: (videos: VideoDto[]) => string;
     /** The page of one year, e.g. "/artists/triples/videos/2026". */
     yearPath: (year: string) => string;
@@ -85,12 +88,17 @@ export function VideosOverview({ artistName, videos, isPending, header, emptyTit
     } else if (matching.length === 0) {
         content = <EmptyState icon={SearchX} title="No videos match your search and filters" />;
     } else {
+        // Like the counts, the average is that of the videos shown, also after a search.
+        const boxMeta = (shownVideos: VideoDto[]) => {
+            const rating = averageRating(shownVideos);
+            return <MetaLine items={[rating !== null && <RatingBadge key="rating" kind="videos" rating={rating} />, metaOf(shownVideos)]} />;
+        };
         const groups = groupByPublishedYear(matching, (video) => video.publishedAt);
         content = (
             <div className="space-y-3">
                 <CollapsibleBox
                     title="All videos"
-                    meta={metaOf(matching)}
+                    meta={boxMeta(matching)}
                     label={`All videos (${matching.length})`}
                     open={allOpen}
                     onOpenChange={setAllOpen}
@@ -101,7 +109,7 @@ export function VideosOverview({ artistName, videos, isPending, header, emptyTit
                     <LinkBox
                         key={year}
                         title={year}
-                        meta={metaOf(items)}
+                        meta={boxMeta(items)}
                         label={`${year} videos (${items.length})`}
                         // The URL keeps the search and the rating filter, so the year opens filtered the same way.
                         to={yearPath(year) + location.search}

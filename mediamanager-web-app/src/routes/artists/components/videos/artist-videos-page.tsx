@@ -6,16 +6,13 @@ import { artistYearPath, yearFromSegment } from "@/lib/slug";
 import type { VideoDto } from "@/types/types";
 import { artistBreadcrumbParents, artistSectionParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
+import { watchedVideosOf } from "./watched-videos";
 import { VideosOfYear, VideosOverview } from "./video-list-pages";
 
 /** "43 videos · 27 highlights", the same counts as the Videos card on the artist page. */
 function videoMeta(videos: VideoDto[]): string {
     const highlightCount = videos.reduce((sum, video) => sum + (video.highlights?.length ?? 0), 0);
     return `${countLabel(videos.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
-}
-
-function watchedVideosOf(videos: VideoDto[], artistId: number): VideoDto[] {
-    return videos.filter((video) => video.artistId === artistId && video.status === "watched");
 }
 
 /**

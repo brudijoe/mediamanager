@@ -14,9 +14,9 @@ export function SeenVideosMeta({ videos }: { videos: VideoDto[] }) {
     return (
         <MetaLine
             items={[
-                rating !== null && <RatingBadge key="rating" rating={rating} />,
+                rating !== null && <RatingBadge key="rating" kind="videos" rating={rating} />,
                 countLabel(videos.length, "video", "videos"),
-                topicsOf(videos, topicNames).join(", "),
+                topicsOf(videos, topicNames).map((topic) => topic.name).join(", "),
             ]}
         />
     );
