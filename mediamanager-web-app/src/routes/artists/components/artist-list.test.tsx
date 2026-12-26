@@ -5,7 +5,7 @@ import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
+import { makeArtist, makeChannel } from "@/testing/msw/artists";
 import { storedImagesHandler } from "@/testing/msw/images";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -114,28 +114,6 @@ describe("ArtistList", () => {
     expect(within(screen.getByRole("link", { name: "Open Kep1er" })).queryByLabelText(/rating/)).not.toBeInTheDocument();
   });
 
-  test("shows the number of members, except for solo artists", async ({ worker }) => {
-    startBackend(worker);
-    renderWithQueryClient(
-      <MemoryRouter>
-        <ArtistList
-          artists={[
-            makeArtist({
-              id: 2,
-              name: "tripleS",
-              members: [makeMember({ id: 1, name: "SeoYeon" }), makeMember({ id: 2, name: "HyeRin" })],
-            }),
-            makeArtist({ id: 3, name: "IU", type: "solo", members: [makeMember({ id: 3, name: "IU" })] }),
-          ]}
-        />
-      </MemoryRouter>
-    );
-
-    const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("2 members")).toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: "Open IU" })).queryByText(/member/)).not.toBeInTheDocument();
-  });
-
   test("shows the artist's picture, or a placeholder without one", async ({ worker }) => {
     startBackend(worker);
     worker.use(storedImagesHandler);
@@ -181,6 +159,5 @@ describe("ArtistList", () => {
     const card = screen.getByRole("link", { name: "Open MAJORS (music only)" });
     await waitFor(() => expect(card).toHaveTextContent("1 release"));
     expect(card).not.toHaveTextContent("video");
-    expect(card).not.toHaveTextContent("member");
   });
 });

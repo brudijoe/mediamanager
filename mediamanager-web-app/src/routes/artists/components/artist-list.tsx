@@ -42,13 +42,6 @@ function videoCountLabel(count: number) {
   return `${count} videos`;
 }
 
-function memberCountLabel(count: number) {
-  if (count === 1) {
-    return "1 member";
-  }
-  return `${count} members`;
-}
-
 export function ArtistList({ artists }: ArtistListProps) {
   const { data: videos = [] } = useVideos();
   const { data: albums = [] } = useAlbums();
@@ -82,8 +75,6 @@ export function ArtistList({ artists }: ArtistListProps) {
                 // "0 videos" and "0 releases" say nothing, and most artists have only one of both.
                 videoCount > 0 && videoCountLabel(videoCount),
                 releaseCount > 0 && releaseCountLabel(releaseCount),
-                // A solo artist is their own only member, so the count says nothing.
-                artist.type !== "solo" && !artist.isMusicOnly && memberCountLabel(artist.members.length),
               ]}
             />
           }

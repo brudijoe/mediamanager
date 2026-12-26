@@ -407,7 +407,8 @@ old code.
   An artist's card shows the averages of the videos and the music below the info
   line (`ArtistRatings`: `RatingBadge`s with the camera or the note, `kind`); an
   Entertainment channel's card does the same, its topics right of the rating.
-  Its info line leaves out "0 videos" and "0 releases", and an artist saved only for
+  Its info line has only the videos and releases (no members: the artist's page counts them),
+  leaves out "0 videos" and "0 releases", and an artist saved only for
   its music has a teal note right of the name (`labelIcon`).
 - **Artist and member pages** show the name and picture on an
   `SectionCard` from `@/components/common/section-card` (round 64px picture, name, "N details"; `sr-only` h1)
