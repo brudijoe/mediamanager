@@ -25,10 +25,25 @@ export function makeTrack(overrides: Partial<Omit<AlbumTrackDto, "isImported">> 
     return { ...track, isImported: isStillImported(track) };
 }
 
+/**
+ * The backend finds the artist by the id, else by the name (ADR 0044). The fixtures only know
+ * tripleS, artist 4 of `makeArtist()`: a test with another name sets `matchedArtistId` itself.
+ */
+function matchedArtistIdFor(overrides: Partial<AlbumDto>): number | null {
+    if (overrides.artistId) {
+        return overrides.artistId;
+    }
+    if (overrides.artistName) {
+        return null;
+    }
+    return 4;
+}
+
 export function makeAlbum(overrides: Partial<AlbumDto> = {}): AlbumDto {
     return {
         id: 1,
         artistId: null,
+        matchedArtistId: matchedArtistIdFor(overrides),
         artistName: "tripleS",
         youtubeArtistChannelId: "UCn33sVkKks4vU4CbOXXmjQA",
         title: "<LOVE&POP> pt.1",

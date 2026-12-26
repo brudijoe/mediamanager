@@ -4,7 +4,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeywords } from "@/hooks/useKeywords";
 import { countTags } from "@/lib/count-tags";
-import { tagRating } from "@/lib/seen-videos";
+import { tagRating } from "@/lib/average-rating";
 import { videoTags } from "@/lib/tag-groups";
 import type { VideoDto } from "@/types/types";
 import { TagBadges } from "./tag-badges";

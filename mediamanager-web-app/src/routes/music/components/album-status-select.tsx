@@ -21,7 +21,7 @@ const statusItems: Array<{ label: string; value: AlbumStatus }> = [
 ];
 
 type AlbumStatusSelectProps = {
-    album: Pick<AlbumDto, "id" | "title" | "status" | "artistId" | "artistName">;
+    album: Pick<AlbumDto, "id" | "title" | "status" | "artistId" | "matchedArtistId">;
     /** Width of the select, e.g. as wide as the cover above it on the To-Listen cards. */
     className?: string;
 };

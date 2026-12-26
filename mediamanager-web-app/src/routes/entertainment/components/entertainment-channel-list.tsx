@@ -8,7 +8,6 @@ import { TagText } from "@/components/common/tag-text";
 import { countLabel } from "@/lib/count-label";
 import type { CountedTag } from "@/lib/count-tags";
 import { channelSegment, entertainmentChannelPath } from "@/lib/entertainment-paths";
-import { isSeen } from "@/lib/seen-videos";
 import type { VideoDto } from "@/types/types";
 import { topicsOf } from "../topics";
 
@@ -43,7 +42,7 @@ type EntertainmentChannelListProps = {
 export function EntertainmentChannelList({ channels, allChannels, videos, topicNames }: EntertainmentChannelListProps) {
     const sortedChannels = channels
         .map((channel) => {
-            const seenVideos = videos.filter((video) => video.entertainmentChannelId === channel.id && isSeen(video));
+            const seenVideos = videos.filter((video) => video.entertainmentChannelId === channel.id && video.isSeen);
             return {
                 channel,
                 videoCount: seenVideos.length,

@@ -200,6 +200,7 @@ describe("ArtistDetailLayout", () => {
             artists: [{
                 ...tripleS,
                 debutDate: "2015-05-13",
+                contractEnd: { date: "2022-05-13", likelyRenewed: true },
                 members: [member({ id: 22, name: "YeonJi" }), member({ id: 23, name: "Other", status: "former" })],
             }],
         });
@@ -823,7 +824,7 @@ describe("ArtistDetailLayout", () => {
         const heeJin = member({
             id: 22,
             name: "HeeJin",
-            otherGroups: [{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }],
+            otherGroups: [{ artistId: 2, artistName: "ARTMS", memberName: "HeeJin", isPast: false }],
         });
         startBackend(worker, {
             artists: [
@@ -1108,7 +1109,7 @@ describe("ArtistDetailLayout", () => {
         const heeJin = member({
             id: 22,
             name: "HeeJin",
-            otherGroups: [{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }],
+            otherGroups: [{ artistId: 2, artistName: "ARTMS", memberName: "HeeJin", isPast: false }],
         });
         startBackend(worker, { artists: [{ ...tripleS, members: [heeJin] }, makeArtist({ id: 2, name: "ARTMS" })] });
         await renderRoute("/artists/triples/members/heejin/details");

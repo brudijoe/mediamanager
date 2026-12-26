@@ -1,4 +1,4 @@
-import { testVideo } from "@/testing/video-fixtures";
+import { testVideo, withSeenValues } from "@/testing/video-fixtures";
 import type { VideoDto } from "@/types/types";
 import { http } from "./http";
 
@@ -20,7 +20,7 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
     }
 
     const handlers = [
-        http.get("/videos", ({ response }) => response(200).json({ videos })),
+        http.get("/videos", ({ response }) => response(200).json({ videos: videos.map(withSeenValues) })),
 
         http.post("/videos", async ({ request, response }) => {
             const { url } = await request.json();

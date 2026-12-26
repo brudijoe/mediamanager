@@ -9,7 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
-import { albumSongs, findAlbumArtist } from "@/lib/album";
+import { albumSongs } from "@/lib/album";
 import { useSearchParam } from "@/routes/artists/components/search-param";
 import { ImportedSongRow } from "./components/imported-song-row";
 
@@ -24,7 +24,7 @@ export function ImportedSongsPage() {
 
     const songs = albumSongs(albums)
         .filter(({ track }) => track.isImported || ratedTrackIds.includes(track.id))
-        .map((song) => ({ ...song, artist: findAlbumArtist(song.album, artists) }));
+        .map((song) => ({ ...song, artist: artists.find((artist) => artist.id === song.album.matchedArtistId) }));
 
     const normalizedSearch = search.trim().toLocaleLowerCase();
     const shownSongs = songs.filter(({ track, album, artist }) => {

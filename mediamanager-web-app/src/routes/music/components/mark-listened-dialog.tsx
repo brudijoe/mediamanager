@@ -17,7 +17,7 @@ import { ArtistCombobox } from "@/components/common/artist-combobox";
 import type { AlbumDto } from "@/types/types";
 
 type MarkListenedDialogProps = {
-    album: Pick<AlbumDto, "id" | "title" | "artistName">;
+    album: Pick<AlbumDto, "id" | "title" | "matchedArtistId">;
     open: boolean;
     onOpenChange: (open: boolean) => void;
 };
@@ -26,11 +26,9 @@ type MarkListenedDialogProps = {
 export function MarkListenedDialog({ album, open, onOpenChange }: MarkListenedDialogProps) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
     const updateMutation = useUpdateAlbum();
-    // Preselect the artist with the name YouTube Music shows, if it exists.
-    const matchingArtist = artists.find((artist) =>
-        artist.name.toLocaleLowerCase() === album.artistName.toLocaleLowerCase());
     const [selectedArtistId, setSelectedArtistId] = useState<number | null>(null);
-    const artistId = selectedArtistId ?? matchingArtist?.id ?? null;
+    // Preselect the artist with the name YouTube Music shows, if it exists.
+    const artistId = selectedArtistId ?? album.matchedArtistId;
 
     function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
         event.preventDefault();

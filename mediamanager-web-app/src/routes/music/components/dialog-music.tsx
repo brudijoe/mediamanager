@@ -18,7 +18,6 @@ import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
 import { useAlbums, useCreateAlbum } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
-import { findAlbumArtist } from "@/lib/album";
 import { albumCardElementId } from "@/lib/card-element-id";
 import { albumPath } from "@/lib/slug";
 import type { ArtistWithMembersDto } from "@/api/artists";
@@ -54,7 +53,7 @@ function AlreadySavedAlbumNote({ album, artists, onShowCard }: AlreadySavedAlbum
   if (!album) {
     return <AlreadySavedNote thing="album" />;
   }
-  const artist = findAlbumArtist(album, artists);
+  const artist = artists.find((item) => item.id === album.matchedArtistId);
   if (artist) {
     return (
       <AlreadySavedNote thing="album" to={albumPath(artist.name, album.releaseYear, album.id)}>

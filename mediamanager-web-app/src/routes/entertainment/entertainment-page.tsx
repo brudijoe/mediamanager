@@ -5,7 +5,6 @@ import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useEntertainmentChannels } from "@/hooks/useEntertainment";
 import { useVideos } from "@/hooks/useVideos";
-import { isSeen } from "@/lib/seen-videos";
 import { useSearchParam } from "@/routes/artists/components/search-param";
 import { useUrlParams } from "@/routes/artists/components/url-params";
 import { AddChannelDialog } from "./components/add-channel-dialog";
@@ -24,7 +23,7 @@ export function EntertainmentPage() {
     const { topicNames, isPending: topicsPending } = useTopicNames();
 
     // Like the cards: only what was seen says what a channel is about.
-    const channelVideos = videos.filter((video) => video.entertainmentChannelId !== null && isSeen(video));
+    const channelVideos = videos.filter((video) => video.entertainmentChannelId !== null && video.isSeen);
     const topics = topicsOf(channelVideos, topicNames).map((topic) => topic.name);
     // An old link may name a topic that is gone; the menu could not switch it off.
     const topic = topics.find((name) => name === searchParams.get("topic")) ?? null;

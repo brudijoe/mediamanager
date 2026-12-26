@@ -4,7 +4,7 @@ import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
-import { artistsHandler, makeArtist, makeChannel } from "@/testing/msw/artists";
+import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
 import { storedImagesHandler } from "@/testing/msw/images";
 import { test } from "@/testing/msw/test";
@@ -80,10 +80,10 @@ describe("MusicBoard", () => {
         expect(within(card).getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });
 
-    test("links the artist to the artist page, with the official channel's picture", async ({ worker }) => {
-        const artist = makeArtist({ youtubeChannels: [makeChannel({ imageFile: "channels/triples.jpg" })] });
+    test("links the artist to the artist page", async ({ worker }) => {
+        const artist = makeArtist({ imageFile: "channels/triples.jpg" });
         // No artist saved yet: the name from YouTube Music finds the artist.
-        worker.use(artistsHandler([artist]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "TRIPLES" })]).handlers, storedImagesHandler);
+        worker.use(artistsHandler([artist]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "TRIPLES", matchedArtistId: 4 })]).handlers, storedImagesHandler);
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("album-card-1");

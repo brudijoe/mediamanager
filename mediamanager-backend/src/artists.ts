@@ -12,7 +12,9 @@ import {
     youtubeChannelMembersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
+import { findByArtistName } from './lib/artist-name.js';
 import { averageRating } from './lib/average-rating.js';
+import { estimateContractEnd } from './lib/contract-end.js';
 import { storeChannelImage, youtubeChannelUrl, youtubeMusicUrl } from './lib/youtube-channel.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
@@ -34,9 +36,8 @@ type Artist = typeof artistsTable.$inferSelect;
 type OtherGroup = {
     artistId: number;
     artistName: string;
-    artistStatus: string;
     memberName: string;
-    memberStatus: string;
+    isPast: boolean;
 };
 
 type YouTubeChannelInput = z.infer<typeof youtubeChannelSchema>;
@@ -122,9 +123,9 @@ function findOtherGroups(member: Member, allMembers: Member[], artists: Artist[]
         otherGroups.push({
             artistId: artist.id,
             artistName: artist.name,
-            artistStatus: artist.status,
             memberName: other.name,
-            memberStatus: other.status,
+            // The idol left it, or it disbanded.
+            isPast: other.status === 'former' || artist.status === 'disbanded',
         });
     }
     return otherGroups;
@@ -283,12 +284,8 @@ async function findArtistByMusicUrl(musicUrl: string) {
 }
 
 async function findArtistByName(name: string) {
-    const [artist] = await db
-        .select({ id: artistsTable.id })
-        .from(artistsTable)
-        .where(eq(sql`lower(${artistsTable.name})`, name.toLowerCase()))
-        .limit(1);
-    return artist;
+    const artists = await db.select({ id: artistsTable.id, name: artistsTable.name }).from(artistsTable).orderBy(asc(artistsTable.id));
+    return findByArtistName(artists, name);
 }
 
 // The id lets the app offer "Go to artist" instead of a dead end.
@@ -350,6 +347,7 @@ app.get('/', async (context) => {
             ...artist,
             videoRating: ratingOfArtist(videoRatings, artist.id),
             musicRating: ratingOfArtist(songRatings, artist.id),
+            contractEnd: estimateContractEnd(artist),
             imageFile: artistImageFile(youtubeChannels.filter((channel) => channel.artistId === artist.id)),
             members: members
                 .filter((member) => member.artistId === artist.id)

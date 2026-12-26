@@ -25,6 +25,7 @@ function artist(
         youtubeChannels: [],
         isMusicOnly: false,
         imageFile: null,
+        contractEnd: null,
         videoRating: null,
         musicRating: null,
     };
@@ -49,7 +50,7 @@ function member(name: string, otherGroups: OtherGroupDto[]): MemberWithGroupsDto
 }
 
 function group(artistId: number, artistName: string): OtherGroupDto {
-    return { artistId, artistName, artistStatus: "active", memberName: "x", memberStatus: "active" };
+    return { artistId, artistName, memberName: "x", isPast: false };
 }
 
 const artms = artist(2, "ARTMS", "2024-05-31");

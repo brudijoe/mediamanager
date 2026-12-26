@@ -23,6 +23,7 @@ const tripleS = makeArtist({
     id: 1,
     name: "tripleS",
     debutDate: "2022-05-13",
+    contractEnd: { date: "2029-05-13", likelyRenewed: false },
     youtubeChannels: [makeChannel({ id: 1 })],
     members: Array.from({ length: 24 }, (_, index) => makeMember({ id: index + 1, artistId: 1, name: `Member ${index + 1}`, status: index < 2 ? "former" : "active" })),
 });
@@ -36,7 +37,7 @@ const heeJin = makeMember({
     id: 99,
     artistId: 1,
     name: "HeeJin",
-    otherGroups: [{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }],
+    otherGroups: [{ artistId: 2, artistName: "ARTMS", memberName: "HeeJin", isPast: false }],
 });
 const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin] }, makeArtist({ id: 2, name: "ARTMS" })];
 

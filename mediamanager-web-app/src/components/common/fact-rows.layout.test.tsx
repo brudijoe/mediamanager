@@ -29,7 +29,7 @@ describe("fact rows", () => {
                     </DetailRow>
                     <DetailRow label="Other groups">
                         <OtherGroups
-                            otherGroups={[{ artistId: 2, artistName: "ARTMS", artistStatus: "active", memberName: "HeeJin", memberStatus: "active" }]}
+                            otherGroups={[{ artistId: 2, artistName: "ARTMS", memberName: "HeeJin", isPast: false }]}
                             withVideos
                         />
                     </DetailRow>

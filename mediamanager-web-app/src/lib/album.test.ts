@@ -4,7 +4,6 @@ import {
     collectRatedSongs,
     countSkippedTracks,
     filterAlbumsByType,
-    findAlbumArtist,
     formatReleaseDate,
     groupAlbumsByYear,
     listenedAlbumsOf,
@@ -142,22 +141,6 @@ describe("filterAlbumsByType", () => {
     it("keeps only the chosen release types", () => {
         const albums = [makeAlbum({ id: 1, type: "album" }), makeAlbum({ id: 2, type: "single" })];
         expect(filterAlbumsByType(albums, ["single"]).map((album) => album.id)).toEqual([2]);
-    });
-});
-
-describe("findAlbumArtist", () => {
-    const artists = [{ id: 4, name: "tripleS" }, { id: 7, name: "Yves" }];
-
-    it("uses the saved artist of the album", () => {
-        expect(findAlbumArtist(makeAlbum({ artistId: 7, artistName: "tripleS" }), artists)?.name).toBe("Yves");
-    });
-
-    it("matches the name from YouTube Music while no artist is saved, ignoring case", () => {
-        expect(findAlbumArtist(makeAlbum({ artistId: null, artistName: "YVES" }), artists)?.id).toBe(7);
-    });
-
-    it("finds nothing for an artist that is not saved", () => {
-        expect(findAlbumArtist(makeAlbum({ artistId: null, artistName: "ARTMS" }), artists)).toBeUndefined();
     });
 });
 

@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { entertainmentChannelsTable, videosTable } from './db/schema.js';
 import { averageRating } from './lib/average-rating.js';
+import { SEEN_STATUSES } from './lib/seen-videos.js';
 import { removeImage } from './lib/images.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { idParams, jsonBody } from './lib/validation.js';
@@ -33,10 +34,9 @@ function alreadyAddedError(channelId: number) {
 app.get('/', async (context) => {
     const [channels, videoRatings] = await Promise.all([
         db.select().from(entertainmentChannelsTable).orderBy(asc(entertainmentChannelsTable.name)),
-        // Watched and archived both mean "seen" (ADR 0034).
         db.select({ channelId: videosTable.channelId, rating: videosTable.rating })
             .from(videosTable)
-            .where(and(inArray(videosTable.status, ['watched', 'archived']), isNotNull(videosTable.rating))),
+            .where(and(inArray(videosTable.status, SEEN_STATUSES), isNotNull(videosTable.rating))),
     ]);
     return context.json({
         channels: channels.map((channel) => ({

@@ -1,6 +1,6 @@
 # 0040: The end of a contract is estimated from the debut
 
-- **Status:** Accepted
+- **Status:** Accepted; calculated in the backend since [0044](./0044-derived-values-from-the-backend.md)
 - **Date:** 2026-12-25
 
 ## Context

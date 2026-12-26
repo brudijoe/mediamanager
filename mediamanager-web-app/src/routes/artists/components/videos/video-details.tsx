@@ -17,7 +17,6 @@ import { useKeywords } from "@/hooks/useKeywords";
 import { useUpdateVideoDetails } from "@/hooks/useVideos";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath } from "@/lib/slug";
-import { isSeen, lastWatchedAt } from "@/lib/seen-videos";
 import { videoTags } from "@/lib/tag-groups";
 import { detailsWith } from "@/lib/video-details";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
@@ -167,7 +166,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                     // Edit and delete sit on the thumbnail too, like delete on the Watching card.
                                     actions={(
                                         <>
-                                            {isSeen(video) && <RewatchButton video={video} />}
+                                            {video.isSeen && <RewatchButton video={video} />}
                                             {/* Outlined like copy link next to it. */}
                                             <EditIconButton
                                                 thing="video"
@@ -210,7 +209,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                             {video.durationSeconds !== null && (
                                 <DetailRow label="Duration">{formatYouTubeTimestamp(video.durationSeconds)}</DetailRow>
                             )}
-                            {lastWatchedAt(video) !== null && (
+                            {video.lastWatchedAt !== null && (
                                 <DetailRow label={video.rewatches.length > 0 ? "Rewatched" : "Watched"}>
                                     <WatchedInfo video={video} />
                                 </DetailRow>

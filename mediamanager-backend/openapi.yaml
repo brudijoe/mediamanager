@@ -1746,7 +1746,24 @@ components:
             - videoRating
             - musicRating
             - imageFile
+            - contractEnd
           properties:
+            contractEnd:
+              type: object
+              nullable: true
+              description: >-
+                Estimated end of the first contract, 7 years after the debut (ADR 0040). Null
+                without a debut date and for disbanded artists.
+              required:
+                - date
+                - likelyRenewed
+              properties:
+                date:
+                  type: string
+                  format: date
+                likelyRenewed:
+                  type: boolean
+                  description: The date has passed, but the artist is still active.
             imageFile:
               type: string
               nullable: true
@@ -1894,22 +1911,18 @@ components:
       required:
         - artistId
         - artistName
-        - artistStatus
         - memberName
-        - memberStatus
+        - isPast
       properties:
         artistId:
           type: integer
         artistName:
           type: string
-        artistStatus:
-          type: string
-          enum: [active, disbanded]
         memberName:
           type: string
-        memberStatus:
-          type: string
-          enum: [active, former]
+        isPast:
+          type: boolean
+          description: The idol left this group, or it disbanded.
     IdolInput:
       type: object
       required:
@@ -2158,7 +2171,9 @@ components:
         - rating
         - skipped
         - status
+        - isSeen
         - watchedAt
+        - lastWatchedAt
         - rewatches
         - artistId
         - artistName
@@ -2274,6 +2289,16 @@ components:
           description: >-
             When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it
             never was, or for videos watched before the date was saved.
+        isSeen:
+          type: boolean
+          description: Watched or archived (ADR 0034).
+        lastWatchedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: >-
+            The last rewatch, else watchedAt. Null when it was not seen yet, or once at an
+            unknown time.
         rewatches:
           type: array
           description: Every time it was watched again, oldest first (ADR 0039).
@@ -2579,6 +2604,7 @@ components:
       required:
         - id
         - artistId
+        - matchedArtistId
         - artistName
         - youtubeArtistChannelId
         - title
@@ -2603,6 +2629,12 @@ components:
           type: integer
           nullable: true
           description: Set on listened, or right away when imported from an artist page.
+        matchedArtistId:
+          type: integer
+          nullable: true
+          description: >-
+            The saved artist to show: artistId, else the artist with the same name as on YouTube
+            Music (ignoring case, accents and symbols). Null when none is saved.
         artistName:
           type: string
           description: Artist as shown by YouTube Music.

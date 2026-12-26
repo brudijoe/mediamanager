@@ -710,6 +710,13 @@ export interface components {
             updatedAt: string;
         };
         ArtistWithMembers: components["schemas"]["Artist"] & {
+            /** @description Estimated end of the first contract, 7 years after the debut (ADR 0040). Null without a debut date and for disbanded artists. */
+            contractEnd: {
+                /** Format: date */
+                date: string;
+                /** @description The date has passed, but the artist is still active. */
+                likelyRenewed: boolean;
+            } | null;
             /** @description Picture of the artist's official channel, else of its music channel; null without one. */
             imageFile: string | null;
             /** @description Average rating of the artist's watched videos, rounded to one decimal; null if none is rated. */
@@ -767,11 +774,9 @@ export interface components {
         OtherGroup: {
             artistId: number;
             artistName: string;
-            /** @enum {string} */
-            artistStatus: "active" | "disbanded";
             memberName: string;
-            /** @enum {string} */
-            memberStatus: "active" | "former";
+            /** @description The idol left this group, or it disbanded. */
+            isPast: boolean;
         };
         IdolInput: {
             name: string;
@@ -899,6 +904,13 @@ export interface components {
              * @description When it was marked as watched or archived for the first time (ADR 0033, 0034). Null when it never was, or for videos watched before the date was saved.
              */
             watchedAt: string | null;
+            /** @description Watched or archived (ADR 0034). */
+            isSeen: boolean;
+            /**
+             * Format: date-time
+             * @description The last rewatch, else watchedAt. Null when it was not seen yet, or once at an unknown time.
+             */
+            lastWatchedAt: string | null;
             /** @description Every time it was watched again, oldest first (ADR 0039). */
             rewatches: components["schemas"]["VideoRewatch"][];
             /** Format: date-time */
@@ -1029,6 +1041,8 @@ export interface components {
             id: number;
             /** @description Set on listened, or right away when imported from an artist page. */
             artistId: number | null;
+            /** @description The saved artist to show: artistId, else the artist with the same name as on YouTube Music (ignoring case, accents and symbols). Null when none is saved. */
+            matchedArtistId: number | null;
             /** @description Artist as shown by YouTube Music. */
             artistName: string;
             youtubeArtistChannelId: string | null;

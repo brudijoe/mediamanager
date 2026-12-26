@@ -12,7 +12,6 @@ import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { entertainmentYearPath } from "@/lib/entertainment-paths";
 import { TagBadges } from "@/routes/artists/components/videos/tag-badges";
 import { groupByPublishedYear } from "@/lib/published-year";
-import { isSeen } from "@/lib/seen-videos";
 import { tagPath } from "@/lib/slug";
 import { DeleteChannelButton } from "./components/delete-channel-button";
 import { EditChannelDialog } from "./components/edit-channel-dialog";
@@ -27,7 +26,7 @@ export function EntertainmentChannelPage() {
     const navigate = useNavigate();
     const [allOpen, setAllOpen] = useState(false);
 
-    const seenVideos = videos.filter(isSeen);
+    const seenVideos = videos.filter((video) => video.isSeen);
     let status = <Badge>Active</Badge>;
     if (channel.status === "inactive") {
         status = <Badge variant="secondary">Inactive</Badge>;

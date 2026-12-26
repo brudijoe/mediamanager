@@ -12,7 +12,7 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
 import { matchesRatingFilter } from "@/lib/rating";
-import { averageRating } from "@/lib/seen-videos";
+import { averageRating } from "@/lib/average-rating";
 import type { VideoDto } from "@/types/types";
 import { RatingFilters } from "../rating-filter";
 import { useRatingParam } from "../rating-filter-params";

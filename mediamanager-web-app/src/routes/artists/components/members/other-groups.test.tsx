@@ -8,16 +8,14 @@ import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MemberList } from "./member-list";
-import { getOtherGroupLabel } from "./other-group-label";
 import { OtherGroups } from "./other-groups";
 
 function group(artistName: string, overrides: Partial<OtherGroupDto> = {}): OtherGroupDto {
     return {
         artistId: artistName.length,
         artistName,
-        artistStatus: "active",
         memberName: "Wonyoung",
-        memberStatus: "active",
+        isPast: false,
         ...overrides,
     };
 }
@@ -40,25 +38,17 @@ function member(id: number, name: string, otherGroups: OtherGroupDto[]): MemberW
     };
 }
 
-describe("getOtherGroupLabel", () => {
-    it("shows an active group by its name", () => {
-        expect(getOtherGroupLabel(group("IVE"))).toBe("IVE");
-    });
-
-    it("marks a disbanded group with ex", () => {
-        expect(getOtherGroupLabel(group("IZ*ONE", { artistStatus: "disbanded" }))).toBe("ex IZ*ONE");
-    });
-
-    it("marks a group the member left with ex", () => {
-        expect(getOtherGroupLabel(group("LOONA", { memberStatus: "former" }))).toBe("ex LOONA");
-    });
-});
-
 describe("OtherGroups", () => {
     it("renders nothing without other groups", () => {
         const { container } = render(<OtherGroups otherGroups={[]} />);
 
         expect(container).toBeEmptyDOMElement();
+    });
+
+    it("marks only past groups with ex", () => {
+        render(<OtherGroups otherGroups={[group("IVE"), group("IZ*ONE", { isPast: true })]} />);
+
+        expect(screen.getAllByRole("listitem").map((item) => item.textContent)).toEqual(["IVE", "ex IZ*ONE"]);
     });
 
     it("links to the member page in the other group", () => {

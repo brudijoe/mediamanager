@@ -4,7 +4,6 @@ import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { Card } from "@/components/ui/card";
 import { getPublishedYear } from "@/lib/published-year";
-import { isSeen } from "@/lib/seen-videos";
 import { yearFromSegment } from "@/lib/slug";
 import { SeenVideoRows } from "./components/seen-video-rows";
 import { channelParents, useChannelContext } from "./channel-context";
@@ -15,7 +14,7 @@ export function EntertainmentYearPage() {
     const { channel, segment, videos } = context;
     const { year: yearParam = "" } = useParams<{ year: string }>();
     const year = yearFromSegment(yearParam);
-    const videosInYear = videos.filter((video) => isSeen(video) && getPublishedYear(video.publishedAt) === year);
+    const videosInYear = videos.filter((video) => video.isSeen && getPublishedYear(video.publishedAt) === year);
 
     let content = <EmptyState icon={CircleAlert} title={`No seen videos from ${year}`} />;
     if (videosInYear.length > 0) {

@@ -1,7 +1,6 @@
 import { Fragment } from "react";
 import { Link } from "react-router";
 import { useArtists } from "@/hooks/useArtists";
-import { findAlbumArtist } from "@/lib/album";
 import { artistPath } from "@/lib/slug";
 import { trackPerformers, type TrackPerformer } from "@/lib/track-performers";
 import type { AlbumDto } from "@/types/types";
@@ -21,14 +20,14 @@ function PerformerName({ performer }: { performer: TrackPerformer }) {
 
 type TrackPerformersProps = {
     title: string;
-    album: Pick<AlbumDto, "artistId" | "artistName">;
+    album: Pick<AlbumDto, "matchedArtistId" | "artistName">;
 };
 
 /** The Artist column of a song: the album's artist and the guests from "feat. …"; saved artists are links. */
 export function TrackPerformers({ title, album }: TrackPerformersProps) {
     // Only an extra: without the artist list the names from YouTube Music still show.
     const { data: artists = [] } = useArtists({ throwOnError: false });
-    const albumArtist = findAlbumArtist(album, artists);
+    const albumArtist = artists.find((artist) => artist.id === album.matchedArtistId);
     const performers = trackPerformers(title, album.artistName, albumArtist, artists);
 
     return (

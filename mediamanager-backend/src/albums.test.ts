@@ -134,7 +134,7 @@ function jsonRequest(method: string, body: unknown): RequestInit {
 
 describe('album helpers', () => {
     it('reports a music video marker that is not loaded yet as false', () => {
-        const dto = toAlbumDto(makeAlbum(), [makeTrack({ hasMusicVideo: null }), makeTrack({ id: 2, position: 2, hasMusicVideo: true })]);
+        const dto = toAlbumDto(makeAlbum(), [makeTrack({ hasMusicVideo: null }), makeTrack({ id: 2, position: 2, hasMusicVideo: true })], []);
         assert.deepEqual(dto.tracks.map((track) => track.hasMusicVideo), [false, true]);
     });
 
@@ -144,7 +144,7 @@ describe('album helpers', () => {
             makeTrack({ id: 2, position: 2, fromPc: true, rating: 8 }),
             makeTrack({ id: 3, position: 3, fromPc: true, skipped: true }),
             makeTrack({ id: 4, position: 4 }),
-        ]);
+        ], []);
         assert.deepEqual(dto.tracks.map((track) => track.isImported), [true, false, false, false]);
     });
 
@@ -154,12 +154,21 @@ describe('album helpers', () => {
             makeTrack({ id: 1, position: 1, durationSeconds: 162 }),
             makeTrack({ id: 3, position: 2, durationSeconds: null }),
             makeTrack({ id: 4, albumId: 2, position: 1, durationSeconds: 999 }),
-        ]);
+        ], []);
 
         assert.deepEqual(album.tracks.map((track) => track.position), [1, 2, 3]);
         assert.equal(album.trackCount, 3);
         assert.equal(album.totalDurationSeconds, 162 + 188);
         assert.equal(album.rating, 10);
+    });
+
+    it('finds the artist of an album by its name until one is saved', () => {
+        const artists = [{ id: 4, name: 'tripleS' }, { id: 7, name: 'Yves' }];
+        const matchedArtistId = (album: Partial<Album>) => toAlbumDto(makeAlbum(album), [], artists).matchedArtistId;
+
+        assert.equal(matchedArtistId({ artistId: 7, artistName: 'tripleS' }), 7);
+        assert.equal(matchedArtistId({ artistId: null, artistName: 'YVES' }), 7);
+        assert.equal(matchedArtistId({ artistId: null, artistName: 'ARTMS' }), null);
     });
 });
 

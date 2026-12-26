@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { and, asc, eq } from 'drizzle-orm';
 import { db } from './db/index.js';
 import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
+import { findByArtistName } from './lib/artist-name.js';
 import { averageRating } from './lib/average-rating.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
@@ -37,8 +38,16 @@ function toTrackDto(track: AlbumTrack) {
     };
 }
 
+type ArtistName = { id: number; name: string };
+
+// Albums get their artist only when they are listened (or imported from an artist page), so
+// until then the name from YouTube Music has to match.
+function findMatchedArtistId(album: Album, artists: ArtistName[]): number | null {
+    return album.artistId ?? findByArtistName(artists, album.artistName)?.id ?? null;
+}
+
 // Adds the album's tracks and the values derived from them.
-export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
+export function toAlbumDto(album: Album, allTracks: AlbumTrack[], artists: ArtistName[]) {
     const tracks = allTracks
         .filter((track) => track.albumId === album.id)
         .sort((first, second) => first.position - second.position)
@@ -51,6 +60,7 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
 
     return {
         ...album,
+        matchedArtistId: findMatchedArtistId(album, artists),
         tracks,
         trackCount: tracks.length,
         totalDurationSeconds,
@@ -110,6 +120,10 @@ async function artistExists(artistId: number): Promise<boolean> {
     return Boolean(artist);
 }
 
+async function findArtistNames(): Promise<ArtistName[]> {
+    return db.select({ id: artistsTable.id, name: artistsTable.name }).from(artistsTable).orderBy(asc(artistsTable.id));
+}
+
 async function findAlbum(id: number): Promise<Album | null> {
     const [album] = await db
         .select()
@@ -141,12 +155,13 @@ async function loadReleaseDate(album: YouTubeMusicAlbum): Promise<string | null>
 // ---------------------------------------------------------------------------
 
 app.get('/', async (context) => {
-    const [albums, tracks] = await Promise.all([
+    const [albums, tracks, artists] = await Promise.all([
         db.select().from(albumsTable).orderBy(asc(albumsTable.id)),
         db.select().from(albumTracksTable),
+        findArtistNames(),
     ]);
     return context.json({
-        albums: albums.map((album) => toAlbumDto(album, tracks)),
+        albums: albums.map((album) => toAlbumDto(album, tracks, artists)),
     });
 });
 
@@ -157,7 +172,7 @@ app.get('/:id', idParams(['id'], 'Album not found.'), async (context) => {
     if (!album) {
         return context.json({ error: 'Album not found.' }, 404);
     }
-    return context.json(toAlbumDto(album, await findAlbumTracks(id)));
+    return context.json(toAlbumDto(album, await findAlbumTracks(id), await findArtistNames()));
 });
 
 app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
@@ -228,7 +243,7 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
                 })))
                 .returning();
         }
-        return toAlbumDto(newAlbum, newTracks);
+        return { album: newAlbum, tracks: newTracks };
     });
 
     if (!savedAlbum) {
@@ -239,7 +254,7 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
             .limit(1);
         return context.json({ error: 'This album has already been added.', albumId: existing.id }, 409);
     }
-    return context.json(savedAlbum, 201);
+    return context.json(toAlbumDto(savedAlbum.album, savedAlbum.tracks, await findArtistNames()), 201);
 });
 
 app.patch('/:id', idParams(['id'], 'Album not found.'), jsonBody(albumUpdateSchema, 'Please provide valid album details.'), async (context) => {
@@ -280,7 +295,7 @@ app.patch('/:id', idParams(['id'], 'Album not found.'), jsonBody(albumUpdateSche
         return context.json({ error: 'Album not found.' }, 404);
     }
 
-    return context.json(toAlbumDto(updatedAlbum, await findAlbumTracks(id)));
+    return context.json(toAlbumDto(updatedAlbum, await findAlbumTracks(id), await findArtistNames()));
 });
 
 app.delete('/:id', idParams(['id'], 'Album not found.'), async (context) => {

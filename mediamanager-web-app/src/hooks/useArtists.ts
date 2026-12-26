@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
     createMusicArtist,
     createYouTubeChannel,
@@ -21,11 +21,19 @@ export function useArtists(options: { throwOnError?: boolean } = {}) {
     });
 }
 
+// Albums without a saved artist find theirs by its name.
+function invalidateArtistsAndAlbums(queryClient: QueryClient) {
+    return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.albums }),
+    ]);
+}
+
 export function useCreateMusicArtist() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createMusicArtist,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
+        onSuccess: () => invalidateArtistsAndAlbums(queryClient),
     });
 }
 
@@ -33,7 +41,7 @@ export function useUpdateArtist() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: updateArtist,
-        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
+        onSuccess: () => invalidateArtistsAndAlbums(queryClient),
     });
 }
 

@@ -1,11 +1,10 @@
 import { RewatchBadge } from "@/components/common/rewatch-badge";
 import { formatGermanDay } from "@/lib/format-date";
-import { lastWatchedAt } from "@/lib/seen-videos";
 import type { VideoDto } from "@/types/types";
 
 /** "25.12.2026", or "[3x] last on 25.12.2026" once it was watched again. */
-export function WatchedInfo({ video }: { video: Pick<VideoDto, "status" | "watchedAt" | "rewatches"> }) {
-    const lastTime = lastWatchedAt(video);
+export function WatchedInfo({ video }: { video: Pick<VideoDto, "lastWatchedAt" | "rewatches"> }) {
+    const lastTime = video.lastWatchedAt;
     if (lastTime === null) {
         return null;
     }

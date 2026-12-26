@@ -1,19 +1,5 @@
 import type { VideoDto } from "@/types/types";
 
-/** Watched and archived both mean "seen" (ADR 0034). */
-export function isSeen(video: Pick<VideoDto, "status">): boolean {
-    return video.status === "watched" || video.status === "archived";
-}
-
-/** The last time a video was seen (ADR 0039). Null when it was not seen yet, or once at an unknown time (before ADR 0033). */
-export function lastWatchedAt(video: Pick<VideoDto, "status" | "watchedAt" | "rewatches">): string | null {
-    if (!isSeen(video)) {
-        return null;
-    }
-    // The backend sends the oldest first.
-    return video.rewatches.at(-1)?.watchedAt ?? video.watchedAt;
-}
-
 /**
  * The average of the rated videos (or songs) with one decimal; null when none is rated. Only for lists
  * the app puts together itself (filters, years, keywords): the overall ratings of artists and channels

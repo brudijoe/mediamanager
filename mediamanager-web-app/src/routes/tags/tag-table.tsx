@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useKeywords } from "@/hooks/useKeywords";
 import { useVideos } from "@/hooks/useVideos";
-import { isSeen, tagRating } from "@/lib/seen-videos";
+import { tagRating } from "@/lib/average-rating";
 import type { TagGroupInfo } from "@/lib/tag-groups";
 import { tagGroupLooks } from "./tag-group-looks";
 import { TagRow } from "./tag-row";
@@ -58,7 +58,7 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
         .filter((tag) => tag.groups.includes(group.value))
         .map((tag) => {
             const usage = tagUsage(tag, group.value, videos);
-            return { ...tag, videoCount: usage.videos.length, highlightCount: usage.highlights.length, rating: tagRating(usage.videos.filter(isSeen)) };
+            return { ...tag, videoCount: usage.videos.length, highlightCount: usage.highlights.length, rating: tagRating(usage.videos.filter((video) => video.isSeen)) };
         });
     if (tags.length === 0) {
         return <EmptyState {...tagGroupLooks[group.value]} title={`No ${group.plural} yet`} />;

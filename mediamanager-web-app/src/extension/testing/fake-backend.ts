@@ -214,7 +214,9 @@ export function createVideo(overrides: Partial<Video> = {}): Video {
         members: [],
         highlights: [],
         framesBlocked: false,
+        isSeen: false,
         watchedAt: null,
+        lastWatchedAt: null,
         rewatches: [],
         createdAt: "2026-12-19T10:00:00.000Z",
         updatedAt: "2026-12-19T10:00:00.000Z",
@@ -250,6 +252,7 @@ export function createArtist(id: number, name: string, members: { id: number; na
             otherGroups: [],
         })),
         youtubeChannels: [],
+        contractEnd: null,
         videoRating: null,
         musicRating: null,
     };

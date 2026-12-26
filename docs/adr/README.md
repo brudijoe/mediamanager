@@ -49,6 +49,7 @@ choice is not undone by accident.
 | [0041](./0041-overall-ratings-from-the-backend.md) | Overall ratings come from the backend, but are not stored | 2026-12-25 |
 | [0042](./0042-imported-songs-from-the-pc.md) | Songs from the PC are marked as "Imported" until they are rated | 2026-12-26 |
 | [0043](./0043-artists-saved-only-for-their-music.md) | Artists can be saved only for their music | 2026-12-26 |
+| [0044](./0044-derived-values-from-the-backend.md) | Values derived from saved data come from the backend | 2026-12-26 |
 
 ## Adding a record
 

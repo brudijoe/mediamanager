@@ -1,5 +1,4 @@
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { contractEndLabel } from "@/lib/contract-end";
 
 /** "24", or "9 · 4 former". Changed on the members page, not in "Edit artist". */
 export function memberFact(artist: Pick<ArtistWithMembersDto, "members">): string {
@@ -19,7 +18,7 @@ export function countArtistDetails(artist: ArtistWithMembersDto): number {
     if (!artist.isMusicOnly) {
         count += 1;
     }
-    if (contractEndLabel(artist) !== null) {
+    if (artist.contractEnd !== null) {
         count += 1;
     }
     return count;

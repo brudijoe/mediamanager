@@ -2,7 +2,6 @@ import { Link } from "react-router";
 import type { OtherGroupDto } from "@/api/artists";
 import { Badge } from "@/components/ui/badge";
 import { memberPath } from "@/lib/slug";
-import { getOtherGroupLabel, isPastGroup } from "./other-group-label";
 
 type OtherGroupsProps = {
     otherGroups: OtherGroupDto[];
@@ -19,10 +18,11 @@ export function OtherGroups({ otherGroups, withVideos = false }: OtherGroupsProp
     return (
         <ul aria-label="Other groups" className="flex flex-wrap gap-1">
             {otherGroups.map((group) => {
-                const label = getOtherGroupLabel(group);
-                // Current groups stand out; past ones are only outlined.
+                // Current groups stand out; past ones are only outlined, e.g. "ex IZ*ONE".
+                let label = group.artistName;
                 let variant: "secondary" | "outline" = "secondary";
-                if (isPastGroup(group)) {
+                if (group.isPast) {
+                    label = `ex ${group.artistName}`;
                     variant = "outline";
                 }
 

@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { useVideos } from "@/hooks/useVideos";
 import { ARTIST_GENDER_ITEMS } from "@/lib/artist-gender";
 import { ARTIST_TYPE_ITEMS } from "@/lib/artist-type";
-import { contractEndLabel } from "@/lib/contract-end";
+import { contractEndLabel } from "@/lib/contract-end-label";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath, artistSearchPath, slugify } from "@/lib/slug";
 import { ArtistRatings } from "../artist-ratings";
@@ -45,7 +45,6 @@ export function ArtistDetailsPage() {
     if (artist.videoRating === null && artist.musicRating === null) {
         ratings = "—";
     }
-    const contractEnd = contractEndLabel(artist);
     let status = <Badge>Active</Badge>;
     if (artist.status === "disbanded") {
         status = <Badge variant="secondary">Disbanded</Badge>;
@@ -67,7 +66,7 @@ export function ArtistDetailsPage() {
                 <DetailRow label="Gender">{genderLabel}</DetailRow>
                 <DetailRow label="Status">{status}</DetailRow>
                 {!artist.isMusicOnly && <DetailRow label="Members">{memberFact(artist)}</DetailRow>}
-                {contractEnd && <DetailRow label="Contract end">{contractEnd}</DetailRow>}
+                {artist.contractEnd && <DetailRow label="Contract end">{contractEndLabel(artist.contractEnd)}</DetailRow>}
             </FactsCard>
             <VideoInsights
                 name={artist.name}

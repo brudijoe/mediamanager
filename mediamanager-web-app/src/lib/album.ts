@@ -1,7 +1,5 @@
 import type { AlbumDto, AlbumStatus, AlbumTrackDto, ReleaseType } from "@/types/types";
-import type { ArtistWithMembersDto } from "@/api/artists";
 import { formatGermanDate } from "@/lib/format-date";
-import { slugify } from "@/lib/slug";
 
 export const albumStatusLabels: Record<AlbumStatus, string> = {
     "to-listen": "To-Listen",
@@ -80,22 +78,6 @@ export function listenedAlbumsOf(albums: AlbumDto[], artistId: number): AlbumDto
 /** All songs of these albums, e.g. for the average: every song counts the same, so a single does not weigh as much as a whole album. */
 export function songsOf(albums: AlbumDto[]): AlbumTrackDto[] {
     return albums.flatMap((album) => album.tracks);
-}
-
-/**
- * The saved artist of an album. Albums get their artist only when they are listened (or
- * imported from an artist page), so until then the name from YouTube Music has to match:
- * compared like in the URL, so "YVES" finds "Yves".
- */
-export function findAlbumArtist<Artist extends Pick<ArtistWithMembersDto, "id" | "name">>(
-    album: Pick<AlbumDto, "artistId" | "artistName">,
-    artists: Artist[],
-): Artist | undefined {
-    if (album.artistId !== null) {
-        return artists.find((artist) => artist.id === album.artistId);
-    }
-    const albumSlug = slugify(album.artistName);
-    return artists.find((artist) => slugify(artist.name) === albumSlug);
 }
 
 // Albums without an exact date only know their year, so they sort as if released on January 1st.

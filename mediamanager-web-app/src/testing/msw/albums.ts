@@ -1,6 +1,5 @@
-import { makeAlbum } from "@/testing/album-fixtures";
+import { isStillImported, makeAlbum } from "@/testing/album-fixtures";
 import type { AlbumDto, ReleaseDto } from "@/types/types";
-import { isStillImported } from "@/testing/album-fixtures";
 import { http } from "./http";
 
 /**
@@ -40,6 +39,7 @@ export function createAlbumBackend(initialAlbums: AlbumDto[]) {
 
             const changes = await request.json();
             const updated = { ...album, ...changes };
+            updated.matchedArtistId = updated.artistId ?? album.matchedArtistId;
             // Like the backend: the year follows a new exact date.
             if (changes.releaseDate) {
                 updated.releaseYear = Number(changes.releaseDate.slice(0, 4));

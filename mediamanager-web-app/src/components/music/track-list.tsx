@@ -22,7 +22,7 @@ function MusicVideoMark() {
 }
 
 type TrackListProps = {
-    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "artistId" | "artistName">;
+    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "matchedArtistId" | "artistName">;
 };
 
 // Tighter than shadcn's cells, so the title keeps enough room on a phone.

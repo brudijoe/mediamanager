@@ -4,7 +4,7 @@ import { averageRating } from './average-rating.js';
 
 const rated = (ratings: Array<number | null>) => ratings.map((rating) => ({ rating }));
 
-// The same examples as in the app's src/lib/seen-videos.test.ts, so both round alike (ADR 0041).
+// The same examples as in the app's src/lib/average-rating.test.ts, so both round alike (ADR 0041).
 describe('averageRating', () => {
     it('is null while nothing is rated', () => {
         assert.equal(averageRating([]), null);

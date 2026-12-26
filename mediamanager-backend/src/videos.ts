@@ -13,6 +13,7 @@ import {
     videoHighlightsTable,
     videoRewatchesTable,
 } from './db/schema.js';
+import { isSeen, lastWatchedAt } from './lib/seen-videos.js';
 import {
     getYouTubeThumbnailUrl,
     getYouTubeTimestampSeconds,
@@ -189,12 +190,6 @@ async function fetchVideoMetadata(
     };
 }
 
-// Both mean "seen": watched videos join the artist's collection, archived ones are only
-// kept for looking back on a year (ADR 0034).
-function isSeen(status: string): boolean {
-    return status === 'watched' || status === 'archived';
-}
-
 type VideoRow = typeof videosTable.$inferSelect;
 
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
@@ -241,17 +236,18 @@ async function toVideoDtos(videos: VideoRow[]) {
                         artistName: artistsById.get(member.artistId)?.name ?? null,
                     })),
             }));
+        const videoRewatches = rewatches.filter((rewatch) => rewatch.videoId === video.id);
         return addThumbnail({
             ...video,
+            isSeen: isSeen(video.status),
+            lastWatchedAt: lastWatchedAt(video, videoRewatches),
             positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
             durationSeconds: video.durationSeconds ?? null,
             artistName: artist?.name ?? null,
             entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,
             highlights: videoHighlights,
-            rewatches: rewatches
-                .filter((rewatch) => rewatch.videoId === video.id)
-                .map((rewatch) => ({ id: rewatch.id, watchedAt: rewatch.watchedAt })),
+            rewatches: videoRewatches.map((rewatch) => ({ id: rewatch.id, watchedAt: rewatch.watchedAt })),
         });
     });
 }

@@ -2,6 +2,7 @@ import { addDays, differenceInMilliseconds, isAfter, set } from 'date-fns';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { videosTable } from '../db/schema.js';
+import { isSeen } from './seen-videos.js';
 import { sendNotification } from './notify.js';
 import { hasEnglishSubtitlesInTitle, needsSubtitles } from './title-subtitles.js';
 import { fetchYouTubeVideoInfo, YouTubeRateLimitError } from './youtube-video-info.js';
@@ -110,7 +111,7 @@ export function needsSubtitleCheck(video: {
     englishSubtitles: boolean | null;
     title: string | null;
 }): boolean {
-    if (video.status === 'watched' || video.status === 'archived') {
+    if (isSeen(video.status)) {
         return false;
     }
     if (video.englishSubtitles === true) {

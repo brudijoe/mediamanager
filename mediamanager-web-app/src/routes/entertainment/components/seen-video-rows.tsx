@@ -2,7 +2,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { countLabel } from "@/lib/count-label";
 import { entertainmentVideoPath } from "@/lib/entertainment-paths";
-import { averageRating } from "@/lib/seen-videos";
+import { averageRating } from "@/lib/average-rating";
 import { VideoRowList } from "@/routes/artists/components/videos/video-row-list";
 import type { VideoDto } from "@/types/types";
 import { topicsOf, useTopicNames } from "../topics";

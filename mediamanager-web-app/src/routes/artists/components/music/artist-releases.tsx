@@ -17,7 +17,7 @@ import {
     songCountLabel,
     songsOf,
 } from "@/lib/album";
-import { averageRating } from "@/lib/seen-videos";
+import { averageRating } from "@/lib/average-rating";
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 

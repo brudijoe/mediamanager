@@ -34,11 +34,21 @@ export const testVideo: VideoDto = {
     }],
     highlights: [],
     framesBlocked: false,
+    isSeen: false,
     watchedAt: null,
+    lastWatchedAt: null,
     rewatches: [],
     createdAt: "2026-01-01T00:00:00.000Z",
     updatedAt: "2026-01-01T00:00:00.000Z",
 };
+
+/** The values the backend derives from the status and the rewatches (ADR 0044). */
+export function withSeenValues(video: VideoDto): VideoDto {
+    if (video.status !== "watched" && video.status !== "archived") {
+        return { ...video, isSeen: false, lastWatchedAt: null };
+    }
+    return { ...video, isSeen: true, lastWatchedAt: video.rewatches.at(-1)?.watchedAt ?? video.watchedAt };
+}
 
 /** A highlight of `testVideo` without members, keywords and picture, unless overridden. */
 export function makeHighlight(overrides: Partial<VideoHighlightDto> = {}): VideoHighlightDto {

@@ -3,18 +3,17 @@ import { Link } from "react-router";
 import { cn } from "cn";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useArtists } from "@/hooks/useArtists";
-import { findAlbumArtist } from "@/lib/album";
 import { artistPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-type AlbumArtistSource = Pick<AlbumDto, "artistId" | "artistName">;
+type AlbumArtistSource = Pick<AlbumDto, "matchedArtistId" | "artistName">;
 
 /** The saved artist of an album, or undefined while none matches (or the list failed to load). */
 function useAlbumArtist(album: AlbumArtistSource) {
     // Only an extra: if the artists cannot be loaded, the name from YouTube Music still shows,
     // so no error is needed here and the album stays usable.
     const { data: artists = [] } = useArtists({ throwOnError: false });
-    return findAlbumArtist(album, artists);
+    return artists.find((artist) => artist.id === album.matchedArtistId);
 }
 
 const artistLinkClassName =

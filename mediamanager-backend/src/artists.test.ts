@@ -153,11 +153,32 @@ describe('listing artists', () => {
         assert.deepEqual(findMemberResult(wonyoung.id).otherGroups, [{
             artistId: izone.id,
             artistName: 'IZ*ONE',
-            artistStatus: 'disbanded',
             memberName: 'Wonyoung',
-            memberStatus: 'active',
+            isPast: true,
         }]);
         assert.deepEqual(findMemberResult(gaeul.id).otherGroups, []);
+    });
+
+    it('calls another group past when it disbanded or the idol left it', async () => {
+        const idol = await addIdol('HeeJin');
+        const artms = await addArtist({ name: 'ARTMS' });
+        const loona = await addArtist({ name: 'LOONA' });
+        await addMember(artms.id, { name: 'HeeJin', idolId: idol.id });
+        await addMember(loona.id, { name: 'HeeJin', idolId: idol.id, status: 'former' });
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        const isPastOf = (id: number) => artists.find((item: { id: number }) => item.id === id).members[0].otherGroups[0].isPast;
+        assert.equal(isPastOf(artms.id), true);
+        assert.equal(isPastOf(loona.id), false);
+    });
+
+    it('estimates the end of the contract', async () => {
+        await addArtist({ debutDate: '2015-10-20' });
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        assert.deepEqual(artists[0].contractEnd, { date: '2022-10-20', likelyRenewed: true });
     });
 });
 
