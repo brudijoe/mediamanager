@@ -1,6 +1,6 @@
 # 0043: Artists can be saved only for their music
 
-- **Status:** Accepted
+- **Status:** Accepted; the artists page shows them by default since [0045](./0045-music-only-artists-shown-with-the-others.md)
 - **Date:** 2026-12-26
 
 ## Context

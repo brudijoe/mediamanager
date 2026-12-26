@@ -50,6 +50,7 @@ choice is not undone by accident.
 | [0042](./0042-imported-songs-from-the-pc.md) | Songs from the PC are marked as "Imported" until they are rated | 2026-12-26 |
 | [0043](./0043-artists-saved-only-for-their-music.md) | Artists can be saved only for their music | 2026-12-26 |
 | [0044](./0044-derived-values-from-the-backend.md) | Values derived from saved data come from the backend | 2026-12-26 |
+| [0045](./0045-music-only-artists-shown-with-the-others.md) | Artists saved only for their music are shown with the others | 2026-12-26 |
 
 ## Adding a record
 

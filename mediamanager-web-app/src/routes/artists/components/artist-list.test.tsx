@@ -68,7 +68,7 @@ describe("ArtistList", () => {
     ]);
   });
 
-  test("shows the number of listened releases, also when it is 0", async ({ worker }) => {
+  test("shows the number of videos and listened releases, but no 0", async ({ worker }) => {
     startBackend(worker, [
       makeAlbum({ id: 1, artistId: 2, status: "listened" }),
       makeAlbum({ id: 2, artistId: 2, status: "listened" }),
@@ -77,7 +77,7 @@ describe("ArtistList", () => {
     ]);
     renderWithQueryClient(
       <MemoryRouter>
-        <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa")]} />
+        <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa"), artist(4, "Kep1er")]} />
       </MemoryRouter>
     );
 
@@ -87,7 +87,8 @@ describe("ArtistList", () => {
     expect(await within(triples).findByText("2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
-    expect(within(aespa).getByText("0 releases")).toBeInTheDocument();
+    expect(aespa).not.toHaveTextContent("release");
+    expect(screen.getByRole("link", { name: "Open Kep1er" })).not.toHaveTextContent("video");
   });
 
   test("shows the average rating of the videos and of the music, only when there is one", async ({ worker }) => {
@@ -177,7 +178,7 @@ describe("ArtistList", () => {
       </MemoryRouter>,
     );
 
-    const card = screen.getByRole("link", { name: "Open MAJORS" });
+    const card = screen.getByRole("link", { name: "Open MAJORS (music only)" });
     await waitFor(() => expect(card).toHaveTextContent("1 release"));
     expect(card).not.toHaveTextContent("video");
     expect(card).not.toHaveTextContent("member");

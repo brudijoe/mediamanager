@@ -14,7 +14,6 @@ import { useSearchParam } from "./search-param";
 export function ArtistBrowser() {
   // All genders and types are on at first; turning one off hides it. Disbanded groups are rarely
   // the focus, so they stay hidden until asked for; then only they are shown, which keeps both lists short.
-  // Artists saved only for their music are hidden the same way, but the search finds them, too.
   const {
     visibleGenders,
     visibleTypes,
@@ -39,15 +38,10 @@ export function ArtistBrowser() {
       return false;
     }
     const isDisbanded = artist.status === "disbanded";
-    if (showDisbanded && !isDisbanded) {
+    if (isDisbanded !== showDisbanded) {
       return false;
     }
-    if (artist.isMusicOnly) {
-      // Many of them are disbanded, so that alone does not hide them here.
-      if (!showMusicOnly && normalizedSearch === "") {
-        return false;
-      }
-    } else if (showMusicOnly || isDisbanded !== showDisbanded) {
+    if (showMusicOnly && !artist.isMusicOnly) {
       return false;
     }
     return artist.name.toLocaleLowerCase().includes(normalizedSearch);

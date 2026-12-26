@@ -1,4 +1,4 @@
-import { Users } from "lucide-react";
+import { Music, Users } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
@@ -71,16 +71,17 @@ export function ArtistList({ artists }: ArtistListProps) {
         <SectionCard
           key={artist.id}
           to={artistPath(artist.name)}
-          linkLabel={`Open ${artist.name}`}
+          linkLabel={artist.isMusicOnly ? `Open ${artist.name} (music only)` : `Open ${artist.name}`}
+          labelIcon={artist.isMusicOnly && <Music aria-hidden="true" className="size-4 text-section-music" />}
           // The official channel's picture makes an artist quicker to spot than its name.
           picture={<ProfilePicture imageFile={artist.imageFile} name={artist.name} placeholderIcon={Users} className="size-16" />}
           label={artist.name}
           meta={
             <MetaLine
               items={[
-                // "0 videos" says nothing about an artist that is only saved for its music.
-                (videoCount > 0 || !artist.isMusicOnly) && videoCountLabel(videoCount),
-                releaseCountLabel(releaseCount),
+                // "0 videos" and "0 releases" say nothing, and most artists have only one of both.
+                videoCount > 0 && videoCountLabel(videoCount),
+                releaseCount > 0 && releaseCountLabel(releaseCount),
                 // A solo artist is their own only member, so the count says nothing.
                 artist.type !== "solo" && !artist.isMusicOnly && memberCountLabel(artist.members.length),
               ]}

@@ -101,31 +101,23 @@ describe("ArtistBrowser", () => {
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 
-    test("hides artists saved only for their music until the filter asks for them, then also disbanded ones", async ({ worker }) => {
+    test("shows artists saved only for their music with the others, and only them when that filter is on", async ({ worker }) => {
         const { user } = renderBrowser(worker);
-        await screen.findByRole("link", { name: "Open tripleS" });
-        expect(screen.queryByRole("link", { name: "Open Effie" })).not.toBeInTheDocument();
+        expect(await screen.findByRole("link", { name: "Open Effie (music only)" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open tripleS" })).toBeInTheDocument();
+        // Disbanded like IZ*ONE.
+        expect(screen.queryByRole("link", { name: "Open MAJORS (music only)" })).not.toBeInTheDocument();
 
         await chooseFilter(user, "Music only");
 
-        expect(screen.getByRole("link", { name: "Open Effie" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open Effie (music only)" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
 
         await user.click(screen.getByRole("menuitemcheckbox", { name: "Only disbanded" }));
 
-        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "Open Effie" })).not.toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open MAJORS (music only)" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open Effie (music only)" })).not.toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open IZ*ONE" })).not.toBeInTheDocument();
-    });
-
-    test("finds an artist saved only for its music with the search", async ({ worker }) => {
-        const { user } = renderBrowser(worker);
-        await screen.findByRole("link", { name: "Open tripleS" });
-
-        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "major");
-
-        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
     });
 
     test("shows artists of all genders in one list", async ({ worker }) => {

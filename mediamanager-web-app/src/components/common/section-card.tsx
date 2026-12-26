@@ -14,6 +14,8 @@ type SectionCardProps = {
     /** Shown instead of an icon, e.g. the artist's picture on the card that opens the details. */
     picture?: ReactNode;
     label: string;
+    /** A small icon right of the name that marks a special kind, e.g. the note of an artist saved only for its music. */
+    labelIcon?: ReactNode;
     /** Counts below the name, only text, e.g. "43 videos · 12 highlights". Empty ("") while they load, so no wrong 0 flashes. */
     meta?: ReactNode;
     to: string;
@@ -29,7 +31,7 @@ type SectionCardProps = {
  * a short info line beside it, then the badges. The picture is as high as these three lines, so cards with
  * and without badges have the same height.
  */
-export function SectionCard({ icon: Icon, color, picture, label, meta, to, linkLabel, children }: SectionCardProps) {
+export function SectionCard({ icon: Icon, color, picture, label, labelIcon, meta, to, linkLabel, children }: SectionCardProps) {
     let iconClassName = "bg-muted text-muted-foreground";
     if (color) {
         iconClassName = sectionIconClassNames[color];
@@ -52,7 +54,10 @@ export function SectionCard({ icon: Icon, color, picture, label, meta, to, linkL
                     )}
                     {/* div, not span: the children may be a list. */}
                     <div className="min-w-0 flex-1">
-                        <span className="block font-semibold leading-snug break-words">{label}</span>
+                        <span className="block font-semibold leading-snug break-words">
+                            {label}
+                            {labelIcon && <span className="ml-1.5 inline-block align-[-0.125em]">{labelIcon}</span>}
+                        </span>
                         {/* min-h keeps the card at the same height while the counts load. */}
                         {meta !== undefined && <span className="block min-h-5 text-sm break-words text-muted-foreground">{meta}</span>}
                         <div className="mt-1 flex flex-wrap gap-1 empty:hidden">{children}</div>

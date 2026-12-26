@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend, music-only artists shown with the others). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -262,8 +262,8 @@ old code.
   (full width, below the last item or its empty state) and inside the page's
   empty state when nothing is open. Artists put gender and type into
   "Filters", next to "Only disbanded" and "Music only" (`isMusicOnly`, stored at
-  the artist, ADR 0043: never conclude it from missing members; hidden otherwise, but the search finds
-  them; "Add artist" adds only these, from a YouTube Music link); they and the search live in the URL, so "Back" from an artist
+  the artist, ADR 0043: never conclude it from missing members; by default they are
+  shown with the others, ADR 0045; "Add artist" adds only these, from a YouTube Music link); they and the search live in the URL, so "Back" from an artist
   keeps them. Never put filters
   or actions left next to the search, and no switches in the row: a filter
   goes into the "Filters" menu. Action = `Button` with a lucide
@@ -407,6 +407,8 @@ old code.
   An artist's card shows the averages of the videos and the music below the info
   line (`ArtistRatings`: `RatingBadge`s with the camera or the note, `kind`); an
   Entertainment channel's card does the same, its topics right of the rating.
+  Its info line leaves out "0 videos" and "0 releases", and an artist saved only for
+  its music has a teal note right of the name (`labelIcon`).
 - **Artist and member pages** show the name and picture on an
   `SectionCard` from `@/components/common/section-card` (round 64px picture, name, "N details"; `sr-only` h1)
   that opens their details page (`artistPath(name, "details")`,
