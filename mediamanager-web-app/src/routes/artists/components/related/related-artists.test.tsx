@@ -26,6 +26,8 @@ function artist(
         isMusicOnly: false,
         imageFile: null,
         contractEnd: null,
+        videoCount: 0,
+        releaseCount: 0,
         videoRating: null,
         musicRating: null,
     };

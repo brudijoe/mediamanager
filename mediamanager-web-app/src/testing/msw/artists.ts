@@ -16,6 +16,8 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
         contractEnd: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
+        videoCount: 0,
+        releaseCount: 0,
         videoRating: null,
         musicRating: null,
         members: [],

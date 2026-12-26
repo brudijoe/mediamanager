@@ -12,7 +12,7 @@ import {
     updateVideoDetails,
 } from "@/api/videos";
 
-// Artists and channels of Entertainment carry the average rating of their videos (ADR 0041).
+// Artists and channels of Entertainment carry the average rating of their videos (ADR 0041), artists also their number (ADR 0049).
 function invalidateVideosKeywordsAndRatings(queryClient: QueryClient) {
     return Promise.all([
         invalidateVideosAndKeywords(queryClient),

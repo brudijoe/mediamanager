@@ -254,6 +254,8 @@ export function createArtist(id: number, name: string, members: { id: number; na
         })),
         youtubeChannels: [],
         contractEnd: null,
+        videoCount: 0,
+        releaseCount: 0,
         videoRating: null,
         musicRating: null,
     };

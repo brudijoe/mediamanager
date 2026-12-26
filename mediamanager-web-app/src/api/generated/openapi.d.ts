@@ -732,6 +732,10 @@ export interface components {
             } | null;
             /** @description Picture of the artist's official channel, else of its music channel; null without one. */
             imageFile: string | null;
+            /** @description Number of the artist's watched videos, with or without a rating (ADR 0049). */
+            videoCount: number;
+            /** @description Number of the artist's listened albums, EPs and singles (ADR 0049). */
+            releaseCount: number;
             /** @description Average rating of the artist's watched videos, rounded to one decimal; null if none is rated. */
             videoRating: number | null;
             /** @description Average rating of all songs of the artist's listened albums (each song counts the same), rounded to one decimal; null if none is rated. */

@@ -1,13 +1,11 @@
-import { screen, waitFor } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
 import { describe, expect } from "vitest";
 import type { UserEvent } from "@testing-library/user-event";
-import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
-import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistBrowser } from "./artist-browser";
@@ -25,11 +23,7 @@ const testArtists = [
 ];
 
 function startBackend(worker: SetupWorker) {
-    worker.use(
-        ...createArtistBackend(testArtists).handlers,
-        ...createVideoBackend([]).handlers,
-        ...createAlbumBackend([]).handlers,
-    );
+    worker.use(...createArtistBackend(testArtists).handlers);
 }
 
 function renderBrowser(worker: SetupWorker) {
@@ -197,16 +191,5 @@ describe("ArtistBrowser", () => {
 
         expect(await screen.findByRole("status", { name: "Loading artists" })).toBeInTheDocument();
         expect(screen.queryByText("No artists yet")).not.toBeInTheDocument();
-    });
-
-    test.for(["/videos", "/albums"] as const)("keeps the loading cards until %s are loaded, so the artists do not jump", async (path, { worker }) => {
-        startBackend(worker);
-        worker.use(http.get(path, () => delay("infinite")));
-        const { queryClient } = renderBrowserOnly();
-
-        // Only the held back list is still loading, so the artists are there.
-        await waitFor(() => expect(queryClient.isFetching()).toBe(1));
-        expect(screen.getByRole("status", { name: "Loading artists" })).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 });

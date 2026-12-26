@@ -5,62 +5,37 @@ import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { artistPath } from "@/lib/slug";
-import { useVideos } from "@/hooks/useVideos";
-import { useAlbums } from "@/hooks/useAlbums";
-import { listenedAlbumsOf, releaseCountLabel } from "@/lib/album";
+import { countLabel } from "@/lib/count-label";
 import { ArtistRatings } from "./artist-ratings";
-import { watchedVideosOf } from "./videos/watched-videos";
 
 type ArtistListProps = {
   artists: ArtistWithMembersDto[];
 };
 
-type ArtistWithVideoCount = {
-  artist: ArtistWithMembersDto;
-  videoCount: number;
-  releaseCount: number;
-};
-
 // Favorite artists usually have the most videos, so they come first.
 // Ties (including 0 videos) fall back to alphabetical order.
 function sortByVideoCountThenName(
-  a: ArtistWithVideoCount,
-  b: ArtistWithVideoCount
+  a: ArtistWithMembersDto,
+  b: ArtistWithMembersDto
 ): number {
   if (a.videoCount !== b.videoCount) {
     return b.videoCount - a.videoCount;
   }
-  return a.artist.name.localeCompare(b.artist.name, undefined, {
+  return a.name.localeCompare(b.name, undefined, {
     sensitivity: "base",
   });
 }
 
-function videoCountLabel(count: number) {
-  if (count === 1) {
-    return "1 video";
-  }
-  return `${count} videos`;
-}
-
 export function ArtistList({ artists }: ArtistListProps) {
-  const { data: videos = [] } = useVideos();
-  const { data: albums = [] } = useAlbums();
-
   if (artists.length === 0) {
     return <EmptyState icon={Users} color="members" title="No artists yet" />;
   }
 
-  const sortedArtists = artists
-    .map((artist) => ({
-      artist,
-      videoCount: watchedVideosOf(videos, artist.id).length,
-      releaseCount: listenedAlbumsOf(albums, artist.id).length,
-    }))
-    .sort(sortByVideoCountThenName);
+  const sortedArtists = [...artists].sort(sortByVideoCountThenName);
 
   return (
     <SectionCardGrid label="Artists">
-      {sortedArtists.map(({ artist, videoCount, releaseCount }) => (
+      {sortedArtists.map((artist) => (
         <SectionCard
           key={artist.id}
           to={artistPath(artist.name)}
@@ -73,8 +48,8 @@ export function ArtistList({ artists }: ArtistListProps) {
             <MetaLine
               items={[
                 // "0 videos" and "0 releases" say nothing, and most artists have only one of both.
-                videoCount > 0 && videoCountLabel(videoCount),
-                releaseCount > 0 && releaseCountLabel(releaseCount),
+                artist.videoCount > 0 && countLabel(artist.videoCount, "video", "videos"),
+                artist.releaseCount > 0 && countLabel(artist.releaseCount, "release", "releases"),
               ]}
             />
           }

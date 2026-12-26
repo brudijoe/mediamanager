@@ -1770,8 +1770,9 @@ components:
         - type: object
           required:
             - members
-            - highlights
             - youtubeChannels
+            - videoCount
+            - releaseCount
             - videoRating
             - musicRating
             - imageFile
@@ -1797,6 +1798,14 @@ components:
               type: string
               nullable: true
               description: Picture of the artist's official channel, else of its music channel; null without one.
+            videoCount:
+              type: integer
+              minimum: 0
+              description: Number of the artist's watched videos, with or without a rating (ADR 0049).
+            releaseCount:
+              type: integer
+              minimum: 0
+              description: Number of the artist's listened albums, EPs and singles (ADR 0049).
             videoRating:
               type: number
               nullable: true

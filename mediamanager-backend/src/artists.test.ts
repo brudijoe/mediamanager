@@ -96,6 +96,30 @@ describe('listing artists', () => {
         assert.equal(imageFileOf(aespa.id), null);
     });
 
+    it('counts the watched videos and the listened releases', async () => {
+        const triples = await addArtist();
+        const aespa = await addArtist({ name: 'aespa' });
+        await testDb.insert(videosTable).values([
+            { url: 'https://www.youtube.com/watch?v=1', artistId: triples.id, status: 'watched', rating: 9 },
+            // Counts without a rating, too.
+            { url: 'https://www.youtube.com/watch?v=2', artistId: triples.id, status: 'watched' },
+            { url: 'https://www.youtube.com/watch?v=3', artistId: triples.id, status: 'watching' },
+            { url: 'https://www.youtube.com/watch?v=4', artistId: triples.id, status: 'archived' },
+        ]);
+        const album = { artistId: triples.id, artistName: 'tripleS', title: 'Album', type: 'album', releaseYear: 2026 };
+        await testDb.insert(albumsTable).values([
+            { ...album, youtubeBrowseId: 'MPREb_1', status: 'listened' },
+            { ...album, youtubeBrowseId: 'MPREb_2', status: 'listening' },
+        ]);
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        assert.deepEqual(
+            artists.map((artist: { id: number; videoCount: number; releaseCount: number }) => [artist.id, artist.videoCount, artist.releaseCount]),
+            [[aespa.id, 0, 0], [triples.id, 2, 1]],
+        );
+    });
+
     it('averages the ratings of the watched videos', async () => {
         const triples = await addArtist();
         const aespa = await addArtist({ name: 'aespa' });

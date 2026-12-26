@@ -20,7 +20,6 @@ import { VideoDetailPage } from "../videos/video-detail-page";
 import type { ArtistWithMembersDto, MemberWithGroupsDto } from "@/api/artists";
 import { queryKeys } from "@/hooks/query-keys";
 import { testVideo } from "@/testing/video-fixtures";
-import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
@@ -28,7 +27,7 @@ import { createVideoBackend } from "@/testing/msw/videos";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { AlbumDto, VideoDto, VideoHighlightDto } from "@/types/types";
+import type { VideoDto, VideoHighlightDto } from "@/types/types";
 
 type VideoMemberDto = VideoDto["members"][number];
 
@@ -85,10 +84,10 @@ function highlight(overrides: Partial<VideoHighlightDto> & Pick<VideoHighlightDt
 
 function startBackend(
     worker: SetupWorker,
-    { artists = [tripleS], videos = [], albums = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[]; albums?: AlbumDto[] } = {},
+    { artists = [tripleS], videos = [] }: { artists?: ArtistWithMembersDto[]; videos?: VideoDto[] } = {},
 ) {
     const artistBackend = createArtistBackend(artists);
-    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers, ...createKeywordBackend([]).handlers);
+    worker.use(...artistBackend.handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend([]).handlers, ...createKeywordBackend([]).handlers);
     return artistBackend;
 }
 
@@ -660,9 +659,12 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByText("No highlights from 2020")).toBeInTheDocument();
     });
 
-    test("counts the watched videos, listened releases, channels and members on the cards", async ({ worker }) => {
+    test("shows the counts of videos, highlights, releases, channels and members on the cards", async ({ worker }) => {
         const artist = makeArtist({
             ...tripleS,
+            // The backend counts them (ADR 0049).
+            videoCount: 2,
+            releaseCount: 1,
             youtubeChannels: [makeChannel({ id: 1 }), makeChannel({ id: 2 })],
             members: [member({ id: 1, name: "SeoYeon" }), member({ id: 2, name: "HyeRin" }), member({ id: 3, name: "JiWoo", status: "former" })],
         });
@@ -670,15 +672,7 @@ describe("ArtistDetailLayout", () => {
             artists: [artist],
             videos: [
                 video({ id: 1, artistId: 1, status: "watched", highlights: [highlight({ id: 1, videoId: 1, description: "One" })] }),
-                video({ id: 2, artistId: 1, status: "watched" }),
-                // Still on the videos page, not on the artist page; its highlight counts.
                 video({ id: 3, artistId: 1, status: "watching", highlights: [highlight({ id: 2, videoId: 3, description: "Two" })] }),
-                video({ id: 4, artistId: 2, status: "watched" }),
-            ],
-            albums: [
-                makeAlbum({ id: 1, artistId: 1, status: "listened" }),
-                // Still on the music page, not on the artist page.
-                makeAlbum({ id: 2, artistId: 1, status: "listening" }),
             ],
         });
         await renderRoute("/artists/triples");
@@ -706,19 +700,17 @@ describe("ArtistDetailLayout", () => {
     test("shows no video or member cards for an artist saved only for its music", async ({ worker }) => {
         startBackend(worker, {
             // With its members: they stay saved, only their card is hidden (ADR 0048).
-            artists: [{ ...tripleS, isMusicOnly: true }],
-            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened" })],
+            artists: [{ ...tripleS, isMusicOnly: true, releaseCount: 1 }],
         });
         await renderRoute("/artists/triples");
 
-        await waitFor(() => expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release"));
         const links = within(screen.getByRole("list", { name: "tripleS sections" })).getAllByRole("link");
         expect(links.map((link) => link.textContent)).toEqual(["tripleS5 details", "Music1 release", "Channels0 channels"]);
     });
 
     test("shows the videos card of an artist saved only for its music once there is a watched video", async ({ worker }) => {
         startBackend(worker, {
-            artists: [{ ...tripleS, members: [], isMusicOnly: true }],
+            artists: [{ ...tripleS, members: [], isMusicOnly: true, videoCount: 1 }],
             videos: [video({ id: 1, artistId: 1, status: "watched" })],
         });
         await renderRoute("/artists/triples");

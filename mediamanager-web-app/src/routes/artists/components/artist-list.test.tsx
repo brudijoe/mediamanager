@@ -1,64 +1,35 @@
-import { screen, waitFor, within } from "@testing-library/react";
-import type { SetupWorker } from "msw/browser";
+import { screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import { ArtistList } from "./artist-list";
-import { makeAlbum } from "@/testing/album-fixtures";
-import { testVideo } from "@/testing/video-fixtures";
+import type { ArtistWithMembersDto } from "@/api/artists";
 import { makeArtist, makeChannel } from "@/testing/msw/artists";
 import { storedImagesHandler } from "@/testing/msw/images";
-import { createAlbumBackend } from "@/testing/msw/albums";
-import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import type { AlbumDto, VideoDto } from "@/types/types";
 
-function artist(id: number, name: string) {
-  return makeArtist({ id, name });
-}
-
-let nextVideoId = 1;
-function video(artistId: number, status: VideoDto["status"] = "watched"): VideoDto {
-  return { ...testVideo, id: nextVideoId++, artistId, status };
-}
-
-const videos = [
-  video(1),
-  video(2),
-  video(2),
-  video(2),
-  video(3),
-  // Not watched yet, so it must not count.
-  video(4, "to-watch"),
-];
-
-function startBackend(worker: SetupWorker, albums: AlbumDto[] = []) {
-  worker.use(...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers);
+function artist(id: number, name: string, counts: Partial<Pick<ArtistWithMembersDto, "videoCount" | "releaseCount">> = {}) {
+  return makeArtist({ id, name, ...counts });
 }
 
 describe("ArtistList", () => {
-  test("sorts by video count first, then alphabetically", async ({ worker }) => {
-    startBackend(worker);
+  test("sorts by video count first, then alphabetically", () => {
     renderWithQueryClient(
       <MemoryRouter>
         <ArtistList
           artists={[
-            artist(1, "Zeta"),
-            artist(2, "tripleS"),
-            artist(3, "aespa"),
-            artist(4, "Kep1er"),
+            artist(1, "Zeta", { videoCount: 1 }),
+            artist(2, "tripleS", { videoCount: 3 }),
+            artist(3, "aespa", { videoCount: 1 }),
+            // Releases do not change the order.
+            artist(4, "Kep1er", { releaseCount: 5 }),
             artist(5, "Billlie"),
           ]}
         />
       </MemoryRouter>
     );
 
-    // The order only changes once the videos are loaded.
-    const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("3 videos")).toBeInTheDocument();
-    const names = screen
-      .getAllByRole("link")
-      .map((video) => video.getAttribute("aria-label"));
+    const names = screen.getAllByRole("link").map((link) => link.getAttribute("aria-label"));
     expect(names).toEqual([
       "Open tripleS",
       "Open aespa",
@@ -68,31 +39,29 @@ describe("ArtistList", () => {
     ]);
   });
 
-  test("shows the number of videos and listened releases, but no 0", async ({ worker }) => {
-    startBackend(worker, [
-      makeAlbum({ id: 1, artistId: 2, status: "listened" }),
-      makeAlbum({ id: 2, artistId: 2, status: "listened" }),
-      // Still being listened to, so it is not part of the discography yet.
-      makeAlbum({ id: 3, artistId: 2, status: "listening" }),
-    ]);
+  test("shows the number of videos and releases, but no 0", () => {
     renderWithQueryClient(
       <MemoryRouter>
-        <ArtistList artists={[artist(2, "tripleS"), artist(3, "aespa"), artist(4, "Kep1er")]} />
+        <ArtistList
+          artists={[
+            artist(2, "tripleS", { videoCount: 3, releaseCount: 2 }),
+            artist(3, "aespa", { videoCount: 1 }),
+            artist(4, "Kep1er"),
+          ]}
+        />
       </MemoryRouter>
     );
 
     const triples = screen.getByRole("link", { name: "Open tripleS" });
-    expect(await within(triples).findByText("3 videos")).toBeInTheDocument();
-    // Albums load separately from the videos, so they can arrive later.
-    expect(await within(triples).findByText("2 releases")).toBeInTheDocument();
+    expect(within(triples).getByText("3 videos")).toBeInTheDocument();
+    expect(within(triples).getByText("2 releases")).toBeInTheDocument();
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByText("1 video")).toBeInTheDocument();
     expect(aespa).not.toHaveTextContent("release");
     expect(screen.getByRole("link", { name: "Open Kep1er" })).not.toHaveTextContent("video");
   });
 
-  test("shows the average rating of the videos and of the music, only when there is one", async ({ worker }) => {
-    startBackend(worker);
+  test("shows the average rating of the videos and of the music, only when there is one", () => {
     renderWithQueryClient(
       <MemoryRouter>
         <ArtistList
@@ -115,7 +84,6 @@ describe("ArtistList", () => {
   });
 
   test("shows the artist's picture, or a placeholder without one", async ({ worker }) => {
-    startBackend(worker);
     worker.use(storedImagesHandler);
     renderWithQueryClient(
       <MemoryRouter>
@@ -143,21 +111,17 @@ describe("ArtistList", () => {
     expect(within(aespa).getByRole("img", { name: "No picture for aespa" })).toBeInTheDocument();
   });
 
-  test("shows only the releases of an artist saved for its music", async ({ worker }) => {
-    worker.use(
-      ...createVideoBackend([]).handlers,
-      ...createAlbumBackend([makeAlbum({ status: "listened", artistId: 1 })]).handlers,
-    );
+  test("shows only the releases of an artist saved for its music", () => {
     renderWithQueryClient(
       <MemoryRouter>
         <ArtistList
-          artists={[makeArtist({ id: 1, name: "MAJORS", isMusicOnly: true })]}
+          artists={[makeArtist({ id: 1, name: "MAJORS", isMusicOnly: true, releaseCount: 1 })]}
         />
       </MemoryRouter>,
     );
 
     const card = screen.getByRole("link", { name: "Open MAJORS (music only)" });
-    await waitFor(() => expect(card).toHaveTextContent("1 release"));
+    expect(card).toHaveTextContent("1 release");
     expect(card).not.toHaveTextContent("video");
   });
 });

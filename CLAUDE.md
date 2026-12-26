@@ -66,7 +66,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend, music-only artists shown with the others, videos find the artist's channel by its YouTube id, tag usage per kind from the backend, artists with members can be music only). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend, music-only artists shown with the others, videos find the artist's channel by its YouTube id, tag usage per kind from the backend, artists with members can be music only, artist counts from the backend). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -407,7 +407,7 @@ old code.
   An artist's card shows the averages of the videos and the music below the info
   line (`ArtistRatings`: `RatingBadge`s with the camera or the note, `kind`); an
   Entertainment channel's card does the same, its topics right of the rating.
-  Its info line has only the videos and releases (no members: the artist's page counts them),
+  Its info line has only the videos and releases (`videoCount`, `releaseCount` from the backend, ADR 0049; no members: the artist's page counts them),
   leaves out "0 videos" and "0 releases", and an artist saved only for
   its music has a teal note right of the name (`labelIcon`).
 - **Artist and member pages** show the name and picture on an
@@ -736,7 +736,7 @@ needs no error code of its own.
   - Import `test` from `@/testing/msw/test` (starts the worker, resets
     handlers before and after each test) and add responses with
     `worker.use(...)`. Give every list the rendered components load a
-    handler (e.g. `ArtistList` also loads videos and albums, a dialog the
+    handler (e.g. an artist's page also loads the videos, a dialog the
     list it checks for duplicates), and add the backend before any `await`
     such as `page.viewport()`. A request that arrives after its test ended
     waits forever instead of failing; during a test a missing handler is

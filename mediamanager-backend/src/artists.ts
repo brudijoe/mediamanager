@@ -329,16 +329,21 @@ function ratingOfArtist(ratings: ArtistRating[], artistId: number): number | nul
     return averageRating(ratings.filter((item) => item.artistId === artistId));
 }
 
+function countOfArtist(items: Array<{ artistId: number | null }>, artistId: number): number {
+    return items.filter((item) => item.artistId === artistId).length;
+}
+
 app.get('/', async (context) => {
-    const [artists, members, youtubeChannels, channelMembers, videoRatings, songRatings] = await Promise.all([
+    const [artists, members, youtubeChannels, channelMembers, watchedVideos, listenedAlbums, songRatings] = await Promise.all([
         db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
         db.select().from(membersTable).orderBy(asc(membersTable.name)),
         db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
         db.select().from(youtubeChannelMembersTable).orderBy(asc(youtubeChannelMembersTable.memberId)),
-        // Only what is in the artist's collection counts, like in the app's lists (ADR 0041).
+        // Only what is in the artist's collection counts, like in the app's lists (ADR 0041, 0049).
         db.select({ artistId: videosTable.artistId, rating: videosTable.rating })
             .from(videosTable)
-            .where(and(eq(videosTable.status, 'watched'), isNotNull(videosTable.rating))),
+            .where(eq(videosTable.status, 'watched')),
+        db.select({ artistId: albumsTable.artistId }).from(albumsTable).where(eq(albumsTable.status, 'listened')),
         // Songs, not albums: every song counts the same, so a single does not weigh as much as a whole album.
         db.select({ artistId: albumsTable.artistId, rating: albumTracksTable.rating })
             .from(albumTracksTable)
@@ -348,7 +353,9 @@ app.get('/', async (context) => {
     return context.json({
         artists: artists.map((artist) => ({
             ...artist,
-            videoRating: ratingOfArtist(videoRatings, artist.id),
+            videoCount: countOfArtist(watchedVideos, artist.id),
+            releaseCount: countOfArtist(listenedAlbums, artist.id),
+            videoRating: ratingOfArtist(watchedVideos, artist.id),
             musicRating: ratingOfArtist(songRatings, artist.id),
             contractEnd: estimateContractEnd(artist),
             imageFile: artistImageFile(youtubeChannels.filter((channel) => channel.artistId === artist.id)),

@@ -6,8 +6,6 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { page } from "vitest/browser";
 import { describe, expect } from "vitest";
 import { pageContainerClassName } from "@/components/layout/page-container";
-import { makeAlbum } from "@/testing/album-fixtures";
-import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -24,13 +22,15 @@ const tripleS = makeArtist({
     name: "tripleS",
     debutDate: "2022-05-13",
     contractEnd: { date: "2029-05-13", likelyRenewed: false },
+    // Long counts, so the cards are as full as they get.
+    videoCount: 43,
+    releaseCount: 12,
     youtubeChannels: [makeChannel({ id: 1 })],
     members: Array.from({ length: 24 }, (_, index) => makeMember({ id: index + 1, artistId: 1, name: `Member ${index + 1}`, status: index < 2 ? "former" : "active" })),
 });
 
-// Many videos, releases and members, so the counts on the cards are as long as they get.
+// The details page lists the keywords of these videos.
 const videos = Array.from({ length: 43 }, (_, index) => ({ ...testVideo, id: index + 1, artistId: 1, status: "watched" as const }));
-const albums = Array.from({ length: 12 }, (_, index) => makeAlbum({ id: index + 1, artistId: 1, status: "listened" }));
 
 // Shares a member with ARTMS, so the page also shows the related card.
 const heeJin = makeMember({
@@ -42,7 +42,7 @@ const heeJin = makeMember({
 const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin] }, makeArtist({ id: 2, name: "ARTMS" })];
 
 async function renderArtistPage(worker: SetupWorker, width: number, artists = [tripleS], path = "/artists/triples") {
-    worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createAlbumBackend(albums).handlers, ...createKeywordBackend([]).handlers);
+    worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createKeywordBackend([]).handlers);
     await page.viewport(width, 900);
     renderWithQueryClient(
         <div className={pageContainerClassName}>
@@ -59,10 +59,10 @@ async function renderArtistPage(worker: SetupWorker, width: number, artists = [t
     );
 }
 
-/** The section cards, once their counts are loaded. */
+/** The section cards, once the videos are loaded, which the number of highlights comes from. */
 async function findSectionCards() {
     const list = await screen.findByRole("list", { name: "tripleS sections" });
-    await waitFor(() => expect(within(list).getByRole("link", { name: /^Videos/ })).toHaveTextContent("43 videos"));
+    await waitFor(() => expect(within(list).getByRole("link", { name: /^Highlights/ })).toHaveTextContent("0 highlights"));
     return within(list).getAllByRole("link");
 }
 

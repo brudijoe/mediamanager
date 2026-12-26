@@ -2,14 +2,11 @@ import { Navigate, useOutletContext, useSearchParams } from "react-router";
 import { Music, Network, Sparkles, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
-import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { artistHighlightsOf } from "../highlights/highlight-with-video";
-import { watchedVideosOf } from "../videos/watched-videos";
 import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { countArtistDetails } from "./artist-facts";
@@ -27,31 +24,19 @@ function sectionFromOldTab(tab: string | null): ArtistSection | undefined {
     return artistSections.find((section) => section === tab);
 }
 
-/** Counts on the cards. Empty while videos or albums load, so a card never flashes a wrong 0. */
+/** Counts on the cards. The highlights are empty while the videos load, so the card never flashes a wrong 0. */
 function useSectionMeta(artist: ArtistWithMembersDto) {
     const { data: videos } = useVideos();
-    const { data: albums } = useAlbums();
 
-    let videoMeta = "";
     let highlightMeta = "";
     // An artist saved only for its music has no cards that would stay empty (ADR 0043).
-    let showVideos = !artist.isMusicOnly;
-    let showHighlights = showVideos;
+    const showVideos = !artist.isMusicOnly || artist.videoCount > 0;
+    let showHighlights = !artist.isMusicOnly;
     if (videos) {
-        // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
-        const watched = watchedVideosOf(videos, artist.id);
-        videoMeta = countLabel(watched.length, "video", "videos");
         const highlights = artistHighlightsOf(videos, artist.id);
-        showVideos ||= watched.length > 0;
         showHighlights ||= highlights.length > 0;
         // Every highlight of the artist's videos, like the Highlights page: scenes are mostly marked while watching.
         highlightMeta = countLabel(highlights.length, "highlight", "highlights");
-    }
-
-    let musicMeta = "";
-    if (albums) {
-        // One count like the other cards; the songs are on the music page.
-        musicMeta = countLabel(listenedAlbumsOf(albums, artist.id).length, "release", "releases");
     }
 
     const formerCount = artist.members.filter((member) => member.status === "former").length;
@@ -61,9 +46,10 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
     }
 
     return {
-        videos: videoMeta,
+        videos: countLabel(artist.videoCount, "video", "videos"),
         highlights: highlightMeta,
-        music: musicMeta,
+        // One count like the other cards; the songs are on the music page.
+        music: countLabel(artist.releaseCount, "release", "releases"),
         channels: countLabel(artist.youtubeChannels.length, "channel", "channels"),
         members: memberMeta,
         showVideos,
