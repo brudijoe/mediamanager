@@ -176,7 +176,7 @@ export function createFakeBackend(data: FakeBackendData = {}) {
         }
 
         if (route === "GET /keywords") {
-            const list: Keyword[] = keywords.map((name, index) => ({ id: index + 1, name, groups: data.keywordGroups?.[name] ?? ["artists"], videoCount: 0, highlightCount: 0 }));
+            const list: Keyword[] = keywords.map((name, index) => ({ id: index + 1, name, groups: data.keywordGroups?.[name] ?? ["artists"], videoCount: 0, highlightCount: 0, usage: [] }));
             return json(200, { keywords: list });
         }
 

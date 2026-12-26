@@ -53,7 +53,7 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
         return <TagTableSkeleton label={`Loading ${group.plural}`} />;
     }
 
-    // The backend counts every use of the word; here only those as this kind count.
+    // A tag's own counts are for every use of the word; here only those as this kind count.
     const tags = allTags
         .filter((tag) => tag.groups.includes(group.value))
         .map((tag) => {

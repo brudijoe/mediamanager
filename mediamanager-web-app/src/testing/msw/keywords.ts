@@ -1,4 +1,5 @@
 import type { KeywordDto } from "@/api/keywords";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { http } from "./http";
 
 /**
@@ -14,7 +15,7 @@ export function createKeywordBackend(initialKeywords: KeywordDto[]) {
 
         http.post("/keywords", async ({ request, response }) => {
             const { name, groups } = await request.json();
-            const keyword = { id: keywords.length + 100, name, groups, videoCount: 0, highlightCount: 0 };
+            const keyword = makeKeyword({ id: keywords.length + 100, name, groups });
             keywords = [...keywords, keyword];
             return response(201).json(keyword);
         }),
@@ -22,7 +23,16 @@ export function createKeywordBackend(initialKeywords: KeywordDto[]) {
         http.patch("/keywords/{id}", async ({ params, request, response }) => {
             const { name, groups } = await request.json();
             const id = Number(params.id);
-            keywords = keywords.map((keyword) => (keyword.id === id ? { ...keyword, name, groups } : keyword));
+            keywords = keywords.map((keyword) => {
+                if (keyword.id !== id) {
+                    return keyword;
+                }
+                // A new group starts unused, the others keep their use.
+                const usage = groups.map((group) => (
+                    keyword.usage.find((item) => item.group === group) ?? { group, videoIds: [], highlightIds: [] }
+                ));
+                return { ...keyword, name, groups, usage };
+            });
             return response(200).json({ id, name, groups });
         }),
 

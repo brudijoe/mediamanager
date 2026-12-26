@@ -3,6 +3,7 @@ import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
 import type { KeywordDto } from "@/api/keywords";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/msw/entertainment";
 import { createKeywordBackend } from "@/testing/msw/keywords";
@@ -108,9 +109,9 @@ describe("Entertainment", () => {
             makeVideo({ keywords: ["movies"], publishedAt: `${thisYear}-05-10` }),
             makeVideo({ entertainmentChannelId: 4, keywords: ["science"] }),
         ], [
-            { id: 1, name: "funny", groups: ["artists"], videoCount: 1, highlightCount: 0 },
+            makeKeyword({ id: 1, name: "funny", groups: ["artists"], videoCount: 1, highlightCount: 0 }),
             ...["games", "movies", "science", "unused"].map((name, index) => (
-                { id: index + 2, name, groups: ["topics" as const], videoCount: 1, highlightCount: 0 }
+                makeKeyword({ id: index + 2, name, groups: ["topics"], videoCount: 1, highlightCount: 0 })
             )),
         ]);
 

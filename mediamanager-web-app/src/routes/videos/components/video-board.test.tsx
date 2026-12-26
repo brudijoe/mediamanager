@@ -5,7 +5,7 @@ import { describe, expect } from "vitest";
 import type { KeywordDto } from "@/api/keywords";
 import type { VideoDto } from "@/types/types";
 import { queryKeys } from "@/hooks/query-keys";
-import { testKeywords } from "@/testing/keyword-fixtures";
+import { makeKeyword, testKeywords } from "@/testing/keyword-fixtures";
 import { artistsHandler, makeArtist, makeMember } from "@/testing/msw/artists";
 import { createEntertainmentBackend } from "@/testing/msw/entertainment";
 import { http } from "@/testing/msw/http";
@@ -303,8 +303,8 @@ describe("VideoBoard", () => {
     describe("the keywords of an Entertainment video", () => {
         const show = { ...video, publishedAt: "2026-12-01", durationSeconds: 600, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 };
         const keywords: KeywordDto[] = [
-            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
-            { id: 2, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
+            makeKeyword({ id: 1, name: "cute" }),
+            makeKeyword({ id: 2, name: "movies", groups: ["topics"] }),
         ];
 
         async function openDetails(worker: SetupWorker, openVideo: VideoDto) {

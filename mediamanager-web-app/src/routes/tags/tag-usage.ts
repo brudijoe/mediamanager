@@ -1,5 +1,5 @@
 import type { KeywordDto } from "@/api/keywords";
-import { belongingOf, offeredGroups, type TagGroup } from "@/lib/tag-groups";
+import type { TagGroup } from "@/lib/tag-groups";
 import type { HighlightWithVideo } from "@/routes/artists/components/highlights/highlight-with-video";
 import type { VideoDto } from "@/types/types";
 
@@ -9,30 +9,20 @@ export type TagUsage = {
     highlights: HighlightWithVideo[];
 };
 
-/**
- * What uses a tag as this kind: "funny" can be a keyword and a moment, and each page counts
- * only its own. An item that is offered none of the tag's kinds (its video moved to
- * Entertainment later) counts everywhere, so it is never overlooked before deleting.
- */
-export function tagUsage(tag: Pick<KeywordDto, "name" | "groups">, group: TagGroup, videos: VideoDto[]): TagUsage {
-    function countsHere(item: "video" | "highlight", video: VideoDto) {
-        const groups = offeredGroups(item, belongingOf(video));
-        return groups.includes(group) || !groups.some((offered) => tag.groups.includes(offered));
+/** What uses a tag as this kind. The backend decides it (ADR 0047), here its ids become the loaded videos. */
+export function tagUsage(tag: Pick<KeywordDto, "usage">, group: TagGroup, videos: VideoDto[]): TagUsage {
+    const usage = tag.usage.find((item) => item.group === group);
+    if (!usage) {
+        return { videos: [], highlights: [] };
     }
 
-    const usage: TagUsage = { videos: [], highlights: [] };
-    for (const video of videos) {
-        const onVideo = video.keywords.includes(tag.name) && countsHere("video", video);
-        let highlights: HighlightWithVideo[] = [];
-        if (countsHere("highlight", video)) {
-            highlights = (video.highlights ?? [])
-                .filter((highlight) => highlight.keywords.includes(tag.name))
-                .map((highlight) => ({ highlight, video }));
-        }
-        if (onVideo || highlights.length > 0) {
-            usage.videos.push(video);
-        }
-        usage.highlights.push(...highlights);
-    }
-    return usage;
+    const videoIds = new Set(usage.videoIds);
+    const highlightIds = new Set(usage.highlightIds);
+    const usedVideos = videos.filter((video) => videoIds.has(video.id));
+    const highlights = usedVideos.flatMap((video) => (
+        (video.highlights ?? [])
+            .filter((highlight) => highlightIds.has(highlight.id))
+            .map((highlight) => ({ highlight, video }))
+    ));
+    return { videos: usedVideos, highlights };
 }

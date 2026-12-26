@@ -2,6 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect } from "vitest";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -28,9 +29,9 @@ function renderAt(worker: SetupWorker, path: string) {
     worker.use(
         ...createVideoBackend(videos).handlers,
         ...createKeywordBackend([
-            { id: 1, name: "dramatic", groups: ["artists" as const], videoCount: 2, highlightCount: 1 },
-            { id: 2, name: "cool", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
-            { id: 3, name: "dance break", groups: ["artists" as const], videoCount: 0, highlightCount: 0 },
+            makeKeyword({ id: 1, name: "dramatic", videos }),
+            makeKeyword({ id: 2, name: "cool", videos }),
+            makeKeyword({ id: 3, name: "dance break", videos }),
         ]).handlers,
     );
     return renderWithQueryClient(

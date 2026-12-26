@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { eq } from 'drizzle-orm';
-import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
+import { entertainmentChannelsTable, keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import app from './app.js';
 import { ensureKeywords } from './keywords.js';
 import { DEFAULT_KEYWORDS } from './lib/keywords.js';
@@ -43,26 +43,49 @@ async function keywordNames() {
 describe('keywords API', () => {
     it('lists keywords with their usage', async () => {
         await addKeywords('cute', 'funny');
-        await addVideo('https://youtu.be/one', ['funny']);
+        const firstVideo = await addVideo('https://youtu.be/one', ['funny']);
         const secondVideo = await addVideo('https://youtu.be/two', []);
-        await addHighlight(secondVideo.id, ['funny']);
+        const highlight = await addHighlight(secondVideo.id, ['funny']);
 
         const response = await app.request('/keywords');
 
         assert.equal(response.status, 200);
         assert.deepEqual(await response.json(), {
             keywords: [
-                { id: 1, name: 'cute', groups: ['artists'], videoCount: 0, highlightCount: 0 },
-                { id: 2, name: 'funny', groups: ['artists'], videoCount: 2, highlightCount: 1 },
+                {
+                    id: 1, name: 'cute', groups: ['artists'], videoCount: 0, highlightCount: 0,
+                    usage: [{ group: 'artists', videoIds: [], highlightIds: [] }],
+                },
+                {
+                    id: 2, name: 'funny', groups: ['artists'], videoCount: 2, highlightCount: 1,
+                    usage: [{ group: 'artists', videoIds: [firstVideo.id, secondVideo.id], highlightIds: [highlight.id] }],
+                },
             ],
         });
+    });
+
+    it('tells a topic from a keyword by the channel of the video', async () => {
+        await testDb.insert(keywordsTable).values({ name: 'games', groups: ['artists', 'topics'] });
+        await testDb.insert(entertainmentChannelsTable).values({ name: 'BeHaind', url: 'https://www.youtube.com/@BeHaind', youtubeChannelId: 'UCshow' });
+        const [show] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/show', channelId: 'UCshow', keywords: ['games'] }).returning();
+        const other = await addVideo('https://youtu.be/other', ['games']);
+
+        const { keywords } = await (await app.request('/keywords')).json();
+
+        assert.deepEqual(keywords[0].usage, [
+            { group: 'artists', videoIds: [other.id], highlightIds: [] },
+            { group: 'topics', videoIds: [show.id], highlightIds: [] },
+        ]);
     });
 
     it('creates a keyword with a cleaned up name', async () => {
         const response = await jsonRequest('/keywords', 'POST', { name: '  Bickering ', groups: ['topics', 'artists', 'topics'] });
 
         assert.equal(response.status, 201);
-        assert.deepEqual(await response.json(), { id: 1, name: 'bickering', groups: ['artists', 'topics'], videoCount: 0, highlightCount: 0 });
+        assert.deepEqual(await response.json(), {
+            id: 1, name: 'bickering', groups: ['artists', 'topics'], videoCount: 0, highlightCount: 0,
+            usage: [{ group: 'artists', videoIds: [], highlightIds: [] }, { group: 'topics', videoIds: [], highlightIds: [] }],
+        });
         assert.deepEqual(await keywordNames(), ['bickering']);
     });
 

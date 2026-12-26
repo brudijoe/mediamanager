@@ -2,13 +2,14 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, arrayContains, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
+import { entertainmentChannelsTable, keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import {
-    countKeywordUsage,
     DEFAULT_KEYWORDS,
+    findKeywordUsage,
     findUnknownKeywords,
     KEYWORD_GROUPS,
     normalizeKeywordName,
+    type TaggedVideo,
 } from './lib/keywords.js';
 import { idParams, jsonBody } from './lib/validation.js';
 
@@ -29,22 +30,41 @@ async function findKeywordByName(name: string) {
     return keyword;
 }
 
-// All keywords with how often they are used, so rarely used ones are easy to spot.
-app.get('/', async (context) => {
-    const [keywords, videos, highlights] = await Promise.all([
-        db.select().from(keywordsTable).orderBy(asc(keywordsTable.name)),
-        db.select({ id: videosTable.id, keywords: videosTable.keywords }).from(videosTable),
-        db.select({ videoId: videoHighlightsTable.videoId, keywords: videoHighlightsTable.keywords })
-            .from(videoHighlightsTable),
+/** The videos with their highlights, as far as they decide how a keyword is used. */
+async function loadTaggedVideos(): Promise<TaggedVideo[]> {
+    const [videos, highlights, entertainmentChannels] = await Promise.all([
+        db.select({
+            id: videosTable.id,
+            keywords: videosTable.keywords,
+            artistId: videosTable.artistId,
+            channelId: videosTable.channelId,
+        }).from(videosTable).orderBy(asc(videosTable.id)),
+        db.select({ id: videoHighlightsTable.id, videoId: videoHighlightsTable.videoId, keywords: videoHighlightsTable.keywords })
+            .from(videoHighlightsTable).orderBy(asc(videoHighlightsTable.id)),
+        db.select({ youtubeChannelId: entertainmentChannelsTable.youtubeChannelId }).from(entertainmentChannelsTable),
     ]);
-    const usage = countKeywordUsage(keywords.map((keyword) => keyword.name), videos, highlights);
+    return videos.map((video) => ({
+        id: video.id,
+        keywords: video.keywords,
+        hasArtist: video.artistId !== null,
+        inEntertainment: entertainmentChannels.some((channel) => channel.youtubeChannelId === video.channelId),
+        highlights: highlights.filter((highlight) => highlight.videoId === video.id),
+    }));
+}
+
+// All keywords with what uses them, so rarely used ones are easy to spot.
+app.get('/', async (context) => {
+    const [keywords, videos] = await Promise.all([
+        db.select().from(keywordsTable).orderBy(asc(keywordsTable.name)),
+        loadTaggedVideos(),
+    ]);
 
     return context.json({
         keywords: keywords.map((keyword) => ({
             id: keyword.id,
             name: keyword.name,
             groups: keyword.groups,
-            ...usage.get(keyword.name)!,
+            ...findKeywordUsage(keyword, videos),
         })),
     });
 });
@@ -56,7 +76,7 @@ app.post('/', jsonBody(keywordSchema, INVALID_KEYWORD_ERROR), async (context) =>
         return context.json({ error: `The keyword "${name}" already exists.` }, 409);
     }
     const [keyword] = await db.insert(keywordsTable).values({ name, groups }).returning();
-    return context.json({ id: keyword.id, name: keyword.name, groups: keyword.groups, videoCount: 0, highlightCount: 0 }, 201);
+    return context.json({ id: keyword.id, name: keyword.name, groups: keyword.groups, ...findKeywordUsage(keyword, []) }, 201);
 });
 
 // Renaming also renames the keyword on every video and highlight. The groups only decide

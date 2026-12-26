@@ -26,45 +26,91 @@ export function normalizeKeywordName(value: unknown): string | null {
     return name;
 }
 
-export type KeywordUsage = {
-    videoCount: number;
-    highlightCount: number;
+export type KeywordGroup = (typeof KEYWORD_GROUPS)[number];
+
+/** What uses a keyword as one of its kinds. A video is listed for its highlights, too. */
+export type KeywordGroupUsage = {
+    group: KeywordGroup;
+    videoIds: number[];
+    highlightIds: number[];
 };
 
+export type KeywordUsage = {
+    /** Every use of the word, whatever kind it is used as. */
+    videoCount: number;
+    highlightCount: number;
+    usage: KeywordGroupUsage[];
+};
+
+export type TaggedVideo = {
+    id: number;
+    keywords: string[];
+    hasArtist: boolean;
+    inEntertainment: boolean;
+    highlights: { id: number; keywords: string[] }[];
+};
+
+/** The groups whose keywords a video or one of its highlights is offered (ADR 0036). */
+function offeredGroups(item: 'video' | 'highlight', video: TaggedVideo): KeywordGroup[] {
+    const groups: KeywordGroup[] = [];
+    if (video.inEntertainment && item === 'video') {
+        groups.push('topics');
+    }
+    if (video.inEntertainment && item === 'highlight') {
+        groups.push('entertainment-highlights');
+    }
+    // The keywords are about people. A video that belongs to nothing yet gets them, too.
+    if (video.hasArtist || !video.inEntertainment) {
+        groups.push('artists');
+    }
+    return groups;
+}
+
 /**
- * Counts how often each keyword is used.
- * A video counts when the keyword is on the video or on one of its highlights,
- * the same rule the keyword page uses.
+ * The groups a use of the keyword counts for. An item that is offered none of the keyword's groups
+ * (its video moved to Entertainment later) counts for all, so it is never overlooked before deleting.
  */
-export function countKeywordUsage(
-    keywordNames: string[],
-    videos: { id: number; keywords: string[] }[],
-    highlights: { videoId: number; keywords: string[] }[],
-): Map<string, KeywordUsage> {
-    const videoIdsByKeyword = new Map<string, Set<number>>();
-    const usage = new Map<string, KeywordUsage>();
-    keywordNames.forEach((name) => {
-        videoIdsByKeyword.set(name, new Set());
-        usage.set(name, { videoCount: 0, highlightCount: 0 });
-    });
+function countingGroups(keywordGroups: KeywordGroup[], offered: KeywordGroup[]): KeywordGroup[] {
+    const shared = keywordGroups.filter((group) => offered.includes(group));
+    if (shared.length > 0) {
+        return shared;
+    }
+    return keywordGroups;
+}
 
-    videos.forEach((video) => {
-        video.keywords.forEach((name) => videoIdsByKeyword.get(name)?.add(video.id));
-    });
-    highlights.forEach((highlight) => {
-        highlight.keywords.forEach((name) => {
-            const keywordUsage = usage.get(name);
-            if (keywordUsage) {
-                keywordUsage.highlightCount += 1;
+/** Finds what uses a keyword, in total and for each of its groups (ADR 0047). */
+export function findKeywordUsage(keyword: { name: string; groups: KeywordGroup[] }, videos: TaggedVideo[]): KeywordUsage {
+    const usage = keyword.groups.map((group) => ({ group, videoIds: new Set<number>(), highlightIds: [] as number[] }));
+    let videoCount = 0;
+    let highlightCount = 0;
+
+    for (const video of videos) {
+        const isOnVideo = video.keywords.includes(keyword.name);
+        const highlights = video.highlights.filter((highlight) => highlight.keywords.includes(keyword.name));
+        if (!isOnVideo && highlights.length === 0) {
+            continue;
+        }
+        videoCount += 1;
+        highlightCount += highlights.length;
+
+        const videoGroups = countingGroups(keyword.groups, offeredGroups('video', video));
+        const highlightGroups = countingGroups(keyword.groups, offeredGroups('highlight', video));
+        for (const entry of usage) {
+            if (isOnVideo && videoGroups.includes(entry.group)) {
+                entry.videoIds.add(video.id);
             }
-            videoIdsByKeyword.get(name)?.add(highlight.videoId);
-        });
-    });
+            if (highlights.length > 0 && highlightGroups.includes(entry.group)) {
+                entry.videoIds.add(video.id);
+                entry.highlightIds.push(...highlights.map((highlight) => highlight.id));
+            }
+        }
+    }
 
-    videoIdsByKeyword.forEach((videoIds, name) => {
-        usage.get(name)!.videoCount = videoIds.size;
-    });
-    return usage;
+    return {
+        videoCount,
+        highlightCount,
+        usage: usage.map((entry) => ({ ...entry, videoIds: [...entry.videoIds] })),
+    };
 }
 
 /** Returns the requested keywords that are not in the list of existing ones. */

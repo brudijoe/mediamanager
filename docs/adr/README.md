@@ -52,6 +52,7 @@ choice is not undone by accident.
 | [0044](./0044-derived-values-from-the-backend.md) | Values derived from saved data come from the backend | 2026-12-26 |
 | [0045](./0045-music-only-artists-shown-with-the-others.md) | Artists saved only for their music are shown with the others | 2026-12-26 |
 | [0046](./0046-videos-find-their-artist-channel-by-id.md) | Videos find the artist's channel by its YouTube id | 2026-12-26 |
+| [0047](./0047-tag-usage-per-kind-from-the-backend.md) | What uses a tag as which kind comes from the backend | 2026-12-26 |
 
 ## Adding a record
 

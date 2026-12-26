@@ -1,9 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { VideoDto } from "@/types/types";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { countVideosPerMember, sortKeywordsByUsage, sortMembersByVideoCount } from "./usage-order";
 
 function keyword(name: string, videoCount: number, highlightCount = 0) {
-    return { id: name.length, name, groups: ["artists" as const], videoCount, highlightCount };
+    return makeKeyword({ id: name.length, name, videoCount, highlightCount });
 }
 
 describe("sortKeywordsByUsage", () => {

@@ -2,11 +2,13 @@ import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tansta
 import { createEntertainmentChannel, deleteEntertainmentChannel, fetchEntertainmentChannels, updateEntertainmentChannel } from "@/api/entertainment";
 import { queryKeys } from "@/hooks/query-keys";
 
-// The videos name their channel of Entertainment, so they reload, too.
-function invalidateChannelsAndVideos(queryClient: QueryClient) {
+// The videos name their channel of Entertainment, and it decides whether a tag is used as a topic
+// or a keyword, so both reload, too.
+function invalidateChannelsVideosAndTags(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
         queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
     ]);
 }
 
@@ -22,7 +24,7 @@ export function useCreateEntertainmentChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createEntertainmentChannel,
-        onSuccess: () => invalidateChannelsAndVideos(queryClient),
+        onSuccess: () => invalidateChannelsVideosAndTags(queryClient),
     });
 }
 
@@ -39,6 +41,6 @@ export function useDeleteEntertainmentChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: deleteEntertainmentChannel,
-        onSuccess: () => invalidateChannelsAndVideos(queryClient),
+        onSuccess: () => invalidateChannelsVideosAndTags(queryClient),
     });
 }

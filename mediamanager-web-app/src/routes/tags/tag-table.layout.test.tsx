@@ -4,6 +4,7 @@ import { screen } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -12,11 +13,12 @@ import { testVideo } from "@/testing/video-fixtures";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { TagTable } from "./tag-table";
 
+const videos = [{ ...testVideo, keywords: ["funny"] }];
 const keywords = [
-    { id: 1, name: "funny", groups: ["artists" as const], videoCount: 91, highlightCount: 7 },
-    { id: 2, name: "dramatic", groups: ["artists" as const], videoCount: 3, highlightCount: 5 },
+    makeKeyword({ id: 1, name: "funny", videos }),
+    makeKeyword({ id: 2, name: "dramatic", videos }),
     // Long names have to wrap instead of pushing the edit button off the screen.
-    { id: 3, name: "a very long keyword name", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
+    makeKeyword({ id: 3, name: "a very long keyword name", videos }),
 ];
 
 /** True when the element is fully visible inside the window, i.e. not cut off. */
@@ -27,7 +29,7 @@ function isOnScreen(element: HTMLElement) {
 
 describe("TagTable columns", () => {
     test("starts the Keyword label level with the keywords and centers the numbers below their labels", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend([{ ...testVideo, keywords: ["funny"] }]).handlers);
+        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);
         await page.viewport(1920, 900);
         renderWithQueryClient(<MemoryRouter><TagTable group={tagGroupInfo("artists")} /></MemoryRouter>);
 
@@ -44,7 +46,7 @@ describe("TagTable columns", () => {
     });
 
     test("keeps all sort buttons in one line on the 432px phone", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend([{ ...testVideo, keywords: ["funny"] }]).handlers);
+        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);
         await page.viewport(432, 900);
         renderWithQueryClient(<MemoryRouter><div className="px-4"><TagTable group={tagGroupInfo("artists")} /></div></MemoryRouter>);
 
@@ -62,7 +64,7 @@ describe.each([
     ["desktop", 1280, 800],
 ])("TagTable layout on %s", (_name, width, height) => {
     test("shows the edit button of every row without horizontal scrolling", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend([{ ...testVideo, keywords: ["funny"] }]).handlers);
+        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);
         await page.viewport(width, height);
         renderWithQueryClient(<MemoryRouter><TagTable group={tagGroupInfo("artists")} /></MemoryRouter>);
 
@@ -72,7 +74,7 @@ describe.each([
     });
 
     test("shows each sort button exactly once", async ({ worker }) => {
-        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend([{ ...testVideo, keywords: ["funny"] }]).handlers);
+        worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);
         await page.viewport(width, height);
         renderWithQueryClient(<MemoryRouter><TagTable group={tagGroupInfo("artists")} /></MemoryRouter>);
         await screen.findByRole("button", { name: "Edit funny" });

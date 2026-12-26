@@ -589,9 +589,19 @@ export interface components {
             id: number;
             name: string;
             groups: components["schemas"]["KeywordGroup"][];
-            /** @description Videos with the keyword on the video or on one of its highlights. */
+            /** @description Videos with the keyword on the video or on one of its highlights, whatever group it is used as. */
             videoCount: number;
+            /** @description Highlights with the keyword, whatever group it is used as. */
             highlightCount: number;
+            /** @description What uses the keyword, one entry for each of its groups. */
+            usage: components["schemas"]["KeywordGroupUsage"][];
+        };
+        /** @description The videos and highlights that use a keyword as this group. An item that is offered none of the keyword's groups any more counts for all of them. */
+        KeywordGroupUsage: {
+            group: components["schemas"]["KeywordGroup"];
+            /** @description Videos with the keyword on the video or on one of its highlights. */
+            videoIds: number[];
+            highlightIds: number[];
         };
         UpdatedKeyword: {
             id: number;

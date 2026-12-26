@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { countKeywordUsage, findUnknownKeywords, normalizeKeywordName } from './keywords.js';
+import { findKeywordUsage, findUnknownKeywords, normalizeKeywordName } from './keywords.js';
 
 describe('normalizeKeywordName', () => {
     it('trims, lowercases and collapses spaces', () => {
@@ -15,26 +15,47 @@ describe('normalizeKeywordName', () => {
     });
 });
 
-describe('countKeywordUsage', () => {
-    it('counts videos with the keyword on the video or a highlight, and highlights', () => {
-        const usage = countKeywordUsage(
-            ['funny', 'sad', 'cool'],
-            [
-                { id: 1, keywords: ['funny'] },
-                { id: 2, keywords: [] },
-                { id: 3, keywords: ['sad'] },
-            ],
-            [
-                // Same video as the video keyword: counted once.
-                { videoId: 1, keywords: ['funny'] },
-                { videoId: 2, keywords: ['funny', 'sad'] },
-                { videoId: 2, keywords: ['funny'] },
-            ],
-        );
+describe('findKeywordUsage', () => {
+    const artistVideo = { hasArtist: true, inEntertainment: false };
+    const show = { hasArtist: false, inEntertainment: true };
 
-        assert.deepEqual(usage.get('funny'), { videoCount: 2, highlightCount: 3 });
-        assert.deepEqual(usage.get('sad'), { videoCount: 2, highlightCount: 1 });
-        assert.deepEqual(usage.get('cool'), { videoCount: 0, highlightCount: 0 });
+    it('counts a video with the keyword on it or a highlight once, and every highlight', () => {
+        const videos = [
+            { ...artistVideo, id: 1, keywords: ['funny'], highlights: [{ id: 11, keywords: ['funny'] }] },
+            { ...artistVideo, id: 2, keywords: [], highlights: [{ id: 21, keywords: ['funny', 'sad'] }, { id: 22, keywords: ['funny'] }] },
+            { ...artistVideo, id: 3, keywords: ['sad'], highlights: [] },
+        ];
+
+        assert.deepEqual(findKeywordUsage({ name: 'funny', groups: ['artists'] }, videos), {
+            videoCount: 2, highlightCount: 3, usage: [{ group: 'artists', videoIds: [1, 2], highlightIds: [11, 21, 22] }],
+        });
+        assert.deepEqual(findKeywordUsage({ name: 'cool', groups: ['artists'] }, videos), {
+            videoCount: 0, highlightCount: 0, usage: [{ group: 'artists', videoIds: [], highlightIds: [] }],
+        });
+    });
+
+    it('counts a keyword of two groups only where it is used as this kind', () => {
+        const usage = findKeywordUsage({ name: 'funny', groups: ['artists', 'entertainment-highlights'] }, [
+            { ...artistVideo, id: 1, keywords: ['funny'], highlights: [] },
+            { ...show, id: 2, keywords: [], highlights: [{ id: 21, keywords: ['funny'] }] },
+        ]);
+
+        assert.deepEqual(usage, {
+            videoCount: 2,
+            highlightCount: 1,
+            usage: [
+                { group: 'artists', videoIds: [1], highlightIds: [] },
+                { group: 'entertainment-highlights', videoIds: [2], highlightIds: [21] },
+            ],
+        });
+    });
+
+    it('also counts items that are no longer offered the keyword', () => {
+        const { usage } = findKeywordUsage({ name: 'funny', groups: ['artists'] }, [
+            { ...show, id: 2, keywords: ['funny'], highlights: [{ id: 21, keywords: ['funny'] }] },
+        ]);
+
+        assert.deepEqual(usage, [{ group: 'artists', videoIds: [2], highlightIds: [21] }]);
     });
 });
 

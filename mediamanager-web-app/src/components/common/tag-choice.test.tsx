@@ -2,6 +2,7 @@ import { screen } from "@testing-library/react";
 import { HttpResponse } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect, vi } from "vitest";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { http } from "@/testing/msw/http";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
@@ -12,7 +13,7 @@ const artistVideo = { hasArtist: true, inEntertainment: false };
 const show = { hasArtist: false, inEntertainment: true };
 
 function startKeywordBackend(worker: SetupWorker, names: string[]) {
-    const keywords = names.map((name, index) => ({ id: index + 1, name, groups: ["artists" as const], videoCount: 0, highlightCount: 0 }));
+    const keywords = names.map((name, index) => (makeKeyword({ id: index + 1, name })));
     worker.use(...createKeywordBackend(keywords).handlers);
 }
 
@@ -32,8 +33,8 @@ describe("TagChoice", () => {
 
     test("offers only the keywords that fit, and says when there are none", async ({ worker }) => {
         worker.use(...createKeywordBackend([
-            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
-            { id: 2, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
+            makeKeyword({ id: 1, name: "cute" }),
+            makeKeyword({ id: 2, name: "movies", groups: ["topics"] }),
         ]).handlers);
         const { rerender } = renderWithQueryClient(<TagChoice item="video" belonging={show} selected={[]} onChange={vi.fn()} />);
 

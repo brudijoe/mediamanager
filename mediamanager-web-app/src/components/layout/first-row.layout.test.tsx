@@ -13,6 +13,7 @@ import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { TagsPage } from "@/routes/tags/tags-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { VideosPage } from "@/routes/videos/videos-page";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
@@ -31,7 +32,7 @@ function startBackend(worker: SetupWorker) {
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
         ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,
-        ...createKeywordBackend([{ id: 1, name: "funny", groups: ["artists" as const], videoCount: 1, highlightCount: 0 }]).handlers,
+        ...createKeywordBackend([makeKeyword({ id: 1, name: "funny", groups: ["artists"], videoCount: 1, highlightCount: 0 })]).handlers,
     );
 }
 

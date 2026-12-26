@@ -3,6 +3,7 @@ import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { describe, expect } from "vitest";
 import type { KeywordDto } from "@/api/keywords";
+import { makeKeyword } from "@/testing/keyword-fixtures";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { createVideoBackend } from "@/testing/msw/videos";
@@ -11,13 +12,6 @@ import { makeHighlight, testVideo } from "@/testing/video-fixtures";
 import type { VideoDto } from "@/types/types";
 import { TagGroupPage } from "./tag-group-page";
 import { TagsPage } from "./tags-page";
-
-// Sorted by name, like the backend sends them. Its counts are for the word, whatever kind it is used as.
-const keywords = [
-    { id: 1, name: "cool", groups: ["artists" as const], videoCount: 1, highlightCount: 0 },
-    { id: 2, name: "dramatic", groups: ["artists" as const], videoCount: 3, highlightCount: 2 },
-    { id: 3, name: "funny", groups: ["artists" as const], videoCount: 5, highlightCount: 4 },
-];
 
 let nextId = 1;
 
@@ -30,6 +24,13 @@ function videosWith(keyword: string, videoCount: number, highlightCount: number,
 }
 
 const videos = [...videosWith("cool", 1, 0), ...videosWith("dramatic", 3, 2), ...videosWith("funny", 5, 4)];
+
+/** Sorted by name, like the backend sends them. */
+function keywordsUsedBy(shownVideos: VideoDto[]) {
+    return ["cool", "dramatic", "funny"].map((name, index) => makeKeyword({ id: index + 1, name, videos: shownVideos }));
+}
+
+const keywords = keywordsUsedBy(videos);
 
 function renderPage(worker: SetupWorker, tags: KeywordDto[] = keywords, path = "/tags/keywords", shownVideos = videos) {
     const backend = createKeywordBackend(tags);
@@ -84,12 +85,13 @@ describe("TagGroupPage", () => {
     });
 
     test("shows the average rating of the seen videos with a keyword, from 3 rated ones", async ({ worker }) => {
-        renderPage(worker, keywords, "/tags/keywords", [
+        const ratedVideos = [
             ...videosWith("funny", 3, 0, { status: "watched", rating: 9 }),
             // Not seen yet, so it does not count.
             ...videosWith("funny", 1, 0, { status: "to-watch", rating: 6 }),
             ...videosWith("dramatic", 2, 0, { status: "watched", rating: 9 }),
-        ]);
+        ];
+        renderPage(worker, keywordsUsedBy(ratedVideos), "/tags/keywords", ratedVideos);
 
         const table = await screen.findByRole("table", { name: "Keywords" });
         const [funny, dramatic] = [...table.querySelectorAll<HTMLElement>("tbody tr")];
@@ -202,7 +204,7 @@ describe("TagGroupPage", () => {
     });
 
     test("takes a word only out of the kind whose page is open", async ({ worker }) => {
-        const funny = { ...keywords[2], groups: ["artists" as const, "entertainment-highlights" as const] };
+        const funny = makeKeyword({ id: 3, groups: ["artists", "entertainment-highlights"], videos });
         const { backend, user } = renderPage(worker, [funny], "/tags/moments");
 
         await user.click(await screen.findByRole("button", { name: "Delete funny" }));
@@ -215,7 +217,7 @@ describe("TagGroupPage", () => {
     });
 
     test("says that renaming also changes the other kind", async ({ worker }) => {
-        const funny = { ...keywords[2], groups: ["artists" as const, "entertainment-highlights" as const] };
+        const funny = makeKeyword({ id: 3, groups: ["artists", "entertainment-highlights"], videos });
         const { user } = renderPage(worker, [funny]);
 
         await user.click(await screen.findByRole("button", { name: "Edit funny" }));
@@ -225,8 +227,8 @@ describe("TagGroupPage", () => {
     });
 
     test("shows only the count of videos for topics", async ({ worker }) => {
-        const movies: KeywordDto = { id: 9, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 };
-        renderPage(worker, [movies], "/tags/topics", videosWith("movies", 2, 0, { artistId: null, entertainmentChannelId: 3 }));
+        const movieVideos = videosWith("movies", 2, 0, { artistId: null, entertainmentChannelId: 3 });
+        renderPage(worker, [makeKeyword({ name: "movies", groups: ["topics"], videos: movieVideos })], "/tags/topics", movieVideos);
 
         const table = await screen.findByRole("table", { name: "Topics" });
         expect(within(table).getByText("2 videos")).toBeInTheDocument();
@@ -254,7 +256,7 @@ describe("TagGroupPage", () => {
     });
 
     test("deletes an unused keyword after asking", async ({ worker }) => {
-        const { user } = renderPage(worker, [...keywords, { id: 4, name: "bickring", groups: ["artists" as const], videoCount: 0, highlightCount: 0 }]);
+        const { user } = renderPage(worker, [...keywords, makeKeyword({ id: 4, name: "bickring" })]);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
         await user.click(within(table).getByRole("button", { name: "Delete bickring" }));
@@ -266,8 +268,8 @@ describe("TagGroupPage", () => {
     });
 
     test("offers delete only for keywords that no video or highlight uses", async ({ worker }) => {
-        const extra = ["bickering", "teasing"].map((name, index): KeywordDto => ({ id: index + 4, name, groups: ["artists"], videoCount: 0, highlightCount: 0 }));
         const onlyOnHighlight = videosWith("teasing", 1, 1).map((video) => ({ ...video, keywords: [] }));
+        const extra = [makeKeyword({ id: 4, name: "bickering" }), makeKeyword({ id: 5, name: "teasing", videos: onlyOnHighlight })];
         renderPage(worker, [...keywords, ...extra], "/tags/keywords", [...videos, ...onlyOnHighlight]);
         const table = await screen.findByRole("table", { name: "Keywords" });
 
@@ -280,7 +282,7 @@ describe("TagGroupPage", () => {
 
 describe("TagsPage", () => {
     test("opens each kind from a card with its count", async ({ worker }) => {
-        const movies: KeywordDto = { id: 9, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 };
+        const movies = makeKeyword({ id: 9, name: "movies", groups: ["topics"] });
         const { user } = renderPage(worker, [...keywords, movies], "/tags");
 
         const cards = within(screen.getByRole("list", { name: "Kinds of tags" }));

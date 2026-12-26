@@ -1478,6 +1478,7 @@ components:
         - groups
         - videoCount
         - highlightCount
+        - usage
       properties:
         id:
           type: integer
@@ -1489,9 +1490,36 @@ components:
             $ref: "#/components/schemas/KeywordGroup"
         videoCount:
           type: integer
-          description: Videos with the keyword on the video or on one of its highlights.
+          description: Videos with the keyword on the video or on one of its highlights, whatever group it is used as.
         highlightCount:
           type: integer
+          description: Highlights with the keyword, whatever group it is used as.
+        usage:
+          type: array
+          description: What uses the keyword, one entry for each of its groups.
+          items:
+            $ref: "#/components/schemas/KeywordGroupUsage"
+    KeywordGroupUsage:
+      type: object
+      description: >-
+        The videos and highlights that use a keyword as this group. An item that
+        is offered none of the keyword's groups any more counts for all of them.
+      required:
+        - group
+        - videoIds
+        - highlightIds
+      properties:
+        group:
+          $ref: "#/components/schemas/KeywordGroup"
+        videoIds:
+          type: array
+          description: Videos with the keyword on the video or on one of its highlights.
+          items:
+            type: integer
+        highlightIds:
+          type: array
+          items:
+            type: integer
     UpdatedKeyword:
       type: object
       required:

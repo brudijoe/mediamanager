@@ -1,7 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect, vi } from "vitest";
-import { testKeywords } from "@/testing/keyword-fixtures";
+import { makeKeyword, testKeywords } from "@/testing/keyword-fixtures";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -157,9 +157,9 @@ describe("VideoHighlightDialog", () => {
             video: { ...video, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 },
         });
         worker.use(...createKeywordBackend([
-            { id: 1, name: "cute", groups: ["artists"], videoCount: 0, highlightCount: 0 },
-            { id: 2, name: "fun fact", groups: ["entertainment-highlights"], videoCount: 0, highlightCount: 0 },
-            { id: 3, name: "movies", groups: ["topics"], videoCount: 0, highlightCount: 0 },
+            makeKeyword({ id: 1, name: "cute" }),
+            makeKeyword({ id: 2, name: "fun fact", groups: ["entertainment-highlights"] }),
+            makeKeyword({ id: 3, name: "movies", groups: ["topics"] }),
         ]).handlers);
 
         await user.click(screen.getByRole("button", { name: "Add highlight to First video" }));
