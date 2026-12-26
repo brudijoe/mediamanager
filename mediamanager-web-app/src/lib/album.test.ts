@@ -7,20 +7,8 @@ import {
     formatReleaseDate,
     groupAlbumsByYear,
     listenedAlbumsOf,
-    joinWithDots,
-    releaseCountLabel,
-    skippedSongsLabel,
-    songCountLabel,
     youtubeMusicTrackUrl,
 } from "./album";
-import { formatGermanDate } from "./format-date";
-
-describe("formatGermanDate", () => {
-    it("uses the German day.month.year format", () => {
-        expect(formatGermanDate("2026-11-25")).toBe("25.11.2026");
-        expect(formatGermanDate("2026-06-01")).toBe("01.06.2026");
-    });
-});
 
 describe("formatReleaseDate", () => {
     it("shows the exact date when it is known", () => {
@@ -40,13 +28,6 @@ describe("youtubeMusicTrackUrl", () => {
 
     it("opens only the track without a playlist", () => {
         expect(youtubeMusicTrackUrl("gFyymeY7-7A", null)).toBe("https://music.youtube.com/watch?v=gFyymeY7-7A");
-    });
-});
-
-describe("releaseCountLabel", () => {
-    it("uses the singular for one release", () => {
-        expect(releaseCountLabel(1)).toBe("1 release");
-        expect(releaseCountLabel(2)).toBe("2 releases");
     });
 });
 
@@ -124,29 +105,11 @@ describe("skipped songs", () => {
     it("counts skipped songs", () => {
         expect(countSkippedTracks(tracks)).toBe(1);
     });
-
-    it("uses singular and plural", () => {
-        expect(skippedSongsLabel(1)).toBe("1 song skipped");
-        expect(skippedSongsLabel(2)).toBe("2 songs skipped");
-    });
-});
-
-describe("joinWithDots", () => {
-    it("joins the parts and leaves out empty ones", () => {
-        expect(joinWithDots(["11.10.2024", null, "1 song skipped"])).toBe("11.10.2024 · 1 song skipped");
-    });
 });
 
 describe("filterAlbumsByType", () => {
     it("keeps only the chosen release types", () => {
         const albums = [makeAlbum({ id: 1, type: "album" }), makeAlbum({ id: 2, type: "single" })];
         expect(filterAlbumsByType(albums, ["single"]).map((album) => album.id)).toEqual([2]);
-    });
-});
-
-describe("songCountLabel", () => {
-    it("uses the singular for one song", () => {
-        expect(songCountLabel(1)).toBe("1 song");
-        expect(songCountLabel(7)).toBe("7 songs");
     });
 });

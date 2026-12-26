@@ -1,15 +1,6 @@
+import { ApiError } from "@/api/api-error";
 import type { ApiRequest, ApiResponse } from "./forward";
 import type { Artist, HighlightInput, Keyword, Video, VideoDetailsInput, VideoHighlight } from "./types";
-
-export class ApiError extends Error {
-    readonly status: number;
-
-    constructor(status: number, message: string) {
-        super(message);
-        this.name = "ApiError";
-        this.status = status;
-    }
-}
 
 export type Transport = (request: ApiRequest) => Promise<ApiResponse>;
 
@@ -36,7 +27,7 @@ export function createApi(transport: Transport) {
     async function send<T>(method: ApiRequest["method"], path: string, body?: unknown): Promise<T> {
         const response = await transport({ type: "api", method, path, body });
         if (response.status < 200 || response.status >= 300) {
-            throw new ApiError(response.status, errorMessage(response));
+            throw new ApiError(errorMessage(response), response.status);
         }
         return response.body as T;
     }
@@ -99,7 +90,7 @@ export function createApi(transport: Transport) {
         async getImage(imageFile: string): Promise<string> {
             const response = await transport({ type: "api", method: "GET", path: `/images/${imageFile}`, image: true });
             if (response.status < 200 || response.status >= 300) {
-                throw new ApiError(response.status, errorMessage(response));
+                throw new ApiError(errorMessage(response), response.status);
             }
             return (response.body as { dataUrl: string }).dataUrl;
         },

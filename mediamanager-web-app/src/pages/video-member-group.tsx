@@ -6,6 +6,7 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldLabel } from "@/components/ui/field";
+import { toggleItem } from "@/lib/toggle-item";
 import { sortMembersByVideoCount } from "@/lib/usage-order";
 
 function memberLabel(member: { name: string; status: string }): string {
@@ -60,14 +61,6 @@ export function VideoMemberGroup({
         }
     }
 
-    function toggleMember(memberId: number, checked: boolean) {
-        if (checked) {
-            onMemberIdsChange([...memberIds, memberId]);
-        } else {
-            onMemberIdsChange(memberIds.filter((id) => id !== memberId));
-        }
-    }
-
     return (
         <div className="grid gap-2">
             {showHeader && (
@@ -118,7 +111,7 @@ export function VideoMemberGroup({
                         kind="member"
                         options={members.map((member) => ({ value: member.id, label: memberLabel(member) }))}
                         selected={memberIds}
-                        onToggle={(memberId) => toggleMember(memberId, !memberIds.includes(memberId))}
+                        onToggle={(memberId) => onMemberIdsChange(toggleItem(memberIds, memberId))}
                     />
                 </>
             )}

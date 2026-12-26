@@ -7,7 +7,7 @@ import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
 import { memberPath } from "@/lib/slug";
-import { channelCountLabel, memberChannelsOf } from "./member-channels";
+import { memberChannelsOf } from "./member-channels";
 import { countMemberVideosAndHighlights } from "./member-counts";
 import { OtherGroups } from "./other-groups";
 
@@ -45,7 +45,7 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
                 // Most members run no channel, so "0 channels" would only be noise.
                 const channelCount = memberChannelsOf(artist, member.id).length;
                 if (channelCount > 0) {
-                    counts.push(channelCountLabel(channelCount));
+                    counts.push(countLabel(channelCount, "channel", "channels"));
                 }
 
                 return (

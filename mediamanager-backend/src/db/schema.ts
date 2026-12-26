@@ -10,7 +10,7 @@ export const artistsTable = pgTable('artists', {
     type: text().notNull().default('group'),
     gender: text().notNull().default('mixed'),
     status: text().notNull().default('active'),
-    // Saved only for its music, so it needs no members, videos or highlights (ADR 0043). Never true with members.
+    // Saved only for its music, so it needs no members, videos or highlights (ADR 0043). It can still have saved ones (ADR 0048).
     isMusicOnly: boolean('is_music_only').notNull().default(false),
     // Shown as the year on the "Related" tab; filled from kprofiles profiles.
     debutDate: date('debut_date'),

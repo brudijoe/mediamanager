@@ -210,6 +210,17 @@ function findArtistChannelId(video: VideoRow, channels: ArtistChannel[]): number
     return channel.id;
 }
 
+/** A member of a video or highlight, as the API returns it. */
+function toVideoMember(member: typeof membersTable.$inferSelect, artists: Array<typeof artistsTable.$inferSelect>) {
+    return {
+        id: member.id,
+        name: member.name,
+        status: member.status,
+        aliases: member.aliases,
+        artistName: artists.find((artist) => artist.id === member.artistId)?.name ?? null,
+    };
+}
+
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
 async function toVideoDtos(videos: VideoRow[]) {
     const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches, artistChannels] = await Promise.all([
@@ -232,13 +243,7 @@ async function toVideoDtos(videos: VideoRow[]) {
             .filter((videoMember) => videoMember.videoId === video.id)
             .map((videoMember) => membersById.get(videoMember.memberId))
             .filter((member) => member !== undefined)
-            .map((member) => ({
-                id: member.id,
-                name: member.name,
-                status: member.status,
-                aliases: member.aliases,
-                artistName: artistsById.get(member.artistId)?.name ?? null,
-            }));
+            .map((member) => toVideoMember(member, artists));
         const videoHighlights = highlights
             .filter((highlight) => highlight.videoId === video.id)
             .map((highlight) => ({
@@ -247,13 +252,7 @@ async function toVideoDtos(videos: VideoRow[]) {
                     .filter((highlightMember) => highlightMember.highlightId === highlight.id)
                     .map((highlightMember) => membersById.get(highlightMember.memberId))
                     .filter((member) => member !== undefined)
-                    .map((member) => ({
-                        id: member.id,
-                        name: member.name,
-                        status: member.status,
-                        aliases: member.aliases,
-                        artistName: artistsById.get(member.artistId)?.name ?? null,
-                    })),
+                    .map((member) => toVideoMember(member, artists)),
             }));
         const videoRewatches = rewatches.filter((rewatch) => rewatch.videoId === video.id);
         return addThumbnail({
@@ -568,13 +567,7 @@ app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highl
 
     return context.json({
         ...highlight,
-        members: selectedMembers.map((member) => ({
-            id: member.id,
-            name: member.name,
-            status: member.status,
-            aliases: member.aliases,
-            artistName: artists.find((artist) => artist.id === member.artistId)?.name ?? null,
-        })),
+        members: selectedMembers.map((member) => toVideoMember(member, artists)),
     }, 201);
 });
 
@@ -634,13 +627,7 @@ app.patch('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highl
 
     return context.json({
         ...savedHighlight,
-        members: selectedMembers.map((member) => ({
-            id: member.id,
-            name: member.name,
-            status: member.status,
-            aliases: member.aliases,
-            artistName: artists.find((artist) => artist.id === member.artistId)?.name ?? null,
-        })),
+        members: selectedMembers.map((member) => toVideoMember(member, artists)),
     });
 });
 

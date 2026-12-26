@@ -8,6 +8,7 @@ import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { countLabel } from "@/lib/count-label";
 import { getPublishedYear, groupByPublishedYear } from "@/lib/published-year";
 import { matchesRatingFilter } from "@/lib/rating";
 import { RatingFilters } from "../rating-filter";
@@ -16,13 +17,6 @@ import { useSearchParam } from "../search-param";
 import { HighlightRowList } from "./highlight-row-list";
 import { matchesHighlightSearch } from "./highlight-search";
 import type { HighlightWithVideo } from "./highlight-with-video";
-
-function highlightCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 highlight";
-    }
-    return `${count} highlights`;
-}
 
 /** Highlights are grouped by the year their video was published, like the videos. */
 function publishedAtOf(item: HighlightWithVideo): string | null {
@@ -100,7 +94,7 @@ export function HighlightsOverview({ artistName, items, isPending, header, empty
             <div className="space-y-3">
                 <CollapsibleBox
                     title="All highlights"
-                    meta={highlightCountLabel(matching.length)}
+                    meta={countLabel(matching.length, "highlight", "highlights")}
                     label={`All highlights (${matching.length})`}
                     open={allOpen}
                     onOpenChange={setAllOpen}
@@ -111,7 +105,7 @@ export function HighlightsOverview({ artistName, items, isPending, header, empty
                     <LinkBox
                         key={year}
                         title={year}
-                        meta={highlightCountLabel(yearItems.length)}
+                        meta={countLabel(yearItems.length, "highlight", "highlights")}
                         label={`${year} highlights (${yearItems.length})`}
                         // The URL keeps the search and the rating filter, so the year opens filtered the same way.
                         to={yearPath(year) + location.search}

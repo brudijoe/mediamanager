@@ -7,7 +7,7 @@ import { memberChannelsPath, memberDetailsPath, memberHighlightsPath, memberVide
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
-import { channelCountLabel, memberChannelsOf } from "./member-channels";
+import { memberChannelsOf } from "./member-channels";
 import { countMemberDetails, countMemberVideosAndHighlights } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
 
@@ -76,7 +76,7 @@ export function MemberDetailPage() {
                         icon={Tv}
                         color="channels"
                         label="Channels"
-                        meta={channelCountLabel(channelCount)}
+                        meta={countLabel(channelCount, "channel", "channels")}
                         to={memberChannelsPath(artist.name, member.name)}
                     />
                 )}

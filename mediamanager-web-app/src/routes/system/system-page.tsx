@@ -5,7 +5,8 @@ import { useHealth } from "@/hooks/useHealth";
 import { useSystemStatusTitle } from "@/hooks/useSystemState";
 import { formatAge } from "@/lib/backup-age";
 import { useSystem } from "@/hooks/useSystem";
-import { coverageHistory, weekCountLabel } from "@/routes/coverage/coverage-history";
+import { countLabel } from "@/lib/count-label";
+import { coverageHistory } from "@/routes/coverage/coverage-history";
 import { formatTemperature, formatUptime, freeSpaceLabel } from "./system-format";
 import { COVERAGE_PATH, SYSTEM_BACKUP_PATH, SYSTEM_PI_PATH, SYSTEM_STATUS_PATH, SYSTEM_STORAGE_PATH, SYSTEM_TESTS_PATH } from "./system-paths";
 import { latestTestCount, testCountLabel } from "./test-history";
@@ -78,7 +79,7 @@ export function SystemPage() {
                 <SectionCard icon={HardDrive} color="storage" label="Storage" meta={hostMeta.storage} to={SYSTEM_STORAGE_PATH} />
                 <SectionCard icon={HardDriveDownload} color="backup" label="Backup" meta={backupMeta} to={SYSTEM_BACKUP_PATH} />
                 <SectionCard icon={Cpu} color="pi" label="Raspberry Pi" meta={hostMeta.pi} to={SYSTEM_PI_PATH} />
-                <SectionCard icon={Gauge} color="coverage" label="Coverage" meta={weekCountLabel(coverageHistory.length)} to={COVERAGE_PATH} />
+                <SectionCard icon={Gauge} color="coverage" label="Coverage" meta={countLabel(coverageHistory.length, "week", "weeks")} to={COVERAGE_PATH} />
                 <SectionCard icon={FlaskConical} color="tests" label="Tests" meta={testsMeta()} to={SYSTEM_TESTS_PATH} />
             </SectionCardGrid>
         </section>

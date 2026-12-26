@@ -3,7 +3,8 @@ import { Gauge } from "lucide-react";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
-import { coverageHistory, coverageWeeks, coverageYearPath, groupWeeksByYear, weekCountLabel } from "./coverage-history";
+import { countLabel } from "@/lib/count-label";
+import { coverageHistory, coverageWeeks, coverageYearPath, groupWeeksByYear } from "./coverage-history";
 import { SystemPageHeader } from "@/routes/system/system-page-header";
 import { CoverageTable } from "./coverage-table";
 
@@ -16,7 +17,7 @@ function CoverageYears() {
         <div className="space-y-3">
             <CollapsibleBox
                 title="All coverage"
-                meta={weekCountLabel(weeks.length)}
+                meta={countLabel(weeks.length, "week", "weeks")}
                 label={`All coverage (${weeks.length})`}
                 open={allOpen}
                 onOpenChange={setAllOpen}
@@ -28,7 +29,7 @@ function CoverageYears() {
                 <LinkBox
                     key={group.year}
                     title={String(group.year)}
-                    meta={weekCountLabel(group.weeks.length)}
+                    meta={countLabel(group.weeks.length, "week", "weeks")}
                     label={`Coverage ${group.year} (${group.weeks.length})`}
                     to={coverageYearPath(group.year)}
                 />

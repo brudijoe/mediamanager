@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
+import { splitCollaborationArtists, withoutMembersOf } from "@/lib/collaboration";
 import { tagGroupInfo, type TagField } from "@/lib/tag-groups";
 import { getEditableKeywords, getHighlightKeywords } from "@/lib/video-keywords";
 import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
@@ -17,7 +18,7 @@ import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescr
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
 import type { EditedDetails } from "../lib/save-details";
-import { toggleItem } from "../lib/scenes";
+import { toggleItem } from "@/lib/toggle-item";
 import type { Artist, Video } from "../lib/types";
 import { ArtistPicker } from "./artist-picker";
 import { DetailButton } from "./detail-button";
@@ -121,16 +122,9 @@ export function VideoDetailsPanel({
     };
 
     const mainArtist = artists.find((artist) => artist.id === artistId);
-    const collaborationArtists = artists.filter((artist) => {
-        if (!isCollaboration || artist.id === artistId) {
-            return false;
-        }
-        const wasAdded = addedArtistIds.includes(artist.id);
-        const hasChosenMember = artist.members.some((member) => memberIds.includes(member.id));
-        return wasAdded || hasChosenMember;
+    const { collaborationArtists, addableArtists } = splitCollaborationArtists({
+        artists, artistId, isCollaboration, addedArtistIds, memberIds,
     });
-    const addableArtists = artists.filter((artist) => artist.id !== artistId
-        && !collaborationArtists.some((added) => added.id === artist.id));
 
     const errors = getDetailErrors({
         needsPublishedAt: false,
@@ -160,7 +154,7 @@ export function VideoDetailsPanel({
 
     function removeCollaborationArtist(artist: Artist) {
         setAddedArtistIds((current) => current.filter((id) => id !== artist.id));
-        onMemberIdsChange(memberIds.filter((id) => !artist.members.some((member) => member.id === id)));
+        onMemberIdsChange(withoutMembersOf(artist, memberIds));
     }
 
     function save() {

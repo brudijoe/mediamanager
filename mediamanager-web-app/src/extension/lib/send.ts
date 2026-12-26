@@ -1,3 +1,4 @@
+import { detailsWith } from "@/lib/video-details";
 import type { Api } from "./api";
 import { sceneProblem, toHighlightInput, type Scene } from "./scenes";
 import type { Video } from "./types";
@@ -44,17 +45,10 @@ export async function addMissingMembers(api: Api, video: Video, artistId: number
         throw new Error("Choose the artist of the video first.");
     }
 
-    await api.updateVideoDetails(video.id, {
-        description: video.description,
-        publishedAt: video.publishedAt,
-        rating: video.rating,
-        skipped: video.skipped,
-        status: video.status,
+    await api.updateVideoDetails(video.id, detailsWith(video, {
         artistId,
-        isCollaboration: video.isCollaboration,
         memberIds: unique([...videoMemberIds, ...missing]),
-        keywords: video.keywords,
-    });
+    }));
 }
 
 /**

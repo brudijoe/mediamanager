@@ -135,7 +135,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
     }
 
     function changeStatus(change: VideoStatusChange) {
-        // Watched videos need an artist and a description, so ask for them first (like on the cards).
+        // Watched videos need an artist, so ask for them first (like on the cards).
         if (change.status === "watched") {
             openEditDialog("watched");
             return;

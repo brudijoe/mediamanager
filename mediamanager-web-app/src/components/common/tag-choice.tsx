@@ -3,6 +3,7 @@ import { FieldError } from "@/components/ui/field";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useKeywords } from "@/hooks/useKeywords";
 import { tagFields, type Belonging } from "@/lib/tag-groups";
+import { toggleItem } from "@/lib/toggle-item";
 
 type TagChoiceProps = {
     item: "video" | "highlight";
@@ -24,13 +25,5 @@ export function TagChoice({ item, belonging, selected, onChange, highlightTags }
         return <FieldError>Tags could not be loaded.</FieldError>;
     }
 
-    function toggle(name: string) {
-        if (selected.includes(name)) {
-            onChange(selected.filter((value) => value !== name));
-        } else {
-            onChange([...selected, name]);
-        }
-    }
-
-    return <TagFieldSets fields={tagFields({ item, belonging, tags, selected, highlightTags })} onToggle={toggle} />;
+    return <TagFieldSets fields={tagFields({ item, belonging, tags, selected, highlightTags })} onToggle={(name) => onChange(toggleItem(selected, name))} />;
 }

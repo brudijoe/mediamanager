@@ -12,7 +12,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { releaseTypeLabels, releaseTypes } from "@/lib/album";
-import type { ReleaseType } from "@/types/types";
+import { toggleItem } from "@/lib/toggle-item";
 import { ratingFilterItems } from "@/lib/rating";
 import { minRatingItems, useMusicFilterParams, type MusicView } from "./music-filter-params";
 
@@ -40,14 +40,6 @@ export function MusicFilters({ releasesOnly = false }: {
         ratingItems = minRatingItems;
         ratingValue = minRating;
         setRating = setMinRating;
-    }
-
-    function toggleType(type: ReleaseType, visible: boolean) {
-        if (visible) {
-            setVisibleTypes([...visibleTypes, type]);
-        } else {
-            setVisibleTypes(visibleTypes.filter((visibleType) => visibleType !== type));
-        }
     }
 
     return (
@@ -79,7 +71,7 @@ export function MusicFilters({ releasesOnly = false }: {
                         <DropdownMenuCheckboxItem
                             key={type}
                             checked={visibleTypes.includes(type)}
-                            onCheckedChange={(checked) => toggleType(type, checked)}
+                            onCheckedChange={() => setVisibleTypes(toggleItem(visibleTypes, type))}
                         >
                             {releaseTypeLabels[type]}
                         </DropdownMenuCheckboxItem>

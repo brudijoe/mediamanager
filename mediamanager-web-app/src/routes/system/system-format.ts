@@ -79,14 +79,6 @@ export function formatTemperature(celsius: number): string {
     return `${celsius.toFixed(1)} °C`;
 }
 
-/** "1 picture", "120 pictures". */
-export function pictureCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 picture";
-    }
-    return `${count} pictures`;
-}
-
 /**
  * What kind of disk a Linux device name stands for, e.g. "SD card" for "/dev/mmcblk0p2", or
  * undefined when the name does not tell (a Windows drive, "/dev/root").

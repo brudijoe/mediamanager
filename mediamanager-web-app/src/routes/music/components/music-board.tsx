@@ -3,7 +3,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
 import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { useAlbums } from "@/hooks/useAlbums";
-import { albumSongs, songCountLabel } from "@/lib/album";
+import { albumSongs } from "@/lib/album";
+import { countLabel } from "@/lib/count-label";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
 import { ListeningAlbumCard, ListeningAlbumCardSkeleton, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
@@ -71,7 +72,7 @@ function ImportedSongsLink({ albums }: { albums: AlbumDto[] }) {
     if (count === 0) {
         return null;
     }
-    const meta = `${songCountLabel(count)} to rate`;
+    const meta = `${countLabel(count, "song", "songs")} to rate`;
     return <LinkBox title="Imported" meta={meta} label={`Imported (${meta})`} to="/music/imported" />;
 }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Play } from "lucide-react";
+import { youtubeChannelUrl } from "@/lib/youtube-channel-url";
 import { videoCardElementId } from "@/lib/card-element-id";
 
 import { Button } from "@/components/ui/button";
@@ -246,7 +247,7 @@ export function VideoCard({
     // time keeps the countdown correct when the card remounts with cached data (e.g. tab switch).
     const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
     const channelUrl = video.channelId
-        ? `https://www.youtube.com/channel/${encodeURIComponent(video.channelId)}`
+        ? youtubeChannelUrl(video.channelId)
         : null;
 
     useEffect(() => {
@@ -263,7 +264,7 @@ export function VideoCard({
     }, [isRefreshing, video.durationSeconds, video.id, video.status, onRefresh]);
 
     function changeStatus(change: VideoStatusChange) {
-        // Watched videos need an artist and a description, so ask for them first.
+        // Watched videos need an artist, so ask for them first.
         if (change.status === "watched") {
             setDetailsDialogOpen(true);
             return;

@@ -18,6 +18,7 @@ import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/componen
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { InfoAlert } from "@/components/common/info-alert";
 import { WarningAlert } from "@/components/common/warning-alert";
+import { toggleItem } from "@/lib/toggle-item";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { followMembersAndKeywords, formatHighlightTime, highlightTitle, membersAndKeywordsTitle } from "./highlight-label";
 
@@ -265,13 +266,7 @@ export function VideoHighlightDialog({
                                 kind="member"
                                 options={video.members.map((member) => ({ value: member.id, label: member.name }))}
                                 selected={memberIds}
-                                onToggle={(memberId) => {
-                                    if (memberIds.includes(memberId)) {
-                                        changeChoice(memberIds.filter((id) => id !== memberId), keywords);
-                                    } else {
-                                        changeChoice([...memberIds, memberId], keywords);
-                                    }
-                                }}
+                                onToggle={(memberId) => changeChoice(toggleItem(memberIds, memberId), keywords)}
                             />
                         ) : (
                             <WarningAlert title="This video has no members yet.">

@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
 import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
+import { toggleItem } from "@/lib/toggle-item";
 
 type ArtistFiltersProps = {
   visibleGenders: ArtistGender[];
@@ -34,22 +35,6 @@ export function ArtistFilters({
   showMusicOnly,
   onShowMusicOnlyChange,
 }: ArtistFiltersProps) {
-  function toggleGender(gender: ArtistGender, visible: boolean) {
-    if (visible) {
-      onVisibleGendersChange([...visibleGenders, gender]);
-    } else {
-      onVisibleGendersChange(visibleGenders.filter((visibleGender) => visibleGender !== gender));
-    }
-  }
-
-  function toggleType(type: ArtistType, visible: boolean) {
-    if (visible) {
-      onVisibleTypesChange([...visibleTypes, type]);
-    } else {
-      onVisibleTypesChange(visibleTypes.filter((visibleType) => visibleType !== type));
-    }
-  }
-
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -67,7 +52,7 @@ export function ArtistFilters({
             <DropdownMenuCheckboxItem
               key={gender.value}
               checked={visibleGenders.includes(gender.value)}
-              onCheckedChange={(checked) => toggleGender(gender.value, checked)}
+              onCheckedChange={() => onVisibleGendersChange(toggleItem(visibleGenders, gender.value))}
             >
               {gender.label}
             </DropdownMenuCheckboxItem>
@@ -80,7 +65,7 @@ export function ArtistFilters({
             <DropdownMenuCheckboxItem
               key={type.value}
               checked={visibleTypes.includes(type.value)}
-              onCheckedChange={(checked) => toggleType(type.value, checked)}
+              onCheckedChange={() => onVisibleTypesChange(toggleItem(visibleTypes, type.value))}
             >
               {type.label}
             </DropdownMenuCheckboxItem>

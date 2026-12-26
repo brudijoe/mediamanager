@@ -38,7 +38,10 @@ export function idParams<const Name extends string>(names: Name[], message: stri
     });
 }
 
-/** A calendar date like "2026-12-31", as the date columns store it. */
+/**
+ * A calendar date like "2026-12-31", as the date columns store it. It knows the length of each
+ * month and leap years, so "2026-02-30" is no date.
+ */
 export const dateOnly = z.iso.date();
 
 // Upper bound of a PostgreSQL integer column.

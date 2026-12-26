@@ -6,13 +6,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useHealth } from "@/hooks/useHealth";
 import { useSystem } from "@/hooks/useSystem";
 import { SystemPageHeader } from "./system-page-header";
-import { deviceKind, formatBytes, freePercent, freeSpaceClassName, pictureCountLabel } from "./system-format";
+import { countLabel } from "@/lib/count-label";
+import { deviceKind, formatBytes, freePercent, freeSpaceClassName } from "./system-format";
 
 type Totals = { count: number; bytes: number };
 
 /** "120 pictures · 6 MB". */
 function totalsLabel(totals: Totals): string {
-    return `${pictureCountLabel(totals.count)} · ${formatBytes(totals.bytes)}`;
+    return `${countLabel(totals.count, "picture", "pictures")} · ${formatBytes(totals.bytes)}`;
 }
 
 /** "/dev/sda2 · USB drive": the device and, when its name tells, the kind of disk. */

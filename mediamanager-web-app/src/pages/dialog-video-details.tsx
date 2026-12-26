@@ -27,6 +27,8 @@ import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { TagChoice } from "@/components/common/tag-choice";
 import { ArtistCombobox } from "@/components/common/artist-combobox";
 import { findChannelOwner } from "@/lib/channel-owner";
+import { splitCollaborationArtists, withoutMembersOf } from "@/lib/collaboration";
+import { youtubeChannelUrl } from "@/lib/youtube-channel-url";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
@@ -105,23 +107,13 @@ export function DialogVideoDetails({
     }
     const selectedArtist = artists.find((artist) => artist.id === artistIdNumber);
 
-    const collaborationArtists = artists.filter((artist) => {
-        if (!isCollaboration || artist.id === selectedArtist?.id) {
-            return false;
-        }
-        const wasAdded = addedArtistIds.includes(artist.id);
-        const hasSelectedMember = artist.members.some((member) => memberIds.includes(member.id));
-        return wasAdded || hasSelectedMember;
+    const { collaborationArtists, addableArtists } = splitCollaborationArtists({
+        artists, artistId: artistIdNumber, isCollaboration, addedArtistIds, memberIds,
     });
-    // Artists that can still join the collaboration.
-    const addableArtists = artists.filter((artist) => artist.id !== selectedArtist?.id
-        && !collaborationArtists.some((added) => added.id === artist.id));
 
     function removeCollaborationArtist(artistToRemove: (typeof artists)[number]) {
         setAddedArtistIds((current) => current.filter((id) => id !== artistToRemove.id));
-        setMemberIds((current) => current.filter((id) =>
-            !artistToRemove.members.some((member) => member.id === id),
-        ));
+        setMemberIds((current) => withoutMembersOf(artistToRemove, current));
     }
 
     const errors = getDetailErrors({
@@ -151,8 +143,9 @@ export function DialogVideoDetails({
             saveVideo();
             return;
         }
+        // "Entertainment" is only offered for a video with a channel id (VideoSectionField).
         // The channel first: without it the backend rejects a watched video that has no artist.
-        addChannel.mutate(`https://www.youtube.com/channel/${video.channelId}`, {
+        addChannel.mutate(youtubeChannelUrl(video.channelId!), {
             onSuccess: saveVideo,
             onError: (addError) => {
                 // Added in the meantime, e.g. in another tab: that is all the video needs.
@@ -177,7 +170,7 @@ export function DialogVideoDetails({
         }, () => onOpenChange(false));
     }
 
-    let dialogDescription = "Add an artist and a description so this video appears in the artist collection.";
+    let dialogDescription = "Add an artist so this video appears in the artist collection.";
     if (belongsToEntertainment) {
         dialogDescription = "Add an artist only when idols appear in this video.";
     }

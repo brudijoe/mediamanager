@@ -11,13 +11,11 @@ import {
     countSkippedTracks,
     formatReleaseDate,
     groupAlbumsByYear,
-    releaseCountLabel,
     releaseTypeLabels,
-    skippedSongsLabel,
-    songCountLabel,
     songsOf,
 } from "@/lib/album";
 import { averageRating } from "@/lib/average-rating";
+import { countLabel } from "@/lib/count-label";
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
@@ -29,8 +27,8 @@ function ReleasesMeta({ albums }: { albums: AlbumDto[] }) {
         <MetaLine
             items={[
                 rating !== null && <RatingBadge key="rating" kind="music" rating={rating} />,
-                releaseCountLabel(albums.length),
-                songCountLabel(songCount),
+                countLabel(albums.length, "release", "releases"),
+                countLabel(songCount, "song", "songs"),
             ]}
         />
     );
@@ -49,7 +47,7 @@ function ReleaseRow({ artistName, album }: { artistName: string; album: AlbumDto
                 album.rating !== null && <RatingBadge key="rating" kind="music" rating={album.rating} />,
                 <Badge key="type" variant="secondary">{releaseTypeLabels[album.type]}</Badge>,
                 formatReleaseDate(album),
-                skippedCount > 0 && skippedSongsLabel(skippedCount),
+                skippedCount > 0 && `${countLabel(skippedCount, "song", "songs")} skipped`,
             ]}
         />
     );

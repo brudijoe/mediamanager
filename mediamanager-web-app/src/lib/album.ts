@@ -33,37 +33,8 @@ export function youtubeMusicTrackUrl(videoId: string, playlistId: string | null)
     return url.toString();
 }
 
-/** "1 release" / "3 releases". */
-export function releaseCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 release";
-    }
-    return `${count} releases`;
-}
-
-/** "1 song" / "7 songs". */
-export function songCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 song";
-    }
-    return `${count} songs`;
-}
-
-/** "1 song skipped" / "2 songs skipped". */
-export function skippedSongsLabel(count: number): string {
-    if (count === 1) {
-        return "1 song skipped";
-    }
-    return `${count} songs skipped`;
-}
-
 export function countSkippedTracks(tracks: AlbumTrackDto[]): number {
     return tracks.filter((track) => track.skipped).length;
-}
-
-/** Joins the parts of a meta line with " · " and leaves out the empty ones. */
-export function joinWithDots(parts: Array<string | null>): string {
-    return parts.filter((part) => part !== null).join(" · ");
 }
 
 export function filterAlbumsByType(albums: AlbumDto[], types: ReleaseType[]): AlbumDto[] {

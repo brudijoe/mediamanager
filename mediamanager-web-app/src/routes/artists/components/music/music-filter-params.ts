@@ -1,7 +1,7 @@
 import { releaseTypes } from "@/lib/album";
 import { readRatingFilter } from "@/lib/rating";
 import type { ReleaseType } from "@/types/types";
-import { useUrlParams } from "../url-params";
+import { readVisible, useUrlParams, visibleToParam } from "../url-params";
 
 export type MusicView = "releases" | "songs";
 
@@ -21,15 +21,6 @@ function readView(value: string | null): MusicView {
         return "songs";
     }
     return "releases";
-}
-
-/** Missing means all types are on. An empty value means the user turned all of them off. */
-function readVisibleTypes(value: string | null): ReleaseType[] {
-    if (value === null) {
-        return releaseTypes;
-    }
-    const chosen = value.split(",");
-    return releaseTypes.filter((type) => chosen.includes(type));
 }
 
 function readMinRating(value: string | null): string {
@@ -59,11 +50,7 @@ export function useMusicFilterParams() {
     }
 
     function setVisibleTypes(types: ReleaseType[]) {
-        if (types.length === releaseTypes.length) {
-            setParam("types", null);
-        } else {
-            setParam("types", types.join(","));
-        }
+        setParam("types", visibleToParam(types, releaseTypes));
     }
 
     function setMinRating(minRating: string) {
@@ -86,7 +73,7 @@ export function useMusicFilterParams() {
         view: readView(searchParams.get("view")),
         releaseRating: readRatingFilter(searchParams.get("releaseRating")),
         setReleaseRating,
-        visibleTypes: readVisibleTypes(searchParams.get("types")),
+        visibleTypes: readVisible(searchParams.get("types"), releaseTypes),
         minRating: readMinRating(searchParams.get("rating")),
         setView,
         setVisibleTypes,

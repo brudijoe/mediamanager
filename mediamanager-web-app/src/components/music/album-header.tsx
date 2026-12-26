@@ -3,7 +3,8 @@ import { RatingBadge } from "@/components/common/rating-badge";
 import { AlbumArtist } from "@/components/music/album-artist";
 import { AlbumCover } from "@/components/music/album-cover";
 import { Badge } from "@/components/ui/badge";
-import { formatReleaseDate, releaseTypeLabels, songCountLabel } from "@/lib/album";
+import { formatReleaseDate, releaseTypeLabels } from "@/lib/album";
+import { countLabel } from "@/lib/count-label";
 import { formatTotalDuration } from "@/lib/format-duration";
 import type { AlbumDto } from "@/types/types";
 
@@ -26,7 +27,7 @@ export function AlbumHeader({ album, headingLevel = "h3", compact = false }: Alb
     const metaItems = [
         <AlbumArtist key="artist" album={album} />,
         formatReleaseDate(album),
-        songCountLabel(album.trackCount),
+        countLabel(album.trackCount, "song", "songs"),
     ];
 
     if (compact) {

@@ -80,14 +80,6 @@ export function groupWeeksByYear(weeks: CoverageWeek[]): Array<{ year: number; w
     return groups;
 }
 
-/** "1 week", "3 weeks". */
-export function weekCountLabel(count: number): string {
-    if (count === 1) {
-        return "1 week";
-    }
-    return `${count} weeks`;
-}
-
 /** "/system/coverage/2026": the page with the weeks of one year. */
 export function coverageYearPath(year: number): string {
     return `${COVERAGE_PATH}/${year}`;

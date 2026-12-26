@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { endScene, startScene, sceneProblem, toHighlightInput, toggleItem, type Scene } from "./scenes";
+import { endScene, startScene, sceneProblem, toHighlightInput, type Scene } from "./scenes";
 
 function scene(overrides: Partial<Scene> = {}): Scene {
     return { id: "a", start: 565, end: 590, description: "", rating: null, memberIds: [], keywords: [], image: null, ...overrides };
@@ -69,12 +69,5 @@ describe("toHighlightInput", () => {
 
     it("trims the description", () => {
         expect(toHighlightInput(scene({ description: " x " })).description).toBe("x");
-    });
-});
-
-describe("toggleItem", () => {
-    it("adds a missing item and removes an existing one", () => {
-        expect(toggleItem([1], 2)).toEqual([1, 2]);
-        expect(toggleItem([1, 2], 1)).toEqual([2]);
     });
 });
