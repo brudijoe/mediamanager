@@ -95,6 +95,23 @@ describe("ChannelDetailPage", () => {
         expect(detailValue("Type")).toHaveTextContent("Fan");
     });
 
+    test("turns a pasted YouTube Music link into a music channel", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker);
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+
+        const dialog = await screen.findByRole("dialog");
+        const input = within(dialog).getByLabelText("YouTube channel URL");
+        await user.clear(input);
+        await user.click(input);
+        await user.paste("https://music.youtube.com/@effi3e");
+        expect(within(dialog).getByLabelText("Type")).toHaveTextContent("Music");
+        await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
+
+        expect(await screen.findByRole("link", { name: "Open on YouTube Music" }))
+            .toHaveAttribute("href", "https://music.youtube.com/@effi3e");
+        expect(backend.artists[0].youtubeChannels[0].type).toBe("music");
+    });
+
     test("links to the members who run the channel", async ({ worker }) => {
         renderChannelPage(worker, undefined, { ...channel, type: "member", memberIds: [1, 2] });
 

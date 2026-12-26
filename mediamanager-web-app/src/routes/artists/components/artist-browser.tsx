@@ -4,6 +4,7 @@ import { SectionCardGridSkeleton } from "@/components/common/section-card";
 import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useArtists } from "@/hooks/useArtists";
+import { AddArtistDialog } from "./add-artist-dialog";
 import { ArtistList } from "./artist-list";
 import { ArtistFilters } from "./artist-filters";
 import { useArtistFilterParams } from "./artist-filter-params";
@@ -13,7 +14,17 @@ import { useSearchParam } from "./search-param";
 export function ArtistBrowser() {
   // All genders and types are on at first; turning one off hides it. Disbanded groups are rarely
   // the focus, so they stay hidden until asked for; then only they are shown, which keeps both lists short.
-  const { visibleGenders, visibleTypes, showDisbanded, setVisibleGenders, setVisibleTypes, setShowDisbanded } = useArtistFilterParams();
+  // Artists saved only for their music are hidden the same way, but the search finds them, too.
+  const {
+    visibleGenders,
+    visibleTypes,
+    showDisbanded,
+    showMusicOnly,
+    setVisibleGenders,
+    setVisibleTypes,
+    setShowDisbanded,
+    setShowMusicOnly,
+  } = useArtistFilterParams();
   const { search, setSearch } = useSearchParam();
   const { data: artists = [], isPending } = useArtists();
 
@@ -28,7 +39,15 @@ export function ArtistBrowser() {
       return false;
     }
     const isDisbanded = artist.status === "disbanded";
-    if (isDisbanded !== showDisbanded) {
+    if (showDisbanded && !isDisbanded) {
+      return false;
+    }
+    if (artist.isMusicOnly) {
+      // Many of them are disbanded, so that alone does not hide them here.
+      if (!showMusicOnly && normalizedSearch === "") {
+        return false;
+      }
+    } else if (showMusicOnly || isDisbanded !== showDisbanded) {
       return false;
     }
     return artist.name.toLocaleLowerCase().includes(normalizedSearch);
@@ -47,6 +66,7 @@ export function ArtistBrowser() {
   return (
     <div className="space-y-3">
       <Toolbar
+        action={<AddArtistDialog />}
         filters={
           <ArtistFilters
             visibleGenders={visibleGenders}
@@ -55,6 +75,8 @@ export function ArtistBrowser() {
             onVisibleTypesChange={setVisibleTypes}
             showDisbanded={showDisbanded}
             onShowDisbandedChange={setShowDisbanded}
+            showMusicOnly={showMusicOnly}
+            onShowMusicOnlyChange={setShowMusicOnly}
           />
         }
       >

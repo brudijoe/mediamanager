@@ -11,11 +11,14 @@ export function memberFact(artist: Pick<ArtistWithMembersDto, "members">): strin
 }
 
 /**
- * How many facts the artist's details page shows: ratings, debut, type, gender, status and members, plus
- * the contract end when it can be estimated. The artist's card names the count.
+ * How many facts the artist's details page shows: ratings, debut, type, gender and status, plus the
+ * members unless it is saved only for its music, and the contract end when it can be estimated. The artist's card names the count.
  */
 export function countArtistDetails(artist: ArtistWithMembersDto): number {
-    let count = 6;
+    let count = 5;
+    if (!artist.isMusicOnly) {
+        count += 1;
+    }
     if (contractEndLabel(artist) !== null) {
         count += 1;
     }

@@ -13,7 +13,7 @@ export class ApiError extends Error {
 }
 
 /**
- * The video, album or channel is saved already (409). `existingId` is the saved one,
+ * The video, album, channel or artist is saved already (409). `existingId` is the saved one,
  * so the app can lead there instead of ending in an error.
  */
 export class AlreadyAddedError extends ApiError {

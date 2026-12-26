@@ -1,6 +1,6 @@
 import { Hono, type Context } from 'hono';
 import { z } from 'zod';
-import { DrizzleQueryError, and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { DrizzleQueryError, and, asc, eq, inArray, isNotNull, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     albumTracksTable,
@@ -13,7 +13,7 @@ import {
     youtubeChannelsTable,
 } from './db/schema.js';
 import { averageRating } from './lib/average-rating.js';
-import { storeChannelImage, youtubeChannelUrl } from './lib/youtube-channel.js';
+import { storeChannelImage, youtubeChannelUrl, youtubeMusicUrl } from './lib/youtube-channel.js';
 import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
@@ -39,11 +39,7 @@ type OtherGroup = {
     memberStatus: string;
 };
 
-type YouTubeChannelInput = {
-    url: string;
-    type: 'official' | 'fan' | 'member';
-    memberIds?: number[];
-};
+type YouTubeChannelInput = z.infer<typeof youtubeChannelSchema>;
 
 type Transaction = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -54,6 +50,8 @@ const artistSchema = z.object({
     status: z.enum(['active', 'disbanded']).optional(),
     // undefined = keep the current date, e.g. when the edit dialog does not send it.
     debutDate: dateOnly.nullable().optional(),
+    // undefined = keep the current value.
+    isMusicOnly: z.boolean().optional(),
 });
 
 // Drizzle wraps every failed query in a DrizzleQueryError, so the Postgres error
@@ -144,12 +142,40 @@ function memberDatabaseError(context: Context, error: unknown) {
     throw error;
 }
 
-const youtubeChannelSchema = z.object({
-    url: youtubeChannelUrl,
-    type: z.enum(['official', 'fan', 'member']),
-    // Who runs a member channel. undefined = keep the current members.
-    memberIds: z.array(databaseId).max(100).optional(),
+// The type decides which site the link belongs to, so each has its own schema.
+const youtubeChannelSchema = z.discriminatedUnion('type', [
+    z.object({
+        url: youtubeChannelUrl,
+        type: z.enum(['official', 'fan', 'member']),
+        // Who runs a member channel. undefined = keep the current members.
+        memberIds: z.array(databaseId).max(100).optional(),
+    }),
+    z.object({
+        url: youtubeMusicUrl,
+        type: z.literal('music'),
+        memberIds: z.array(databaseId).max(100).optional(),
+    }),
+]);
+
+// All fields are required: YouTube Music knows neither type, gender nor status, so the user chooses them.
+const musicArtistSchema = z.object({
+    url: youtubeMusicUrl,
+    type: z.enum(['group', 'band', 'solo']),
+    gender: z.enum(['female', 'male', 'mixed']),
+    status: z.enum(['active', 'disbanded']),
 });
+
+// Which channel "Import releases" asks first: YouTube Music itself, then the official channel.
+// Fan and member channels are no YouTube Music artist, so they go last.
+function discographyOrder(type: string): number {
+    if (type === 'music') {
+        return 0;
+    }
+    if (type === 'official') {
+        return 1;
+    }
+    return 2;
+}
 
 // Returns why the chosen members cannot run this channel, or null when they can.
 async function findChannelMemberError(artistId: number, input: YouTubeChannelInput): Promise<string | null> {
@@ -181,7 +207,7 @@ async function saveChannelMembers(transaction: Transaction, channelId: number, i
         return current.map((row) => row.memberId);
     }
 
-    // Also when the type changed: an official or fan channel is not run by a member.
+    // Also when the type changed: only a member channel is run by members.
     await transaction.delete(youtubeChannelMembersTable).where(eq(youtubeChannelMembersTable.channelId, channelId));
     const memberIds = [...new Set(input.memberIds ?? [])].sort((a, b) => a - b);
     if (memberIds.length > 0) {
@@ -198,6 +224,11 @@ function getYouTubeChannelUrlName(url: string): string {
     return segments.at(-1)!;
 }
 
+// YouTube names the channels it creates for music "Effie - Topic".
+function withoutTopicSuffix(name: string): string {
+    return name.replace(/ - Topic$/, '');
+}
+
 // Name and thumbnail come from the Data API. Without it, the name falls back to
 // the URL identifier and the channel simply has no thumbnail.
 async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise<{ name: string; thumbnailUrl: string | null }> {
@@ -205,7 +236,7 @@ async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise
         const info = await fetchYouTubeDataApiChannelInfo(input.url);
         if (info) {
             return {
-                name: info.name ?? getYouTubeChannelUrlName(input.url),
+                name: info.name ? withoutTopicSuffix(info.name) : getYouTubeChannelUrlName(input.url),
                 thumbnailUrl: info.thumbnailUrl,
             };
         }
@@ -233,6 +264,38 @@ async function findArtistChannel(artistId: number, url: string) {
     return channel;
 }
 
+// The artist whose own page on YouTube or YouTube Music this is. Fan and member channels
+// are left out: a member can have a solo career as an artist of their own.
+async function findArtistByMusicUrl(musicUrl: string) {
+    const { pathname } = new URL(musicUrl);
+    const urls = [musicUrl, `https://www.youtube.com${pathname}/videos`].map((url) => url.toLowerCase());
+    const [artist] = await db
+        .select({ id: artistsTable.id })
+        .from(artistsTable)
+        .innerJoin(youtubeChannelsTable, eq(youtubeChannelsTable.artistId, artistsTable.id))
+        .where(and(
+            inArray(youtubeChannelsTable.type, ['music', 'official']),
+            // Handles are the same in upper and lower case.
+            inArray(sql`lower(${youtubeChannelsTable.url})`, urls),
+        ))
+        .limit(1);
+    return artist;
+}
+
+async function findArtistByName(name: string) {
+    const [artist] = await db
+        .select({ id: artistsTable.id })
+        .from(artistsTable)
+        .where(eq(sql`lower(${artistsTable.name})`, name.toLowerCase()))
+        .limit(1);
+    return artist;
+}
+
+// The id lets the app offer "Go to artist" instead of a dead end.
+function artistAlreadyAdded(context: Context, artistId: number) {
+    return context.json({ error: 'This artist has already been added.', artistId }, 409);
+}
+
 // The id lets the app offer "Go to channel" instead of a dead end.
 function channelAlreadyAdded(context: Context, channelId: number) {
     return context.json({ error: 'This YouTube channel has already been added to this artist.', channelId }, 409);
@@ -247,6 +310,17 @@ async function youtubeChannelDatabaseError(context: Context, error: unknown, art
     }
     // Everything else is handled by app.onError.
     throw error;
+}
+
+type Channel = typeof youtubeChannelsTable.$inferSelect;
+
+// The picture of the artist's official channel, else of its music channel. Fan and member
+// channels are not the artist itself.
+function artistImageFile(channels: Channel[]): string | null {
+    const withPicture = channels.filter((channel) => channel.imageFile !== null);
+    const channel = withPicture.find((item) => item.type === 'official')
+        ?? withPicture.find((item) => item.type === 'music');
+    return channel?.imageFile ?? null;
 }
 
 type ArtistRating = { artistId: number | null; rating: number | null };
@@ -276,6 +350,7 @@ app.get('/', async (context) => {
             ...artist,
             videoRating: ratingOfArtist(videoRatings, artist.id),
             musicRating: ratingOfArtist(songRatings, artist.id),
+            imageFile: artistImageFile(youtubeChannels.filter((channel) => channel.artistId === artist.id)),
             members: members
                 .filter((member) => member.artistId === artist.id)
                 .map((member) => ({
@@ -294,7 +369,56 @@ app.get('/', async (context) => {
     });
 });
 
-// No UI for this on purpose: Claude imports new artists from kprofiles profiles through this route.
+// "Add artist": an artist saved only for its music (ADR 0043), with its page on YouTube Music.
+app.post('/from-youtube-music', youtubeRateLimit, jsonBody(musicArtistSchema, 'Please provide the link of an artist on YouTube Music, a type, a gender and a status.'), async (context) => {
+    const { url, ...input } = context.req.valid('json');
+
+    // Before asking YouTube: a duplicate needs no details.
+    const artistWithUrl = await findArtistByMusicUrl(url);
+    if (artistWithUrl) {
+        return artistAlreadyAdded(context, artistWithUrl.id);
+    }
+
+    let info;
+    try {
+        info = await fetchYouTubeDataApiChannelInfo(url);
+    } catch (error) {
+        console.error('Could not load the artist from the YouTube Data API:', error);
+        return context.json({ error: 'Could not load the artist from YouTube.' }, 502);
+    }
+    // No name from the link instead, as for a channel: artists are never deleted (ADR 0003),
+    // so a mistyped link would stay forever.
+    if (!info?.name) {
+        return context.json({ error: 'YouTube found no artist for this link.' }, 404);
+    }
+
+    const name = withoutTopicSuffix(info.name);
+    const artistWithName = await findArtistByName(name);
+    if (artistWithName) {
+        return artistAlreadyAdded(context, artistWithName.id);
+    }
+
+    const imageFile = await storeChannelImage(info.thumbnailUrl);
+    try {
+        // Both or nothing: an artist without its channel could not import releases.
+        const artist = await db.transaction(async (transaction) => {
+            const [savedArtist] = await transaction.insert(artistsTable).values({ name, ...input, isMusicOnly: true }).returning();
+            await transaction.insert(youtubeChannelsTable).values({ artistId: savedArtist.id, name, url, type: 'music', imageFile });
+            return savedArtist;
+        });
+        return context.json(artist, 201);
+    } catch (error) {
+        await removeImage(imageFile);
+        // Added in the meantime, e.g. by a second click.
+        const existing = isUniqueViolation(error) ? await findArtistByName(name) : undefined;
+        if (existing) {
+            return artistAlreadyAdded(context, existing.id);
+        }
+        throw error;
+    }
+});
+
+// No UI for this on purpose: Claude imports full artists with their members from kprofiles profiles through this route.
 // Artists are never deleted, because videos, albums, and members depend on them.
 app.post('/', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
     const input = context.req.valid('json');
@@ -316,10 +440,22 @@ app.post('/', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 ch
     }
 });
 
+async function hasMembers(artistId: number): Promise<boolean> {
+    const [member] = await db
+        .select({ id: membersTable.id })
+        .from(membersTable)
+        .where(eq(membersTable.artistId, artistId))
+        .limit(1);
+    return member !== undefined;
+}
+
 app.patch('/:id', idParams(['id'], 'Artist not found.'), jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
     const { id } = context.req.valid('param');
 
     const input = context.req.valid('json');
+    if (input.isMusicOnly && await hasMembers(id)) {
+        return context.json({ error: 'An artist with members cannot be saved only for its music.' }, 400);
+    }
 
     try {
         const [artist] = await db
@@ -466,10 +602,18 @@ app.post('/:artistId/members', idParams(['artistId'], 'Artist not found.'), json
             imageFile = await downloadAndStoreImage('members', input.imageSourceUrl);
         }
 
-        const [member] = await db
-            .insert(membersTable)
-            .values({ artistId, status: input.status ?? 'active', ...input, imageFile })
-            .returning();
+        const member = await db.transaction(async (transaction) => {
+            const [savedMember] = await transaction
+                .insert(membersTable)
+                .values({ artistId, status: input.status ?? 'active', ...input, imageFile })
+                .returning();
+            // The first member makes it a full artist (ADR 0043).
+            await transaction
+                .update(artistsTable)
+                .set({ isMusicOnly: false })
+                .where(and(eq(artistsTable.id, artistId), eq(artistsTable.isMusicOnly, true)));
+            return savedMember;
+        });
         return context.json(member, 201);
     } catch (error) {
         await removeImage(imageFile);
@@ -569,8 +713,7 @@ app.get('/:id/discography', idParams(['id'], 'Artist not found.'), youtubeRateLi
         return context.json({ error: 'Add a YouTube channel to this artist to load its releases.' }, 404);
     }
 
-    // Fan and member channels are no YouTube Music artist, so the official ones go first.
-    channels.sort((a, b) => Number(a.type !== 'official') - Number(b.type !== 'official'));
+    channels.sort((a, b) => discographyOrder(a.type) - discographyOrder(b.type));
 
     // An artist can have several channels (e.g. a variety channel); use the
     // first one that YouTube Music knows as an artist.

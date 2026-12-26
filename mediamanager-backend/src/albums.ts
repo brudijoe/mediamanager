@@ -26,13 +26,23 @@ type AlbumTrack = typeof albumTracksTable.$inferSelect;
 // Response helpers
 // ---------------------------------------------------------------------------
 
+// Adds the values derived from the track.
+function toTrackDto(track: AlbumTrack) {
+    return {
+        ...track,
+        // Not loaded yet (null) shows like "no music video" until the startup backfill ran.
+        hasMusicVideo: track.hasMusicVideo === true,
+        // From the PC and still open: neither rated nor skipped (ADR 0042).
+        isImported: track.fromPc && track.rating === null && !track.skipped,
+    };
+}
+
 // Adds the album's tracks and the values derived from them.
 export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
     const tracks = allTracks
         .filter((track) => track.albumId === album.id)
         .sort((first, second) => first.position - second.position)
-        // Not loaded yet (null) shows like "no music video" until the startup backfill ran.
-        .map((track) => ({ ...track, hasMusicVideo: track.hasMusicVideo === true }));
+        .map(toTrackDto);
 
     let totalDurationSeconds = 0;
     for (const track of tracks) {
@@ -54,17 +64,23 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[]) {
 
 const artistIdField = databaseId.nullish().transform((artistId) => artistId ?? null);
 
+// Songs of the album that are in the music folder on the PC (ADR 0042). Only a script sends
+// them, together with an artist, because the album is saved as listened right away.
+const fromPcVideoIdsField = z.array(z.string().max(20)).max(200).default([]);
+
 // The album comes either from a pasted link or, as browseId, from an artist's discography.
 const createAlbumSchema = z.union([
     z.object({
         // pipe() rejects the null that parseAlbumLink returns for links that are not albums or playlists.
         url: z.string().trim().max(MAX_URL_LENGTH).transform(parseAlbumLink).pipe(z.custom<AlbumLink>((link) => link !== null)),
         artistId: artistIdField,
-    }).transform(({ url, artistId }) => ({ link: url, artistId })),
+        fromPcVideoIds: fromPcVideoIdsField,
+    }).transform(({ url, ...rest }) => ({ link: url, ...rest })),
     z.object({
         browseId: z.string().max(100).regex(/^MPREb_[\w-]+$/),
         artistId: artistIdField,
-    }).transform(({ browseId, artistId }) => ({ link: { kind: 'album', browseId } as AlbumLink, artistId })),
+        fromPcVideoIds: fromPcVideoIdsField,
+    }).transform(({ browseId, ...rest }) => ({ link: { kind: 'album', browseId } as AlbumLink, ...rest })),
 ]);
 
 // Only the fields that are sent are changed, but at least one has to be sent.
@@ -146,7 +162,11 @@ app.get('/:id', idParams(['id'], 'Album not found.'), async (context) => {
 
 app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a YouTube Music album link.'), async (context) => {
     const input = context.req.valid('json');
+    const isFromPc = input.fromPcVideoIds.length > 0;
 
+    if (isFromPc && input.artistId === null) {
+        return context.json({ error: 'An artist is required to import songs from the PC.' }, 400);
+    }
     if (input.artistId !== null && !await artistExists(input.artistId)) {
         return context.json({ error: 'The selected artist does not exist.' }, 404);
     }
@@ -158,6 +178,12 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
         console.error('Could not load the album from YouTube Music:', error);
         const message = error instanceof Error ? error.message : 'YouTube Music request failed.';
         return context.json({ error: `Could not load the album from YouTube Music. ${message}` }, 502);
+    }
+
+    // A song that is not on the album means the wrong album: better no import than a lost mark.
+    const albumVideoIds = album.tracks.map((track) => track.videoId);
+    if (!input.fromPcVideoIds.every((videoId) => albumVideoIds.includes(videoId))) {
+        return context.json({ error: 'Not all songs from the PC are on this album.' }, 400);
     }
 
     const releaseDate = await loadReleaseDate(album);
@@ -177,6 +203,8 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
                 coverUrl: album.coverUrl,
                 youtubeBrowseId: album.browseId,
                 youtubePlaylistId: album.playlistId,
+                // Heard long ago, so it skips the To-Listen queue. listenedAt stays empty: the day is unknown.
+                status: isFromPc ? 'listened' : 'to-listen',
             })
             // Different playlist links can lead to the same album.
             .onConflictDoNothing({ target: albumsTable.youtubeBrowseId })
@@ -196,6 +224,7 @@ app.post('/', youtubeRateLimit, jsonBody(createAlbumSchema, 'Please provide a Yo
                     videoId: track.videoId,
                     durationSeconds: track.durationSeconds,
                     hasMusicVideo: track.hasMusicVideo,
+                    fromPc: input.fromPcVideoIds.includes(track.videoId),
                 })))
                 .returning();
         }
@@ -281,7 +310,7 @@ app.patch('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'
     if (!updatedTrack) {
         return context.json({ error: 'Track not found.' }, 404);
     }
-    return context.json(updatedTrack);
+    return context.json(toTrackDto(updatedTrack));
 });
 
 app.delete('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'), async (context) => {

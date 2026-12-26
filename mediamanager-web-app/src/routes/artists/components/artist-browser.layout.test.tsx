@@ -6,7 +6,7 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect } from "vitest";
 import type { SetupWorker } from "msw/browser";
 import { createAlbumBackend } from "@/testing/msw/albums";
-import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
+import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
 import { test } from "@/testing/msw/test";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -15,7 +15,7 @@ import { ArtistBrowser } from "./artist-browser";
 // The artist cards count each artist's videos and releases, so they load both lists too.
 function startBackend(worker: SetupWorker) {
     worker.use(
-        ...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers,
+        ...createArtistBackend([makeArtist({ id: 1, name: "tripleS", members: [makeMember({ id: 1, name: "ChaeYeon" })] })]).handlers,
         ...createVideoBackend([]).handlers,
         ...createAlbumBackend([]).handlers,
     );

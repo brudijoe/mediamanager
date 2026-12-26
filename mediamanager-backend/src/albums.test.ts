@@ -60,6 +60,7 @@ function makeTrack(overrides: Partial<AlbumTrack> = {}): AlbumTrack {
         hasMusicVideo: false,
         rating: null,
         skipped: false,
+        fromPc: false,
         createdAt: CREATED_AT,
         updatedAt: CREATED_AT,
         ...overrides,
@@ -135,6 +136,16 @@ describe('album helpers', () => {
     it('reports a music video marker that is not loaded yet as false', () => {
         const dto = toAlbumDto(makeAlbum(), [makeTrack({ hasMusicVideo: null }), makeTrack({ id: 2, position: 2, hasMusicVideo: true })]);
         assert.deepEqual(dto.tracks.map((track) => track.hasMusicVideo), [false, true]);
+    });
+
+    it('calls a song from the PC imported until it is rated or skipped', () => {
+        const dto = toAlbumDto(makeAlbum(), [
+            makeTrack({ id: 1, position: 1, fromPc: true }),
+            makeTrack({ id: 2, position: 2, fromPc: true, rating: 8 }),
+            makeTrack({ id: 3, position: 3, fromPc: true, skipped: true }),
+            makeTrack({ id: 4, position: 4 }),
+        ]);
+        assert.deepEqual(dto.tracks.map((track) => track.isImported), [true, false, false, false]);
     });
 
     it('adds sorted tracks, track count and total duration to an album', () => {
@@ -256,6 +267,65 @@ describe('importing an album', () => {
         assert.deepEqual(youtubeMusicRequests, [ALBUM_BROWSE_ID]);
         const [album] = await savedAlbums();
         assert.equal(album.artistId, artist.id);
+    });
+
+    it('saves an album with songs from the PC as listened, without a date, and marks these songs', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        mockYouTube(t);
+
+        const response = await app.request('/albums', jsonRequest('POST', {
+            browseId: ALBUM_BROWSE_ID,
+            artistId: artist.id,
+            fromPcVideoIds: ['gFyymeY7-7A'],
+        }));
+
+        assert.equal(response.status, 201);
+        const [album] = await savedAlbums();
+        assert.equal(album.status, 'listened');
+        assert.equal(album.listenedAt, null);
+        const tracks = await savedTracks();
+        assert.equal(tracks.length, 7);
+        assert.deepEqual(tracks.filter((saved) => saved.fromPc).map((saved) => saved.title), ["Sad Girls Schemin'"]);
+    });
+
+    it('rejects songs from the PC without an artist or from another album', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const youtubeMusicRequests = mockYouTube(t);
+
+        const withoutArtist = await app.request('/albums', jsonRequest('POST', {
+            browseId: ALBUM_BROWSE_ID,
+            fromPcVideoIds: ['gFyymeY7-7A'],
+        }));
+        assert.equal(withoutArtist.status, 400);
+        assert.equal(youtubeMusicRequests.length, 0);
+
+        const otherAlbum = await app.request('/albums', jsonRequest('POST', {
+            browseId: ALBUM_BROWSE_ID,
+            artistId: artist.id,
+            fromPcVideoIds: ['gFyymeY7-7A', 'not-on-album'],
+        }));
+        assert.equal(otherAlbum.status, 400);
+        assert.deepEqual(await savedAlbums(), []);
+    });
+
+    it('leaves an album that is already saved untouched when songs come from the PC', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const { album } = await addAlbum({ status: 'listening' }, [track(1, { videoId: 'gFyymeY7-7A', rating: 9 }), track(2)]);
+        const tracksBefore = await savedTracks();
+        mockYouTube(t);
+
+        const response = await app.request('/albums', jsonRequest('POST', {
+            browseId: ALBUM_BROWSE_ID,
+            artistId: artist.id,
+            fromPcVideoIds: ['gFyymeY7-7A'],
+        }));
+
+        assert.equal(response.status, 409);
+        assert.deepEqual(await savedAlbums(), [album]);
+        assert.deepEqual(await savedTracks(), tracksBefore);
     });
 
     it('does not ask YouTube Music for an unknown artist', async (t) => {
@@ -481,6 +551,20 @@ describe('rating tracks', () => {
         assert.equal(saved.skipped, false);
     });
 
+    it('remembers that a song came from the PC after it is rated', async () => {
+        const { album, tracks } = await addAlbum({}, [track(1, { fromPc: true })]);
+
+        const response = await app.request(
+            `/albums/${album.id}/tracks/${tracks[0].id}`,
+            jsonRequest('PATCH', { rating: 8 }),
+        );
+
+        assert.equal(response.status, 200);
+        const song = await response.json();
+        assert.equal(song.fromPc, true);
+        assert.equal(song.isImported, false);
+    });
+
     it('rejects a skipped track with a rating', async () => {
         const { album, tracks } = await addAlbum({}, [track(1)]);
 
@@ -634,6 +718,29 @@ describe('artist discography', () => {
 
         assert.equal(response.status, 200);
         assert.deepEqual(handleLookups, ['@triplescosmos']);
+    });
+
+    it('asks the music channel before the official channel', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        // Added first, so without the type it would be asked first.
+        await testDb.insert(youtubeChannelsTable).values([
+            { artistId: artist.id, name: 'tripleS official', url: 'https://www.youtube.com/channel/UCvideos/videos' },
+            { artistId: artist.id, name: 'tripleS', url: `https://music.youtube.com/channel/${OFFICIAL_CHANNEL_ID}`, type: 'music' },
+        ]);
+        const browseIds: string[] = [];
+        t.mock.method(globalThis, 'fetch', async (_input: RequestInfo | URL, init?: RequestInit) => {
+            const { browseId } = JSON.parse(String(init?.body));
+            browseIds.push(browseId);
+            if (browseId === OFFICIAL_CHANNEL_ID) return Response.json(loadFixture('artist'));
+            return Response.json(loadFixture('discography-singles'));
+        });
+
+        const response = await app.request(`/artists/${artist.id}/discography`);
+
+        assert.equal(response.status, 200);
+        assert.equal(browseIds[0], OFFICIAL_CHANNEL_ID);
+        assert.equal(browseIds.includes('UCvideos'), false);
     });
 
     it('asks for a YouTube channel when the artist has none', async () => {

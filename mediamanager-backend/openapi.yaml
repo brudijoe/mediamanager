@@ -52,6 +52,58 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /artists/from-youtube-music:
+    post:
+      operationId: createMusicArtist
+      summary: Create an artist that is saved only for its music
+      description: >-
+        Name and picture come from YouTube. The link is saved as the artist's
+        channel of the type music, so its releases can be imported.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/MusicArtistInput"
+      responses:
+        "201":
+          description: Artist created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Artist"
+        "400":
+          description: Invalid link or missing field
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: YouTube found no artist for this link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Artist already exists (same name or same channel)
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ArtistAlreadyAddedError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
+        "502":
+          description: YouTube is not reachable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /artists/{id}:
     patch:
       operationId: updateArtist
@@ -183,7 +235,7 @@ paths:
       summary: Get the artist's releases from YouTube Music
       description: >
         Uses the first YouTube channel of the artist that YouTube Music knows
-        as an artist. Handle URLs (@name) need a YouTube Data API key.
+        as an artist: music channels first, then official ones, then the rest. Handle URLs (@name) need a YouTube Data API key.
       parameters:
         - $ref: "#/components/parameters/ArtistPathId"
       responses:
@@ -952,7 +1004,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Album"
         "400":
-          description: Not a YouTube Music album link
+          description: Not a YouTube Music album link, or songs from the PC without an artist or not on the album
           content:
             application/json:
               schema:
@@ -1475,6 +1527,17 @@ components:
         albumId:
           type: integer
           description: Id of the saved album with the same YouTube Music release.
+    ArtistAlreadyAddedError:
+      type: object
+      required:
+        - error
+        - artistId
+      properties:
+        error:
+          type: string
+        artistId:
+          type: integer
+          description: Id of the saved artist.
     ChannelAlreadyAddedError:
       type: object
       required:
@@ -1598,6 +1661,36 @@ components:
           format: date
           nullable: true
           description: Debut date (YYYY-MM-DD). Omit to keep the current date, null to clear it.
+        isMusicOnly:
+          type: boolean
+          description: >-
+            Saved only for its music. Omit to keep the current value (false for
+            a new artist). Rejected for an artist with members; adding a member
+            sets it to false.
+    MusicArtistInput:
+      type: object
+      required:
+        - url
+        - type
+        - gender
+        - status
+      properties:
+        url:
+          type: string
+          minLength: 1
+          maxLength: 2048
+          description: >-
+            Link of the artist with a handle or channel ID on YouTube Music or
+            YouTube; stored as a music.youtube.com link.
+        type:
+          type: string
+          enum: [group, band, solo]
+        gender:
+          type: string
+          enum: [female, male, mixed]
+        status:
+          type: string
+          enum: [active, disbanded]
     Artist:
       type: object
       required:
@@ -1607,6 +1700,7 @@ components:
         - gender
         - status
         - debutDate
+        - isMusicOnly
         - createdAt
         - updatedAt
       properties:
@@ -1632,6 +1726,9 @@ components:
           type: string
           format: date
           nullable: true
+        isMusicOnly:
+          type: boolean
+          description: Saved only for its music, without members; hidden on the artists page by default.
         createdAt:
           type: string
           format: date-time
@@ -1648,7 +1745,12 @@ components:
             - youtubeChannels
             - videoRating
             - musicRating
+            - imageFile
           properties:
+            imageFile:
+              type: string
+              nullable: true
+              description: Picture of the artist's official channel, else of its music channel; null without one.
             videoRating:
               type: number
               nullable: true
@@ -1837,11 +1939,12 @@ components:
           format: date-time
     YouTubeChannelType:
       type: string
-      enum: [official, fan, member]
+      enum: [official, music, fan, member]
       description: >-
         official = the artist's own channel (its picture shows in the artist
-        list), fan = a fan channel (e.g. with subtitles), member = a channel
-        run by one or more members.
+        list), music = the artist on YouTube Music (asked first for releases),
+        fan = a fan channel (e.g. with subtitles), member = a channel run by
+        one or more members.
     YouTubeChannelInput:
       type: object
       required:
@@ -1852,7 +1955,10 @@ components:
           type: string
           minLength: 1
           maxLength: 2048
-          description: YouTube channel URL; stored with a /videos suffix.
+          description: >-
+            YouTube channel URL; stored with a /videos suffix. For the type
+            music a link with a handle or channel ID on YouTube Music or
+            YouTube; stored as a music.youtube.com link.
         type:
           $ref: "#/components/schemas/YouTubeChannelType"
         memberIds:
@@ -1863,7 +1969,7 @@ components:
           description: >-
             Members of the artist who run the channel; only for the type
             "member". Left out, the current members stay. Changing the type to
-            official or fan removes them.
+            any other type removes them.
     YouTubeChannel:
       type: object
       required:
@@ -1894,7 +2000,7 @@ components:
             type: integer
           description: >-
             Members who run the channel, from one up to the whole group. Empty
-            when nobody is chosen yet, and always for official and fan channels.
+            when nobody is chosen yet, and always for other types.
         imageFile:
           type: string
           nullable: true
@@ -2371,6 +2477,16 @@ components:
           type: integer
           nullable: true
           description: Assigns the album right away, e.g. when importing from an artist page.
+        fromPcVideoIds:
+          type: array
+          maxItems: 200
+          items:
+            type: string
+            maxLength: 20
+          description: >-
+            Songs of the album (videoId) that are in the music folder on the
+            PC. They get fromPc, and the album is saved as listened, without a
+            date. Needs an artistId.
     AlbumUpdateInput:
       type: object
       description: Only the sent fields are changed; at least one is required.
@@ -2415,6 +2531,8 @@ components:
         - hasMusicVideo
         - rating
         - skipped
+        - fromPc
+        - isImported
         - createdAt
         - updatedAt
       properties:
@@ -2444,6 +2562,12 @@ components:
         skipped:
           type: boolean
           description: Heard, but deliberately not rated; rating is then null.
+        fromPc:
+          type: boolean
+          description: The song came from the music folder on the PC; stays true after rating.
+        isImported:
+          type: boolean
+          description: From the PC and still open, so neither rated nor skipped.
         createdAt:
           type: string
           format: date-time

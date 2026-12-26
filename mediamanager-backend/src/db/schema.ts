@@ -10,6 +10,8 @@ export const artistsTable = pgTable('artists', {
     type: text().notNull().default('group'),
     gender: text().notNull().default('mixed'),
     status: text().notNull().default('active'),
+    // Saved only for its music, so it needs no members, videos or highlights (ADR 0043). Never true with members.
+    isMusicOnly: boolean('is_music_only').notNull().default(false),
     // Shown as the year on the "Related" tab; filled from kprofiles profiles.
     debutDate: date('debut_date'),
     createdAt: timestamps.createdAt,
@@ -59,7 +61,8 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
     name: text().notNull(),
     url: text().notNull(),
     // 'official' (the artist's own channel, its picture shows in the artist list),
-    // 'fan' (e.g. a fan channel with subtitles) or 'member' (run by one or more members).
+    // 'music' (the artist on YouTube Music, ADR 0043), 'fan' (e.g. a fan channel with subtitles)
+    // or 'member' (run by one or more members).
     type: text().notNull().default('official'),
     // Channel picture from the YouTube Data API, stored on the Pi (src/lib/images.ts),
     // e.g. "channels/<uuid>.jpg". Null when the API or the picture was not reachable.
@@ -246,6 +249,9 @@ export const albumTracksTable = pgTable('album_tracks', {
     rating: integer(),
     // Heard, but deliberately not rated (e.g. the beat is not my taste). Never has a rating.
     skipped: boolean().notNull().default(false),
+    // The song came from the music folder on the PC, so it is one of the favorites (ADR 0042).
+    // Stays true for good; the app shows "Imported" only until the song is rated or skipped.
+    fromPc: boolean('from_pc').notNull().default(false),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [

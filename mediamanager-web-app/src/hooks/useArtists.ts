@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+    createMusicArtist,
     createYouTubeChannel,
     deleteYouTubeChannel,
     fetchArtists,
@@ -17,6 +18,14 @@ export function useArtists(options: { throwOnError?: boolean } = {}) {
         queryKey: queryKeys.artists,
         queryFn: fetchArtists,
         staleTime: Infinity,
+    });
+}
+
+export function useCreateMusicArtist() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: createMusicArtist,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
     });
 }
 

@@ -21,7 +21,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { useArtists } from "@/hooks/useArtists";
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { channelPath } from "@/lib/slug";
-import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+import { displayYouTubeChannelUrl, isYouTubeMusicUrl } from "@/lib/youtube-channel-url";
 import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
 
 type YouTubeChannelSave = (artistId: number, input: YouTubeChannelInput, onSuccess: () => void) => void;
@@ -69,12 +69,20 @@ export function YouTubeChannelFormDialog({
         }
     }
 
+    function changeUrl(newUrl: string) {
+        setUrl(newUrl);
+        // Such a link can only be a music channel, so the user does not have to choose it.
+        if (isYouTubeMusicUrl(newUrl)) {
+            setType("music");
+        }
+    }
+
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
         const trimmedUrl = url.trim();
         if (!trimmedUrl) return;
 
-        // Members chosen before the type was changed do not belong to an official or fan channel.
+        // Members chosen before the type was changed only belong to a member channel.
         let savedMemberIds: number[] = [];
         if (type === "member") {
             savedMemberIds = memberIds;
@@ -124,7 +132,7 @@ export function YouTubeChannelFormDialog({
                                 maxLength={2048}
                                 placeholder="https://www.youtube.com/@channel"
                                 value={url}
-                                onChange={(event) => setUrl(event.target.value)}
+                                onChange={(event) => changeUrl(event.target.value)}
                             />
                         </Field>
                         <Field>

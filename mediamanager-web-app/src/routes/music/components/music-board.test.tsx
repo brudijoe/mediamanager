@@ -2,7 +2,7 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { delay } from "msw";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
-import { makeAlbum } from "@/testing/album-fixtures";
+import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { artistsHandler, makeArtist, makeChannel } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
@@ -189,5 +189,32 @@ describe("MusicBoard", () => {
 
         const toListen = await screen.findByRole("region", { name: "To-Listen 2" });
         expect(within(toListen).getByTestId("album-card-1")).toBeInTheDocument();
+    });
+
+    test("leads to the imported songs that are not rated yet, also when no album is open", async ({ worker }) => {
+        const listened = makeAlbum({
+            status: "listened",
+            artistId: 4,
+            tracks: [
+                makeTrack({ fromPc: true }),
+                makeTrack({ id: 2, fromPc: true }),
+                makeTrack({ id: 3, fromPc: true, rating: 9 }),
+                makeTrack({ id: 4 }),
+            ],
+        });
+        worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend([listened]).handlers);
+        renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
+
+        const link = await screen.findByRole("link", { name: "Imported (2 songs to rate)" });
+        expect(link).toHaveAttribute("href", "/music/imported");
+    });
+
+    test("shows no link to imported songs once all are rated", async ({ worker }) => {
+        const albumsWithRatedImport = [makeAlbum({ tracks: [makeTrack({ fromPc: true, rating: 9 })] })];
+        worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend(albumsWithRatedImport).handlers);
+        renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
+
+        await screen.findByRole("region", { name: "Listening 1" });
+        expect(screen.queryByRole("link", { name: /^Imported/ })).not.toBeInTheDocument();
     });
 });

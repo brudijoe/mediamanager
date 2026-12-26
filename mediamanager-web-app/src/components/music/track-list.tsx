@@ -1,97 +1,15 @@
 import { CirclePlay, Clock, Star, Video } from "lucide-react";
 import { roundedTableBodyClassName } from "@/components/common/rounded-rows";
 import { TrackPerformers } from "@/components/music/track-performers";
+import { TrackRatingSelect } from "@/components/music/track-rating-select";
 import { buttonVariants } from "@/components/ui/button";
-import {
-    Select,
-    SelectContent,
-    SelectGroup,
-    SelectItem,
-    SelectLabel,
-    SelectSeparator,
-    SelectTrigger,
-    SelectValue,
-} from "@/components/ui/select";
 import { useRateTrack } from "@/hooks/useAlbums";
 import { youtubeMusicTrackUrl } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
 import { cn } from "cn";
-import type { AlbumDto, AlbumTrackDto } from "@/types/types";
+import type { AlbumDto } from "@/types/types";
 import { FieldError } from "@/components/ui/field";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-// "–" = not rated yet, "Skip" = heard but deliberately not rated.
-// Neither counts for the album rating.
-const SKIP_VALUE = "skip";
-const notRatedItems = [
-    { label: "–", value: null },
-    { label: "Skip", value: SKIP_VALUE },
-];
-const scoreItems = Array.from({ length: 10 }, (_, index) => ({ label: String(10 - index), value: String(10 - index) }));
-const ratingItems = [...notRatedItems, ...scoreItems];
-
-type TrackRating = { rating: number | null; skipped: boolean };
-
-function selectValueOf(track: AlbumTrackDto): string | null {
-    if (track.skipped) {
-        return SKIP_VALUE;
-    }
-    if (track.rating === null) {
-        return null;
-    }
-    return String(track.rating);
-}
-
-function trackRatingOf(value: string | null): TrackRating {
-    if (value === SKIP_VALUE) {
-        return { rating: null, skipped: true };
-    }
-    if (value === null) {
-        return { rating: null, skipped: false };
-    }
-    return { rating: Number(value), skipped: false };
-}
-
-function TrackRatingSelect({
-    track,
-    disabled,
-    onChange,
-}: {
-    track: AlbumTrackDto;
-    disabled: boolean;
-    onChange: (rating: TrackRating) => void;
-}) {
-    return (
-        <Select
-            items={ratingItems}
-            value={selectValueOf(track)}
-            disabled={disabled}
-            onValueChange={(value) => onChange(trackRatingOf(value))}
-        >
-            <SelectTrigger size="sm" className="w-20 shrink-0" aria-label={`Rating for ${track.title}`}>
-                <SelectValue />
-            </SelectTrigger>
-            <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                    <SelectLabel>Rating</SelectLabel>
-                    {notRatedItems.map((item) => (
-                        <SelectItem key={item.value ?? "none"} value={item.value}>
-                            {item.label}
-                        </SelectItem>
-                    ))}
-                </SelectGroup>
-                <SelectSeparator />
-                <SelectGroup>
-                    {scoreItems.map((item) => (
-                        <SelectItem key={item.value} value={item.value}>
-                            {item.label}
-                        </SelectItem>
-                    ))}
-                </SelectGroup>
-            </SelectContent>
-        </Select>
-    );
-}
 
 /** Small video icon after the title: the song has an official music video, usually a title song. */
 function MusicVideoMark() {

@@ -135,6 +135,34 @@ describe("TrackList", () => {
         await waitFor(() => expect(backend.albums[0].tracks[0]).toMatchObject({ rating: 7, skipped: false }));
     });
 
+    test("shows a song from the PC as Imported until it is rated", async ({ worker }) => {
+        const album = makeAlbum({ tracks: [makeTrack({ fromPc: true }), makeTrack({ id: 2, position: 2, title: "Peer" })] });
+        const backend = createAlbumBackend([album]);
+        worker.use(...backend.handlers);
+        const { user } = renderTrackList(worker, album);
+
+        const rating = screen.getByRole("combobox", { name: "Rating for Sad Girls Schemin'" });
+        expect(rating).toHaveTextContent("Imported");
+        expect(screen.getByRole("combobox", { name: "Rating for Peer" })).toHaveTextContent("–");
+
+        await user.click(rating);
+        await user.click(await screen.findByRole("option", { name: "9" }));
+
+        await waitFor(() => expect(savedRatings(backend)).toEqual([9, null]));
+    });
+
+    test("no longer calls a rated or skipped song Imported", async ({ worker }) => {
+        renderTrackList(worker, makeAlbum({
+            tracks: [
+                makeTrack({ fromPc: true, rating: 8 }),
+                makeTrack({ id: 2, position: 2, title: "Peer", fromPc: true, skipped: true }),
+            ],
+        }));
+
+        expect(screen.getByRole("combobox", { name: "Rating for Sad Girls Schemin'" })).toHaveTextContent("8");
+        expect(screen.getByRole("combobox", { name: "Rating for Peer" })).toHaveTextContent("Skip");
+    });
+
     test("shows when a rating could not be saved", async ({ worker }) => {
         worker.use(http.patch("/albums/{id}/tracks/{trackId}", ({ response }) =>
             response(503).json({ error: "The database is unavailable." })));

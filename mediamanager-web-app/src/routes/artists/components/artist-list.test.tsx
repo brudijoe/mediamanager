@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
@@ -125,7 +125,6 @@ describe("ArtistList", () => {
               members: [makeMember({ id: 1, name: "SeoYeon" }), makeMember({ id: 2, name: "HyeRin" })],
             }),
             makeArtist({ id: 3, name: "IU", type: "solo", members: [makeMember({ id: 3, name: "IU" })] }),
-            makeArtist({ id: 4, name: "aespa" }),
           ]}
         />
       </MemoryRouter>
@@ -134,10 +133,9 @@ describe("ArtistList", () => {
     const triples = screen.getByRole("link", { name: "Open tripleS" });
     expect(await within(triples).findByText("2 members")).toBeInTheDocument();
     expect(within(screen.getByRole("link", { name: "Open IU" })).queryByText(/member/)).not.toBeInTheDocument();
-    expect(within(screen.getByRole("link", { name: "Open aespa" })).getByText("0 members")).toBeInTheDocument();
   });
 
-  test("shows the picture of the official channel, not of a fan channel", async ({ worker }) => {
+  test("shows the artist's picture, or a placeholder without one", async ({ worker }) => {
     startBackend(worker);
     worker.use(storedImagesHandler);
     renderWithQueryClient(
@@ -147,10 +145,7 @@ describe("ArtistList", () => {
             makeArtist({
               id: 2,
               name: "tripleS",
-              youtubeChannels: [
-                makeChannel({ id: 1, type: "fan", imageFile: "channels/mangonim.jpg" }),
-                makeChannel({ id: 2, type: "official", imageFile: "channels/triples.jpg" }),
-              ],
+              imageFile: "channels/triples.jpg",
             }),
             makeArtist({
               id: 3,
@@ -167,5 +162,24 @@ describe("ArtistList", () => {
       .toHaveAttribute("src", "/api/images/channels/triples.jpg");
     const aespa = screen.getByRole("link", { name: "Open aespa" });
     expect(within(aespa).getByRole("img", { name: "No picture for aespa" })).toBeInTheDocument();
+  });
+
+  test("shows only the releases of an artist saved for its music", async ({ worker }) => {
+    worker.use(
+      ...createVideoBackend([]).handlers,
+      ...createAlbumBackend([makeAlbum({ status: "listened", artistId: 1 })]).handlers,
+    );
+    renderWithQueryClient(
+      <MemoryRouter>
+        <ArtistList
+          artists={[makeArtist({ id: 1, name: "MAJORS", isMusicOnly: true })]}
+        />
+      </MemoryRouter>,
+    );
+
+    const card = screen.getByRole("link", { name: "Open MAJORS" });
+    await waitFor(() => expect(card).toHaveTextContent("1 release"));
+    expect(card).not.toHaveTextContent("video");
+    expect(card).not.toHaveTextContent("member");
   });
 });

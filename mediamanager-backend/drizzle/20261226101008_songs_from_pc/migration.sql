@@ -1,0 +1,1 @@
+ALTER TABLE "album_tracks" ADD COLUMN "from_pc" boolean DEFAULT false NOT NULL;

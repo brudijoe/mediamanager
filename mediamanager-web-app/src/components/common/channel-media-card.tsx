@@ -5,7 +5,7 @@ import { DetailMediaCard, DetailRow } from "@/components/common/detail-card";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { buttonVariants } from "@/components/ui/button";
 import { formatGermanDate } from "@/lib/format-date";
-import { displayYouTubeChannelUrl } from "@/lib/youtube-channel-url";
+import { displayYouTubeChannelUrl, isYouTubeMusicUrl } from "@/lib/youtube-channel-url";
 
 type ChannelMediaCardProps = {
     channel: { name: string; url: string; imageFile: string | null; createdAt: string };
@@ -17,6 +17,8 @@ type ChannelMediaCardProps = {
 
 /** The card of a YouTube channel's page: picture, name, facts and links. For an artist's channels and Entertainment. */
 export function ChannelMediaCard({ channel, actions, children }: ChannelMediaCardProps) {
+    const openLabel = isYouTubeMusicUrl(channel.url) ? "Open on YouTube Music" : "Open on YouTube";
+
     return (
         <DetailMediaCard
             title={channel.name}
@@ -27,8 +29,8 @@ export function ChannelMediaCard({ channel, actions, children }: ChannelMediaCar
                         href={channel.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        aria-label="Open on YouTube"
-                        title="Open on YouTube"
+                        aria-label={openLabel}
+                        title={openLabel}
                         className={buttonVariants({ variant: "ghost", size: "icon-sm" })}
                     >
                         <ExternalLink aria-hidden="true" />

@@ -6,7 +6,6 @@ import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { artistPath } from "@/lib/slug";
-import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { getDebutYear, getRelatedArtists } from "./related-artists-data";
 
 type RelatedArtistsProps = {
@@ -28,7 +27,7 @@ export function RelatedArtists({ artist, allArtists }: RelatedArtistsProps) {
                 <SectionCard
                     key={related.id}
                     to={artistPath(related.name)}
-                    picture={<ProfilePicture imageFile={officialChannelImageFile(related)} name={related.name} placeholderIcon={Users} className="size-16" />}
+                    picture={<ProfilePicture imageFile={related.imageFile} name={related.name} placeholderIcon={Users} className="size-16" />}
                     label={related.name}
                     meta={
                         <MetaLine

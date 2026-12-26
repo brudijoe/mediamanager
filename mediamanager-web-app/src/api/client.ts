@@ -27,9 +27,9 @@ export function toApiError(body: unknown, status: number, fallback: string): Api
     return new ApiError(`${fallback} (${status})`, status);
 }
 
-// The backend names the saved item by its kind: videoId, albumId or channelId.
+// The backend names the saved item by its kind: videoId, albumId, channelId or artistId.
 function savedId(body: object): number | undefined {
-    for (const key of ["videoId", "albumId", "channelId"]) {
+    for (const key of ["videoId", "albumId", "channelId", "artistId"]) {
         const value: unknown = (body as Record<string, unknown>)[key];
         if (typeof value === "number") {
             return value;

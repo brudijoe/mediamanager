@@ -1,7 +1,9 @@
 import { Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
+import { LinkBox } from "@/components/common/link-box";
 import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { useAlbums } from "@/hooks/useAlbums";
+import { albumSongs, songCountLabel } from "@/lib/album";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
 import { ListeningAlbumCard, ListeningAlbumCardSkeleton, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
@@ -37,9 +39,12 @@ export function MusicBoard() {
     // With nothing open at all, two empty columns would only repeat each other.
     if (listeningAlbums.length === 0 && toListenAlbums.length === 0) {
         return (
-            <EmptyState icon={Music} color="music" title="No albums yet">
-                <DialogMusic />
-            </EmptyState>
+            <div className="space-y-3">
+                <EmptyState icon={Music} color="music" title="No albums yet">
+                    <DialogMusic />
+                </EmptyState>
+                <ImportedSongsLink albums={albums} />
+            </div>
         );
     }
 
@@ -48,6 +53,7 @@ export function MusicBoard() {
             current={
                 <StatusSection title="Listening" count={listeningAlbums.length}>
                     <ListeningList albums={listeningAlbums} />
+                    <ImportedSongsLink albums={albums} />
                 </StatusSection>
             }
             queue={
@@ -57,6 +63,16 @@ export function MusicBoard() {
             }
         />
     );
+}
+
+/** Leads to the songs from the PC that still need a rating; gone once all are rated. */
+function ImportedSongsLink({ albums }: { albums: AlbumDto[] }) {
+    const count = albumSongs(albums).filter(({ track }) => track.isImported).length;
+    if (count === 0) {
+        return null;
+    }
+    const meta = `${songCountLabel(count)} to rate`;
+    return <LinkBox title="Imported" meta={meta} label={`Imported (${meta})`} to="/music/imported" />;
 }
 
 function ListeningList({ albums }: { albums: AlbumDto[] }) {

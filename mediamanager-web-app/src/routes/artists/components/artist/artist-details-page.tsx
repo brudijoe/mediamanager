@@ -12,7 +12,6 @@ import { ARTIST_TYPE_ITEMS } from "@/lib/artist-type";
 import { contractEndLabel } from "@/lib/contract-end";
 import { formatGermanDate } from "@/lib/format-date";
 import { artistPath, artistSearchPath, slugify } from "@/lib/slug";
-import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { ArtistRatings } from "../artist-ratings";
 import { DialogArtist } from "../dialog-artist";
 import { VideoInsights } from "../videos/video-insights";
@@ -58,7 +57,7 @@ export function ArtistDetailsPage() {
             {/* One card below the other, as wide as the page, like on the System pages. */}
             {/* Keep the rows in step with countArtistDetails, which the artist's card shows. */}
             <FactsCard
-                picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} className="size-20" />}
+                picture={<ProfilePicture imageFile={artist.imageFile} name={artist.name} placeholderIcon={Users} className="size-20" />}
                 // Artists are never deleted (ADR 0003), so there is no trash icon.
                 actions={<DialogArtist artist={artist} onSaved={followRenamedArtist} trigger={<EditIconButton thing="artist" />} />}
             >
@@ -67,7 +66,7 @@ export function ArtistDetailsPage() {
                 <DetailRow label="Type">{typeLabel}</DetailRow>
                 <DetailRow label="Gender">{genderLabel}</DetailRow>
                 <DetailRow label="Status">{status}</DetailRow>
-                <DetailRow label="Members">{memberFact(artist)}</DetailRow>
+                {!artist.isMusicOnly && <DetailRow label="Members">{memberFact(artist)}</DetailRow>}
                 {contractEnd && <DetailRow label="Contract end">{contractEnd}</DetailRow>}
             </FactsCard>
             <VideoInsights

@@ -10,38 +10,35 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useState } from "react";
 import { useUpdateArtist } from "@/hooks/useArtists";
-import type { ArtistDto, ArtistInput } from "@/api/artists";
+import type { ArtistDto, ArtistInput, ArtistWithMembersDto } from "@/api/artists";
 import { ARTIST_TYPE_ITEMS, type ArtistType } from "@/lib/artist-type";
 import { ARTIST_GENDER_ITEMS, type ArtistGender } from "@/lib/artist-gender";
-
-type Status = NonNullable<ArtistInput["status"]>;
-
-// Passed as `items`, so the trigger shows the label ("Active") and not the value ("active").
-const STATUS_ITEMS: { label: string; value: Status }[] = [
-  { label: "Active", value: "active" },
-  { label: "Disbanded", value: "disbanded" },
-];
+import { ARTIST_STATUS_ITEMS, type ArtistStatus } from "@/lib/artist-status";
+import { ArtistSelectField } from "./artist-select-field";
 
 type DialogArtistProps = {
-  artist: ArtistDto;
+  artist: ArtistWithMembersDto;
   trigger: React.ReactElement;
   /** Called with the saved artist, e.g. to follow a renamed artist's new URL. */
   onSaved?: (artist: ArtistDto) => void;
 };
 
-// Edit only: new artists are imported from kprofiles through the backend, not created here.
+/** Edits an artist. New ones come from "Add artist" (AddArtistDialog) or, with members, from kprofiles. */
 export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [type, setType] = useState<ArtistType>("group");
   const [gender, setGender] = useState<ArtistGender>("mixed");
-  const [status, setStatus] = useState<Status>("active");
+  const [status, setStatus] = useState<ArtistStatus>("active");
+  const [isMusicOnly, setIsMusicOnly] = useState(false);
   const mutation = useUpdateArtist();
+  // With members it is always a full artist, so there is nothing to choose.
+  const canBeMusicOnly = artist.members.length === 0;
 
   function handleOpenChange(nextOpen: boolean) {
     // Fill the form on every open, so it shows the current artist and not old, unsaved input.
@@ -50,6 +47,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
       setType(artist.type);
       setGender(artist.gender);
       setStatus(artist.status);
+      setIsMusicOnly(artist.isMusicOnly);
       mutation.reset();
     }
     setOpen(nextOpen);
@@ -58,6 +56,9 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const input: ArtistInput = { name: name.trim(), type, gender, status };
+    if (canBeMusicOnly) {
+      input.isMusicOnly = isMusicOnly;
+    }
     mutation.mutate({ id: artist.id, ...input }, {
       onSuccess: (saved) => {
         setOpen(false);
@@ -88,60 +89,15 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
               onChange={(event) => setName(event.target.value)}
             />
           </Field>
-          <Field>
-            <FieldLabel htmlFor="artist-type">Type</FieldLabel>
-            <Select items={ARTIST_TYPE_ITEMS} value={type} onValueChange={(value) => setType(value as ArtistType)}>
-              <SelectTrigger id="artist-type" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  <SelectLabel>Type</SelectLabel>
-                  {ARTIST_TYPE_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="artist-gender">Gender</FieldLabel>
-            <Select items={ARTIST_GENDER_ITEMS} value={gender} onValueChange={(value) => setGender(value as ArtistGender)}>
-              <SelectTrigger id="artist-gender" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  <SelectLabel>Gender</SelectLabel>
-                  {ARTIST_GENDER_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
-          <Field>
-            <FieldLabel htmlFor="artist-status">Status</FieldLabel>
-            <Select items={STATUS_ITEMS} value={status} onValueChange={(value) => setStatus(value as Status)}>
-              <SelectTrigger id="artist-status" className="w-full">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent alignItemWithTrigger={false}>
-                <SelectGroup>
-                  <SelectLabel>Status</SelectLabel>
-                  {STATUS_ITEMS.map((item) => (
-                    <SelectItem key={item.value} value={item.value}>
-                      {item.label}
-                    </SelectItem>
-                  ))}
-                </SelectGroup>
-              </SelectContent>
-            </Select>
-          </Field>
+          <ArtistSelectField id="artist-type" label="Type" items={ARTIST_TYPE_ITEMS} value={type} onValueChange={setType} />
+          <ArtistSelectField id="artist-gender" label="Gender" items={ARTIST_GENDER_ITEMS} value={gender} onValueChange={setGender} />
+          <ArtistSelectField id="artist-status" label="Status" items={ARTIST_STATUS_ITEMS} value={status} onValueChange={setStatus} />
+          {canBeMusicOnly && (
+            <Field orientation="horizontal">
+              <Checkbox id="artist-music-only" checked={isMusicOnly} onCheckedChange={setIsMusicOnly} />
+              <FieldLabel htmlFor="artist-music-only">Music only</FieldLabel>
+            </Field>
+          )}
           <FieldError>{mutation.isError ? mutation.error.message : undefined}</FieldError>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />

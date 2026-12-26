@@ -15,7 +15,7 @@ import { MusicPage } from "@/routes/music/music-page";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { makeAlbum } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
-import { createArtistBackend, makeArtist } from "@/testing/msw/artists";
+import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artists";
 import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/msw/entertainment";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { http } from "@/testing/msw/http";
@@ -27,7 +27,7 @@ import { pageContainerClassName } from "./page-container";
 
 function startBackend(worker: SetupWorker) {
     worker.use(
-        ...createArtistBackend([makeArtist({ id: 1, name: "tripleS" })]).handlers,
+        ...createArtistBackend([makeArtist({ id: 1, name: "tripleS", members: [makeMember({ id: 1, name: "ChaeYeon" })] })]).handlers,
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
         ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,

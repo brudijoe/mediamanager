@@ -36,7 +36,8 @@ lookup later.
 
 Albums are imported from YouTube Music and their songs rated. Artists can be
 filtered by type (group, band, solo) and have searchable member rosters with
-active/former status.
+active/former status. An artist can also be saved only for its music, without
+members: "Add artist" needs just its YouTube Music link, type and gender. Songs that came from the PC say "Imported" until they are rated.
 
 ## Entertainment
 
@@ -275,6 +276,7 @@ erDiagram
         text name UK
         text type
         text status
+        boolean isMusicOnly
     }
     idols {
         int id PK
@@ -348,6 +350,7 @@ erDiagram
         int id PK
         int albumId FK
         int position
+        boolean fromPc
     }
     backups {
         int id PK

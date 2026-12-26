@@ -63,11 +63,6 @@ export function countSkippedTracks(tracks: AlbumTrackDto[]): number {
     return tracks.filter((track) => track.skipped).length;
 }
 
-/** Rated and skipped songs are both done, so "5/5" means nothing is left to listen to. */
-export function countDoneTracks(tracks: AlbumTrackDto[]): number {
-    return tracks.filter((track) => track.rating !== null || track.skipped).length;
-}
-
 /** Joins the parts of a meta line with " · " and leaves out the empty ones. */
 export function joinWithDots(parts: Array<string | null>): string {
     return parts.filter((part) => part !== null).join(" · ");
@@ -125,17 +120,22 @@ export function groupAlbumsByYear(albums: AlbumDto[]): Array<{ year: number; alb
     });
 }
 
-export type RatedSong = {
+export type AlbumSong = {
     track: AlbumTrackDto;
     album: AlbumDto;
 };
+
+/** All songs together with their album. */
+export function albumSongs(albums: AlbumDto[]): AlbumSong[] {
+    return albums.flatMap((album) => album.tracks.map((track) => ({ track, album })));
+}
 
 /**
  * All songs rated at least `minRating`, best first.
  * Songs with the same rating are shown by album (newest first) and then in album order.
  */
-export function collectRatedSongs(albums: AlbumDto[], minRating: number): RatedSong[] {
-    const songs: RatedSong[] = [];
+export function collectRatedSongs(albums: AlbumDto[], minRating: number): AlbumSong[] {
+    const songs: AlbumSong[] = [];
     for (const album of albums) {
         for (const track of album.tracks) {
             if (track.rating !== null && track.rating >= minRating) {

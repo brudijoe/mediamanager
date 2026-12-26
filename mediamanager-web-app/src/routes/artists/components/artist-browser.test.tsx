@@ -20,6 +20,8 @@ const testArtists = [
     makeArtist({ id: 5, name: "KARD", gender: "mixed" }),
     makeArtist({ id: 6, name: "QWER", type: "band" }),
     makeArtist({ id: 7, name: "YENA", type: "solo" }),
+    makeArtist({ id: 8, name: "Effie", type: "solo", isMusicOnly: true }),
+    makeArtist({ id: 9, name: "MAJORS", status: "disbanded", isMusicOnly: true }),
 ];
 
 function startBackend(worker: SetupWorker) {
@@ -97,6 +99,33 @@ describe("ArtistBrowser", () => {
 
         expect(screen.getByRole("link", { name: "Open IZ*ONE" })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
+    });
+
+    test("hides artists saved only for their music until the filter asks for them, then also disbanded ones", async ({ worker }) => {
+        const { user } = renderBrowser(worker);
+        await screen.findByRole("link", { name: "Open tripleS" });
+        expect(screen.queryByRole("link", { name: "Open Effie" })).not.toBeInTheDocument();
+
+        await chooseFilter(user, "Music only");
+
+        expect(screen.getByRole("link", { name: "Open Effie" })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
+
+        await user.click(screen.getByRole("menuitemcheckbox", { name: "Only disbanded" }));
+
+        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open Effie" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open IZ*ONE" })).not.toBeInTheDocument();
+    });
+
+    test("finds an artist saved only for its music with the search", async ({ worker }) => {
+        const { user } = renderBrowser(worker);
+        await screen.findByRole("link", { name: "Open tripleS" });
+
+        await user.type(screen.getByRole("searchbox", { name: "Search artists" }), "major");
+
+        expect(screen.getByRole("link", { name: "Open MAJORS" })).toBeInTheDocument();
     });
 
     test("shows artists of all genders in one list", async ({ worker }) => {

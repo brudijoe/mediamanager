@@ -1,5 +1,6 @@
 import { makeAlbum } from "@/testing/album-fixtures";
 import type { AlbumDto, ReleaseDto } from "@/types/types";
+import { isStillImported } from "@/testing/album-fixtures";
 import { http } from "./http";
 
 /**
@@ -57,7 +58,7 @@ export function createAlbumBackend(initialAlbums: AlbumDto[]) {
             const trackId = Number(params.trackId);
             replaceAlbum(Number(params.id), (album) => ({
                 ...album,
-                tracks: album.tracks.map((track) => (track.id === trackId ? { ...track, rating, skipped } : track)),
+                tracks: album.tracks.map((track) => (track.id === trackId ? { ...track, rating, skipped, isImported: isStillImported({ ...track, rating, skipped }) } : track)),
             }));
             const track = albums.flatMap((album) => album.tracks).find((item) => item.id === trackId);
             if (!track) {

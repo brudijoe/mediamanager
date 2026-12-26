@@ -5,26 +5,9 @@ import app from './app.js';
 import { db } from './db/index.js';
 import { albumTracksTable, albumsTable, artistsTable, idolsTable, membersTable, videosTable, youtubeChannelMembersTable, youtubeChannelsTable } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
+import { setYouTubeApiKey } from './testing/youtube-api-key.js';
 
 beforeEach(resetTestDatabase);
-
-// Sets or removes the YouTube Data API key for one test, so tests never depend
-// on a key that happens to be exported in the developer's shell.
-function setYouTubeApiKey(t: TestContext, value: string | undefined) {
-    const previousApiKey = process.env.YOUTUBE_API_KEY;
-    if (value === undefined) {
-        delete process.env.YOUTUBE_API_KEY;
-    } else {
-        process.env.YOUTUBE_API_KEY = value;
-    }
-    t.after(() => {
-        if (previousApiKey === undefined) {
-            delete process.env.YOUTUBE_API_KEY;
-        } else {
-            process.env.YOUTUBE_API_KEY = previousApiKey;
-        }
-    });
-}
 
 function jsonRequest(path: string, method: string, body: unknown) {
     return app.request(path, {
@@ -93,6 +76,24 @@ describe('listing artists', () => {
             artists[0].youtubeChannels.map((channel: { url: string }) => channel.url),
             ['https://www.youtube.com/@triplescosmos/videos'],
         );
+    });
+
+    it("shows the official channel's picture, else the music channel's, never another one", async () => {
+        const [triples, effie, aespa] = [await addArtist(), await addArtist({ name: 'Effie' }), await addArtist({ name: 'aespa' })];
+        await testDb.insert(youtubeChannelsTable).values([
+            { artistId: triples.id, name: 'Music', url: 'https://music.youtube.com/@triples', type: 'music', imageFile: 'channels/music.jpg' },
+            { artistId: triples.id, name: 'Official', url: 'https://www.youtube.com/@triples/videos', type: 'official', imageFile: 'channels/official.jpg' },
+            { artistId: effie.id, name: 'Effie', url: 'https://music.youtube.com/@effi3e', type: 'music', imageFile: 'channels/effie.jpg' },
+            { artistId: aespa.id, name: 'Fan', url: 'https://www.youtube.com/@fan/videos', type: 'fan', imageFile: 'channels/fan.jpg' },
+            { artistId: aespa.id, name: 'Karina', url: 'https://www.youtube.com/@karina/videos', type: 'member', imageFile: 'channels/karina.jpg' },
+        ]);
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        const imageFileOf = (id: number) => artists.find((artist: { id: number }) => artist.id === id).imageFile;
+        assert.equal(imageFileOf(triples.id), 'channels/official.jpg');
+        assert.equal(imageFileOf(effie.id), 'channels/effie.jpg');
+        assert.equal(imageFileOf(aespa.id), null);
     });
 
     it('averages the ratings of the watched videos', async () => {
@@ -271,6 +272,40 @@ describe('adding and editing artists', () => {
         assert.equal((await app.request(`/members/${member.id}`, { method: 'DELETE' })).status, 404);
         assert.ok(await findArtist(artist.id));
         assert.ok(await findMember(member.id));
+    });
+});
+
+describe('artists saved only for their music', () => {
+    it('changes the mark only when it is sent', async () => {
+        const artist = await addArtist();
+
+        const marked = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'tripleS', isMusicOnly: true });
+        assert.equal(marked.status, 200);
+        assert.equal((await findArtist(artist.id)).isMusicOnly, true);
+
+        await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'tripleS', status: 'disbanded' });
+        assert.equal((await findArtist(artist.id)).isMusicOnly, true);
+    });
+
+    it('rejects the mark for an artist with members', async () => {
+        const artist = await addArtist();
+        await addMember(artist.id);
+
+        const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'tripleS', isMusicOnly: true });
+
+        assert.equal(response.status, 400);
+        assert.equal((await findArtist(artist.id)).isMusicOnly, false);
+    });
+
+    it('becomes a full artist with its first member', async () => {
+        const artist = await addArtist({ isMusicOnly: true });
+        const other = await addArtist({ name: 'Effie', isMusicOnly: true });
+
+        const response = await jsonRequest(`/artists/${artist.id}/members`, 'POST', { name: 'SooMin', aliases: [] });
+
+        assert.equal(response.status, 201);
+        assert.equal((await findArtist(artist.id)).isMusicOnly, false);
+        assert.equal((await findArtist(other.id)).isMusicOnly, true);
     });
 });
 
@@ -505,6 +540,57 @@ describe('YouTube channels of an artist', () => {
         assert.equal(response.status, 400);
         assert.deepEqual(await response.json(), { error: 'Please provide a valid YouTube channel URL and type.' });
         assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('stores a music channel as a YouTube Music link, whichever site the link is from', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist({ name: 'Effie' });
+
+        const musicLink = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://music.youtube.com/@effi3e',
+            type: 'music',
+        });
+        const youTubeLink = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://www.youtube.com/channel/UCmhXJji60im7kNUKVaKwlDA/videos',
+            type: 'music',
+        });
+
+        assert.equal(musicLink.status, 201);
+        assert.equal(youTubeLink.status, 201);
+        const channels = await savedChannels();
+        assert.deepEqual(channels.map((channel) => channel.url).sort(), [
+            'https://music.youtube.com/@effi3e',
+            'https://music.youtube.com/channel/UCmhXJji60im7kNUKVaKwlDA',
+        ]);
+    });
+
+    it('rejects links that do not fit the type of the channel', async () => {
+        const artist = await addArtist();
+
+        for (const input of [
+            // Only YouTube has these old links.
+            { url: 'https://www.youtube.com/user/triples', type: 'music' },
+            { url: 'https://music.youtube.com/playlist?list=OLAK5uy_example', type: 'music' },
+            { url: 'https://music.youtube.com/@effi3e', type: 'official' },
+        ]) {
+            const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', input);
+            assert.equal(response.status, 400, JSON.stringify(input));
+        }
+        assert.deepEqual(await savedChannels(), []);
+    });
+
+    it('leaves out the "- Topic" YouTube adds to the name of a music channel', async (t) => {
+        setYouTubeApiKey(t, 'test-api-key');
+        t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [{ snippet: { title: 'Effie - Topic' } }] }));
+        const artist = await addArtist({ name: 'Effie' });
+
+        const response = await jsonRequest(`/artists/${artist.id}/youtube-channels`, 'POST', {
+            url: 'https://music.youtube.com/channel/UCmhXJji60im7kNUKVaKwlDA',
+            type: 'music',
+        });
+
+        assert.equal(response.status, 201);
+        assert.equal((await savedChannels())[0].name, 'Effie');
     });
 
     it('stores the type of a channel and rejects unknown types', async (t) => {

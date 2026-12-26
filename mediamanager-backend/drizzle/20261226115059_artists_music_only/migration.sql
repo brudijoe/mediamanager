@@ -1,0 +1,1 @@
+ALTER TABLE "artists" ADD COLUMN "is_music_only" boolean DEFAULT false NOT NULL;

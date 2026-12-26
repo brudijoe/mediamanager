@@ -5,7 +5,6 @@ import { ProfilePicture } from "@/components/common/profile-picture";
 import { useArtists } from "@/hooks/useArtists";
 import { findAlbumArtist } from "@/lib/album";
 import { artistPath } from "@/lib/slug";
-import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import type { AlbumDto } from "@/types/types";
 
 type AlbumArtistSource = Pick<AlbumDto, "artistId" | "artistName">;
@@ -40,7 +39,7 @@ export function AlbumArtist({ album }: { album: AlbumArtistSource }) {
             className={cn("flex max-w-full items-center gap-2 font-medium text-foreground", artistLinkClassName)}
         >
             <ProfilePicture
-                imageFile={officialChannelImageFile(artist)}
+                imageFile={artist.imageFile}
                 name={artist.name}
                 placeholderIcon={Users}
                 className="size-6"

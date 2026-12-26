@@ -7,7 +7,7 @@ import { roundedRowClassName } from "@/components/common/rounded-rows";
 import { RowList } from "@/components/common/row-list";
 import { buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { collectRatedSongs, youtubeMusicTrackUrl, type RatedSong } from "@/lib/album";
+import { collectRatedSongs, youtubeMusicTrackUrl, type AlbumSong } from "@/lib/album";
 import { formatTrackDuration } from "@/lib/format-duration";
 import { albumPath } from "@/lib/slug";
 import { cn } from "cn";
@@ -15,7 +15,7 @@ import type { AlbumDto } from "@/types/types";
 
 /** Like a `LinkRow`, but with two links (album and YouTube Music), so the row itself is none. */
 // artistName is our artist's name: the URL needs it, and YouTube may spell the artist differently.
-function SongRow({ artistName, song }: { artistName: string; song: RatedSong }) {
+function SongRow({ artistName, song }: { artistName: string; song: AlbumSong }) {
     const { track, album } = song;
 
     return (

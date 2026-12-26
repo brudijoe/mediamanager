@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import {
     collectRatedSongs,
-    countDoneTracks,
     countSkippedTracks,
     filterAlbumsByType,
     findAlbumArtist,
@@ -125,10 +124,6 @@ describe("skipped songs", () => {
 
     it("counts skipped songs", () => {
         expect(countSkippedTracks(tracks)).toBe(1);
-    });
-
-    it("counts rated and skipped songs as done", () => {
-        expect(countDoneTracks(tracks)).toBe(2);
     });
 
     it("uses singular and plural", () => {

@@ -11,6 +11,8 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
         gender: "female",
         status: "active",
         debutDate: null,
+        isMusicOnly: false,
+        imageFile: null,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         videoRating: null,
@@ -71,6 +73,7 @@ export function artistsHandler(artists: ArtistWithMembersDto[]) {
 export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
     let artists = [...initialArtists];
     let nextChannelId = 100;
+    let nextArtistId = 100;
 
     function updateArtistWhere(
         matches: (artist: ArtistWithMembersDto) => boolean,
@@ -85,6 +88,21 @@ export function createArtistBackend(initialArtists: ArtistWithMembersDto[]) {
 
     const handlers = [
         http.get("/artists", ({ response }) => response(200).json({ artists })),
+
+        // Like YouTube, which knows the name: here it is the handle, "@Effie" becomes "Effie".
+        http.post("/artists/from-youtube-music", async ({ request, response }) => {
+            const { url, ...input } = await request.json();
+            const name = url.split("@").at(-1) ?? url;
+            const existing = artists.find((artist) => artist.name.toLowerCase() === name.toLowerCase());
+            if (existing) {
+                return response(409).json({ error: "This artist has already been added.", artistId: existing.id });
+            }
+            const id = nextArtistId++;
+            const channel = makeChannel({ id: nextChannelId++, artistId: id, name, url, type: "music" });
+            const artist = makeArtist({ id, name, ...input, isMusicOnly: true, youtubeChannels: [channel] });
+            artists = [...artists, artist];
+            return response(201).json(artist);
+        }),
 
         // Members and channels show their stored pictures.
         storedImagesHandler,

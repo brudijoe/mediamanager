@@ -32,7 +32,14 @@ import type { AlbumDto, VideoDto, VideoHighlightDto } from "@/types/types";
 
 type VideoMemberDto = VideoDto["members"][number];
 
-const tripleS = makeArtist({ id: 1, name: "tripleS", gender: "female", status: "active" });
+// With a member, or it would be an artist that is only saved for its music.
+const tripleS = makeArtist({
+    id: 1,
+    name: "tripleS",
+    gender: "female",
+    status: "active",
+    members: [makeMember({ id: 90, artistId: 1, name: "Xinyu" })],
+});
 
 function member(overrides: Partial<MemberWithGroupsDto> & Pick<MemberWithGroupsDto, "id" | "name">) {
     return makeMember({ artistId: 1, ...overrides });
@@ -685,7 +692,7 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("3 members · 1 former");
     });
 
-    test("shows 0 for an artist without videos, releases, channels or members", async ({ worker }) => {
+    test("shows 0 for an artist without videos, releases or channels", async ({ worker }) => {
         startBackend(worker);
         await renderRoute("/artists/triples");
 
@@ -693,7 +700,29 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByRole("link", { name: /^Highlights/ })).toHaveTextContent("0 highlights");
         expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("0 releases");
         expect(screen.getByRole("link", { name: /^Channels/ })).toHaveTextContent("0 channels");
-        expect(screen.getByRole("link", { name: /^Members/ })).toHaveTextContent("0 members");
+    });
+
+    test("shows no video or member cards for an artist saved only for its music", async ({ worker }) => {
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [], isMusicOnly: true }],
+            albums: [makeAlbum({ id: 1, artistId: 1, status: "listened" })],
+        });
+        await renderRoute("/artists/triples");
+
+        await waitFor(() => expect(screen.getByRole("link", { name: /^Music/ })).toHaveTextContent("1 release"));
+        const links = within(screen.getByRole("list", { name: "tripleS sections" })).getAllByRole("link");
+        expect(links.map((link) => link.textContent)).toEqual(["tripleS5 details", "Music1 release", "Channels0 channels"]);
+    });
+
+    test("shows the videos card of an artist saved only for its music once there is a watched video", async ({ worker }) => {
+        startBackend(worker, {
+            artists: [{ ...tripleS, members: [], isMusicOnly: true }],
+            videos: [video({ id: 1, artistId: 1, status: "watched" })],
+        });
+        await renderRoute("/artists/triples");
+
+        expect(await screen.findByRole("link", { name: /^Videos/ })).toHaveTextContent("1 video");
+        expect(screen.queryByRole("link", { name: /^Highlights/ })).not.toBeInTheDocument();
     });
 
     test.for([

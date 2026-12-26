@@ -22,6 +22,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/artists/from-youtube-music": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create an artist that is saved only for its music
+         * @description Name and picture come from YouTube. The link is saved as the artist's channel of the type music, so its releases can be imported.
+         */
+        post: operations["createMusicArtist"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/artists/{id}": {
         parameters: {
             query?: never;
@@ -82,7 +102,7 @@ export interface paths {
         };
         /**
          * Get the artist's releases from YouTube Music
-         * @description Uses the first YouTube channel of the artist that YouTube Music knows as an artist. Handle URLs (@name) need a YouTube Data API key.
+         * @description Uses the first YouTube channel of the artist that YouTube Music knows as an artist: music channels first, then official ones, then the rest. Handle URLs (@name) need a YouTube Data API key.
          */
         get: operations["getArtistDiscography"];
         put?: never;
@@ -586,6 +606,11 @@ export interface components {
             /** @description Id of the saved album with the same YouTube Music release. */
             albumId: number;
         };
+        ArtistAlreadyAddedError: {
+            error: string;
+            /** @description Id of the saved artist. */
+            artistId: number;
+        };
         ChannelAlreadyAddedError: {
             error: string;
             /** @description Id of the saved channel. */
@@ -642,6 +667,18 @@ export interface components {
              * @description Debut date (YYYY-MM-DD). Omit to keep the current date, null to clear it.
              */
             debutDate?: string | null;
+            /** @description Saved only for its music. Omit to keep the current value (false for a new artist). Rejected for an artist with members; adding a member sets it to false. */
+            isMusicOnly?: boolean;
+        };
+        MusicArtistInput: {
+            /** @description Link of the artist with a handle or channel ID on YouTube Music or YouTube; stored as a music.youtube.com link. */
+            url: string;
+            /** @enum {string} */
+            type: "group" | "band" | "solo";
+            /** @enum {string} */
+            gender: "female" | "male" | "mixed";
+            /** @enum {string} */
+            status: "active" | "disbanded";
         };
         Artist: {
             id: number;
@@ -665,12 +702,16 @@ export interface components {
             status: "active" | "disbanded";
             /** Format: date */
             debutDate: string | null;
+            /** @description Saved only for its music, without members; hidden on the artists page by default. */
+            isMusicOnly: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
         };
         ArtistWithMembers: components["schemas"]["Artist"] & {
+            /** @description Picture of the artist's official channel, else of its music channel; null without one. */
+            imageFile: string | null;
             /** @description Average rating of the artist's watched videos, rounded to one decimal; null if none is rated. */
             videoRating: number | null;
             /** @description Average rating of all songs of the artist's listened albums (each song counts the same), rounded to one decimal; null if none is rated. */
@@ -744,15 +785,15 @@ export interface components {
             updatedAt: string;
         };
         /**
-         * @description official = the artist's own channel (its picture shows in the artist list), fan = a fan channel (e.g. with subtitles), member = a channel run by one or more members.
+         * @description official = the artist's own channel (its picture shows in the artist list), music = the artist on YouTube Music (asked first for releases), fan = a fan channel (e.g. with subtitles), member = a channel run by one or more members.
          * @enum {string}
          */
-        YouTubeChannelType: "official" | "fan" | "member";
+        YouTubeChannelType: "official" | "music" | "fan" | "member";
         YouTubeChannelInput: {
-            /** @description YouTube channel URL; stored with a /videos suffix. */
+            /** @description YouTube channel URL; stored with a /videos suffix. For the type music a link with a handle or channel ID on YouTube Music or YouTube; stored as a music.youtube.com link. */
             url: string;
             type: components["schemas"]["YouTubeChannelType"];
-            /** @description Members of the artist who run the channel; only for the type "member". Left out, the current members stay. Changing the type to official or fan removes them. */
+            /** @description Members of the artist who run the channel; only for the type "member". Left out, the current members stay. Changing the type to any other type removes them. */
             memberIds?: number[];
         };
         YouTubeChannel: {
@@ -762,7 +803,7 @@ export interface components {
             /** Format: uri */
             url: string;
             type: components["schemas"]["YouTubeChannelType"];
-            /** @description Members who run the channel, from one up to the whole group. Empty when nobody is chosen yet, and always for official and fan channels. */
+            /** @description Members who run the channel, from one up to the whole group. Empty when nobody is chosen yet, and always for other types. */
             memberIds: number[];
             /** @description Channel picture stored on the server, served at /images/{imageFile}. Null when the YouTube Data API or the picture was not reachable. */
             imageFile: string | null;
@@ -937,6 +978,8 @@ export interface components {
             browseId?: string;
             /** @description Assigns the album right away, e.g. when importing from an artist page. */
             artistId?: number | null;
+            /** @description Songs of the album (videoId) that are in the music folder on the PC. They get fromPc, and the album is saved as listened, without a date. Needs an artistId. */
+            fromPcVideoIds?: string[];
         };
         /** @description Only the sent fields are changed; at least one is required. */
         AlbumUpdateInput: {
@@ -973,6 +1016,10 @@ export interface components {
             rating: number | null;
             /** @description Heard, but deliberately not rated; rating is then null. */
             skipped: boolean;
+            /** @description The song came from the music folder on the PC; stays true after rating. */
+            fromPc: boolean;
+            /** @description From the PC and still open, so neither rated nor skipped. */
+            isImported: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
@@ -1192,6 +1239,76 @@ export interface operations {
             };
             /** @description Artist name already exists */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createMusicArtist: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MusicArtistInput"];
+            };
+        };
+        responses: {
+            /** @description Artist created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Artist"];
+                };
+            };
+            /** @description Invalid link or missing field */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description YouTube found no artist for this link */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Artist already exists (same name or same channel) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArtistAlreadyAddedError"];
+                };
+            };
+            429: components["responses"]["TooManyYouTubeRequests"];
+            /** @description YouTube is not reachable */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2491,7 +2608,7 @@ export interface operations {
                     "application/json": components["schemas"]["Album"];
                 };
             };
-            /** @description Not a YouTube Music album link */
+            /** @description Not a YouTube Music album link, or songs from the PC without an artist or not on the album */
             400: {
                 headers: {
                     [name: string]: unknown;

@@ -8,7 +8,6 @@ import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
 import { listenedAlbumsOf } from "@/lib/album";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
-import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { artistHighlightsOf } from "../highlights/highlight-with-video";
 import { watchedVideosOf } from "../videos/watched-videos";
 import { getRelatedArtists } from "../related/related-artists-data";
@@ -35,12 +34,18 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
 
     let videoMeta = "";
     let highlightMeta = "";
+    // An artist saved only for its music has no cards that would stay empty (ADR 0043).
+    let showVideos = !artist.isMusicOnly;
+    let showHighlights = showVideos;
     if (videos) {
         // Same list as on the videos page: only watched videos (the rest stays on the Videos page).
         const watched = watchedVideosOf(videos, artist.id);
         videoMeta = countLabel(watched.length, "video", "videos");
+        const highlights = artistHighlightsOf(videos, artist.id);
+        showVideos ||= watched.length > 0;
+        showHighlights ||= highlights.length > 0;
         // Every highlight of the artist's videos, like the Highlights page: scenes are mostly marked while watching.
-        highlightMeta = countLabel(artistHighlightsOf(videos, artist.id).length, "highlight", "highlights");
+        highlightMeta = countLabel(highlights.length, "highlight", "highlights");
     }
 
     let musicMeta = "";
@@ -61,6 +66,8 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
         music: musicMeta,
         channels: countLabel(artist.youtubeChannels.length, "channel", "channels"),
         members: memberMeta,
+        showVideos,
+        showHighlights,
     };
 }
 
@@ -96,16 +103,22 @@ export function ArtistDetailPage() {
             <SectionCardGrid label={`${artist.name} sections`}>
                 <SectionCard
                     // The link already says the name, so the picture is only decoration.
-                    picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} decorative className="size-16" />}
+                    picture={<ProfilePicture imageFile={artist.imageFile} name={artist.name} placeholderIcon={Users} decorative className="size-16" />}
                     label={artist.name}
                     meta={countLabel(countArtistDetails(artist), "detail", "details")}
                     to={artistPath(artist.name, "details")}
                 />
-                <SectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
-                <SectionCard icon={Sparkles} color="highlights" label={artistSectionLabels.highlights} meta={meta.highlights} to={artistPath(artist.name, "highlights")} />
+                {meta.showVideos && (
+                    <SectionCard icon={Video} color="videos" label={artistSectionLabels.videos} meta={meta.videos} to={artistPath(artist.name, "videos")} />
+                )}
+                {meta.showHighlights && (
+                    <SectionCard icon={Sparkles} color="highlights" label={artistSectionLabels.highlights} meta={meta.highlights} to={artistPath(artist.name, "highlights")} />
+                )}
                 <SectionCard icon={Music} color="music" label={artistSectionLabels.music} meta={meta.music} to={artistPath(artist.name, "music")} />
                 <SectionCard icon={Tv} color="channels" label={artistSectionLabels.channels} meta={meta.channels} to={artistPath(artist.name, "channels")} />
-                <SectionCard icon={Users} color="members" label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
+                {!artist.isMusicOnly && (
+                    <SectionCard icon={Users} color="members" label={artistSectionLabels.members} meta={meta.members} to={artistPath(artist.name, "members")} />
+                )}
                 {relatedCount > 0 && (
                     <SectionCard
                         icon={Network}

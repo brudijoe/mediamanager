@@ -19,6 +19,8 @@ type ArtistFiltersProps = {
   onVisibleTypesChange: (types: ArtistType[]) => void;
   showDisbanded: boolean;
   onShowDisbandedChange: (showDisbanded: boolean) => void;
+  showMusicOnly: boolean;
+  onShowMusicOnlyChange: (showMusicOnly: boolean) => void;
 };
 
 /** "Filters" menu of the artists page. It stays open, so several filters can be set in a row. */
@@ -29,6 +31,8 @@ export function ArtistFilters({
   onVisibleTypesChange,
   showDisbanded,
   onShowDisbandedChange,
+  showMusicOnly,
+  onShowMusicOnlyChange,
 }: ArtistFiltersProps) {
   function toggleGender(gender: ArtistGender, visible: boolean) {
     if (visible) {
@@ -85,6 +89,9 @@ export function ArtistFilters({
         <DropdownMenuSeparator />
         <DropdownMenuCheckboxItem checked={showDisbanded} onCheckedChange={onShowDisbandedChange}>
           Only disbanded
+        </DropdownMenuCheckboxItem>
+        <DropdownMenuCheckboxItem checked={showMusicOnly} onCheckedChange={onShowMusicOnlyChange}>
+          Music only
         </DropdownMenuCheckboxItem>
       </DropdownMenuContent>
     </DropdownMenu>

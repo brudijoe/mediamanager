@@ -15,7 +15,7 @@ function readVisible<Value extends string>(param: string | null, all: Value[]): 
 }
 
 /**
- * The filters of the artists page. They live in the URL (?genders=female&types=group,band&disbanded=1),
+ * The filters of the artists page. They live in the URL (?genders=female&types=group,band&disbanded=1&musicOnly=1),
  * so "Back" from an artist brings them back. Default values are left out, so the link stays short.
  */
 export function useArtistFilterParams() {
@@ -45,12 +45,22 @@ export function useArtistFilterParams() {
         }
     }
 
+    function setShowMusicOnly(showMusicOnly: boolean) {
+        if (showMusicOnly) {
+            setParam("musicOnly", "1");
+        } else {
+            setParam("musicOnly", null);
+        }
+    }
+
     return {
         visibleGenders: readVisible(searchParams.get("genders"), allGenders),
         visibleTypes: readVisible(searchParams.get("types"), allTypes),
         showDisbanded: searchParams.get("disbanded") === "1",
+        showMusicOnly: searchParams.get("musicOnly") === "1",
         setVisibleGenders,
         setVisibleTypes,
         setShowDisbanded,
+        setShowMusicOnly,
     };
 }

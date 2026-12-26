@@ -8,11 +8,17 @@ export type MemberWithGroupsDto = components["schemas"]["MemberWithGroups"];
 export type OtherGroupDto = components["schemas"]["OtherGroup"];
 export type YouTubeChannelDto = components["schemas"]["YouTubeChannel"];
 export type ArtistInput = components["schemas"]["ArtistInput"];
+export type MusicArtistInput = components["schemas"]["MusicArtistInput"];
 export type YouTubeChannelInput = components["schemas"]["YouTubeChannelInput"];
 
 export async function fetchArtists(): Promise<ArtistWithMembersDto[]> {
     const result = await request(api.GET("/artists"), "Failed to load artists");
     return result.artists;
+}
+
+/** Adds an artist saved only for its music: name and picture come from its YouTube Music page. */
+export function createMusicArtist(input: MusicArtistInput): Promise<ArtistDto> {
+    return request(api.POST("/artists/from-youtube-music", { body: input }), "Failed to add artist");
 }
 
 export function updateArtist({ id, ...input }: ArtistInput & { id: number }): Promise<ArtistDto> {

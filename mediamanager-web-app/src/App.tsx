@@ -15,6 +15,7 @@ import { SystemPage } from "@/routes/system/system-page";
 import { SystemStatusPage } from "@/routes/system/system-status-page";
 import { TestsPage } from "@/routes/system/tests-page";
 import { ArtistsPage } from "@/routes/artists/artists-page";
+import { ImportedSongsPage } from "@/routes/music/imported-songs-page";
 import { MusicPage } from "@/routes/music/music-page";
 import { EntertainmentChannelLayout } from "@/routes/entertainment/entertainment-channel-layout";
 import { EntertainmentChannelPage } from "@/routes/entertainment/entertainment-channel-page";
@@ -92,6 +93,7 @@ function App() {
         </Route>
 
         <Route path="music" element={<MusicPage />} />
+        <Route path="music/imported" element={<ImportedSongsPage />} />
         <Route path="entertainment" element={<EntertainmentPage />} />
         <Route path="entertainment/:channel" element={<EntertainmentChannelLayout />}>
           <Route index element={<EntertainmentChannelPage />} />

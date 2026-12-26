@@ -9,7 +9,7 @@ import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistsPage } from "./artists-page";
 
 describe("ArtistsPage", () => {
-    test("does not offer to add artists, because they are imported from kprofiles", async ({ worker }) => {
+    test("offers to add the first artist", async ({ worker }) => {
         worker.use(
             ...createArtistBackend([]).handlers,
             ...createVideoBackend([]).handlers,
@@ -17,9 +17,8 @@ describe("ArtistsPage", () => {
         );
         renderWithQueryClient(<MemoryRouter><ArtistsPage /></MemoryRouter>);
 
-        // Wait until the artists are loaded, so the missing button is not just still loading.
         expect(await screen.findByText("No artists yet")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
-        expect(screen.queryByRole("button", { name: /add artist/i })).not.toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Add artist" })).toBeInTheDocument();
     });
 });

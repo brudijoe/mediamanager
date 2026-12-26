@@ -8,7 +8,6 @@ import { artistPath } from "@/lib/slug";
 import { useVideos } from "@/hooks/useVideos";
 import { useAlbums } from "@/hooks/useAlbums";
 import { listenedAlbumsOf, releaseCountLabel } from "@/lib/album";
-import { officialChannelImageFile } from "@/lib/youtube-channel-type";
 import { ArtistRatings } from "./artist-ratings";
 import { watchedVideosOf } from "./videos/watched-videos";
 
@@ -74,15 +73,16 @@ export function ArtistList({ artists }: ArtistListProps) {
           to={artistPath(artist.name)}
           linkLabel={`Open ${artist.name}`}
           // The official channel's picture makes an artist quicker to spot than its name.
-          picture={<ProfilePicture imageFile={officialChannelImageFile(artist)} name={artist.name} placeholderIcon={Users} className="size-16" />}
+          picture={<ProfilePicture imageFile={artist.imageFile} name={artist.name} placeholderIcon={Users} className="size-16" />}
           label={artist.name}
           meta={
             <MetaLine
               items={[
-                videoCountLabel(videoCount),
+                // "0 videos" says nothing about an artist that is only saved for its music.
+                (videoCount > 0 || !artist.isMusicOnly) && videoCountLabel(videoCount),
                 releaseCountLabel(releaseCount),
                 // A solo artist is their own only member, so the count says nothing.
-                artist.type !== "solo" && memberCountLabel(artist.members.length),
+                artist.type !== "solo" && !artist.isMusicOnly && memberCountLabel(artist.members.length),
               ]}
             />
           }

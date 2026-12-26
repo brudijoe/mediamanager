@@ -47,6 +47,8 @@ choice is not undone by accident.
 | [0039](./0039-rewatches-and-ratings-from-6.md) | Rewatches and ratings from 6 to 10 | 2026-12-25 |
 | [0040](./0040-contract-end-estimated.md) | The end of a contract is estimated from the debut | 2026-12-25 |
 | [0041](./0041-overall-ratings-from-the-backend.md) | Overall ratings come from the backend, but are not stored | 2026-12-25 |
+| [0042](./0042-imported-songs-from-the-pc.md) | Songs from the PC are marked as "Imported" until they are rated | 2026-12-26 |
+| [0043](./0043-artists-saved-only-for-their-music.md) | Artists can be saved only for their music | 2026-12-26 |
 
 ## Adding a record
 

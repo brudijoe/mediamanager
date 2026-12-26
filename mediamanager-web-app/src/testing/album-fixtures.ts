@@ -1,8 +1,13 @@
 import type { AlbumDto, AlbumTrackDto } from "@/types/types";
 
+/** The backend's rule (ADR 0042): from the PC, and neither rated nor skipped. */
+export function isStillImported(track: Pick<AlbumTrackDto, "fromPc" | "rating" | "skipped">): boolean {
+    return track.fromPc && track.rating === null && !track.skipped;
+}
+
 // Shared test data: tripleS – <LOVE&POP> pt.1, as the backend returns it.
-export function makeTrack(overrides: Partial<AlbumTrackDto> = {}): AlbumTrackDto {
-    return {
+export function makeTrack(overrides: Partial<Omit<AlbumTrackDto, "isImported">> = {}): AlbumTrackDto {
+    const track = {
         id: 1,
         albumId: 1,
         position: 1,
@@ -12,10 +17,12 @@ export function makeTrack(overrides: Partial<AlbumTrackDto> = {}): AlbumTrackDto
         hasMusicVideo: false,
         rating: null,
         skipped: false,
+        fromPc: false,
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         ...overrides,
     };
+    return { ...track, isImported: isStillImported(track) };
 }
 
 export function makeAlbum(overrides: Partial<AlbumDto> = {}): AlbumDto {
