@@ -314,7 +314,8 @@ old code.
   then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
   an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
   `sr-only` h1). From `xl:` six rows go down beside the thumbnail, as many as
-  fit its height, and the rest continues in a second column (`flowRows` of
+  fit its height (fewer when a long value wraps: `useRowsPerColumn` measures them),
+  and the rest continues in a second column (`flowRows` of
   `DetailMediaCard`; each child is one row); a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
   dialog: like on the cards in a list, the card ends with one action row

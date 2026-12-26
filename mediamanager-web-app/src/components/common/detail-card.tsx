@@ -1,5 +1,6 @@
-import { Children, type ReactNode } from "react";
+import { Children, type ReactNode, type Ref } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { useRowsPerColumn } from "@/hooks/useRowsPerColumn";
 import { cn } from "cn";
 
 type DetailMediaCardProps = {
@@ -39,7 +40,7 @@ export function DetailMediaCard({ title, titleHidden = false, media, actions, ch
                                 ? <h1 className="sr-only">{title}</h1>
                                 : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
                             {flowRows
-                                ? <FlowingDetailList rowsBesidePicture={ROWS_BESIDE_THUMBNAIL}>{children}</FlowingDetailList>
+                                ? <FlowingDetailList pictureHeight={THUMBNAIL_HEIGHT}>{children}</FlowingDetailList>
                                 : <DetailList>{children}</DetailList>}
                         </div>
                     </div>
@@ -70,7 +71,7 @@ export function FactsCard({ children, actions, picture }: FactsCardProps) {
                 {/* The facts move below the picture when they would get less than 176px (a 320px phone). */}
                 <div className="flex min-w-44 flex-1 items-end gap-2 self-stretch">
                     {picture
-                        ? <FlowingDetailList rowsBesidePicture={ROWS_BESIDE_AVATAR} className="min-w-0 flex-1">{children}</FlowingDetailList>
+                        ? <FlowingDetailList pictureHeight={AVATAR_HEIGHT} className="min-w-0 flex-1">{children}</FlowingDetailList>
                         : <DetailList className="min-w-0 flex-1">{children}</DetailList>}
                     {/* Beside the last row, because a row of its own would only hold the icon.
                         -mr-1 puts it at the corner, like in CardActions. */}
@@ -87,15 +88,15 @@ export function FactsCard({ children, actions, picture }: FactsCardProps) {
  * Text and badges are both 20px high and start at the top: aligned by baseline, the smaller text
  * of a badge would push its row 1-2px apart, and the rows would be spaced unevenly.
  */
-export function DetailList({ children, className }: { children: ReactNode; className?: string }) {
-    return <dl className={cn("grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2", className)}>{children}</dl>;
+export function DetailList({ children, className, ref }: { children: ReactNode; className?: string; ref?: Ref<HTMLDListElement> }) {
+    return <dl ref={ref} className={cn("grid grid-cols-[auto_1fr] items-start gap-x-4 gap-y-2", className)}>{children}</dl>;
 }
 
-/** 6 rows are 160px high, so they end above the bottom of the 180px thumbnail; a seventh would not. */
-const ROWS_BESIDE_THUMBNAIL = 6;
+/** A video's thumbnail (320px wide, 16:9): room for 6 rows of one line. */
+const THUMBNAIL_HEIGHT = 180;
 
-/** 3 rows are 76px high, as high as the 80px round picture of an artist or member. */
-const ROWS_BESIDE_AVATAR = 3;
+/** The round picture of an artist or member: room for 3 rows of one line. */
+const AVATAR_HEIGHT = 80;
 
 /**
  * By the number of columns. A column is as wide as its longest value (up to a share of the card, then
@@ -108,8 +109,8 @@ const flowingColumnsClassNames: Record<number, string> = {
 
 type FlowingDetailListProps = {
     children: ReactNode;
-    /** How many rows are as high as the picture. */
-    rowsBesidePicture: number;
+    /** In px. The columns end above the picture's bottom, except the last one when there is too much. */
+    pictureHeight: number;
     className?: string;
 };
 
@@ -118,19 +119,22 @@ type FlowingDetailListProps = {
  * go into the next column, where one column would leave half the card empty. Each child counts as one
  * row. The subgrid shares the label column, so all labels line up while the rows are stacked.
  */
-function FlowingDetailList({ children, rowsBesidePicture, className }: FlowingDetailListProps) {
+function FlowingDetailList({ children, pictureHeight, className }: FlowingDetailListProps) {
     // Leaves out the rows that are not shown (false, null).
     const rows = Children.toArray(children);
-    if (rows.length <= rowsBesidePicture) {
+    const { listRef, rowsPerColumn } = useRowsPerColumn(children, rows.length, pictureHeight);
+    if (rowsPerColumn.length < 2) {
         return <DetailList className={className}>{rows}</DetailList>;
     }
 
     const columns: ReactNode[][] = [];
-    for (let start = 0; start < rows.length; start += rowsBesidePicture) {
-        columns.push(rows.slice(start, start + rowsBesidePicture));
+    let start = 0;
+    for (const rowCount of rowsPerColumn) {
+        columns.push(rows.slice(start, start + rowCount));
+        start += rowCount;
     }
     return (
-        <DetailList className={cn(flowingColumnsClassNames[columns.length], className)}>
+        <DetailList ref={listRef} className={cn(flowingColumnsClassNames[columns.length], className)}>
             {columns.map((columnRows, index) => (
                 <div
                     key={index}

@@ -125,4 +125,54 @@ describe("rows beside a picture", () => {
         expect(facts[6].top).toBe(facts[0].top);
         expect(facts[3].left - facts[0].left).toBeCloseTo(video[6].left - video[0].left, 0);
     });
+
+    it("moves rows into the next column when a wrapping value would push them below the picture", async () => {
+        await page.viewport(1920, 900);
+        const card = (width: number, title: string) => (
+            <div style={{ width }}>
+                <DetailMediaCard title="Video" titleHidden media={<div role="img" aria-label="Picture" className="h-45 w-80" />} flowRows>
+                    <DetailRow label="Title">{title}</DetailRow>
+                    {Array.from({ length: 7 }, (_, index) => (
+                        <DetailRow key={index} label={`Row ${index + 1}`}>29.11.2026</DetailRow>
+                    ))}
+                </DetailMediaCard>
+            </div>
+        );
+        const longTitle = "A long video title that needs several lines ".repeat(3);
+        const label = (name: string) => screen.getByText(name, { selector: "dt" }).getBoundingClientRect();
+        const { rerender } = render(card(1000, longTitle));
+
+        // Six rows of one line would fit, so only the wrapped title moves "Row 5" on.
+        expect(label("Row 5").left).toBeGreaterThan(label("Title").left);
+        const picture = screen.getByRole("img", { name: "Picture" }).getBoundingClientRect();
+        for (const term of screen.getAllByRole("term")) {
+            expect(term.getBoundingClientRect().bottom).toBeLessThanOrEqual(picture.bottom);
+        }
+
+        // A shorter title makes room again.
+        rerender(card(1000, "Short"));
+        expect(label("Row 5").left).toBe(label("Title").left);
+        expect(label("Row 6").top).toBe(label("Title").top);
+    });
+
+    it("leaves a long value where it is when the next column would make the card higher", async () => {
+        await page.viewport(1920, 900);
+        const longTitle = "A long video title that needs several lines ".repeat(3);
+        render(
+            <div className="w-[700px]">
+                <DetailMediaCard title="Video" media={<div className="h-45 w-80" />} flowRows>
+                    <DetailRow label="First">A value of some length</DetailRow>
+                    <DetailRow label="Title">{longTitle}</DetailRow>
+                    {Array.from({ length: 6 }, (_, index) => (
+                        <DetailRow key={index} label={`Row ${index + 1}`}>29.11.2026</DetailRow>
+                    ))}
+                </DetailMediaCard>
+            </div>,
+        );
+
+        const label = (name: string) => screen.getByText(name, { selector: "dt" }).getBoundingClientRect();
+        // The title alone is higher than the picture, but it stays below "First"; the short rows move on.
+        expect(label("Title").left).toBe(label("First").left);
+        expect(label("Row 1").top).toBe(label("First").top);
+    });
 });
