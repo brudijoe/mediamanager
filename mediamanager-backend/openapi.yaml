@@ -1693,8 +1693,8 @@ components:
           type: boolean
           description: >-
             Saved only for its music. Omit to keep the current value (false for
-            a new artist). Rejected for an artist with members; adding a member
-            sets it to false.
+            a new artist). Its members stay saved. Adding the first member sets
+            it to false.
     MusicArtistInput:
       type: object
       required:
@@ -1756,7 +1756,7 @@ components:
           nullable: true
         isMusicOnly:
           type: boolean
-          description: Saved only for its music, without members; hidden on the artists page by default.
+          description: Saved only for its music. Members may be saved, but the app does not show them on the artist.
         createdAt:
           type: string
           format: date-time

@@ -58,13 +58,17 @@ describe("DialogArtist", () => {
         expect(backend.artists[0].isMusicOnly).toBe(false);
     });
 
-    test("offers no \"Music only\" for an artist with members", async ({ worker }) => {
-        const { user } = renderDialog(worker, { ...artist, members: [makeMember({ id: 1, name: "ChaeYeon" })] });
+    test("marks an artist with members as music only and keeps the members", async ({ worker }) => {
+        const { user, backend } = renderDialog(worker, { ...artist, members: [makeMember({ id: 1, name: "ChaeYeon" })] });
 
         await user.click(screen.getByRole("button", { name: "Edit IZ*ONE" }));
         const dialog = await screen.findByRole("dialog");
+        await user.click(within(dialog).getByRole("checkbox", { name: "Music only" }));
+        await user.click(within(dialog).getByRole("button", { name: "Save artist" }));
 
-        expect(within(dialog).queryByRole("checkbox", { name: "Music only" })).not.toBeInTheDocument();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+        expect(backend.artists[0].isMusicOnly).toBe(true);
+        expect(backend.artists[0].members).toHaveLength(1);
     });
 
     test("accepts no name longer than the backend allows", async ({ worker }) => {

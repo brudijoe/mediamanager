@@ -705,7 +705,8 @@ describe("ArtistDetailLayout", () => {
 
     test("shows no video or member cards for an artist saved only for its music", async ({ worker }) => {
         startBackend(worker, {
-            artists: [{ ...tripleS, members: [], isMusicOnly: true }],
+            // With its members: they stay saved, only their card is hidden (ADR 0048).
+            artists: [{ ...tripleS, isMusicOnly: true }],
             albums: [makeAlbum({ id: 1, artistId: 1, status: "listened" })],
         });
         await renderRoute("/artists/triples");

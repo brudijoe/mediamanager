@@ -443,23 +443,10 @@ app.post('/', jsonBody(artistSchema, 'Please provide an artist name (1 to 100 ch
     }
 });
 
-async function hasMembers(artistId: number): Promise<boolean> {
-    const [member] = await db
-        .select({ id: membersTable.id })
-        .from(membersTable)
-        .where(eq(membersTable.artistId, artistId))
-        .limit(1);
-    return member !== undefined;
-}
-
 app.patch('/:id', idParams(['id'], 'Artist not found.'), jsonBody(artistSchema, 'Please provide an artist name (1 to 100 characters).'), async (context) => {
     const { id } = context.req.valid('param');
 
     const input = context.req.valid('json');
-    if (input.isMusicOnly && await hasMembers(id)) {
-        return context.json({ error: 'An artist with members cannot be saved only for its music.' }, 400);
-    }
-
     try {
         const [artist] = await db
             .update(artistsTable)
@@ -616,15 +603,22 @@ app.post('/:artistId/members', idParams(['artistId'], 'Artist not found.'), json
         }
 
         const member = await db.transaction(async (transaction) => {
+            const [otherMember] = await transaction
+                .select({ id: membersTable.id })
+                .from(membersTable)
+                .where(eq(membersTable.artistId, artistId))
+                .limit(1);
             const [savedMember] = await transaction
                 .insert(membersTable)
                 .values({ artistId, status: input.status ?? 'active', ...input, imageFile })
                 .returning();
-            // The first member makes it a full artist (ADR 0043).
-            await transaction
-                .update(artistsTable)
-                .set({ isMusicOnly: false })
-                .where(and(eq(artistsTable.id, artistId), eq(artistsTable.isMusicOnly, true)));
+            // The first member makes it a full artist. With members it is the user's choice (ADR 0048).
+            if (!otherMember) {
+                await transaction
+                    .update(artistsTable)
+                    .set({ isMusicOnly: false })
+                    .where(and(eq(artistsTable.id, artistId), eq(artistsTable.isMusicOnly, true)));
+            }
             return savedMember;
         });
         return context.json(member, 201);

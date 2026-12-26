@@ -37,8 +37,6 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
   const [status, setStatus] = useState<ArtistStatus>("active");
   const [isMusicOnly, setIsMusicOnly] = useState(false);
   const mutation = useUpdateArtist();
-  // With members it is always a full artist, so there is nothing to choose.
-  const canBeMusicOnly = artist.members.length === 0;
 
   function handleOpenChange(nextOpen: boolean) {
     // Fill the form on every open, so it shows the current artist and not old, unsaved input.
@@ -55,10 +53,7 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
 
   function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
-    const input: ArtistInput = { name: name.trim(), type, gender, status };
-    if (canBeMusicOnly) {
-      input.isMusicOnly = isMusicOnly;
-    }
+    const input: ArtistInput = { name: name.trim(), type, gender, status, isMusicOnly };
     mutation.mutate({ id: artist.id, ...input }, {
       onSuccess: (saved) => {
         setOpen(false);
@@ -92,12 +87,10 @@ export function DialogArtist({ artist, trigger, onSaved }: DialogArtistProps) {
           <ArtistSelectField id="artist-type" label="Type" items={ARTIST_TYPE_ITEMS} value={type} onValueChange={setType} />
           <ArtistSelectField id="artist-gender" label="Gender" items={ARTIST_GENDER_ITEMS} value={gender} onValueChange={setGender} />
           <ArtistSelectField id="artist-status" label="Status" items={ARTIST_STATUS_ITEMS} value={status} onValueChange={setStatus} />
-          {canBeMusicOnly && (
-            <Field orientation="horizontal">
-              <Checkbox id="artist-music-only" checked={isMusicOnly} onCheckedChange={setIsMusicOnly} />
-              <FieldLabel htmlFor="artist-music-only">Music only</FieldLabel>
-            </Field>
-          )}
+          <Field orientation="horizontal">
+            <Checkbox id="artist-music-only" checked={isMusicOnly} onCheckedChange={setIsMusicOnly} />
+            <FieldLabel htmlFor="artist-music-only">Music only</FieldLabel>
+          </Field>
           <FieldError>{mutation.isError ? mutation.error.message : undefined}</FieldError>
           <DialogFooter>
             <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />

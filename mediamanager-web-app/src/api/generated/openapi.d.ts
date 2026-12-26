@@ -677,7 +677,7 @@ export interface components {
              * @description Debut date (YYYY-MM-DD). Omit to keep the current date, null to clear it.
              */
             debutDate?: string | null;
-            /** @description Saved only for its music. Omit to keep the current value (false for a new artist). Rejected for an artist with members; adding a member sets it to false. */
+            /** @description Saved only for its music. Omit to keep the current value (false for a new artist). Its members stay saved. Adding the first member sets it to false. */
             isMusicOnly?: boolean;
         };
         MusicArtistInput: {
@@ -712,7 +712,7 @@ export interface components {
             status: "active" | "disbanded";
             /** Format: date */
             debutDate: string | null;
-            /** @description Saved only for its music, without members; hidden on the artists page by default. */
+            /** @description Saved only for its music. Members may be saved, but the app does not show them on the artist. */
             isMusicOnly: boolean;
             /** Format: date-time */
             createdAt: string;

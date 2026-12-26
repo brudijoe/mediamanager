@@ -308,14 +308,17 @@ describe('artists saved only for their music', () => {
         assert.equal((await findArtist(artist.id)).isMusicOnly, true);
     });
 
-    it('rejects the mark for an artist with members', async () => {
+    it('can be marked with members, which stay saved, and another member does not change it', async () => {
         const artist = await addArtist();
-        await addMember(artist.id);
+        const member = await addMember(artist.id);
 
         const response = await jsonRequest(`/artists/${artist.id}`, 'PATCH', { name: 'tripleS', isMusicOnly: true });
 
-        assert.equal(response.status, 400);
-        assert.equal((await findArtist(artist.id)).isMusicOnly, false);
+        assert.equal(response.status, 200);
+        assert.ok(await findMember(member.id));
+
+        await jsonRequest(`/artists/${artist.id}/members`, 'POST', { name: 'SooMin', aliases: [] });
+        assert.equal((await findArtist(artist.id)).isMusicOnly, true);
     });
 
     it('becomes a full artist with its first member', async () => {

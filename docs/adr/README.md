@@ -53,6 +53,7 @@ choice is not undone by accident.
 | [0045](./0045-music-only-artists-shown-with-the-others.md) | Artists saved only for their music are shown with the others | 2026-12-26 |
 | [0046](./0046-videos-find-their-artist-channel-by-id.md) | Videos find the artist's channel by its YouTube id | 2026-12-26 |
 | [0047](./0047-tag-usage-per-kind-from-the-backend.md) | What uses a tag as which kind comes from the backend | 2026-12-26 |
+| [0048](./0048-artists-with-members-can-be-music-only.md) | Artists with members can be saved only for their music | 2026-12-26 |
 
 ## Adding a record
 
