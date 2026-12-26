@@ -47,6 +47,18 @@ expect() {
     fi
 }
 
+# Usage: expect_header "description" <path> "header line the answer must contain"
+expect_header() {
+    local description=$1 path=$2 expected_header=$3 headers
+    headers=$(curl --silent --output /dev/null --dump-header - --header 'Accept-Encoding: gzip' "$BASE_URL$path" || true)
+    if [[ "$headers" == *"$expected_header"* ]]; then
+        echo "ok   $description"
+    else
+        echo "FAIL $description: $headers"
+        failures=$((failures + 1))
+    fi
+}
+
 echo "Building and starting the stack…"
 "${COMPOSE[@]}" up --build --detach --quiet-pull
 
@@ -73,6 +85,14 @@ expect "nginx serves the app" 200 '<div id="root">'
 
 request GET /artists
 expect "nginx falls back to index.html for app routes" 200 '<div id="root">'
+
+script_path=$(printf '%s' "$body" | grep -o '/assets/[^"]*\.js' | head -1)
+expect_header "the browser checks index.html for a new version" /artists 'Cache-Control: no-cache'
+expect_header "the browser keeps the built files" "$script_path" 'Cache-Control: public, max-age=31536000, immutable'
+expect_header "nginx compresses the built files" "$script_path" 'Content-Encoding: gzip'
+
+request GET /assets/removed-by-a-deploy.js
+expect "a missing built file is a 404, not index.html" 404 '404 Not Found'
 
 request GET /api/videos
 expect "/api is forwarded to the backend (empty database)" 200 '"videos":[]'
@@ -115,6 +135,12 @@ expect "a finished backup can be recorded" 201 '"finishedAt":"'
 finished_at=$(printf '%s' "$body" | grep -o '"finishedAt":"[^"]*"' | cut -d'"' -f4)
 request GET /health
 expect "the health check returns the last backup for the header's dot" 200 "\"lastBackupAt\":\"$finished_at\""
+
+# nginx leaves answers below 1000 bytes uncompressed, so the list needs more artists first.
+for number in $(seq 1 10); do
+    request POST /api/artists "{\"name\":\"E2E Artist $number\"}"
+done
+expect_header "nginx compresses the API's answers" /api/artists 'Content-Encoding: gzip'
 
 # The connection stays open, so curl stops after 3 s; only the switch to the WebSocket counts.
 status_code=$(curl --silent --output /dev/null --write-out '%{http_code}' --max-time 3 --http1.1 \
