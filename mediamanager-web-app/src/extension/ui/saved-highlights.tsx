@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Info, Trash2 } from "lucide-react";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { PendingLabel } from "@/components/common/pending-label";
@@ -48,9 +48,7 @@ type SavedHighlightsProps = {
 export function SavedHighlights({ highlights, ...rowProps }: SavedHighlightsProps) {
     const sorted = [...highlights].sort((a, b) => a.positionSeconds - b.positionSeconds);
     return (
-        // Pulled into the panel's padding by the rows' own, so their text lines up with the panel's
-        // and only the hover background reaches out.
-        <ul className="-mx-2 space-y-1">
+        <ul className="space-y-1">
             {sorted.map((highlight) => (
                 <SavedHighlightRow key={highlight.id} highlight={highlight} {...rowProps} />
             ))}
@@ -126,7 +124,9 @@ function SavedHighlightRow({ highlight, members, tagFieldsFor, playbackFor, curr
     }
 
     let actions = (
-        <>
+        // Moved right by the room around an icon in its button, so the trash icon is as far from
+        // the edge as the time on the left.
+        <div className="-mr-1.5 flex gap-1">
             <PlaybackButtons name={time} playback={playback} />
             {/* No tooltip: the extension explains itself (the shared button brings one). */}
             <EditIconButton thing="highlight" label={`Edit highlight ${time}`} title={undefined} onClick={() => setEditing(toScene(highlight))} />
@@ -140,7 +140,7 @@ function SavedHighlightRow({ highlight, members, tagFieldsFor, playbackFor, curr
             >
                 <Trash2 />
             </Button>
-        </>
+        </div>
     );
     if (confirming) {
         actions = (
@@ -156,7 +156,7 @@ function SavedHighlightRow({ highlight, members, tagFieldsFor, playbackFor, curr
     }
 
     return (
-        <li className="space-y-1 rounded-md px-2 py-1 hover:bg-muted/50">
+        <li className="space-y-1 rounded-md px-1.5 py-1 hover:bg-muted/50">
             <div className="flex min-w-0 items-center gap-2">
                 <span className="shrink-0 font-mono text-sm tabular-nums">{time}</span>
                 <PlaybackProgress playback={playback} end={highlight.endSeconds} />
@@ -208,6 +208,19 @@ function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string
 }
 
 /**
+ * Some videos show wrong pictures after a jump to certain places (ADR 0050). One low line
+ * with InfoAlert's icon, not its box, which would be higher than the times it belongs to.
+ */
+function JumpingPictureHint() {
+    return (
+        <p role="note" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Info aria-hidden="true" className="size-4 shrink-0" />
+            Picture jumps after Restart? Start a second earlier.
+        </p>
+    );
+}
+
+/**
  * A saved highlight with the fields of a new scene, cancel and save at the bottom right.
  * Restart and play sit right of the times, to try a start or end a second earlier or later.
  */
@@ -223,20 +236,24 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
 
     return (
         // Already inside the bordered list: a background instead of a second border.
-        <li className="space-y-3 rounded-md bg-muted/50 p-2" aria-label="Edit highlight">
-            <div className="flex flex-wrap items-center gap-2">
-                <SceneTimes
-                    scene={scene}
-                    onChange={(changes) => onChange({ ...scene, ...changes })}
-                    currentTime={currentTime}
-                    durationSeconds={durationSeconds}
-                />
-                <div className="ml-auto flex items-center gap-1">
-                    <PlaybackProgress playback={playback} end={scene.end} />
-                    <PlaybackButtons name="highlight" playback={playback} />
+        <li className="space-y-1.5 rounded-md bg-muted/50 p-1.5" aria-label="Edit highlight">
+            {/* The times and what to know about them belong together, so they sit closer than the other rows. */}
+            <div className="space-y-0.5">
+                <div className="flex flex-wrap items-center gap-2">
+                    <SceneTimes
+                        scene={scene}
+                        onChange={(changes) => onChange({ ...scene, ...changes })}
+                        currentTime={currentTime}
+                        durationSeconds={durationSeconds}
+                    />
+                    <div className="-mr-1.5 ml-auto flex items-center gap-1">
+                        <PlaybackProgress playback={playback} end={scene.end} />
+                        <PlaybackButtons name="highlight" playback={playback} />
+                    </div>
                 </div>
+                {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
+                {!problem && <JumpingPictureHint />}
             </div>
-            {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
             <SceneDetailFields
                 scene={scene}
                 members={members}

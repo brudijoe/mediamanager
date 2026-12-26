@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ChevronDown, ChevronUp } from "lucide-react";
+import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 
 type PanelToggleProps = {
@@ -27,7 +28,15 @@ export function PanelToggle({ title, count, icon, open, onClick }: PanelTogglePr
         label = `${title} (${count})`;
     }
     return (
-        <Button type="button" variant="outline" aria-expanded={open} onClick={onClick}>
+        <Button
+            type="button"
+            variant="outline"
+            // The open panel has the background of an edited highlight. Closed without one:
+            // the outline button's own is almost the same.
+            className={cn(open ? "bg-muted/50 aria-expanded:bg-muted/50 dark:bg-muted/50" : "bg-transparent dark:bg-transparent")}
+            aria-expanded={open}
+            onClick={onClick}
+        >
             {icon}
             {label}
             {chevron}

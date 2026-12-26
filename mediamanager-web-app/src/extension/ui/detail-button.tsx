@@ -22,18 +22,15 @@ export function DetailButton({ title, invalid = false, open, controls, onClick }
     if (open) {
         chevron = <ChevronUp data-icon="inline-end" />;
     }
-    let variant: "secondary" | "ghost" = "ghost";
-    if (open) {
-        variant = "secondary";
-    }
     return (
         <Button
             type="button"
             size="sm"
-            variant={variant}
+            variant="ghost"
             aria-expanded={open}
             aria-controls={controls}
-            className={cn(invalid && "text-destructive")}
+            // The background of an edited highlight: the usual one of an open button is stronger.
+            className={cn("aria-expanded:bg-muted/50", invalid && "text-destructive")}
             onClick={onClick}
         >
             <span className="font-medium">{title}</span>

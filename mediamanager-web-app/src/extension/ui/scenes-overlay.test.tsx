@@ -674,6 +674,22 @@ describe("ScenesOverlay", () => {
         await waitFor(() => expect(backend.videos[0].highlights[0]).toMatchObject({ rating: 8 }));
     });
 
+    it("says what helps against a jumping picture while a highlight is edited", async () => {
+        const user = userEvent.setup();
+        setup({ videos: [videoWithHighlight()] });
+        await openPanel("Highlights");
+
+        const edit = await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" });
+        expect(screen.queryByText(/Picture jumps/)).not.toBeInTheDocument();
+        await user.click(edit);
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        expect(within(editor).getByText("Picture jumps after Restart? Start a second earlier.")).toBeInTheDocument();
+
+        // A problem with the times is more important and takes the line.
+        await typeTime(user, editor, "Start", "9:55");
+        expect(within(editor).queryByText(/Picture jumps/)).not.toBeInTheDocument();
+    });
+
     it("edits a saved highlight in its row", async () => {
         const user = userEvent.setup();
         const { backend } = setup({ videos: [videoWithHighlight()] });

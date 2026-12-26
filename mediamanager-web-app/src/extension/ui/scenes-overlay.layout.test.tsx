@@ -124,6 +124,30 @@ describe("ScenesOverlay position", () => {
         expect(solid.top).toBe(close.top);
     });
 
+    it("starts and ends the header and both panels at the same distance from the edges", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
+            keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+        };
+        renderInRoom({ x: 0, y: 0 }, () => {}, false, [createVideo({ artistId: 1, artistName: "tripleS", highlights: [highlight] })]);
+        await user.click(await screen.findByRole("button", { name: "Highlights (1)" }));
+
+        const overlay = screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect();
+        const fromLeft = (element: Element) => element.getBoundingClientRect().left - overlay.left;
+        const fromRight = (element: Element) => overlay.right - element.getBoundingClientRect().right;
+        // The icon itself: its button is wider, but shows no edge.
+        const iconOf = (name: string) => screen.getByRole("button", { name }).querySelector("svg")!;
+
+        const left = fromLeft(screen.getByText("09:25–09:50"));
+        expect(fromRight(iconOf("Close Mediamanager"))).toBeCloseTo(left, 0);
+        expect(fromRight(iconOf("Delete highlight 09:25–09:50"))).toBeCloseTo(left, 0);
+
+        await user.click(screen.getByRole("button", { name: "Video" }));
+        expect(fromLeft(screen.getByRole("button", { name: /^Members/ }))).toBeCloseTo(left, 0);
+        expect(fromRight(screen.getByRole("button", { name: "Save video" }))).toBeCloseTo(left, 0);
+    });
+
     it("puts Video and Highlights in the middle of the header", async () => {
         renderInRoom({ x: 0, y: 0 });
         await screen.findByRole("button", { name: "Highlights (0)" });

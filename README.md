@@ -117,6 +117,22 @@ description ("Use highlight title").
 A video that is not in Mediamanager yet is added when the details are saved
 or the scenes are sent (as Watching).
 
+### Known problem: the picture jumps after "Restart"
+
+On some videos the picture jumps around for one or two seconds after a
+highlight is started from its beginning. **Fix:** edit the highlight in the overlay and move
+its start one second earlier, until it plays cleanly (18:27 → 18:26 was
+enough for the video it was found on). The overlay says so, too, while a
+saved highlight is edited.
+
+It is no fault of the extension: Chrome's hardware decoding shows wrong
+pictures after a jump to certain places of an H.264 video; YouTube's own
+player does the same there. To check a video, right-click it and choose
+"Stats for nerds": `avc1` under "Codecs" can be affected; with `av01` it was
+not seen. These are mostly videos up to 2024 that YouTube has in HD only as
+H.264. What was tried is in
+[ADR 0050](./docs/adr/0050-jumping-picture-fixed-by-an-earlier-start.md).
+
 ### In step with the app
 
 After every change, in the app or on YouTube, the server tells all open

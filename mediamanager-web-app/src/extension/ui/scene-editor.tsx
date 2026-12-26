@@ -38,7 +38,7 @@ export function SceneEditor({ scene, members, tagFieldsFor, onChange, onRemove, 
     const [open, setOpen] = useState(true);
 
     return (
-        <li className="space-y-3 rounded-lg border p-3" aria-label={`Scene ${timeLabel}`}>
+        <li className="space-y-1.5 rounded-lg border p-1.5" aria-label={`Scene ${timeLabel}`}>
             {/* What the user sets on the left, what they do with the scene on the right, like a card's action row. */}
             <div className="flex flex-wrap items-center gap-2">
                 {open && <SceneTimes scene={scene} onChange={onChange} currentTime={currentTime} durationSeconds={durationSeconds} />}
@@ -65,6 +65,7 @@ export function SceneEditor({ scene, members, tagFieldsFor, onChange, onRemove, 
                         type="button"
                         size="icon-sm"
                         variant="ghost"
+                        className="aria-expanded:bg-muted/50"
                         aria-label={open ? "Collapse scene" : "Expand scene"}
                         aria-expanded={open}
                         onClick={() => setOpen(!open)}

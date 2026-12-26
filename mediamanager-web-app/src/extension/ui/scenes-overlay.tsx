@@ -451,7 +451,7 @@ export function ScenesOverlay({
                     is wider (Linux): then the middle moves right by those few pixels instead. */}
                 {/* Grabbed anywhere but on its buttons, like a window's title bar: the overlay is moved often. */}
                 <header
-                    className={cn("grid touch-none grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)] items-center gap-1 p-3 select-none", (shownPanel || loadError) && "border-b")}
+                    className={cn("grid touch-none grid-cols-[minmax(max-content,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-3 py-1.5 select-none", (shownPanel || loadError) && "border-b")}
                     style={headerDrag.style}
                     onPointerDown={(event) => {
                         if (!isOnControl(event.target)) {
@@ -500,7 +500,8 @@ export function ScenesOverlay({
                             </>
                         )}
                     </div>
-                    <div className="flex items-center justify-end gap-2">
+                    {/* Moved right by the room around an icon in its button, so the close icon ends where the content below does. */}
+                    <div className="-mr-1.5 flex items-center justify-end gap-2">
                         <MoveHandle {...moveOptions} />
                         <Button
                             type="button"
@@ -520,7 +521,7 @@ export function ScenesOverlay({
                 </header>
 
                 {loadError && (
-                    <div className="flex flex-wrap items-center gap-2 p-3">
+                    <div className="flex flex-wrap items-center gap-2 px-3 py-1.5">
                         <FieldError>{loadError}</FieldError>
                         <Button type="button" size="sm" variant="outline" onClick={tryAgain}>Try again</Button>
                     </div>
@@ -528,7 +529,7 @@ export function ScenesOverlay({
 
                 {loaded && (
                     // Hidden instead of removed, so closing the panel keeps what the user typed.
-                    <div hidden={shownPanel !== "details"} className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                    <div hidden={shownPanel !== "details"} className="min-h-0 flex-1 space-y-3 overflow-y-auto px-3 py-1.5">
                         {showsArtistPicker && (
                             <div ref={artistField}>
                                 <ArtistPicker artists={loaded.artists} artistId={chosenArtistId} onChange={setChosenArtistId} />
@@ -554,9 +555,9 @@ export function ScenesOverlay({
 
                 {shownPanel === "highlights" && (
                     <>
-                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-3">
+                    <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-1.5">
                         {savedHighlights.length === 0 && scenes.length === 0 && (
-                            <p className="text-sm text-muted-foreground">No highlights yet. Mark one with &quot;Start scene&quot; next to play.</p>
+                            <p className="px-1.5 text-sm text-muted-foreground">No highlights yet. Mark one with &quot;Start scene&quot; next to play.</p>
                         )}
                         {savedHighlights.length > 0 && (
                             // No frame of their own: the panel already sets them apart, and a border cost room.
@@ -599,7 +600,7 @@ export function ScenesOverlay({
 
                     {/* Only with scenes to send: a new video needs no empty row at the bottom. */}
                     {scenes.length > 0 && (
-                        <footer className="flex justify-end border-t p-3">
+                        <footer className="flex justify-end border-t px-3 py-1.5">
                             <Button
                                 type="button"
                                 disabled={!loaded || readyCount === 0 || sendMutation.isPending}
