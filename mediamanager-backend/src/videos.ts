@@ -1,7 +1,7 @@
 import { addMinutes, differenceInMilliseconds } from 'date-fns';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, asc, count, eq, inArray, isNull, lte, or } from 'drizzle-orm';
+import { and, asc, count, eq, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     artistsTable,
@@ -448,6 +448,16 @@ app.patch('/:id', idParams(['id'], 'Video not found.'), jsonBody(videoDetailsSch
                 uniqueMemberIds.map((memberId) => ({ videoId: id, memberId })),
             );
         }
+        // Who is no longer in the video cannot be in its highlights either. Such a highlight could
+        // not be saved again, because its members must be assigned to the video.
+        const highlightsOfVideo = transaction
+            .select({ id: videoHighlightsTable.id })
+            .from(videoHighlightsTable)
+            .where(eq(videoHighlightsTable.videoId, id));
+        await transaction.delete(videoHighlightMembersTable).where(and(
+            inArray(videoHighlightMembersTable.highlightId, highlightsOfVideo),
+            notInArray(videoHighlightMembersTable.memberId, uniqueMemberIds),
+        ));
         return savedVideo;
     });
     if (!updatedVideo) return context.json({ error: 'Video not found.' }, 404);

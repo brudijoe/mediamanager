@@ -437,3 +437,50 @@ describe('deleting a highlight', () => {
         assert.deepEqual(await savedHighlights(), []);
     });
 });
+
+describe('removing members from a video', () => {
+    async function saveVideoMembers(videoId: number, artistId: number, memberIds: number[]) {
+        const response = await jsonRequest(`/videos/${videoId}`, 'PATCH', {
+            description: null,
+            publishedAt: null,
+            rating: null,
+            skipped: false,
+            status: 'watching',
+            artistId,
+            isCollaboration: false,
+            memberIds,
+            keywords: [],
+        });
+        assert.equal(response.status, 200);
+    }
+
+    it('takes them out of its highlights, which can still be edited', async () => {
+        const { video, yujin, wonyoung } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id, wonyoung.id] });
+
+        await saveVideoMembers(video.id, yujin.artistId, [wonyoung.id]);
+
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), [wonyoung.id]);
+        const response = await jsonRequest(`/videos/${video.id}/highlights/${highlight.id}`, 'PATCH', {
+            description: 'First laugh',
+            positionSeconds: 30,
+            endSeconds: null,
+            rating: 8,
+            memberIds: [wonyoung.id],
+            keywords: [],
+        });
+        assert.equal(response.status, 200);
+    });
+
+    it('also works without any member left, and leaves the highlights of other videos alone', async () => {
+        const { video, yujin } = await addVideoWithMembers();
+        const highlight = await addHighlight(video.id, { memberIds: [yujin.id] });
+        const [otherVideo] = await testDb.insert(videosTable).values({ url: 'https://youtu.be/two' }).returning();
+        const otherHighlight = await addHighlight(otherVideo.id, { memberIds: [yujin.id] });
+
+        await saveVideoMembers(video.id, yujin.artistId, []);
+
+        assert.deepEqual(await savedHighlightMemberIds(highlight.id), []);
+        assert.deepEqual(await savedHighlightMemberIds(otherHighlight.id), [yujin.id]);
+    });
+});

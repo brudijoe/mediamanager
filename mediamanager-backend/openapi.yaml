@@ -649,6 +649,7 @@ paths:
     patch:
       operationId: updateVideoDetails
       summary: Update user-managed video details
+      description: Members taken out of the video are taken out of its highlights, too.
       parameters:
         - $ref: "#/components/parameters/VideoId"
       requestBody:

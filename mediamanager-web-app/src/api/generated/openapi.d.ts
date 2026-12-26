@@ -270,7 +270,10 @@ export interface paths {
         delete: operations["deleteVideo"];
         options?: never;
         head?: never;
-        /** Update user-managed video details */
+        /**
+         * Update user-managed video details
+         * @description Members taken out of the video are taken out of its highlights, too.
+         */
         patch: operations["updateVideoDetails"];
         trace?: never;
     };
