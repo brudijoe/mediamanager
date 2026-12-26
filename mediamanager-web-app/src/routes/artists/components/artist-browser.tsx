@@ -3,7 +3,9 @@ import { EmptyState } from "@/components/common/empty-state";
 import { SectionCardGridSkeleton } from "@/components/common/section-card";
 import { Toolbar } from "@/components/layout/toolbar";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
+import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
+import { useVideos } from "@/hooks/useVideos";
 import { AddArtistDialog } from "./add-artist-dialog";
 import { ArtistList } from "./artist-list";
 import { ArtistFilters } from "./artist-filters";
@@ -25,7 +27,9 @@ export function ArtistBrowser() {
     setShowMusicOnly,
   } = useArtistFilterParams();
   const { search, setSearch } = useSearchParam();
-  const { data: artists = [], isPending } = useArtists();
+  const { data: artists = [], isPending: artistsPending } = useArtists();
+  const { isPending: videosPending } = useVideos();
+  const { isPending: albumsPending } = useAlbums();
 
   const normalizedSearch = search.trim().toLocaleLowerCase();
 
@@ -47,9 +51,9 @@ export function ArtistBrowser() {
     return artist.name.toLocaleLowerCase().includes(normalizedSearch);
   });
 
-  // Without the loading check the list said "No artists yet" while loading.
   let content = <ArtistList artists={filteredArtists} />;
-  if (isPending) {
+  // Also waits for the videos and albums: the cards are sorted by their number of videos and would jump.
+  if (artistsPending || videosPending || albumsPending) {
     content = <SectionCardGridSkeleton label="Loading artists" />;
   } else if (filteredArtists.length === 0 && normalizedSearch) {
     content = <EmptyState icon={SearchX} title="No artists match your search and filters" />;

@@ -1,4 +1,4 @@
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation, useNavigate } from "react-router";
@@ -197,5 +197,16 @@ describe("ArtistBrowser", () => {
 
         expect(await screen.findByRole("status", { name: "Loading artists" })).toBeInTheDocument();
         expect(screen.queryByText("No artists yet")).not.toBeInTheDocument();
+    });
+
+    test.for(["/videos", "/albums"] as const)("keeps the loading cards until %s are loaded, so the artists do not jump", async (path, { worker }) => {
+        startBackend(worker);
+        worker.use(http.get(path, () => delay("infinite")));
+        const { queryClient } = renderBrowserOnly();
+
+        // Only the held back list is still loading, so the artists are there.
+        await waitFor(() => expect(queryClient.isFetching()).toBe(1));
+        expect(screen.getByRole("status", { name: "Loading artists" })).toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "Open tripleS" })).not.toBeInTheDocument();
     });
 });
