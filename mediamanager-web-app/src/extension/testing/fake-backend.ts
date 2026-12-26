@@ -208,6 +208,7 @@ export function createVideo(overrides: Partial<Video> = {}): Video {
         status: "watching",
         artistId: null,
         artistName: null,
+        artistChannelId: null,
         entertainmentChannelId: null,
         isCollaboration: false,
         keywords: [],

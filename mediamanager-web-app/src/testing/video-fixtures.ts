@@ -22,6 +22,7 @@ export const testVideo: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
+    artistChannelId: null,
     entertainmentChannelId: null,
     isCollaboration: true,
     keywords: ["funny"],

@@ -12,6 +12,7 @@ import {
     videoHighlightMembersTable,
     videoHighlightsTable,
     videoRewatchesTable,
+    youtubeChannelsTable,
 } from './db/schema.js';
 import { isSeen, lastWatchedAt } from './lib/seen-videos.js';
 import {
@@ -191,10 +192,27 @@ async function fetchVideoMetadata(
 }
 
 type VideoRow = typeof videosTable.$inferSelect;
+type ArtistChannel = Pick<typeof youtubeChannelsTable.$inferSelect, 'id' | 'artistId' | 'type' | 'youtubeChannelId'>;
+
+// The saved channel that uploaded the video (ADR 0046). Several artists can share one: then only the
+// video's own artist decides, and without one it stays open instead of guessing.
+function findArtistChannelId(video: VideoRow, channels: ArtistChannel[]): number | null {
+    const uploaders = channels.filter((channel) => channel.youtubeChannelId !== null && channel.youtubeChannelId === video.channelId);
+    let candidates = uploaders.filter((channel) => channel.artistId === video.artistId);
+    if (candidates.length === 0) {
+        candidates = uploaders;
+    }
+    if (new Set(candidates.map((channel) => channel.artistId)).size !== 1) {
+        return null;
+    }
+    // The same channel can be saved for YouTube Music, too; the video belongs to the one on YouTube.
+    const channel = candidates.find((item) => item.type !== 'music') ?? candidates[0];
+    return channel.id;
+}
 
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
 async function toVideoDtos(videos: VideoRow[]) {
-    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches] = await Promise.all([
+    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches, artistChannels] = await Promise.all([
         db.select().from(artistsTable),
         db.select().from(membersTable),
         db.select().from(videoMembersTable),
@@ -202,6 +220,7 @@ async function toVideoDtos(videos: VideoRow[]) {
         db.select().from(videoHighlightMembersTable),
         db.select().from(entertainmentChannelsTable),
         db.select().from(videoRewatchesTable).orderBy(asc(videoRewatchesTable.watchedAt), asc(videoRewatchesTable.id)),
+        db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.id)),
     ]);
     const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
     const membersById = new Map(members.map((member) => [member.id, member]));
@@ -244,6 +263,7 @@ async function toVideoDtos(videos: VideoRow[]) {
             positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
             durationSeconds: video.durationSeconds ?? null,
             artistName: artist?.name ?? null,
+            artistChannelId: findArtistChannelId(video, artistChannels),
             entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,
             highlights: videoHighlights,

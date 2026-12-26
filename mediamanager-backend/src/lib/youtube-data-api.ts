@@ -103,10 +103,15 @@ function pickChannelThumbnailUrl(thumbnails: Record<string, unknown>): string | 
     return null;
 }
 
+/** The channel ID (UC…) of a link like ".../channel/UC…/videos"; null for a handle. */
+export function channelIdFromUrl(url: string): string | null {
+    return new URL(url).pathname.match(/^\/channel\/(UC[\w-]+)/)?.[1] ?? null;
+}
+
 // YouTube Music needs the channel ID (UC…), but artists are often saved with a
 // handle URL (@triplescosmos). Channel URLs already contain the ID.
 export async function fetchYouTubeDataApiChannelId(url: string): Promise<string | null> {
-    const idFromUrl = new URL(url).pathname.match(/^\/channel\/(UC[\w-]+)/)?.[1];
+    const idFromUrl = channelIdFromUrl(url);
     if (idFromUrl) {
         return idFromUrl;
     }

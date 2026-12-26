@@ -37,6 +37,7 @@ const video: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
+    artistChannelId: null,
     entertainmentChannelId: null,
     isCollaboration: false,
     keywords: [],

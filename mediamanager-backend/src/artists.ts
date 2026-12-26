@@ -16,7 +16,7 @@ import { findByArtistName } from './lib/artist-name.js';
 import { averageRating } from './lib/average-rating.js';
 import { estimateContractEnd } from './lib/contract-end.js';
 import { storeChannelImage, youtubeChannelUrl, youtubeMusicUrl } from './lib/youtube-channel.js';
-import { fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
+import { channelIdFromUrl, fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
@@ -230,22 +230,25 @@ function withoutTopicSuffix(name: string): string {
     return name.replace(/ - Topic$/, '');
 }
 
-// Name and thumbnail come from the Data API. Without it, the name falls back to
-// the URL identifier and the channel simply has no thumbnail.
-async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise<{ name: string; thumbnailUrl: string | null }> {
+type YouTubeChannelDetails = { name: string; thumbnailUrl: string | null; youtubeChannelId: string | null };
+
+// Name, thumbnail and id come from the Data API. Without it, name and id fall back to
+// the URL and the channel simply has no thumbnail.
+async function resolveYouTubeChannelDetails(input: YouTubeChannelInput): Promise<YouTubeChannelDetails> {
     try {
         const info = await fetchYouTubeDataApiChannelInfo(input.url);
         if (info) {
             return {
                 name: info.name ? withoutTopicSuffix(info.name) : getYouTubeChannelUrlName(input.url),
                 thumbnailUrl: info.thumbnailUrl,
+                youtubeChannelId: info.id ?? channelIdFromUrl(input.url),
             };
         }
     } catch (error) {
         console.error('Could not retrieve YouTube channel details through the Data API; using the URL identifier:', error);
     }
 
-    return { name: getYouTubeChannelUrlName(input.url), thumbnailUrl: null };
+    return { name: getYouTubeChannelUrlName(input.url), thumbnailUrl: null, youtubeChannelId: channelIdFromUrl(input.url) };
 }
 
 function databaseError(context: Context, error: unknown) {
@@ -401,7 +404,9 @@ app.post('/from-youtube-music', youtubeRateLimit, jsonBody(musicArtistSchema, 'P
         // Both or nothing: an artist without its channel could not import releases.
         const artist = await db.transaction(async (transaction) => {
             const [savedArtist] = await transaction.insert(artistsTable).values({ name, ...input, isMusicOnly: true }).returning();
-            await transaction.insert(youtubeChannelsTable).values({ artistId: savedArtist.id, name, url, type: 'music', imageFile });
+            await transaction.insert(youtubeChannelsTable).values({
+                artistId: savedArtist.id, name, url, type: 'music', imageFile, youtubeChannelId: info.id ?? channelIdFromUrl(url),
+            });
             return savedArtist;
         });
         return context.json(artist, 201);
@@ -496,13 +501,13 @@ app.post('/:artistId/youtube-channels', idParams(['artistId'], 'Artist not found
             return context.json({ error: memberError }, 400);
         }
 
-        const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
+        const { name, thumbnailUrl, youtubeChannelId } = await resolveYouTubeChannelDetails(input);
         imageFile = await storeChannelImage(thumbnailUrl);
 
         const channel = await db.transaction(async (transaction) => {
             const [savedChannel] = await transaction
                 .insert(youtubeChannelsTable)
-                .values({ artistId, name, url: input.url, type: input.type, imageFile })
+                .values({ artistId, name, url: input.url, type: input.type, imageFile, youtubeChannelId })
                 .returning();
             const memberIds = await saveChannelMembers(transaction, savedChannel.id, input);
             return { ...savedChannel, memberIds };
@@ -521,7 +526,12 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
     const input = context.req.valid('json');
 
     const [existing] = await db
-        .select({ imageFile: youtubeChannelsTable.imageFile, artistId: youtubeChannelsTable.artistId })
+        .select({
+            imageFile: youtubeChannelsTable.imageFile,
+            artistId: youtubeChannelsTable.artistId,
+            url: youtubeChannelsTable.url,
+            youtubeChannelId: youtubeChannelsTable.youtubeChannelId,
+        })
         .from(youtubeChannelsTable)
         .where(eq(youtubeChannelsTable.id, id))
         .limit(1);
@@ -533,7 +543,12 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
         return context.json({ error: memberError }, 400);
     }
 
-    const { name, thumbnailUrl } = await resolveYouTubeChannelDetails(input);
+    const { name, thumbnailUrl, youtubeChannelId: loadedChannelId } = await resolveYouTubeChannelDetails(input);
+    let youtubeChannelId = loadedChannelId;
+    // YouTube not reachable: the same link still means the same channel.
+    if (youtubeChannelId === null && input.url === existing.url) {
+        youtubeChannelId = existing.youtubeChannelId;
+    }
     // Saving fetches the picture again, e.g. after the channel changed it.
     const newImageFile = await storeChannelImage(thumbnailUrl);
 
@@ -542,7 +557,7 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
             const [savedChannel] = await transaction
                 .update(youtubeChannelsTable)
                 // Without a new picture (API not reachable) the old one stays.
-                .set({ name, url: input.url, type: input.type, imageFile: newImageFile ?? existing.imageFile })
+                .set({ name, url: input.url, type: input.type, imageFile: newImageFile ?? existing.imageFile, youtubeChannelId })
                 .where(eq(youtubeChannelsTable.id, id))
                 .returning();
             if (!savedChannel) {

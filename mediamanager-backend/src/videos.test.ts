@@ -10,6 +10,7 @@ import {
     videoMembersTable,
     videoRewatchesTable,
     videosTable,
+    youtubeChannelsTable,
 } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 
@@ -106,6 +107,53 @@ describe('listing videos', () => {
 
         const { videos } = await response.json();
         assert.equal(videos.length, 101);
+    });
+});
+
+describe('the saved channel that uploaded a video', () => {
+    async function addArtistWithChannels(name: string, channels: Array<{ type?: string; youtubeChannelId: string | null }>) {
+        const [artist] = await testDb.insert(artistsTable).values({ name }).returning();
+        const saved = await testDb.insert(youtubeChannelsTable).values(channels.map((channel, index) => (
+            { artistId: artist.id, name: 'Same name', url: `https://www.youtube.com/@${artist.id}-${index}/videos`, ...channel }
+        ))).returning();
+        return { artist, channelIds: saved.map((channel) => channel.id) };
+    }
+
+    async function artistChannelIdOf(videoId: number) {
+        const { videos } = await (await app.request('/videos')).json();
+        return videos.find((video: { id: number }) => video.id === videoId).artistChannelId;
+    }
+
+    it('is found by the YouTube id, not by the name', async () => {
+        await addArtistWithChannels('aespa', [{ youtubeChannelId: 'UCaespa' }, { youtubeChannelId: null }]);
+        const { channelIds } = await addArtistWithChannels('tripleS', [{ youtubeChannelId: 'UCtriples' }]);
+        const video = await addVideo({ channelId: 'UCtriples', channelName: 'A new name' });
+        const other = await addVideo({ url: 'https://www.youtube.com/watch?v=other', channelId: 'UCother', channelName: 'Same name' });
+        const unknown = await addVideo({ url: 'https://www.youtube.com/watch?v=unknown', channelId: null });
+
+        assert.equal(await artistChannelIdOf(video.id), channelIds[0]);
+        assert.equal(await artistChannelIdOf(other.id), null);
+        assert.equal(await artistChannelIdOf(unknown.id), null);
+    });
+
+    it("prefers the one of the video's artist and does not guess between others", async () => {
+        const loona = await addArtistWithChannels('LOONA', [{ type: 'member', youtubeChannelId: 'UChyunjin' }]);
+        await addArtistWithChannels('Loossemble', [{ type: 'member', youtubeChannelId: 'UChyunjin' }]);
+        const own = await addVideo({ channelId: 'UChyunjin', artistId: loona.artist.id });
+        const open = await addVideo({ url: 'https://www.youtube.com/watch?v=open', channelId: 'UChyunjin', artistId: null });
+
+        assert.equal(await artistChannelIdOf(own.id), loona.channelIds[0]);
+        assert.equal(await artistChannelIdOf(open.id), null);
+    });
+
+    it('is the one on YouTube when the artist saved it for YouTube Music, too', async () => {
+        const { channelIds } = await addArtistWithChannels('Effie', [
+            { type: 'music', youtubeChannelId: 'UCeffie' },
+            { type: 'official', youtubeChannelId: 'UCeffie' },
+        ]);
+        const video = await addVideo({ channelId: 'UCeffie' });
+
+        assert.equal(await artistChannelIdOf(video.id), channelIds[1]);
     });
 });
 

@@ -1,15 +1,13 @@
 import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { Badge } from "@/components/ui/badge";
-import { findArtistByChannelName, findChannelByName } from "@/lib/artist-by-channel";
+import { findChannelOwner } from "@/lib/channel-owner";
 import { channelPath } from "@/lib/slug";
 import { entertainmentChannelPath } from "@/lib/entertainment-paths";
 import type { VideoDto } from "@/types/types";
 
 type ChannelBadgeProps = {
-    video: Pick<VideoDto, "channelName" | "entertainmentChannelId">;
-    /** The video's artist, if it has one. Their channel wins when several artists share one. */
-    artist: ArtistWithMembersDto | undefined;
+    video: Pick<VideoDto, "channelName" | "artistChannelId" | "entertainmentChannelId">;
     /** All artists: a video can come from another artist's channel. */
     artists: ArtistWithMembersDto[];
 };
@@ -19,22 +17,16 @@ type ChannelBadgeProps = {
  * (TV shows, magazines) are not saved and have no page, so they stay plain text:
  * a badge would look like a link that leads nowhere.
  */
-export function ChannelBadge({ video, artist, artists }: ChannelBadgeProps) {
+export function ChannelBadge({ video, artists }: ChannelBadgeProps) {
     const { channelName } = video;
     if (!channelName) {
         return <span>Channel unavailable</span>;
     }
 
-    let owner = artist;
-    let channel = owner && findChannelByName(owner.youtubeChannels, channelName);
-    if (!channel) {
-        owner = findArtistByChannelName(artists, channelName);
-        channel = owner && findChannelByName(owner.youtubeChannels, channelName);
-    }
-
+    const owner = findChannelOwner(artists, video.artistChannelId);
     let channelPage: string | null = null;
-    if (owner && channel) {
-        channelPage = channelPath(owner.name, channel.id);
+    if (owner && video.artistChannelId !== null) {
+        channelPage = channelPath(owner.name, video.artistChannelId);
     } else if (video.entertainmentChannelId !== null) {
         channelPage = entertainmentChannelPath(video.entertainmentChannelId);
     }

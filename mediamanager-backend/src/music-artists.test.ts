@@ -42,7 +42,7 @@ describe('POST /artists/from-youtube-music', () => {
     // Answers like the YouTube Data API; without a title it knows no such channel.
     function mockYouTubeChannel(t: TestContext, title: string | null) {
         setYouTubeApiKey(t, 'test-api-key');
-        return t.mock.method(globalThis, 'fetch', async () => Response.json({ items: title ? [{ snippet: { title } }] : [] }));
+        return t.mock.method(globalThis, 'fetch', async () => Response.json({ items: title ? [{ id: 'UCeffie', snippet: { title } }] : [] }));
     }
 
     async function savedArtists() {
@@ -67,6 +67,7 @@ describe('POST /artists/from-youtube-music', () => {
             [channel.artistId, channel.name, channel.url, channel.type],
             [artist.id, 'Effie', 'https://music.youtube.com/@effi3e', 'music'],
         );
+        assert.equal(channel.youtubeChannelId, 'UCeffie');
     });
 
     it('leads to the saved artist with the same name', async (t) => {
@@ -134,5 +135,41 @@ describe('POST /artists/from-youtube-music', () => {
             assert.equal(response.status, 400, JSON.stringify(input));
         }
         assert.deepEqual(await savedArtists(), []);
+    });
+});
+
+describe('the YouTube id of an artist channel', () => {
+    async function saveChannel(artistId: number, url: string) {
+        const response = await jsonRequest(`/artists/${artistId}/youtube-channels`, 'POST', { url, type: 'official' });
+        assert.equal(response.status, 201);
+        return response.json();
+    }
+
+    it('comes from YouTube for a handle, and from the link without it', async (t) => {
+        setYouTubeApiKey(t, 'test-api-key');
+        const fetchMock = t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [{ id: 'UCtriples', snippet: { title: 'tripleS' } }] }));
+        t.mock.method(console, 'error', () => {});
+        const artist = await addArtist();
+
+        const byHandle = await saveChannel(artist.id, 'https://www.youtube.com/@triplescosmos');
+        fetchMock.mock.mockImplementation(async () => new Response(null, { status: 500 }));
+        const byLink = await saveChannel(artist.id, 'https://www.youtube.com/channel/UCfromLink');
+
+        assert.equal(byHandle.youtubeChannelId, 'UCtriples');
+        assert.equal(byLink.youtubeChannelId, 'UCfromLink');
+    });
+
+    it('stays when the same link is saved while YouTube is not reachable, but not for another link', async (t) => {
+        setYouTubeApiKey(t, undefined);
+        const artist = await addArtist();
+        const channel = await addChannel(artist.id);
+        await testDb.update(youtubeChannelsTable).set({ youtubeChannelId: 'UCtriples' }).where(eq(youtubeChannelsTable.id, channel.id));
+        const path = `/artists/youtube-channels/${channel.id}`;
+
+        await jsonRequest(path, 'PATCH', { url: channel.url, type: 'fan' });
+        assert.equal((await savedChannels())[0].youtubeChannelId, 'UCtriples');
+
+        await jsonRequest(path, 'PATCH', { url: 'https://www.youtube.com/@another', type: 'fan' });
+        assert.equal((await savedChannels())[0].youtubeChannelId, null);
     });
 });

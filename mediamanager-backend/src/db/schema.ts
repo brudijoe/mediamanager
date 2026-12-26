@@ -64,6 +64,8 @@ export const youtubeChannelsTable = pgTable('youtube_channels', {
     // 'music' (the artist on YouTube Music, ADR 0043), 'fan' (e.g. a fan channel with subtitles)
     // or 'member' (run by one or more members).
     type: text().notNull().default('official'),
+    // YouTube's own id ("UC…"), which its videos carry, too (ADR 0046). Null while YouTube has not told it.
+    youtubeChannelId: text('youtube_channel_id'),
     // Channel picture from the YouTube Data API, stored on the Pi (src/lib/images.ts),
     // e.g. "channels/<uuid>.jpg". Null when the API or the picture was not reachable.
     imageFile: text(),

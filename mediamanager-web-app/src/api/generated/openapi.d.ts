@@ -808,6 +808,8 @@ export interface components {
             /** Format: uri */
             url: string;
             type: components["schemas"]["YouTubeChannelType"];
+            /** @description YouTube's own channel ID (UC…). Null while YouTube has not told it. */
+            youtubeChannelId: string | null;
             /** @description Members who run the channel, from one up to the whole group. Empty when nobody is chosen yet, and always for other types. */
             memberIds: number[];
             /** @description Channel picture stored on the server, served at /images/{imageFile}. Null when the YouTube Data API or the picture was not reachable. */
@@ -891,6 +893,8 @@ export interface components {
             status: "to-watch" | "watching" | "watched" | "archived";
             artistId: number | null;
             artistName: string | null;
+            /** @description The saved channel of an artist that uploaded the video, found by its YouTube channel id (ADR 0046). When several artists share it, the one of the video's own artist. Null when none is saved, or when it is not clear whose it is. */
+            artistChannelId: number | null;
             /** @description The channel of Entertainment that uploaded the video (ADR 0035), found by its YouTube channel id. Null when the channel is not in Entertainment. */
             entertainmentChannelId: number | null;
             isCollaboration: boolean;

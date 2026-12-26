@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, vi } from "vitest";
 import type { VideoDetailsInput, VideoRowProps } from "@/types/types";
 import { testKeywords } from "@/testing/keyword-fixtures";
 import { testVideo as video } from "@/testing/video-fixtures";
-import { artistsHandler, makeArtist, makeMember } from "@/testing/msw/artists";
+import { artistsHandler, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
@@ -225,14 +225,11 @@ describe("VideoCard", () => {
             makeArtist({
                 id: 2,
                 name: "IVE",
-                youtubeChannels: [{
-                    id: 7, artistId: 2, name: "Example Channel", url: "https://www.youtube.com/@IVEstarship", type: "official", memberIds: [], imageFile: null,
-                    createdAt: "2026-01-01T00:00:00.000Z", updatedAt: "2026-01-01T00:00:00.000Z",
-                }],
+                youtubeChannels: [makeChannel({ id: 7, artistId: 2, name: "IVE" })],
             }),
         ]));
         const user = userEvent.setup();
-        renderCard({ video: { ...video, artistId: null, artistName: null, members: [], status: "to-watch" } });
+        renderCard({ video: { ...video, artistId: null, artistName: null, artistChannelId: 7, members: [], status: "to-watch" } });
 
         await chooseWatched(user);
 

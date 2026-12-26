@@ -3,6 +3,7 @@ import { serve } from '@hono/node-server';
 import { WebSocketServer } from 'ws';
 import app from './app.js';
 import { startSubtitleChecker } from './lib/subtitleChecker.js';
+import { backfillChannelIds } from './lib/channel-id-backfill.js';
 import { backfillMusicVideos } from './lib/music-video-backfill.js';
 import { ensureKeywords } from './keywords.js';
 import { readEnv } from './env.js';
@@ -37,6 +38,9 @@ serve({
   startSubtitleChecker();
   ensureKeywords().catch((error) => {
     console.error('Could not prepare the keywords table:', error);
+  });
+  backfillChannelIds().catch((error) => {
+    console.error('Could not fill in the YouTube ids of the channels:', error);
   });
   // Runs in the background: the app works meanwhile, old albums just show no marker yet.
   backfillMusicVideos().catch((error) => {

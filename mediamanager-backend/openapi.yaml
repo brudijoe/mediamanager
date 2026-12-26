@@ -1992,6 +1992,7 @@ components:
         - url
         - type
         - memberIds
+        - youtubeChannelId
         - imageFile
         - createdAt
         - updatedAt
@@ -2007,6 +2008,10 @@ components:
           format: uri
         type:
           $ref: "#/components/schemas/YouTubeChannelType"
+        youtubeChannelId:
+          type: string
+          nullable: true
+          description: YouTube's own channel ID (UC…). Null while YouTube has not told it.
         memberIds:
           type: array
           items:
@@ -2177,6 +2182,7 @@ components:
         - rewatches
         - artistId
         - artistName
+        - artistChannelId
         - entertainmentChannelId
         - isCollaboration
         - keywords
@@ -2255,6 +2261,13 @@ components:
         artistName:
           type: string
           nullable: true
+        artistChannelId:
+          type: integer
+          nullable: true
+          description: >-
+            The saved channel of an artist that uploaded the video, found by its YouTube
+            channel id (ADR 0046). When several artists share it, the one of the video's
+            own artist. Null when none is saved, or when it is not clear whose it is.
         entertainmentChannelId:
           type: integer
           nullable: true

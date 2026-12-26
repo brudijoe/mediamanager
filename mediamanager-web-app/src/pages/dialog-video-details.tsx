@@ -26,7 +26,7 @@ import { ScrollableDialogContent } from "@/components/common/scrollable-dialog-c
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { TagChoice } from "@/components/common/tag-choice";
 import { ArtistCombobox } from "@/components/common/artist-combobox";
-import { findArtistByChannelName } from "@/lib/artist-by-channel";
+import { findChannelOwner } from "@/lib/channel-owner";
 import { DatePicker } from "@/components/common/date-picker";
 import { WarningAlert } from "@/components/common/warning-alert";
 import { VideoMemberGroup } from "./video-member-group";
@@ -99,7 +99,7 @@ export function DialogVideoDetails({
     // Errors appear only after the first save attempt, then update while the user fixes them.
     const [showErrors, setShowErrors] = useState(false);
 
-    let artistIdNumber: number | null = video.artistId ?? findArtistByChannelName(artists, video.channelName)?.id ?? null;
+    let artistIdNumber: number | null = video.artistId ?? findChannelOwner(artists, video.artistChannelId)?.id ?? null;
     if (pickedArtistId !== undefined) {
         artistIdNumber = pickedArtistId;
     }

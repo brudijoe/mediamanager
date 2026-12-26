@@ -202,7 +202,7 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                                 <RatingBadge kind="videos" rating={video.rating} skipped={video.skipped} />
                             </DetailRow>
                             <DetailRow label="Channel">
-                                <ChannelBadge video={video} artist={artist} artists={artists} />
+                                <ChannelBadge video={video} artists={artists} />
                             </DetailRow>
                             <DetailRow label="Video title">{video.title || "—"}</DetailRow>
                             <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>

@@ -293,6 +293,7 @@ erDiagram
         int artistId FK
         text url
         text type
+        text youtubeChannelId
     }
     youtube_channel_members {
         int channelId PK, FK

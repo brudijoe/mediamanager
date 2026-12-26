@@ -15,7 +15,8 @@ export function subscribeToChanges(listener: () => void): () => void {
     };
 }
 
-function broadcastChanged() {
+/** For changes without a request, e.g. filling in data after the start. */
+export function broadcastChanged() {
     listeners.forEach((listener) => listener());
 }
 
