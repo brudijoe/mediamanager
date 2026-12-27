@@ -86,7 +86,10 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
                     key={video.id}
                     video={video}
                     fetchedAt={fetchedAt}
-                    isDeleting={deleteMutation.isPending}
+                    isDeleting={deleteMutation.isPending && deleteMutation.variables === video.id}
+                    deleteError={deleteMutation.variables === video.id
+                        ? deleteMutation.error?.message ?? null
+                        : null}
                     isRefreshing={refreshMutation.isPending && refreshMutation.variables === video.id}
                     refreshError={refreshMutation.variables === video.id
                         ? refreshMutation.error?.message ?? null
@@ -95,7 +98,8 @@ function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: nu
                     detailsError={updateDetailsMutation.variables?.id === video.id
                         ? updateDetailsMutation.error?.message ?? null
                         : null}
-                    onDelete={() => deleteMutation.mutate(video.id)}
+                    onOpenDelete={() => deleteMutation.reset()}
+                    onDelete={() => deleteMutation.mutateAsync(video.id)}
                     onRefresh={() => refreshMutation.mutate(video.id)}
                     onSaveDetails={(details, onSuccess) => updateDetailsMutation.mutate(
                         { id: video.id, details },

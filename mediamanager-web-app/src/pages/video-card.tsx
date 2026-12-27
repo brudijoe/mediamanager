@@ -214,10 +214,12 @@ export function VideoCard({
     video,
     fetchedAt,
     isDeleting,
+    deleteError,
     isRefreshing,
     refreshError,
     isSavingDetails,
     detailsError,
+    onOpenDelete,
     onDelete,
     onRefresh,
     onSaveDetails,
@@ -400,6 +402,8 @@ export function VideoCard({
                                         </div>
                                         <DeleteVideoButton
                                             isDeleting={isDeleting}
+                                            error={deleteError}
+                                            onOpen={onOpenDelete}
                                             onDelete={onDelete}
                                             onThumbnail
                                         />
@@ -445,7 +449,12 @@ export function VideoCard({
                                         <div className="ml-auto flex items-center gap-2">
                                             {renderVideoActions(false)}
                                             {/* Delete last, as far from the status as possible, like on every card. */}
-                                            <DeleteVideoButton isDeleting={isDeleting} onDelete={onDelete} />
+                                            <DeleteVideoButton
+                                                isDeleting={isDeleting}
+                                                error={deleteError}
+                                                onOpen={onOpenDelete}
+                                                onDelete={onDelete}
+                                            />
                                         </div>
                                     </div>
                                 )}
@@ -479,9 +488,13 @@ export function VideoCard({
     );
 }
 
-export function DeleteVideoButton({ isDeleting, onDelete, onThumbnail = false }: {
+export function DeleteVideoButton({ isDeleting, error, onOpen, onDelete, onThumbnail = false }: {
     isDeleting: boolean;
-    onDelete: () => void;
+    error: string | null;
+    /** Called when the dialog opens, to clear the error of an earlier try. */
+    onOpen: () => void;
+    /** Resolves once the video is deleted: the dialog stays open until then. */
+    onDelete: () => Promise<unknown>;
     /** Outlined on the player background, like the other controls on the thumbnail. */
     onThumbnail?: boolean;
 }) {
@@ -491,6 +504,8 @@ export function DeleteVideoButton({ isDeleting, onDelete, onThumbnail = false }:
             thing="video"
             description="This action cannot be undone. The video will be removed from your list."
             isPending={isDeleting}
+            error={error ?? undefined}
+            onOpen={onOpen}
             onConfirm={onDelete}
         />
     );

@@ -14,10 +14,12 @@ function renderCard(videoOverrides: Partial<VideoDto>) {
             video={{ ...video, ...videoOverrides }}
             fetchedAt={Date.now()}
             isDeleting={false}
+            deleteError={null}
             isRefreshing={false}
             refreshError={null}
             isSavingDetails={false}
             detailsError={null}
+            onOpenDelete={vi.fn()}
             onDelete={vi.fn()}
             onRefresh={vi.fn()}
             onSaveDetails={vi.fn()}
@@ -41,10 +43,12 @@ describe("VideoCard layout", () => {
         const cardProps = {
             fetchedAt: Date.now(),
             isDeleting: false,
+            deleteError: null,
             isRefreshing: false,
             refreshError: null,
             isSavingDetails: false,
             detailsError: null,
+            onOpenDelete: vi.fn(),
             onDelete: vi.fn(),
             onRefresh: vi.fn(),
             onSaveDetails: vi.fn(),

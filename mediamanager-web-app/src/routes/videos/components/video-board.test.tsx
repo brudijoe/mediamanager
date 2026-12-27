@@ -1,5 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
-import { delay } from "msw";
+import { delay, HttpResponse } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
 import type { KeywordDto } from "@/api/keywords";
@@ -223,6 +223,32 @@ describe("VideoBoard", () => {
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(backend.videos).toEqual([]);
+    });
+
+    test.for(["watching", "to-watch"] as const)("keeps the dialog open while a %s video is being deleted", async (status, { worker }) => {
+        // With a duration: a watching video without one refreshes itself.
+        startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
+        worker.use(http.delete("/videos/{id}", async () => {
+            await delay("infinite");
+        }));
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByRole("button", { name: "Delete video" }));
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
+
+        expect(await within(screen.getByRole("dialog")).findByRole("button", { name: "Deleting…" })).toBeDisabled();
+    });
+
+    test.for(["watching", "to-watch"] as const)("shows in the dialog why a %s video could not be deleted", async (status, { worker }) => {
+        startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
+        worker.use(http.delete("/videos/{id}", ({ response }) =>
+            response.untyped(HttpResponse.json({ error: "The database is unavailable." }, { status: 503 }))));
+        const { user } = renderWithQueryClient(<VideoBoard />);
+
+        await user.click(await screen.findByRole("button", { name: "Delete video" }));
+        await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
+
+        expect(await within(screen.getByRole("dialog")).findByRole("alert")).toHaveTextContent("The database is unavailable.");
     });
 
     test("moves a video to Watching when its status changes", async ({ worker }) => {

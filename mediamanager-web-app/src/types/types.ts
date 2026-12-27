@@ -13,11 +13,15 @@ export type VideoRowProps = VideoProps & {
     /** When the video was loaded from the backend (ms). The refresh cooldown counts from here. */
     fetchedAt: number;
     isDeleting: boolean;
+    deleteError: string | null;
     isRefreshing: boolean;
     refreshError: string | null;
     isSavingDetails: boolean;
     detailsError: string | null;
-    onDelete: () => void;
+    /** Called when the delete dialog opens, to clear the error of an earlier try. */
+    onOpenDelete: () => void;
+    /** Resolves once the video is deleted: the dialog stays open until then. */
+    onDelete: () => Promise<unknown>;
     onRefresh: () => void;
     onSaveDetails: (details: VideoDetailsInput, onSuccess: () => void) => void;
 };

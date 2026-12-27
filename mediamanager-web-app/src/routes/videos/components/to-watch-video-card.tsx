@@ -66,7 +66,9 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
                 />
                 <DeleteVideoButton
                     isDeleting={deleteMutation.isPending}
-                    onDelete={() => deleteMutation.mutate(video.id)}
+                    error={deleteMutation.error?.message ?? null}
+                    onOpen={() => deleteMutation.reset()}
+                    onDelete={() => deleteMutation.mutateAsync(video.id)}
                     onThumbnail={onThumbnail}
                 />
             </div>
@@ -106,7 +108,6 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
                 )}
                 <FieldError>
                     {updateMutation.error?.message
-                        ?? deleteMutation.error?.message
                         ?? refreshMutation.error?.message}
                 </FieldError>
             </div>
