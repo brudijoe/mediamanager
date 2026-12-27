@@ -25,6 +25,10 @@ type TimeInputProps = {
     className?: string;
 };
 
+// The two arrows belong together, but in square buttons they stand far apart. Narrower only with
+// a mouse: a thumb needs the whole button.
+const stepButtonClassName = "sm:w-5";
+
 /** Keeps a time inside the video: not before its start, not after its end. */
 function withinVideo(seconds: number, durationSeconds: number | null): number {
     if (seconds < 0) {
@@ -132,6 +136,7 @@ export function TimeInput({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
+                className={stepButtonClassName}
                 aria-label={`${label} one second earlier`}
                 disabled={noTime}
                 onClick={() => step(-1)}
@@ -142,6 +147,7 @@ export function TimeInput({
                 type="button"
                 size="icon-sm"
                 variant="ghost"
+                className={stepButtonClassName}
                 aria-label={`${label} one second later`}
                 disabled={noTime}
                 onClick={() => step(1)}

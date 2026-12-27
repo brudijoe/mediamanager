@@ -1,5 +1,6 @@
 import { ChoiceChips } from "@/components/common/choice-chips";
-import { FieldDescription, FieldLegend, FieldSet } from "@/components/ui/field";
+import { InfoLine } from "@/components/common/info-line";
+import { FieldLegend, FieldSet } from "@/components/ui/field";
 import { tagGroupInfo, type TagField } from "@/lib/tag-groups";
 
 type TagFieldSetsProps = {
@@ -29,9 +30,9 @@ export function TagFieldSets({ fields, onToggle, hideSingleLegend = false }: Tag
                     onToggle={onToggle}
                 />
                 {locked.length > 0 && (
-                    <FieldDescription>
+                    <InfoLine>
                         Keywords of highlights are added automatically and can only be changed there.
-                    </FieldDescription>
+                    </InfoLine>
                 )}
             </FieldSet>
         );

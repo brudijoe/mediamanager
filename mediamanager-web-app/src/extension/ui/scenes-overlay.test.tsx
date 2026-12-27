@@ -713,14 +713,14 @@ describe("ScenesOverlay", () => {
         await openPanel("Highlights");
 
         const edit = await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" });
-        expect(screen.queryByText(/Picture jumps/)).not.toBeInTheDocument();
+        expect(screen.queryByText(/highlight jumps/)).not.toBeInTheDocument();
         await user.click(edit);
         const editor = screen.getByRole("listitem", { name: "Edit highlight" });
-        expect(within(editor).getByText("Picture jumps after Restart? Start a second earlier.")).toBeInTheDocument();
+        expect(within(editor).getByText("Adjust start if highlight jumps")).toBeInTheDocument();
 
         // A problem with the times is more important and takes the line.
         await typeTime(user, editor, "Start", "9:55");
-        expect(within(editor).queryByText(/Picture jumps/)).not.toBeInTheDocument();
+        expect(within(editor).queryByText(/highlight jumps/)).not.toBeInTheDocument();
     });
 
     it("opens an edited highlight with all details closed, and shows one at a time", async () => {

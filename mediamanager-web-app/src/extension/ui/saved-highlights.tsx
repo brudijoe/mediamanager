@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { skipToken, useMutation, useQuery } from "@tanstack/react-query";
-import { Info, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
+import { InfoLine } from "@/components/common/info-line";
 import { destructiveGhostClassName } from "@/components/common/destructive-ghost";
 import { EditIconButton } from "@/components/common/edit-icon-button";
 import { PendingLabel } from "@/components/common/pending-label";
@@ -208,19 +209,6 @@ function useSavedPicture(imageFile: string | null, loadImage: (imageFile: string
 }
 
 /**
- * Some videos show wrong pictures after a jump to certain places (ADR 0050). One low line
- * with InfoAlert's icon, not its box, which would be higher than the times it belongs to.
- */
-function JumpingPictureHint() {
-    return (
-        <p role="note" className="flex items-center gap-1.5 text-sm text-muted-foreground">
-            <Info aria-hidden="true" className="size-4 shrink-0" />
-            Picture jumps after Restart? Start a second earlier.
-        </p>
-    );
-}
-
-/**
  * A saved highlight with the fields of a new scene, all closed at first: often only a time is changed.
  * Restart and play sit right of the times, to try a start or end a second earlier or later.
  */
@@ -240,6 +228,10 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
             {/* The buttons sit at the top, so they stay in place when a detail opens. */}
             <div className="flex flex-wrap items-center gap-2">
                 <h3 className="text-sm font-medium">Duration</h3>
+                {/* What to know about the times uses the free room of this row, so it costs none. */}
+                {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
+                {/* Some videos show wrong pictures after a jump to certain places (ADR 0050). */}
+                {!problem && <InfoLine>Adjust start if highlight jumps</InfoLine>}
                 <div className="ml-auto flex gap-2">
                     <Button type="button" size="sm" variant="outline" disabled={saving.isPending} onClick={onCancel}>
                         Cancel
@@ -249,22 +241,17 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
                     </Button>
                 </div>
             </div>
-            {/* The times and what to know about them belong together, so they sit closer than the other rows. */}
-            <div className="space-y-0.5">
-                <div className="flex flex-wrap items-center gap-2">
-                    <SceneTimes
-                        scene={scene}
-                        onChange={(changes) => onChange({ ...scene, ...changes })}
-                        currentTime={currentTime}
-                        durationSeconds={durationSeconds}
-                    />
-                    <div className="-mr-1.5 ml-auto flex items-center gap-1">
-                        <PlaybackProgress playback={playback} end={scene.end} />
-                        <PlaybackButtons name="highlight" playback={playback} />
-                    </div>
+            <div className="flex flex-wrap items-center gap-2">
+                <SceneTimes
+                    scene={scene}
+                    onChange={(changes) => onChange({ ...scene, ...changes })}
+                    currentTime={currentTime}
+                    durationSeconds={durationSeconds}
+                />
+                <div className="-mr-1.5 ml-auto flex items-center gap-1">
+                    <PlaybackProgress playback={playback} end={scene.end} />
+                    <PlaybackButtons name="highlight" playback={playback} />
                 </div>
-                {problem && <p className="text-sm text-muted-foreground">{problem}</p>}
-                {!problem && <JumpingPictureHint />}
             </div>
             <SceneDetailFields
                 scene={scene}

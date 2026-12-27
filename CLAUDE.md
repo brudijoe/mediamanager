@@ -42,7 +42,8 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     (`DetailButton`) that opens one of them at a time (`DetailContents`), all as
     high as the highest one, so the overlay does not jump between them. A new
     scene starts with its members open, an edited highlight with all closed;
-    its first row is the heading "Duration" with "Cancel" and "Save highlight". It is see-through
+    its first row is the heading "Duration", the hint about jumping (or what is
+    wrong with the times), "Cancel" and "Save highlight". It is see-through
     unless under the mouse or while typing (`:focus-visible`, so a clicked
     Play button does not keep it solid); the button between the grip and close
     keeps it solid. It lives in the web app to share its
@@ -598,6 +599,8 @@ old code.
     (the `Info` icon), when nothing needs to be done but the user should know
     why something is the way it is, e.g. "This position is already saved."
     next to a disabled save button, or "YouTube only provided the year …".
+    Where its box is too big (beside a heading, below chips, in the extension),
+    `InfoLine` from `@/components/common/info-line` shows the same icon in one line.
   - **No dead ends:** when something cannot be saved because it already
     exists, say so with `AlreadySavedNote` from
     `@/components/common/already-saved-note` and lead to it: "This video is

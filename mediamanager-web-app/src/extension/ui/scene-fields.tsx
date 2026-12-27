@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from "react";
-import { Clock, Image as ImageIcon } from "lucide-react";
+import { ClockArrowRight, ClockCheck, Image as ImageIcon } from "lucide-react";
 import { UndoIconButton } from "@/components/common/undo-icon-button";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -31,7 +31,7 @@ type SceneTimesProps = {
     durationSeconds: number | null;
 };
 
-/** Start and end in one line, each as "set to current time", the time, a second earlier and later. Used for new scenes and saved highlights. */
+/** Start and end in one line, each with its own clock for "set to current time", the time, a second earlier and later. Used for new scenes and saved highlights. */
 export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: SceneTimesProps) {
     return (
         <>
@@ -44,7 +44,7 @@ export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: Sc
                     aria-label="Set start to current time"
                     onClick={() => onChange({ start: Math.floor(currentTime()), error: undefined })}
                 >
-                    <Clock />
+                    <ClockArrowRight />
                 </Button>
                 <TimeInput label="Start" seconds={scene.start} durationSeconds={durationSeconds} onChange={(start) => onChange({ start, error: undefined })} />
             </div>
@@ -58,7 +58,7 @@ export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: Sc
                     aria-label="Set end to current time"
                     onClick={() => onChange({ end: Math.floor(currentTime()), error: undefined })}
                 >
-                    <Clock />
+                    <ClockCheck />
                 </Button>
                 <TimeInput label="End" seconds={scene.end} durationSeconds={durationSeconds} onChange={(end) => onChange({ end, error: undefined })} />
             </div>
