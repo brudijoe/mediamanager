@@ -832,6 +832,69 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /videos/{id}/related:
+    put:
+      operationId: setRelatedVideos
+      summary: Set which saved videos belong together with this one
+      description: >-
+        Afterwards the video and the given ones are one group (ADR 0051), so each of them
+        lists the whole group. A video that is not in the list leaves the group; one that was in
+        another group brings that whole group along. An empty list releases all of them.
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RelatedVideosInput"
+      responses:
+        "204":
+          description: Saved
+        "400":
+          description: The list of videos is invalid
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: The video or one of the given ones was not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /videos/{id}/related/suggestions:
+    get:
+      operationId: getRelatedSuggestions
+      summary: Saved videos that could belong together with this one
+      description: From the same channel with a similar title, else the closest in time (ADR 0051). The best match first.
+      parameters:
+        - $ref: "#/components/parameters/VideoId"
+      responses:
+        "200":
+          description: The suggestions
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RelatedSuggestions"
+        "404":
+          description: Video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /videos/{id}/rewatches:
     post:
       operationId: addVideoRewatch
@@ -2218,6 +2281,7 @@ components:
         - watchedAt
         - lastWatchedAt
         - rewatches
+        - groupVideoIds
         - artistId
         - artistName
         - artistChannelId
@@ -2355,12 +2419,40 @@ components:
           description: Every time it was watched again, oldest first (ADR 0039).
           items:
             $ref: "#/components/schemas/VideoRewatch"
+        groupVideoIds:
+          type: array
+          description: >-
+            All videos that belong together, e.g. the episodes of a series, oldest first and
+            with this one (ADR 0051). Empty when it belongs to no others.
+          items:
+            type: integer
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+    RelatedSuggestions:
+      type: object
+      required:
+        - videoIds
+      properties:
+        videoIds:
+          type: array
+          maxItems: 5
+          items:
+            type: integer
+    RelatedVideosInput:
+      type: object
+      required:
+        - videoIds
+      properties:
+        videoIds:
+          type: array
+          maxItems: 100
+          items:
+            type: integer
+            minimum: 1
     RewatchInput:
       type: object
       required:

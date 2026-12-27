@@ -25,6 +25,11 @@ be archived instead of deleted: it needs no artist, appears in no list, and is
 kept with the day it was seen for a look back on the year. Watched videos are grouped under their artist by
 publication year.
 
+Saved videos that belong together, e.g. the episodes of a series, can be linked: the video's page
+lists them as "Related videos", oldest first. "Add related videos" searches the saved videos and
+suggests those of the same channel with a similar title. YouTube playlists are not used
+([ADR 0051](./docs/adr/0051-related-videos-as-a-group.md)).
+
 When configured, the backend uses the YouTube Data API for title, channel,
 and publication date, with page metadata as a fallback. On save it checks
 the video's YouTube page for English subtitles, and every day at 6:00 it
@@ -277,6 +282,7 @@ erDiagram
     members ||--o{ youtube_channel_members : ""
     artists |o--o{ videos : "assigned to"
     entertainment_channels |o..o{ videos : "same YouTube channel id"
+    video_groups |o--o{ videos : "belong together"
     videos ||--o{ video_members : ""
     members ||--o{ video_members : ""
     videos ||--o{ video_highlights : "has"
@@ -326,11 +332,15 @@ erDiagram
         int id PK
         text url UK
         int artistId FK
+        int groupId FK
         text channelId
         text status
         timestamp watchedAt
         boolean englishSubtitles
         text_array keywords
+    }
+    video_groups {
+        int id PK
     }
     video_rewatches {
         int id PK

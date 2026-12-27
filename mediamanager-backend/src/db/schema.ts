@@ -106,6 +106,12 @@ export const entertainmentChannelsTable = pgTable('entertainment_channels', {
     uniqueIndex('entertainment_channels_youtube_channel_id_unique').on(table.youtubeChannelId),
 ]);
 
+// Videos that belong together, e.g. the episodes of a series (ADR 0051). Only the link: it has no name.
+export const videoGroupsTable = pgTable('video_groups', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    createdAt: timestamps.createdAt,
+});
+
 export const videosTable = pgTable('videos', {
     id: integer().primaryKey().generatedAlwaysAsIdentity(),
     url: text().notNull().unique(),
@@ -136,9 +142,12 @@ export const videosTable = pgTable('videos', {
     // The extension cannot take frames of this video (DRM), so its highlights get no
     // picture (ADR 0028). Cleared when a frame is saved after all.
     framesBlocked: boolean().notNull().default(false),
+    // The videos it belongs together with; null for most.
+    groupId: integer('group_id').references(() => videoGroupsTable.id, { onDelete: 'set null' }),
     createdAt: timestamps.createdAt,
     updatedAt: timestamps.updatedAt,
 }, (table) => [
+    index('videos_group_id_index').on(table.groupId),
     check('videos_skipped_without_rating', sql`NOT (${table.skipped} AND ${table.rating} IS NOT NULL)`),
 ]);
 

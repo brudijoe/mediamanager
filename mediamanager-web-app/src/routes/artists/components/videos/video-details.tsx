@@ -26,6 +26,7 @@ import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { ChannelBadge } from "./channel-badge";
 import { DeleteArtistVideoButton } from "./delete-artist-video-button";
 import { MemberBadges } from "./member-badges";
+import { RelatedVideos } from "./related-videos-section";
 import { TagRows } from "./tag-badges";
 import { VideoHighlights } from "./video-highlights";
 import { videoName } from "./video-name";
@@ -155,78 +156,81 @@ export function VideoDetails({ video, parents, showArtist = false, onSaved, onDe
                 picture start at the same height. */}
             <StatusBoard
                 current={(
-                    <StatusSection title="Video" icon={<Video aria-hidden="true" className="size-4 text-section-videos" />}>
-                        <DetailMediaCard
-                            title={name}
-                            // The description row says it, so the rows start level with the thumbnail.
-                            titleHidden
-                            media={(
-                                <VideoDetailThumbnail
-                                    video={video}
-                                    // Edit and delete sit on the thumbnail too, like delete on the Watching card.
-                                    actions={(
-                                        <>
-                                            {video.isSeen && <RewatchButton video={video} />}
-                                            {/* Outlined like copy link next to it. */}
-                                            <EditIconButton
-                                                thing="video"
-                                                variant="outline"
-                                                className={cn("text-muted-foreground", playerControlClassName)}
-                                                onClick={() => openEditDialog()}
-                                            />
-                                            <DeleteArtistVideoButton
+                    <div className="min-w-0 space-y-6">
+                        <StatusSection title="Video" icon={<Video aria-hidden="true" className="size-4 text-section-videos" />}>
+                            <DetailMediaCard
+                                title={name}
+                                // The description row says it, so the rows start level with the thumbnail.
+                                titleHidden
+                                media={(
+                                    <VideoDetailThumbnail
+                                        video={video}
+                                        // Edit and delete sit on the thumbnail too, like delete on the Watching card.
+                                        actions={(
+                                            <>
+                                                {video.isSeen && <RewatchButton video={video} />}
+                                                {/* Outlined like copy link next to it. */}
+                                                <EditIconButton
+                                                    thing="video"
+                                                    variant="outline"
+                                                    className={cn("text-muted-foreground", playerControlClassName)}
+                                                    onClick={() => openEditDialog()}
+                                                />
+                                                <DeleteArtistVideoButton
+                                                    video={video}
+                                                    onThumbnail
+                                                    onDeleted={onDeleted}
+                                                />
+                                            </>
+                                        )}
+                                        statusSelect={(
+                                            <VideoStatusSelect
                                                 video={video}
-                                                onThumbnail
-                                                onDeleted={onDeleted}
+                                                disabled={statusMutation.isPending}
+                                                onChange={changeStatus}
+                                                className={playerControlClassName}
                                             />
-                                        </>
-                                    )}
-                                    statusSelect={(
-                                        <VideoStatusSelect
-                                            video={video}
-                                            disabled={statusMutation.isPending}
-                                            onChange={changeStatus}
-                                            className={playerControlClassName}
-                                        />
-                                    )}
-                                />
-                            )}
-                            flowRows
-                            // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
-                            footer={<FieldError>{statusMutation.error?.message}</FieldError>}
-                        >
-                            {(description || !hidesEmptyRows) && (
-                                <DetailRow label="Description">{description || "—"}</DetailRow>
-                            )}
-                            <DetailRow label="Rating">
-                                <RatingBadge kind="videos" rating={video.rating} skipped={video.skipped} />
-                            </DetailRow>
-                            <DetailRow label="Channel">
-                                <ChannelBadge video={video} artists={artists} />
-                            </DetailRow>
-                            <DetailRow label="Video title">{video.title || "—"}</DetailRow>
-                            <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
-                            {video.durationSeconds !== null && (
-                                <DetailRow label="Duration">{formatYouTubeTimestamp(video.durationSeconds)}</DetailRow>
-                            )}
-                            {video.lastWatchedAt !== null && (
-                                <DetailRow label={video.rewatches.length > 0 ? "Rewatched" : "Watched"}>
-                                    <WatchedInfo video={video} />
+                                        )}
+                                    />
+                                )}
+                                flowRows
+                                // The select sits on the thumbnail (like on the Watching card), so only its error is shown here.
+                                footer={<FieldError>{statusMutation.error?.message}</FieldError>}
+                            >
+                                {(description || !hidesEmptyRows) && (
+                                    <DetailRow label="Description">{description || "—"}</DetailRow>
+                                )}
+                                <DetailRow label="Rating">
+                                    <RatingBadge kind="videos" rating={video.rating} skipped={video.skipped} />
                                 </DetailRow>
-                            )}
-                            {showArtist && video.artistName && (
-                                <DetailRow label="Artist">
-                                    <Badge variant="outline" render={<Link to={artistPath(video.artistName)} />}>{video.artistName}</Badge>
+                                <DetailRow label="Channel">
+                                    <ChannelBadge video={video} artists={artists} />
                                 </DetailRow>
-                            )}
-                            {(video.members.length > 0 || !hidesEmptyRows) && (
-                                <DetailRow label="Members">
-                                    <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist?.members ?? []} />
-                                </DetailRow>
-                            )}
-                            <TagRows tags={videoTags(video, tags)} artistName={video.artistName} section="videos" />
-                        </DetailMediaCard>
-                    </StatusSection>
+                                <DetailRow label="Video title">{video.title || "—"}</DetailRow>
+                                <DetailRow label="Published">{publishedText(video.publishedAt)}</DetailRow>
+                                {video.durationSeconds !== null && (
+                                    <DetailRow label="Duration">{formatYouTubeTimestamp(video.durationSeconds)}</DetailRow>
+                                )}
+                                {video.lastWatchedAt !== null && (
+                                    <DetailRow label={video.rewatches.length > 0 ? "Rewatched" : "Watched"}>
+                                        <WatchedInfo video={video} />
+                                    </DetailRow>
+                                )}
+                                {showArtist && video.artistName && (
+                                    <DetailRow label="Artist">
+                                        <Badge variant="outline" render={<Link to={artistPath(video.artistName)} />}>{video.artistName}</Badge>
+                                    </DetailRow>
+                                )}
+                                {(video.members.length > 0 || !hidesEmptyRows) && (
+                                    <DetailRow label="Members">
+                                        <MemberBadges members={video.members} artistName={video.artistName} artistMembers={artist?.members ?? []} />
+                                    </DetailRow>
+                                )}
+                                <TagRows tags={videoTags(video, tags)} artistName={video.artistName} section="videos" />
+                            </DetailMediaCard>
+                        </StatusSection>
+                        <RelatedVideos video={video} />
+                    </div>
                 )}
                 queue={<VideoHighlights video={video} />}
             />

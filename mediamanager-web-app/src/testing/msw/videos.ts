@@ -85,6 +85,42 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
             return response(204).empty();
         }),
 
+        // Like the backend: afterwards the video and the given ones are one group, with the groups they bring along.
+        http.put("/videos/{id}/related", async ({ params, request, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found." });
+            }
+
+            const { videoIds } = await request.json();
+            const added = videos.filter((item) => videoIds.includes(item.id) && !video.groupVideoIds.includes(item.id));
+            const group = new Set([video.id, ...videoIds, ...added.flatMap((item) => item.groupVideoIds)]);
+            const groupVideoIds = group.size > 1 ? [...group].sort((first, second) => first - second) : [];
+            videos = videos.map((item) => {
+                if (group.has(item.id)) {
+                    return { ...item, groupVideoIds };
+                }
+                if (video.groupVideoIds.includes(item.id)) {
+                    return { ...item, groupVideoIds: [] };
+                }
+                return item;
+            });
+            return response(204).empty();
+        }),
+
+        // The fake suggests every video of the same channel; how alike the titles are is up to the backend.
+        http.get("/videos/{id}/related/suggestions", ({ params, response }) => {
+            const video = findVideo(params.id);
+            if (!video) {
+                return response(404).json({ error: "Video not found." });
+            }
+
+            const suggestions = videos.filter((item) => item.id !== video.id
+                && item.channelId === video.channelId
+                && !video.groupVideoIds.includes(item.id));
+            return response(200).json({ videoIds: suggestions.map((item) => item.id) });
+        }),
+
         http.delete("/videos/{id}", ({ params, response }) => {
             videos = videos.filter((video) => video.id !== Number(params.id));
             return response(204).empty();

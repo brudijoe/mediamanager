@@ -56,6 +56,8 @@ choice is not undone by accident.
 | [0048](./0048-artists-with-members-can-be-music-only.md) | Artists with members can be saved only for their music | 2026-12-26 |
 | [0049](./0049-artist-counts-from-the-backend.md) | An artist's number of videos and releases comes from the backend | 2026-12-26 |
 | [0050](./0050-jumping-picture-fixed-by-an-earlier-start.md) | A jumping picture after "Restart" is fixed by an earlier start, not in code | 2026-12-26 |
+| [0051](./0051-related-videos-as-a-group.md) | Videos that belong together are linked as a group | 2026-12-27 |
+| [0052](./0052-as-little-logic-as-possible-in-the-frontend.md) | As little logic as possible in the frontend | 2026-12-27 |
 
 ## Adding a record
 

@@ -1,11 +1,12 @@
 import { addMinutes, differenceInMilliseconds } from 'date-fns';
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { and, asc, count, eq, inArray, isNull, lte, notInArray, or } from 'drizzle-orm';
+import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, notInArray, or } from 'drizzle-orm';
 import { db } from './db/index.js';
 import {
     artistsTable,
     entertainmentChannelsTable,
+    videoGroupsTable,
     videoMembersTable,
     videosTable,
     membersTable,
@@ -27,6 +28,7 @@ import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody, positionSecon
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { suggestRelatedVideoIds } from './lib/related-suggestions.js';
 import { removeImage, storeImage } from './lib/images.js';
 
 const app = new Hono();
@@ -105,6 +107,13 @@ const videoDetailsSchema = z.object({
 const rewatchSchema = z.object({
     // Null for now; a time brings back a rewatch that was deleted by mistake (ADR 0039).
     watchedAt: z.iso.datetime().nullable(),
+});
+
+// Far above real use, like the other limits.
+const MAX_RELATED_VIDEOS = 100;
+
+const relatedVideosSchema = z.object({
+    videoIds: z.array(databaseId).max(MAX_RELATED_VIDEOS),
 });
 
 const highlightSchema = z.object({
@@ -196,7 +205,7 @@ type ArtistChannel = Pick<typeof youtubeChannelsTable.$inferSelect, 'id' | 'arti
 
 // The saved channel that uploaded the video (ADR 0046). Several artists can share one: then only the
 // video's own artist decides, and without one it stays open instead of guessing.
-function findArtistChannelId(video: VideoRow, channels: ArtistChannel[]): number | null {
+function findArtistChannelId(video: Pick<VideoRow, 'artistId' | 'channelId'>, channels: ArtistChannel[]): number | null {
     const uploaders = channels.filter((channel) => channel.youtubeChannelId !== null && channel.youtubeChannelId === video.channelId);
     let candidates = uploaders.filter((channel) => channel.artistId === video.artistId);
     if (candidates.length === 0) {
@@ -223,7 +232,7 @@ function toVideoMember(member: typeof membersTable.$inferSelect, artists: Array<
 
 /** Adds artist, members, highlights and the thumbnail to saved videos, as the API returns them. */
 async function toVideoDtos(videos: VideoRow[]) {
-    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches, artistChannels] = await Promise.all([
+    const [artists, members, videoMembers, highlights, highlightMembers, entertainmentChannels, rewatches, artistChannels, groupedVideos] = await Promise.all([
         db.select().from(artistsTable),
         db.select().from(membersTable),
         db.select().from(videoMembersTable),
@@ -232,11 +241,16 @@ async function toVideoDtos(videos: VideoRow[]) {
         db.select().from(entertainmentChannelsTable),
         db.select().from(videoRewatchesTable).orderBy(asc(videoRewatchesTable.watchedAt), asc(videoRewatchesTable.id)),
         db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.id)),
+        // Not from `videos`: that can be a single one, without the others of its group.
+        db.select({ id: videosTable.id, groupId: videosTable.groupId })
+            .from(videosTable)
+            .where(isNotNull(videosTable.groupId))
+            .orderBy(asc(videosTable.publishedAt), asc(videosTable.id)),
     ]);
     const artistsById = new Map(artists.map((artist) => [artist.id, artist]));
     const membersById = new Map(members.map((member) => [member.id, member]));
 
-    return videos.map((video) => {
+    return videos.map(({ groupId, ...video }) => {
         const artist = video.artistId ? artistsById.get(video.artistId) : undefined;
         const entertainmentChannel = entertainmentChannels.find((channel) => channel.youtubeChannelId === video.channelId);
         const linkedMembers = videoMembers
@@ -266,6 +280,9 @@ async function toVideoDtos(videos: VideoRow[]) {
             entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,
             highlights: videoHighlights,
+            groupVideoIds: groupedVideos
+                .filter((other) => other.groupId === groupId)
+                .map((other) => other.id),
             rewatches: videoRewatches.map((rewatch) => ({ id: rewatch.id, watchedAt: rewatch.watchedAt })),
         });
     });
@@ -504,6 +521,75 @@ app.delete('/:id/rewatches/:rewatchId', idParams(['id', 'rewatchId'], 'Rewatch n
         eq(videoRewatchesTable.videoId, videoId),
     )).returning({ id: videoRewatchesTable.id });
     if (deleted.length === 0) return context.json({ error: 'Rewatch not found.' }, 404);
+    return context.body(null, 204);
+});
+
+/** A group that is down to one video links nothing. Its last video is released by the foreign key. */
+async function deleteGroupsOfOne(transaction: Pick<typeof db, 'select' | 'delete'>) {
+    const groupsWithSeveralVideos = transaction
+        .select({ groupId: videosTable.groupId })
+        .from(videosTable)
+        .where(isNotNull(videosTable.groupId))
+        .groupBy(videosTable.groupId)
+        .having(gt(count(), 1));
+    await transaction.delete(videoGroupsTable).where(notInArray(videoGroupsTable.id, groupsWithSeveralVideos));
+}
+
+// Saved videos that could belong together with this one, the best match first.
+app.get('/:id/related/suggestions', idParams(['id'], 'Video not found.'), async (context) => {
+    const { id } = context.req.valid('param');
+    const videos = await db
+        .select({
+            id: videosTable.id,
+            title: videosTable.title,
+            channelId: videosTable.channelId,
+            publishedAt: videosTable.publishedAt,
+            groupId: videosTable.groupId,
+        })
+        .from(videosTable)
+        .orderBy(asc(videosTable.id));
+    const video = videos.find((savedVideo) => savedVideo.id === id);
+    if (!video) return context.json({ error: 'Video not found.' }, 404);
+    return context.json({ videoIds: suggestRelatedVideoIds(video, videos) });
+});
+
+// Sets which videos belong together with this one (ADR 0051): afterwards they and this video are one
+// group. Who is not in the list leaves it. Who was in another group brings that whole group along.
+app.put('/:id/related', idParams(['id'], 'Video not found.'), jsonBody(relatedVideosSchema, 'Please provide valid videos.'), async (context) => {
+    const { id: videoId } = context.req.valid('param');
+    const videoIds = [...new Set([videoId, ...context.req.valid('json').videoIds])];
+
+    const error = await db.transaction(async (transaction) => {
+        const savedVideos = await transaction
+            .select({ id: videosTable.id, groupId: videosTable.groupId })
+            .from(videosTable)
+            .where(inArray(videosTable.id, videoIds))
+            .for('update');
+        const video = savedVideos.find((savedVideo) => savedVideo.id === videoId);
+        if (!video) {
+            return 'Video not found.';
+        }
+        if (savedVideos.length !== videoIds.length) {
+            return 'One or more selected videos do not exist.';
+        }
+
+        const oldGroupIds = savedVideos.map((savedVideo) => savedVideo.groupId).filter((groupId) => groupId !== null);
+        const otherGroupIds = oldGroupIds.filter((groupId) => groupId !== video.groupId);
+        const broughtAlong = await transaction
+            .select({ id: videosTable.id })
+            .from(videosTable)
+            .where(inArray(videosTable.groupId, otherGroupIds));
+
+        // The old groups go, which releases all their videos, also those that leave.
+        await transaction.delete(videoGroupsTable).where(inArray(videoGroupsTable.id, oldGroupIds));
+        if (videoIds.length > 1) {
+            const [group] = await transaction.insert(videoGroupsTable).values({}).returning({ id: videoGroupsTable.id });
+            const groupedIds = [...videoIds, ...broughtAlong.map((other) => other.id)];
+            await transaction.update(videosTable).set({ groupId: group.id }).where(inArray(videosTable.id, groupedIds));
+        }
+        return null;
+    });
+    if (error) return context.json({ error }, 404);
     return context.body(null, 204);
 });
 
@@ -775,9 +861,10 @@ app.delete('/:id', idParams(['id'], 'Video not found.'), async (context) => {
         .from(videoHighlightsTable)
         .where(eq(videoHighlightsTable.videoId, id));
 
-    await db
-        .delete(videosTable)
-        .where(eq(videosTable.id, id));
+    await db.transaction(async (transaction) => {
+        await transaction.delete(videosTable).where(eq(videosTable.id, id));
+        await deleteGroupsOfOne(transaction);
+    });
 
     for (const highlight of highlightImages) {
         await removeImage(highlight.imageFile);

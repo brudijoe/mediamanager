@@ -219,6 +219,7 @@ export function createVideo(overrides: Partial<Video> = {}): Video {
         watchedAt: null,
         lastWatchedAt: null,
         rewatches: [],
+        groupVideoIds: [],
         createdAt: "2026-12-19T10:00:00.000Z",
         updatedAt: "2026-12-19T10:00:00.000Z",
         ...overrides,

@@ -329,6 +329,46 @@ export interface paths {
         patch: operations["updateVideoHighlight"];
         trace?: never;
     };
+    "/videos/{id}/related": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set which saved videos belong together with this one
+         * @description Afterwards the video and the given ones are one group (ADR 0051), so each of them lists the whole group. A video that is not in the list leaves the group; one that was in another group brings that whole group along. An empty list releases all of them.
+         */
+        put: operations["setRelatedVideos"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/videos/{id}/related/suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Saved videos that could belong together with this one
+         * @description From the same channel with a similar title, else the closest in time (ADR 0051). The best match first.
+         */
+        get: operations["getRelatedSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/videos/{id}/rewatches": {
         parameters: {
             query?: never;
@@ -934,10 +974,18 @@ export interface components {
             lastWatchedAt: string | null;
             /** @description Every time it was watched again, oldest first (ADR 0039). */
             rewatches: components["schemas"]["VideoRewatch"][];
+            /** @description All videos that belong together, e.g. the episodes of a series, oldest first and with this one (ADR 0051). Empty when it belongs to no others. */
+            groupVideoIds: number[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
             updatedAt: string;
+        };
+        RelatedSuggestions: {
+            videoIds: number[];
+        };
+        RelatedVideosInput: {
+            videoIds: number[];
         };
         RewatchInput: {
             /**
@@ -2380,6 +2428,97 @@ export interface operations {
                 };
             };
             /** @description Video or highlight not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setRelatedVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RelatedVideosInput"];
+            };
+        };
+        responses: {
+            /** @description Saved */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The list of videos is invalid */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The video or one of the given ones was not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getRelatedSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["VideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggestions */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RelatedSuggestions"];
+                };
+            };
+            /** @description Video not found */
             404: {
                 headers: {
                     [name: string]: unknown;

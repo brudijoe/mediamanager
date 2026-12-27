@@ -53,6 +53,26 @@ export async function deleteRewatch(input: { videoId: number; rewatchId: number 
     );
 }
 
+/** Ids of saved videos that could belong together with this one, the best match first (ADR 0051). */
+export async function fetchRelatedSuggestions(videoId: number): Promise<number[]> {
+    const result = await request(
+        api.GET("/videos/{id}/related/suggestions", { params: { path: { id: videoId } } }),
+        "Failed to load suggestions",
+    );
+    return result.videoIds;
+}
+
+/** Sets which videos belong together with this one (ADR 0051): they and the video become one group. */
+export async function setRelatedVideos(input: { videoId: number; videoIds: number[] }): Promise<void> {
+    await request(
+        api.PUT("/videos/{id}/related", {
+            params: { path: { id: input.videoId } },
+            body: { videoIds: input.videoIds },
+        }),
+        "Failed to save the related videos",
+    );
+}
+
 /** Adds the highlight, or saves it when it has an id already. */
 export function saveVideoHighlight(input: {
     videoId: number;

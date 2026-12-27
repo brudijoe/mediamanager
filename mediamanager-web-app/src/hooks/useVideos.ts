@@ -6,9 +6,11 @@ import {
     deleteRewatch,
     deleteVideo,
     deleteVideoHighlight,
+    fetchRelatedSuggestions,
     fetchVideos,
     refreshVideoMetadata,
     saveVideoHighlight,
+    setRelatedVideos,
     updateVideoDetails,
 } from "@/api/videos";
 
@@ -89,6 +91,24 @@ export function useDeleteRewatch() {
 
     return useMutation({
         mutationFn: deleteRewatch,
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+    });
+}
+
+/** Only used in a dialog, which shows a failed load itself. */
+export function useRelatedSuggestions(videoId: number) {
+    return useQuery({
+        queryKey: [...queryKeys.relatedSuggestions, videoId],
+        queryFn: () => fetchRelatedSuggestions(videoId),
+        throwOnError: false,
+    });
+}
+
+export function useSetRelatedVideos() {
+    const queryClient = useQueryClient();
+
+    return useMutation({
+        mutationFn: setRelatedVideos,
         onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
     });
 }

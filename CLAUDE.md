@@ -72,7 +72,7 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     hand; the commit type of an extension change decides its version.
 - `docs/adr/` – architecture decision records (home network only, dark mode
   only, nothing deleted for artists/members, only unused keywords deleted, migrations, subtitle check source, subtitle
-  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend, music-only artists shown with the others, videos find the artist's channel by its YouTube id, tag usage per kind from the backend, artists with members can be music only, artist counts from the backend, jumping picture after "Restart" fixed by an earlier start). Read the matching record before changing what it covers;
+  schedule, deploy, music from YouTube Music, skipped songs, stored member and channel pictures, music video marker, subtitles only for Korean videos, highlights as scenes from a browser extension, live updates over a WebSocket, video details in the extension, watched videos need only artist and description, videos rated 1–10 or skipped, extension overlay out of the way of the video, overlay moves freely, extension version counted from the commits, description starts as the YouTube title, description optional, video takes over its only highlight's title, highlights rated 1–10 without skip, highlight pictures from the video, no picture possible for protected videos, System page for the developer, backups reported by the PC, typed API client from openapi.yaml, member channels linked to members, first watched and listened date saved, seen videos archived without an artist, entertainment channels rated by their videos, keywords belong to groups, Entertainment years by publication, one Tags page with keywords, topics and moments, rewatches and ratings from 6 to 10, contract end estimated from the debut, overall ratings from the backend, imported songs from the PC, artists saved only for their music, derived values from the backend, music-only artists shown with the others, videos find the artist's channel by its YouTube id, tag usage per kind from the backend, artists with members can be music only, artist counts from the backend, jumping picture after "Restart" fixed by an earlier start, related videos as a group, as little logic as possible in the frontend). Read the matching record before changing what it covers;
   a changed decision gets a new record.
 - `scripts/deploy.sh` – started by `npm run deploy`; runs only the
   `mediamanager` part of the Ansible playbook from the homelab repo. Setting
@@ -162,6 +162,20 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      and keeps it side by side in a narrow column. This is not a custom
      breakpoint or container query; use breakpoints for the page layout
      (columns, header) as before.
+8. **As little logic as possible in the frontend (ADR 0052).** The backend
+   decides, the app shows. Before writing a rule in the app or the extension, ask:
+   "Would another client need the same answer?" If yes, it belongs in the
+   backend, with its test, and the API delivers the finished result.
+   - **Backend:** what saved data means, who belongs together, counts, averages,
+     matching, suggestions, the order when it has a meaning (e.g. episodes), and what else changes
+     when something is saved.
+   - **Frontend:** texts, colors, layout, what is open or typed, and searching,
+     filtering, sorting or grouping the loaded list for display, by values the
+     backend delivers.
+   - A missing value is a reason to extend the API (rule 6), not to
+     calculate it in the app. When touching old code that breaks this rule,
+     say so and suggest moving it.
+   - Check this before you call a feature done, not only when asked.
 
 ## Frontend design conventions
 
@@ -351,6 +365,16 @@ old code.
   `lg:` (wider would be blurry and fill the screen), the whole 320px
   column with the text below from `lg:`. Both columns use `Card size="sm"`, so the thumbnail and the
   first highlight's picture start at the same height.
+  Below the video, `RelatedVideos` lists the videos it belongs together with (ADR 0051,
+  `groupVideoIds` from the backend), oldest first, without the
+  opened one, which is right above. In a list sorted by rating
+  (`VideoRowList`) they stand below each other in one frame (`FramedRows`,
+  without a background; "2 related videos" at the right edge from `lg:`), never indented, so all ratings
+  stay below each other; when the
+  others are not in that list, the info line says "1 related video". Without any, only the outlined button
+  "Add related videos" shows, no empty box. Never link videos automatically:
+  the dialog only suggests. Who belongs to a group, its order, joining two groups and the
+  suggestions are decided by the backend.
   An album's page and the album cards on Music all use `AlbumHeader`
   from `@/components/music/album-header`: the cover, and beside it the release type as a
   plain `Badge`, the title, and one `MetaLine` with the artist's picture and

@@ -6,6 +6,7 @@ import {
     artistsTable,
     keywordsTable,
     membersTable,
+    videoGroupsTable,
     videoHighlightsTable,
     videoMembersTable,
     videoRewatchesTable,
@@ -772,5 +773,101 @@ describe('watching a video again', () => {
         assert.equal((await app.request(`/videos/${video.id}`, { method: 'DELETE' })).status, 204);
 
         assert.equal((await testDb.select().from(videoRewatchesTable)).length, 0);
+    });
+});
+
+describe('related videos', () => {
+    /** Three episodes, saved in another order than they were published. */
+    async function addEpisodes() {
+        const second = await addVideo({ url: 'https://www.youtube.com/watch?v=episode0002', publishedAt: '2026-02-01' });
+        const first = await addVideo({ url: 'https://www.youtube.com/watch?v=episode0001', publishedAt: '2026-01-01' });
+        const third = await addVideo({ url: 'https://www.youtube.com/watch?v=episode0003', publishedAt: '2026-03-01' });
+        return { first, second, third };
+    }
+
+    async function groupVideoIds(videoId: number): Promise<number[]> {
+        const { videos } = await (await app.request('/videos')).json();
+        return videos.find((video: { id: number }) => video.id === videoId).groupVideoIds;
+    }
+
+    function setRelated(videoId: number, videoIds: unknown) {
+        return jsonRequest(`/videos/${videoId}/related`, 'PUT', { videoIds });
+    }
+
+    it('links videos so that each one lists the whole group, oldest first', async () => {
+        const { first, second, third } = await addEpisodes();
+
+        assert.equal((await setRelated(third.id, [second.id, first.id])).status, 204);
+
+        assert.deepEqual(await groupVideoIds(first.id), [first.id, second.id, third.id]);
+        assert.deepEqual(await groupVideoIds(second.id), [first.id, second.id, third.id]);
+        assert.deepEqual(await groupVideoIds(third.id), [first.id, second.id, third.id]);
+    });
+
+    it('lists the group also for a single video, without its internal id', async () => {
+        const { first, second } = await addEpisodes();
+        await setRelated(first.id, [second.id]);
+
+        const video = await (await app.request('/videos/youtube/episode0001')).json();
+
+        assert.deepEqual(video.groupVideoIds, [first.id, second.id]);
+        assert.equal('groupId' in video, false);
+    });
+
+    it('releases a video that is no longer in the list, and all with an empty one', async () => {
+        const { first, second, third } = await addEpisodes();
+        await setRelated(first.id, [second.id, third.id]);
+
+        await setRelated(first.id, [second.id]);
+        assert.deepEqual(await groupVideoIds(first.id), [first.id, second.id]);
+        assert.deepEqual(await groupVideoIds(third.id), []);
+
+        await setRelated(first.id, []);
+        assert.deepEqual(await groupVideoIds(first.id), []);
+        assert.deepEqual(await groupVideoIds(second.id), []);
+        assert.equal((await testDb.select().from(videoGroupsTable)).length, 0);
+    });
+
+    it('joins two groups when a video of another one is added', async () => {
+        const { first, second, third } = await addEpisodes();
+        await setRelated(second.id, [third.id]);
+
+        await setRelated(first.id, [second.id]);
+
+        assert.deepEqual(await groupVideoIds(first.id), [first.id, second.id, third.id]);
+        assert.equal((await testDb.select().from(videoGroupsTable)).length, 1);
+    });
+
+    it('dissolves the group when only one of its videos is left', async () => {
+        const { first, second, third } = await addEpisodes();
+        await setRelated(first.id, [second.id, third.id]);
+
+        await app.request(`/videos/${second.id}`, { method: 'DELETE' });
+        assert.deepEqual(await groupVideoIds(first.id), [first.id, third.id]);
+
+        await app.request(`/videos/${third.id}`, { method: 'DELETE' });
+        assert.deepEqual(await groupVideoIds(first.id), []);
+        assert.equal((await testDb.select().from(videoGroupsTable)).length, 0);
+    });
+
+    it('rejects unknown videos and an invalid list without changing anything', async () => {
+        const { first, second } = await addEpisodes();
+        await setRelated(first.id, [second.id]);
+
+        assert.equal((await setRelated(999, [first.id])).status, 404);
+        assert.equal((await setRelated(first.id, [999])).status, 404);
+        assert.equal((await setRelated(first.id, ['2'])).status, 400);
+        assert.deepEqual(await groupVideoIds(first.id), [first.id, second.id]);
+    });
+
+    it('suggests videos of the same channel with a similar title', async () => {
+        const video = await addVideo({ url: 'https://www.youtube.com/watch?v=episode0001', title: 'Office Crisis EP1', channelId: 'UCSame' });
+        const similar = await addVideo({ url: 'https://www.youtube.com/watch?v=episode0002', title: 'Office Crisis EP2', channelId: 'UCSame' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=episode0003', title: 'Office Crisis EP3', channelId: 'UCOther' });
+
+        const response = await app.request(`/videos/${video.id}/related/suggestions`);
+
+        assert.deepEqual(await response.json(), { videoIds: [similar.id] });
+        assert.equal((await app.request('/videos/999/related/suggestions')).status, 404);
     });
 });
