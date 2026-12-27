@@ -90,7 +90,9 @@ describe("EditAlbumDialog", () => {
 
     test("shows Deleting… while a song is being deleted", async ({ worker }) => {
         const { user } = await openDialog(worker);
+        let requestArrived = false;
         worker.use(http.delete("/albums/{id}/tracks/{trackId}", async () => {
+            requestArrived = true;
             await delay("infinite");
         }));
 
@@ -98,6 +100,8 @@ describe("EditAlbumDialog", () => {
         await user.click(screen.getByRole("button", { name: "Delete song" }));
 
         expect(await screen.findByRole("button", { name: "Deleting…" })).toBeDisabled();
+        // Else the request could arrive in the next test and delete there.
+        await waitFor(() => expect(requestArrived).toBe(true));
     });
 
     test("keeps the song when deleting is cancelled", async ({ worker }) => {

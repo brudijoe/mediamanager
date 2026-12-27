@@ -228,7 +228,9 @@ describe("VideoBoard", () => {
     test.for(["watching", "to-watch"] as const)("keeps the dialog open while a %s video is being deleted", async (status, { worker }) => {
         // With a duration: a watching video without one refreshes itself.
         startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
+        let requestArrived = false;
         worker.use(http.delete("/videos/{id}", async () => {
+            requestArrived = true;
             await delay("infinite");
         }));
         const { user } = renderWithQueryClient(<VideoBoard />);
@@ -237,6 +239,8 @@ describe("VideoBoard", () => {
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
 
         expect(await within(screen.getByRole("dialog")).findByRole("button", { name: "Deleting…" })).toBeDisabled();
+        // Else the request could arrive in the next test and delete there.
+        await waitFor(() => expect(requestArrived).toBe(true));
     });
 
     test.for(["watching", "to-watch"] as const)("shows in the dialog why a %s video could not be deleted", async (status, { worker }) => {

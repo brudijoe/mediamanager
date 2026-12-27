@@ -818,6 +818,9 @@ needs no error code of its own.
     (this made the channel delete test flaky under coverage).
   - Loading states use `delay("infinite")`. The worker is never stopped,
     because `stop()` would wait for such a request forever.
+    A test of a running save or delete ("Deleting…") waits until its handler
+    was called: the button changes before the request arrives, and a late one
+    would change the data of the next test.
   - Mocking a hook or component (`vi.mock`) is fine only when it has
     nothing to do with what the test checks, e.g. the link list in the
     videos page toolbar test.
