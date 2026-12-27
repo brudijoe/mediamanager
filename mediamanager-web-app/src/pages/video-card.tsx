@@ -22,7 +22,6 @@ import { DialogVideoDetails } from "@/pages/dialog-video-details";
 import { DialogOpenYouTubeLink } from "@/pages/dialog-open-youtube-link";
 import { detailsWith } from "@/lib/video-details";
 import { formatYouTubeTimestamp, youtubeUrlAtTimestamp } from "@/lib/youtube-timestamp";
-import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 import { cn } from "cn";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { CopyLinkButton } from "@/components/common/copy-link-button";
@@ -31,6 +30,7 @@ import { TimestampButton } from "@/components/common/timestamp-button";
 import { playerControlClassName } from "@/components/common/player-control";
 import { DeleteIconButton } from "@/components/common/delete-icon-button";
 import { FieldError } from "@/components/ui/field";
+import { VideoThumbnail } from "@/routes/artists/components/videos/video-thumbnail";
 import { WatchTimeline } from "@/routes/videos/components/watch-timeline";
 
 const statusItems = [
@@ -41,24 +41,6 @@ const statusItems = [
 
 // Seen, but nothing special: needs no artist (ADR 0034).
 const archivedItem = { label: "Archived", value: "archived" } as const;
-
-function HighQualityThumbnail({ url, title }: { url: string; title: string }) {
-    const highQualityUrl = getHighQualityThumbnailUrl(url);
-    const [src, setSrc] = useState(highQualityUrl);
-
-    if (!src) return null;
-
-    return (
-        <img
-            src={src}
-            alt={`Thumbnail for ${title}`}
-            loading="lazy"
-            decoding="async"
-            className="aspect-video w-full object-cover"
-            onError={() => setSrc((currentSrc) => currentSrc === url ? "" : url)}
-        />
-    );
-}
 
 export function VideoCardSkeleton() {
     return (
@@ -361,17 +343,21 @@ export function VideoCard({
                                             description: `You are about to leave Mediamanager and continue this video at ${formatYouTubeTimestamp(video.positionSeconds ?? 0)} on YouTube.`,
                                         })}
                                     >
-                                        <HighQualityThumbnail
+                                        <VideoThumbnail
                                             key={video.thumbnailUrl}
                                             url={video.thumbnailUrl}
                                             title={title ?? "Video title unavailable"}
+                                            highQuality
+                                            className="w-full"
                                         />
                                     </PlayableThumbnail>
                                 ) : (
-                                    <HighQualityThumbnail
+                                    <VideoThumbnail
                                         key={video.thumbnailUrl}
                                         url={video.thumbnailUrl}
                                         title={title ?? "Video title unavailable"}
+                                        highQuality
+                                        className="w-full"
                                     />
                                 )}
                                 <ThumbnailControls

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type SyntheticEvent } from "react";
 import { cn } from "cn";
 import { getHighQualityThumbnailUrl } from "@/lib/youtube-thumbnail";
 
@@ -10,6 +10,14 @@ type VideoThumbnailProps = {
     /** Width of the image, e.g. "w-20"; the height follows from the 16:9 ratio. */
     className?: string;
 };
+
+/**
+ * For a missing thumbnail YouTube answers with 404, but sends a small gray image along.
+ * The browser shows it and reports "load", not "error". No size we ask for is this small.
+ */
+function isYouTubePlaceholder(image: HTMLImageElement) {
+    return image.naturalWidth === 120 && image.naturalHeight === 90;
+}
 
 /** A video's YouTube thumbnail, or a gray box of the same size when there is none. */
 export function VideoThumbnail({ url, title, highQuality = false, className }: VideoThumbnailProps) {
@@ -26,11 +34,17 @@ export function VideoThumbnail({ url, title, highQuality = false, className }: V
     }
 
     // Not every video has a high resolution thumbnail, so try the normal one before giving up.
-    function handleError() {
+    function tryNextQuality() {
         if (quality === "high") {
             setQuality("default");
         } else {
             setQuality("none");
+        }
+    }
+
+    function handleLoad(event: SyntheticEvent<HTMLImageElement>) {
+        if (isYouTubePlaceholder(event.currentTarget)) {
+            tryNextQuality();
         }
     }
 
@@ -42,7 +56,8 @@ export function VideoThumbnail({ url, title, highQuality = false, className }: V
             loading="lazy"
             decoding="async"
             className={cn("aspect-video shrink-0 rounded-md object-cover", className)}
-            onError={handleError}
+            onLoad={handleLoad}
+            onError={tryNextQuality}
         />
     );
 }
