@@ -6,6 +6,10 @@ import { VideoThumbnail } from "./video-thumbnail";
 
 const url = "https://i.ytimg.com/vi/1/hqdefault.jpg";
 
+// These tests load real images one after the other, which can take longer than the
+// default second on a busy CI machine.
+const imageTimeout = { timeout: 5000 };
+
 /** A real image of this size, so the browser reports "load" like it does for YouTube's. */
 async function createImage(width: number, height: number) {
     const canvas = new OffscreenCanvas(width, height);
@@ -13,8 +17,7 @@ async function createImage(width: number, height: number) {
     return (await canvas.convertToBlob()).arrayBuffer();
 }
 
-async function imageResponse(status: number, width: number, height: number) {
-    const body = await createImage(width, height);
+function imageResponse(status: number, body: ArrayBuffer) {
     return new HttpResponse(body, { status, headers: { "Content-Type": "image/png" } });
 }
 
@@ -38,23 +41,27 @@ describe("VideoThumbnail", () => {
     });
 
     test("falls back when YouTube sends its small placeholder image with the 404", async ({ worker }) => {
+        // Created before rendering, so drawing them does not count as loading time.
+        const placeholderImage = await createImage(120, 90);
+        const normalImage = await createImage(480, 360);
         worker.use(
-            http.get("https://i.ytimg.com/vi/no-large/maxresdefault.jpg", () => imageResponse(404, 120, 90)),
-            http.get("https://i.ytimg.com/vi/no-large/hqdefault.jpg", () => imageResponse(200, 480, 360)),
+            http.get("https://i.ytimg.com/vi/no-large/maxresdefault.jpg", () => imageResponse(404, placeholderImage)),
+            http.get("https://i.ytimg.com/vi/no-large/hqdefault.jpg", () => imageResponse(200, normalImage)),
         );
         const normalUrl = "https://i.ytimg.com/vi/no-large/hqdefault.jpg";
         render(<VideoThumbnail url={normalUrl} title="Video" highQuality />);
 
         const thumbnail = screen.getByRole<HTMLImageElement>("img", { name: "Thumbnail for Video" });
-        await waitFor(() => expect(thumbnail.naturalWidth).toBe(480));
+        await waitFor(() => expect(thumbnail.naturalWidth).toBe(480), imageTimeout);
         expect(thumbnail).toHaveAttribute("src", normalUrl);
     });
 
     test("shows the gray box when YouTube has only its placeholder image", async ({ worker }) => {
-        worker.use(http.get("https://i.ytimg.com/vi/deleted/*", () => imageResponse(404, 120, 90)));
+        const placeholderImage = await createImage(120, 90);
+        worker.use(http.get("https://i.ytimg.com/vi/deleted/*", () => imageResponse(404, placeholderImage)));
         render(<VideoThumbnail url="https://i.ytimg.com/vi/deleted/hqdefault.jpg" title="Video" highQuality />);
 
-        await waitFor(() => expect(screen.queryByRole("img")).not.toBeInTheDocument());
+        await waitFor(() => expect(screen.queryByRole("img")).not.toBeInTheDocument(), imageTimeout);
     });
 
     test("shows a placeholder when there is no thumbnail or none could be loaded", () => {
