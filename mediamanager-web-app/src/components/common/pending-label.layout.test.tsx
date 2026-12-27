@@ -33,4 +33,15 @@ describe("PendingLabel", () => {
 
         expect(screen.getByRole("button", { name: "Sending…" }).getBoundingClientRect().width).toBe(width);
     });
+
+    it("shows a turning spinner only while it runs", () => {
+        const { container, rerender } = render(<SendButton pending={false} label="Send 2 scenes" />);
+        const spinnerStyle = () => getComputedStyle(container.querySelector(".lucide-loader-circle")!);
+        expect(spinnerStyle().visibility).toBe("hidden");
+
+        rerender(<SendButton pending label="Send 2 scenes" />);
+
+        expect(spinnerStyle().visibility).toBe("visible");
+        expect(spinnerStyle().animationName).toBe("spin");
+    });
 });

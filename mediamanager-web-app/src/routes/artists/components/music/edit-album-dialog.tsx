@@ -66,7 +66,7 @@ function EditableTrack({ albumId, track }: { albumId: number; track: AlbumTrackD
                         disabled={deleteMutation.isPending}
                         onClick={() => deleteMutation.mutate({ albumId, trackId: track.id })}
                     >
-                        Delete song
+                        <PendingLabel pending={deleteMutation.isPending} label="Delete song" pendingLabel="Deleting…" />
                     </Button>
                 </div>
             )}

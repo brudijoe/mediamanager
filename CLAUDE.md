@@ -314,8 +314,11 @@ old code.
   button that opens the dialog says the same ("Add video", "Add album"). If one
   dialog does both, pick the label from whether an existing item was passed.
   Render both texts with `PendingLabel` from
-  `@/components/common/pending-label`, so the button keeps its width while
-  it runs (also the extension's "Send 2 scenes" → "Sending…").
+  `@/components/common/pending-label`: it adds a spinner left of the running
+  text and keeps the button's width (also the extension's "Send 2 scenes" →
+  "Sending…"). Deleting works the same ("Delete video" → "Deleting…"). The
+  dialog stays open until it is done, so pass `mutateAsync` (never `mutate`)
+  to `onConfirm` of `DeleteIconButton`, and an error shows in the dialog.
 - **Detail pages** (one artist, member, album, video, channel) start with
   `DetailBreadcrumb` from `@/components/layout/detail-breadcrumb`
   (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its

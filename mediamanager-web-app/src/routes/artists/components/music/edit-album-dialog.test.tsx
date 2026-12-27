@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { describe, expect } from "vitest";
 import { Button } from "@/components/ui/button";
@@ -85,6 +86,18 @@ describe("EditAlbumDialog", () => {
         await user.click(screen.getByRole("button", { name: "Delete song" }));
 
         await waitFor(() => expect(songTitles()).toEqual(["Sad Girls Schemin'"]));
+    });
+
+    test("shows Deleting… while a song is being deleted", async ({ worker }) => {
+        const { user } = await openDialog(worker);
+        worker.use(http.delete("/albums/{id}/tracks/{trackId}", async () => {
+            await delay("infinite");
+        }));
+
+        await user.click(screen.getByRole("button", { name: "Delete Peer" }));
+        await user.click(screen.getByRole("button", { name: "Delete song" }));
+
+        expect(await screen.findByRole("button", { name: "Deleting…" })).toBeDisabled();
     });
 
     test("keeps the song when deleting is cancelled", async ({ worker }) => {
