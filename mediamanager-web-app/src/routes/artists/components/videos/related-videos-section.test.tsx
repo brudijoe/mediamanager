@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
@@ -99,6 +100,46 @@ describe("RelatedVideos", () => {
 
         expect(await screen.findByRole("button", { name: "Add related videos" })).toBeInTheDocument();
         expect(screen.queryByRole("list", { name: "Related videos" })).not.toBeInTheDocument();
+    });
+
+    test("keeps its list while saving, although the server already reports the change", async ({ worker }) => {
+        const { container, queryClient, user } = renderSection(worker, [
+            { ...first, groupVideoIds: [1, 2] },
+            { ...second, groupVideoIds: [1, 2] },
+            third,
+            elsewhere,
+        ]);
+        let suggestedIds = [3];
+        worker.use(
+            http.get("/videos/{id}/related/suggestions", ({ response }) => response(200).json({ videoIds: suggestedIds })),
+            http.put("/videos/{id}/related", async () => {
+                await delay("infinite");
+            }),
+        );
+        await user.click(await screen.findByRole("button", { name: "Edit related videos" }));
+        await user.click(await screen.findByRole("checkbox", { name: /Office Crisis EP3/ }));
+        await user.click(screen.getByRole("button", { name: "Save related videos" }));
+
+        // Saved, but the answer is still on its way: the backend now suggests other videos.
+        suggestedIds = [4];
+        const groupVideoIds = [1, 2, 3];
+        worker.use(http.get("/videos", ({ response }) => response(200).json({
+            videos: [
+                { ...first, groupVideoIds },
+                { ...second, groupVideoIds },
+                { ...third, groupVideoIds },
+                elsewhere,
+            ],
+        })));
+        // What useLiveUpdates does with the server's message.
+        await queryClient.invalidateQueries();
+        // The page behind the dialog already shows the new video.
+        await within(container).findByText(/Office Crisis EP3/);
+
+        const suggestions = within(screen.getByRole("region", { name: "Suggestions" }));
+        expect(suggestions.getAllByRole("checkbox")).toHaveLength(1);
+        expect(suggestions.getByRole("checkbox", { name: /Office Crisis EP3/ })).toBeChecked();
+        expect(suggestions.queryByText(/related video/)).not.toBeInTheDocument();
     });
 
     test("shows when the suggestions could not be loaded, and still finds videos", async ({ worker }) => {

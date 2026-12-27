@@ -96,10 +96,16 @@ export function useDeleteRewatch() {
 }
 
 /** Only used in a dialog, which shows a failed load itself. */
+/** Loaded once per opening of the dialog. */
 export function useRelatedSuggestions(videoId: number) {
     return useQuery({
         queryKey: [...queryKeys.relatedSuggestions, videoId],
         queryFn: () => fetchRelatedSuggestions(videoId),
+        // "static": also not reloaded by live updates. The server reports the change while the dialog
+        // still says "Saving…", and the new suggestions would replace the list the user chose from.
+        staleTime: "static",
+        // Forgotten on closing, so the next opening asks again.
+        gcTime: 0,
         throwOnError: false,
     });
 }

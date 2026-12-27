@@ -103,7 +103,9 @@ type RelatedVideosFormProps = {
 };
 
 /** Only mounted while open, so every opening starts from the saved videos and without a search. */
-function RelatedVideosForm({ video, videos, onSaved }: RelatedVideosFormProps) {
+function RelatedVideosForm({ video, videos: currentVideos, onSaved }: RelatedVideosFormProps) {
+    // As they were on opening, like the suggestions, so no row changes while saving.
+    const [videos] = useState(currentVideos);
     const suggestionsQuery = useRelatedSuggestions(video.id);
     const saveMutation = useSetRelatedVideos();
     const [query, setQuery] = useState("");

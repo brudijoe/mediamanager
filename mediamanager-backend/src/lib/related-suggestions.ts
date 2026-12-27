@@ -61,7 +61,8 @@ export function suggestRelatedVideoIds(video: SuggestionVideo, videos: Suggestio
     });
     let suggestions = scored.filter((item) => item.sharedWords > 0);
     // Nothing in common, e.g. "1,2,3 IVE 4 EP.1", where all words are the channel's name: then the closest in time.
-    if (suggestions.length === 0) {
+    // Not for a video with a group: its series is mostly complete, and the closest ones do not belong to it.
+    if (suggestions.length === 0 && video.groupId === null) {
         suggestions = scored;
     }
     return suggestions

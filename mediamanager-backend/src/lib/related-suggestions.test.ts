@@ -48,6 +48,20 @@ describe('suggestRelatedVideoIds', () => {
         assert.deepEqual(suggestRelatedVideoIds(ive, videos), [3, 2, 4]);
     });
 
+    it('suggests nothing without words in common once the video has a group', () => {
+        const target = { ...episode, groupId: 7 };
+        const videos = [
+            target,
+            video(2, '위기의 큐떱상사 EP2', { groupId: 7 }),
+            video(3, 'QWER Dance Practice'),
+            video(4, 'QWER Showcase'),
+            video(5, 'QWER Vlog'),
+        ];
+
+        assert.deepEqual(suggestRelatedVideoIds(target, videos), []);
+        assert.deepEqual(suggestRelatedVideoIds(target, [...videos, video(6, '위기의 큐떱상사 EP3')]), [6]);
+    });
+
     it('leaves out other channels and videos of the same group', () => {
         const target = { ...episode, groupId: 7 };
         const videos = [

@@ -24,7 +24,8 @@ series, and most of its videos are not saved here: usually only a few episodes o
   ([0044](./0044-derived-values-from-the-backend.md)). The group's id stays internal.
 - **Videos are suggested, but never linked automatically.** Every channel writes its series differently, so
   `GET /videos/{id}/related/suggestions` offers up to five videos of the same channel with the most words in common in the
-  title, without the words most titles of the channel have. If there are none, it offers the closest in time.
+  title, without the words most titles of the channel have. If there are none, it offers the closest in time,
+  but only for a video without a group.
 - **Lists of videos keep them together,** where the best rated of them would stand,
   in one frame. A number in each row would not say which ones belong together.
 

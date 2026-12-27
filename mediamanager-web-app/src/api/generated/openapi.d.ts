@@ -358,7 +358,7 @@ export interface paths {
         };
         /**
          * Saved videos that could belong together with this one
-         * @description From the same channel with a similar title, else the closest in time (ADR 0051). The best match first.
+         * @description From the same channel with a similar title, else the closest in time if the video has no group yet (ADR 0051). The best match first.
          */
         get: operations["getRelatedSuggestions"];
         put?: never;
