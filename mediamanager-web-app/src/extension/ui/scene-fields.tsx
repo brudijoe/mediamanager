@@ -13,7 +13,9 @@ import { ChoiceChips } from "@/components/common/choice-chips";
 import { RatingChoice } from "@/components/common/rating-choice";
 import { TagFieldSets } from "@/components/common/tag-field-sets";
 import { TimeInput } from "@/components/common/time-input";
-import type { TagField } from "@/lib/tag-groups";
+import { tagFieldsTitle, type TagField } from "@/lib/tag-groups";
+import { DetailButton } from "./detail-button";
+import { DetailContent, DetailContents } from "./detail-content";
 
 /** The tag fields of a highlight, which the overlay knows from the video: "Keywords", "Moments" or both. */
 export type TagFieldsFor = (selected: string[]) => TagField[];
@@ -29,12 +31,12 @@ type SceneTimesProps = {
     durationSeconds: number | null;
 };
 
-/** Start and end, each with its buttons, all in one line. Used for new scenes and saved highlights. */
+/** Start and end in one line, each as "set to current time", the time, a second earlier and later. Used for new scenes and saved highlights. */
 export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: SceneTimesProps) {
     return (
         <>
-            <div className="flex items-center">
-                <TimeInput label="Start" seconds={scene.start} durationSeconds={durationSeconds} onChange={(start) => onChange({ start, error: undefined })} />
+            {/* Moved left by the button's empty edge, so the clock starts where the labels below start. */}
+            <div className="-ml-1.5 flex items-center">
                 <Button
                     type="button"
                     size="icon-sm"
@@ -44,11 +46,11 @@ export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: Sc
                 >
                     <Clock />
                 </Button>
+                <TimeInput label="Start" seconds={scene.start} durationSeconds={durationSeconds} onChange={(start) => onChange({ start, error: undefined })} />
             </div>
             {/* "from – to", like "09:25–09:50" in the list, so the two times read as one scene. */}
             <span aria-hidden="true" className="text-muted-foreground">–</span>
             <div className="flex items-center">
-                <TimeInput label="End" seconds={scene.end} durationSeconds={durationSeconds} onChange={(end) => onChange({ end, error: undefined })} />
                 <Button
                     type="button"
                     size="icon-sm"
@@ -58,6 +60,7 @@ export function SceneTimes({ scene, onChange, currentTime, durationSeconds }: Sc
                 >
                     <Clock />
                 </Button>
+                <TimeInput label="End" seconds={scene.end} durationSeconds={durationSeconds} onChange={(end) => onChange({ end, error: undefined })} />
             </div>
         </>
     );
@@ -76,10 +79,12 @@ type SceneDetailFieldsProps = {
     captureFrame: () => string | null;
     /** No frame of this video can be taken (DRM, ADR 0028), so no thumbnail can be taken. */
     framesBlocked?: boolean;
-    /** Buttons right of the thumbnail, e.g. "Cancel" and "Save highlight", so they need no row of their own. */
-    footer?: ReactNode;
+    /** The detail that is open at first; left out, all are closed. */
+    initialDetail?: SceneDetail;
     onChange: (changes: SceneChanges) => void;
 };
+
+export type SceneDetail = "members" | "rating" | "tags" | "description" | "thumbnail";
 
 /** A saved highlight's picture, loaded from Mediamanager through the background. */
 export type SavedPicture =
@@ -90,7 +95,6 @@ export type SavedPicture =
 type ScenePictureProps = {
     image: string | null;
     savedPicture: SavedPicture | undefined;
-    footer: ReactNode;
     captureFrame: () => string | null;
     framesBlocked: boolean;
     /** A taken frame, or null to go back to no new picture (a saved highlight keeps its own). */
@@ -104,7 +108,7 @@ const NOTHING_TO_UNDO = undefined;
  * The scene's picture (ADR 0027). The first frame of a scene is often a cut or
  * a blur, so the user can take the frame shown now instead, and undo that.
  */
-function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
+function ScenePicture({ image, savedPicture, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
     // The last "Use current frame" found no frame, e.g. during an ad.
     const [noFrame, setNoFrame] = useState(false);
     // The picture before the first "Use current frame", so "Undo" brings it back: the
@@ -158,7 +162,6 @@ function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked
 
     return (
         <FieldSet className="gap-2">
-            {/* The picture speaks for itself; a visible title would cost a line. */}
             <FieldLegend className="sr-only">Thumbnail</FieldLegend>
             <div className="flex flex-wrap items-center gap-2">
                 {current}
@@ -169,17 +172,32 @@ function ScenePicture({ image, savedPicture, footer, captureFrame, framesBlocked
                 {before !== NOTHING_TO_UNDO && (
                     <UndoIconButton label="Undo new thumbnail" onClick={undo} />
                 )}
-                {footer && <div className="ml-auto flex gap-2">{footer}</div>}
             </div>
             {noFrame && !framesBlocked && <p className="text-sm text-muted-foreground">No frame to take now: wait for the video, or for the ad to end.</p>}
         </FieldSet>
     );
 }
 
-/** Members, rating, keywords, description and picture of a scene or a saved highlight. */
-export function SceneDetailFields({ scene, members, tagFieldsFor, savedDescription = "", savedPicture, captureFrame, framesBlocked = false, footer, onChange }: SceneDetailFieldsProps) {
+/**
+ * Members, rating, keywords, description and picture of a scene or a saved highlight: one row of
+ * buttons that opens one of them at a time, like the video's details, because most are not needed
+ * at once and all together cover the video.
+ */
+export function SceneDetailFields({ scene, members, tagFieldsFor, savedDescription = "", savedPicture, captureFrame, framesBlocked = false, initialDetail, onChange }: SceneDetailFieldsProps) {
     const descriptionId = useId();
     const ratingId = useId();
+    const contentId = useId();
+    const [openDetail, setOpenDetail] = useState<SceneDetail | null>(initialDetail ?? null);
+    const tagFields = tagFieldsFor(scene.keywords);
+
+    function buttonProps(detail: SceneDetail) {
+        const open = openDetail === detail;
+        return {
+            open,
+            controls: contentId,
+            onClick: () => setOpenDetail(open ? null : detail),
+        };
+    }
 
     function titleOf(memberIds: number[], chosenKeywords: string[]): string {
         const chosenMembers = members.filter((member) => memberIds.includes(member.id));
@@ -199,56 +217,75 @@ export function SceneDetailFields({ scene, members, tagFieldsFor, savedDescripti
     // Shown in the empty description: the title the highlight gets without one.
     const fallbackTitle = highlightTitle({ description: null, members: members.filter((member) => scene.memberIds.includes(member.id)), keywords: scene.keywords });
     return (
-        <>
-            <FieldSet className="gap-2">
-                <FieldLegend variant="label">Members</FieldLegend>
-                {members.length === 0 && <p className="text-sm text-muted-foreground">Choose the artist to pick members.</p>}
-                <ChoiceChips
-                    kind="member"
-                    options={members.map((member) => ({ value: member.id, label: member.name }))}
-                    selected={scene.memberIds}
-                    onToggle={(id) => changeChoice(toggleItem(scene.memberIds, id), scene.keywords)}
-                />
-            </FieldSet>
+        <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-1">
+                <DetailButton title="Members" {...buttonProps("members")} />
+                {/* Rating before keywords, like in the app's dialogs: keywords and description belong together. */}
+                <DetailButton title="Rating" {...buttonProps("rating")} />
+                <DetailButton title={tagFieldsTitle(tagFields)} {...buttonProps("tags")} />
+                <DetailButton title="Description" {...buttonProps("description")} />
+                <DetailButton title="Thumbnail" {...buttonProps("thumbnail")} />
+            </div>
 
-            {/* Rating before keywords, like in the app's dialogs: keywords and description belong together. */}
-            <FieldSet className="gap-2">
-                <FieldLegend variant="label">Rating</FieldLegend>
-                <RatingChoice
-                    idPrefix={ratingId}
-                    value={{ rating: scene.rating ?? null, skipped: false }}
-                    onValueChange={(next) => onChange({ rating: next.rating, error: undefined })}
-                    withSkip={false}
-                />
-            </FieldSet>
-
-            <TagFieldSets
-                fields={tagFieldsFor(scene.keywords)}
-                onToggle={(tag) => changeChoice(scene.memberIds, toggleItem(scene.keywords, tag))}
-            />
-
-            <Field className="gap-2">
-                <FieldLabel htmlFor={descriptionId}>Description</FieldLabel>
-                {/* As high as its text; it grows a little with longer text, then scrolls, to keep the overlay low. */}
-                <DescriptionTextarea
-                    id={descriptionId}
-                    className="max-h-24 resize-none"
-                    value={scene.description}
-                    savedValue={savedDescription}
-                    placeholder={fallbackTitle}
-                    onValueChange={(description) => onChange({ description })}
-                />
-            </Field>
-
-            <ScenePicture
-                // Drafts kept from before pictures existed have none.
-                image={scene.image ?? null}
-                savedPicture={savedPicture}
-                footer={footer}
-                captureFrame={captureFrame}
-                framesBlocked={framesBlocked}
-                onChange={(image) => onChange({ image })}
-            />
-        </>
+            <DetailContents id={contentId} closed={openDetail === null}>
+                <DetailContent open={openDetail === "members"}>
+                    <FieldSet className="gap-2">
+                        <FieldLegend className="sr-only">Members</FieldLegend>
+                        {members.length === 0 && <p className="text-sm text-muted-foreground">Choose the artist to pick members.</p>}
+                        <ChoiceChips
+                            kind="member"
+                            options={members.map((member) => ({ value: member.id, label: member.name }))}
+                            selected={scene.memberIds}
+                            onToggle={(id) => changeChoice(toggleItem(scene.memberIds, id), scene.keywords)}
+                        />
+                    </FieldSet>
+                </DetailContent>
+                <DetailContent open={openDetail === "rating"}>
+                    <FieldSet className="gap-2">
+                        <FieldLegend className="sr-only">Rating</FieldLegend>
+                        <RatingChoice
+                            idPrefix={ratingId}
+                            value={{ rating: scene.rating ?? null, skipped: false }}
+                            onValueChange={(next) => onChange({ rating: next.rating, error: undefined })}
+                            withSkip={false}
+                        />
+                    </FieldSet>
+                </DetailContent>
+                <DetailContent open={openDetail === "tags"}>
+                    <div className="space-y-3">
+                        <TagFieldSets
+                            fields={tagFields}
+                            onToggle={(tag) => changeChoice(scene.memberIds, toggleItem(scene.keywords, tag))}
+                            hideSingleLegend
+                        />
+                    </div>
+                </DetailContent>
+                <DetailContent open={openDetail === "description"}>
+                    <Field className="gap-2">
+                        <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
+                        {/* As high as its text; it grows a little with longer text, then scrolls, to keep the overlay low. */}
+                        <DescriptionTextarea
+                            id={descriptionId}
+                            className="max-h-24 resize-none"
+                            value={scene.description}
+                            savedValue={savedDescription}
+                            placeholder={fallbackTitle}
+                            suggestion={titleOf(scene.memberIds, scene.keywords)}
+                            onValueChange={(description) => onChange({ description })}
+                        />
+                    </Field>
+                </DetailContent>
+                <DetailContent open={openDetail === "thumbnail"}>
+                    <ScenePicture
+                        // Drafts kept from before pictures existed have none.
+                        image={scene.image ?? null}
+                        savedPicture={savedPicture}
+                        captureFrame={captureFrame}
+                        framesBlocked={framesBlocked}
+                        onChange={(image) => onChange({ image })}
+                    />
+                </DetailContent>
+            </DetailContents>
+        </div>
     );
 }

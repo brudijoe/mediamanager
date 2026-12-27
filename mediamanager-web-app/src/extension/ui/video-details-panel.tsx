@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { DescriptionTextarea } from "@/components/common/description-textarea";
 import { splitCollaborationArtists, withoutMembersOf } from "@/lib/collaboration";
-import { tagGroupInfo, type TagField } from "@/lib/tag-groups";
+import { tagFieldsTitle, type TagField } from "@/lib/tag-groups";
 import { getEditableKeywords, getHighlightKeywords } from "@/lib/video-keywords";
 import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight-label";
 import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
@@ -22,6 +22,7 @@ import { toggleItem } from "@/lib/toggle-item";
 import type { Artist, Video } from "../lib/types";
 import { ArtistPicker } from "./artist-picker";
 import { DetailButton } from "./detail-button";
+import { DetailContent, DetailContents } from "./detail-content";
 
 type Status = EditedDetails["status"];
 
@@ -102,11 +103,6 @@ export function VideoDetailsPanel({
     const highlightKeywords = video ? getHighlightKeywords(video) : [];
     const [videoKeywords, setVideoKeywords] = useState(video ? getEditableKeywords(video) : []);
     const fields = tagFieldsFor(videoKeywords, highlightKeywords);
-    // "Topics" or "Keywords"; a show with idols has both.
-    let tagsTitle = "Tags";
-    if (fields.length === 1) {
-        tagsTitle = tagGroupInfo(fields[0].group).label;
-    }
     const [showErrors, setShowErrors] = useState(false);
     // On success the overlay builds the panel anew from the saved video (its `key`).
     const saving = useMutation({ mutationFn: onSave });
@@ -237,16 +233,15 @@ export function VideoDetailsPanel({
                 <DetailButton title="Status" {...buttonProps("status")} />
                 {/* Rating before keywords, like in the app: keywords and description describe the video together. */}
                 <DetailButton title="Rating" {...buttonProps("rating")} />
-                <DetailButton title={tagsTitle} {...buttonProps("tags")} />
+                <DetailButton title={tagFieldsTitle(fields)} {...buttonProps("tags")} />
                 <DetailButton title="Description" {...buttonProps("description")} />
                 <Button type="button" size="sm" className="ml-auto" disabled={saving.isPending} onClick={save}>
                     <PendingLabel pending={saving.isPending} label="Save video" pendingLabel="Saving…" />
                 </Button>
             </div>
 
-            {/* Inset on the left only, under the buttons' labels; on the right the fields end where "Save video" does. */}
-            <div id={contentId} className="pl-2 pt-0.5 pb-1 empty:hidden">
-                {openSection === "members" && (
+            <DetailContents id={contentId} closed={openSection === null}>
+                <DetailContent open={openSection === "members"}>
                     <FieldSet className="gap-3">
                         <FieldLegend className="sr-only">Members in the video</FieldLegend>
                         <FieldError>{visibleErrors.artist && "Choose the artist above."}</FieldError>
@@ -282,8 +277,8 @@ export function VideoDetailsPanel({
                             />
                         )}
                     </FieldSet>
-                )}
-                {openSection === "status" && (
+                </DetailContent>
+                <DetailContent open={openSection === "status"}>
                     <FieldSet>
                         <FieldLegend className="sr-only">Status</FieldLegend>
                         {/* Chips like the members and keywords; one status is always chosen. */}
@@ -294,8 +289,8 @@ export function VideoDetailsPanel({
                             onToggle={setStatus}
                         />
                     </FieldSet>
-                )}
-                {openSection === "rating" && (
+                </DetailContent>
+                <DetailContent open={openSection === "rating"}>
                     <FieldSet className="gap-2">
                         <FieldLegend className="sr-only">Rating</FieldLegend>
                         <RatingChoice
@@ -304,8 +299,8 @@ export function VideoDetailsPanel({
                             onValueChange={setRating}
                         />
                     </FieldSet>
-                )}
-                {openSection === "tags" && (
+                </DetailContent>
+                <DetailContent open={openSection === "tags"}>
                     <div className="space-y-3">
                         <TagFieldSets
                             fields={fields}
@@ -313,8 +308,8 @@ export function VideoDetailsPanel({
                             hideSingleLegend
                         />
                     </div>
-                )}
-                {openSection === "description" && (
+                </DetailContent>
+                <DetailContent open={openSection === "description"}>
                     <Field>
                         <FieldLabel htmlFor={descriptionId} className="sr-only">Description</FieldLabel>
                         {/* As high as its text or the YouTube title it shows when empty; it grows a little, then scrolls, to keep the overlay low. */}
@@ -329,8 +324,8 @@ export function VideoDetailsPanel({
                             onValueChange={setDescription}
                         />
                     </Field>
-                )}
-            </div>
+                </DetailContent>
+            </DetailContents>
             <FieldError>{saveError}</FieldError>
         </div>
     );

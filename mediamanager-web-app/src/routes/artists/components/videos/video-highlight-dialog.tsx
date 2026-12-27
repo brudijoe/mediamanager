@@ -299,6 +299,7 @@ export function VideoHighlightDialog({
                         id={`highlight-description-${idSuffix}`}
                         maxLength={5000}
                         placeholder={fallbackTitle}
+                        suggestion={membersAndKeywordsTitle(selectedMembers, keywords)}
                         value={description}
                         savedValue={highlight?.description?.trim() ?? ""}
                         onValueChange={setDescription}

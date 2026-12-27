@@ -101,14 +101,15 @@ description ("Use highlight title").
 
 "Highlights" lists the new scenes and the highlights already saved:
 
-- A scene has start and end in one row, members and keywords as chips that
-  wrap like words; they fill the description until the user types their
-  own. A scene collapses to one line.
+- A scene has start and end in one row, below it a row of buttons like a
+  video's details: members, rating, keywords, description and thumbnail, one
+  open at a time (the members first). Members and keywords fill the
+  description until the user types their own. A scene collapses to one line.
 - Every row plays from its start (up to its end), pauses or plays on; only
   the row that plays shows "Pause" and where the video stands, e.g.
   "20:19 / 20:30".
-- Saved highlights are edited in their row (same fields as a scene) or
-  deleted.
+- Saved highlights are edited in their row (same fields as a scene, all
+  closed at first) or deleted.
 - Scenes are kept in the browser until they are sent, and they show up on
   YouTube's timeline. Sending saves them as highlights and adds the chosen
   members to the video (it removes none). New tags are added in

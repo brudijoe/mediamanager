@@ -280,6 +280,18 @@ describe("VideoHighlightDialog", () => {
         expect(description).toHaveAttribute("placeholder", "SooMin · funny");
     });
 
+    test("fills an emptied description with its placeholder on a click", async ({ worker }) => {
+        const { user, openDialog } = renderDialog(worker);
+
+        const dialog = await openDialog("Add highlight to First video");
+        const description = within(dialog).getByLabelText("Description");
+        await user.click(within(dialog).getByRole("button", { name: "SooMin" }));
+        await user.clear(description);
+        await user.click(within(dialog).getByRole("button", { name: "Fill in suggested description" }));
+
+        expect(description).toHaveValue("SooMin");
+    });
+
     test("keeps a description the user typed when members or keywords change", async ({ worker }) => {
         const { user, openDialog } = renderDialog(worker);
 

@@ -83,6 +83,8 @@ export function SceneEditor({ scene, members, tagFieldsFor, onChange, onRemove, 
                     tagFieldsFor={tagFieldsFor}
                     captureFrame={captureFrame}
                     framesBlocked={framesBlocked}
+                    // A new scene needs its members first, like a video.
+                    initialDetail="members"
                     onChange={onChange}
                 />
             )}

@@ -204,6 +204,30 @@ describe("ScenesOverlay position", () => {
         expect(save.top).toBe(members.top);
     });
 
+    it("keeps its height when the user moves between the video's details", async () => {
+        const user = userEvent.setup();
+        // A long description is the highest detail; the others are a line or two.
+        const description = Array.from({ length: 4 }, (_, line) => `Line ${line}`).join("\n");
+        renderInRoom({ x: 0, y: 0 }, undefined, false, [createVideo({ artistId: 1, artistName: "tripleS", description })]);
+        await user.click(await screen.findByRole("button", { name: "Video" }));
+        const panel = screen.getByRole("group", { name: "Video details" });
+        const overlayHeight = () => screen.getByRole("region", { name: "Mediamanager" }).getBoundingClientRect().height;
+        const height = overlayHeight();
+
+        for (const name of [/^Status/, /^Rating/, /^Keywords/, /^Description/, /^Members/]) {
+            await user.click(within(panel).getByRole("button", { name }));
+            expect(overlayHeight()).toBe(height);
+            // Only the opened detail is there, also right after the click.
+            expect(within(panel).queryAllByRole("textbox", { name: "Description" })).toHaveLength(String(name).includes("Description") ? 1 : 0);
+            const chip = within(panel).getByText("To-Watch");
+            expect(getComputedStyle(chip).visibility).toBe(String(name).includes("Status") ? "visible" : "hidden");
+        }
+
+        // With all details closed, only the row of buttons is left.
+        await user.click(within(panel).getByRole("button", { name: /^Members/ }));
+        expect(overlayHeight()).toBeLessThan(height);
+    });
+
     it("ends the description field on the right where the save button ends", async () => {
         const user = userEvent.setup();
         renderInRoom({ x: 0, y: 0 });
@@ -212,9 +236,28 @@ describe("ScenesOverlay position", () => {
         const panel = screen.getByRole("group", { name: "Video details" });
         await user.click(within(panel).getByRole("button", { name: /^Description/ }));
 
-        const description = within(panel).getByRole("textbox", { name: "Description" }).getBoundingClientRect();
+        // The border belongs to the group around the text field.
+        const field = within(panel).getByRole("textbox", { name: "Description" }).parentElement!;
+        const description = field.getBoundingClientRect();
         const save = within(panel).getByRole("button", { name: "Save video" }).getBoundingClientRect();
         expect(Math.abs(description.right - save.right)).toBeLessThan(1);
+    });
+
+    it("shows the button for the current time left of a highlight's start and end", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
+            keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+        };
+        renderInRoom({ x: 0, y: 0 }, undefined, false, [createVideo({ artistId: 1, artistName: "tripleS", highlights: [highlight] })]);
+        await user.click(await screen.findByRole("button", { name: "Highlights (1)" }));
+        await user.click(await screen.findByRole("button", { name: "Edit highlight 09:25–09:50" }));
+
+        for (const name of ["Start", "End"]) {
+            const clock = screen.getByRole("button", { name: `Set ${name.toLowerCase()} to current time` }).getBoundingClientRect();
+            const time = screen.getByRole("textbox", { name }).getBoundingClientRect();
+            expect(clock.right).toBeLessThanOrEqual(time.left);
+        }
     });
 
     it("moves up when the grip is dragged up and remembers the place", async () => {
@@ -377,9 +420,9 @@ describe("ScenesOverlay position", () => {
     });
 });
 
-/** The alpha of the overlay's background: 1 is solid, 0 fully see-through. */
-function backgroundAlpha(): number {
-    const color = getComputedStyle(screen.getByRole("region", { name: "Mediamanager" })).backgroundColor;
+/** The alpha of a background, by default the overlay's: 1 is solid, 0 fully see-through. */
+function backgroundAlpha(element: Element = screen.getByRole("region", { name: "Mediamanager" })): number {
+    const color = getComputedStyle(element).backgroundColor;
     const alpha = /\/\s*([\d.]+)\)$/.exec(color) ?? /rgba\([^)]*,\s*([\d.]+)\)$/.exec(color);
     if (!alpha) {
         return 1;
@@ -401,9 +444,37 @@ describe("ScenesOverlay background", () => {
 
         // The real browser mouse, because only it triggers the CSS :hover state.
         await browserUserEvent.hover(toggle);
-        await expect.poll(backgroundAlpha).toBeGreaterThan(0.9);
+        await expect.poll(() => backgroundAlpha()).toBeGreaterThan(0.9);
         await browserUserEvent.hover(screen.getByTestId("room"), { position: { x: ROOM_WIDTH - 5, y: 5 } });
-        await expect.poll(backgroundAlpha).toBeLessThan(0.5);
+        await expect.poll(() => backgroundAlpha()).toBeLessThan(0.5);
+    });
+
+    it("shows the gray behind what is open or edited only while solid", async () => {
+        const user = userEvent.setup();
+        const highlight = {
+            id: 29, videoId: 71, description: "Mochiz bickering", positionSeconds: 565, endSeconds: 590, rating: null,
+            keywords: [], members: [], imageFile: null, createdAt: "2026-12-19T10:00:00.000Z", updatedAt: "2026-12-19T10:00:00.000Z",
+        };
+        renderInRoom({ x: 0, y: 0 }, undefined, false, [createVideo({ artistId: 1, artistName: "tripleS", highlights: [highlight] })]);
+
+        /** Checks the element with the real mouse on the overlay, then beside it. */
+        async function expectGrayOnlyWhileSolid(element: Element) {
+            (document.activeElement as HTMLElement).blur();
+            await browserUserEvent.hover(screen.getByRole("heading", { name: "Mediamanager" }));
+            await expect.poll(() => backgroundAlpha(element)).toBeGreaterThan(0.4);
+            await browserUserEvent.hover(screen.getByTestId("room"), { position: { x: ROOM_WIDTH - 5, y: 5 } });
+            await expect.poll(() => backgroundAlpha(element)).toBe(0);
+        }
+
+        await user.click(await screen.findByRole("button", { name: "Video" }));
+        await expectGrayOnlyWhileSolid(screen.getByRole("button", { name: "Video" }));
+        await expectGrayOnlyWhileSolid(screen.getByRole("button", { name: /^Members/ }));
+
+        await user.click(screen.getByRole("button", { name: "Highlights (1)" }));
+        await user.click(screen.getByRole("button", { name: "Edit highlight 09:25–09:50" }));
+        await expectGrayOnlyWhileSolid(screen.getByRole("button", { name: "Highlights (1)" }));
+        const editor = screen.getByRole("listitem", { name: "Edit highlight" });
+        await expectGrayOnlyWhileSolid(editor);
     });
 
     it("stays solid while the user types in it", async () => {
@@ -414,7 +485,7 @@ describe("ScenesOverlay background", () => {
         await user.type(screen.getByRole("textbox", { name: "Description" }), "x");
 
         await browserUserEvent.hover(screen.getByTestId("room"), { position: { x: ROOM_WIDTH - 5, y: 5 } });
-        await expect.poll(backgroundAlpha).toBeGreaterThan(0.9);
+        await expect.poll(() => backgroundAlpha()).toBeGreaterThan(0.9);
     });
 
     it("stays solid when the user chose so", async () => {

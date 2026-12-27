@@ -221,7 +221,7 @@ function JumpingPictureHint() {
 }
 
 /**
- * A saved highlight with the fields of a new scene, cancel and save at the bottom right.
+ * A saved highlight with the fields of a new scene, all closed at first: often only a time is changed.
  * Restart and play sit right of the times, to try a start or end a second earlier or later.
  */
 function HighlightEditor({ scene, savedDescription, imageFile, loadImage, members, tagFieldsFor, playback, currentTime, durationSeconds, captureFrame, framesBlocked, onChange, onCancel, onSave }: HighlightEditorProps) {
@@ -237,6 +237,18 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
     return (
         // Already inside the bordered list: a background instead of a second border.
         <li className="space-y-1.5 rounded-md bg-muted/50 p-1.5" aria-label="Edit highlight">
+            {/* The buttons sit at the top, so they stay in place when a detail opens. */}
+            <div className="flex flex-wrap items-center gap-2">
+                <h3 className="text-sm font-medium">Duration</h3>
+                <div className="ml-auto flex gap-2">
+                    <Button type="button" size="sm" variant="outline" disabled={saving.isPending} onClick={onCancel}>
+                        Cancel
+                    </Button>
+                    <Button type="button" size="sm" disabled={saving.isPending || problem !== null} onClick={() => saving.mutate()}>
+                        <PendingLabel pending={saving.isPending} label="Save highlight" pendingLabel="Saving…" />
+                    </Button>
+                </div>
+            </div>
             {/* The times and what to know about them belong together, so they sit closer than the other rows. */}
             <div className="space-y-0.5">
                 <div className="flex flex-wrap items-center gap-2">
@@ -262,17 +274,6 @@ function HighlightEditor({ scene, savedDescription, imageFile, loadImage, member
                 savedPicture={savedPicture}
                 captureFrame={captureFrame}
                 framesBlocked={framesBlocked}
-                // At the end, like a dialog's buttons, but beside the thumbnail to keep the overlay low.
-                footer={(
-                    <>
-                        <Button type="button" size="sm" variant="outline" disabled={saving.isPending} onClick={onCancel}>
-                            Cancel
-                        </Button>
-                        <Button type="button" size="sm" disabled={saving.isPending || problem !== null} onClick={() => saving.mutate()}>
-                            <PendingLabel pending={saving.isPending} label="Save highlight" pendingLabel="Saving…" />
-                        </Button>
-                    </>
-                )}
                 onChange={(changes) => onChange({ ...scene, ...changes })}
             />
             <FieldError>{error}</FieldError>

@@ -37,7 +37,12 @@ Mediamanager saves YouTube videos and organizes them by artist. See
     (same rules as the app's details dialog, `src/lib/video-details.ts`), fill
     in the scenes and send them as highlights. While watching, the overlay is
     one line: "Video" and "Highlights" are buttons in its
-    header that open one panel at a time; keep it low. It is see-through
+    header that open one panel at a time; keep it low. The details of
+    a video, a scene and an edited highlight are one row of buttons
+    (`DetailButton`) that opens one of them at a time (`DetailContents`), all as
+    high as the highest one, so the overlay does not jump between them. A new
+    scene starts with its members open, an edited highlight with all closed;
+    its first row is the heading "Duration" with "Cancel" and "Save highlight". It is see-through
     unless under the mouse or while typing (`:focus-visible`, so a clicked
     Play button does not keep it solid); the button between the grip and close
     keeps it solid. It lives in the web app to share its
@@ -560,7 +565,8 @@ old code.
   6px between the rows of a video's details, a scene or an edited highlight. Its content
   starts and ends 12px from the edge: logo, "Members" and a highlight's time on the left, the
   close and trash icons and the save buttons on the right (`scenes-overlay.layout.test.tsx`).
-  What is open or edited there has the same weak background (`bg-muted/50`).
+  What is open or edited there has the same weak background (`bg-muted/50`), but none
+  while the overlay is see-through, where it would hide the video.
   Do not add extra padding (`p-6`) around page content – `RootLayout` already
   provides it.
 - **Empty states:** use `EmptyState` from `@/components/common/empty-state`
@@ -650,6 +656,9 @@ old code.
   lost.
 - **The highlight dialog** (add and edit) looks like the extension's editor:
   duration, members, rating, keywords, description; change a field in both.
+  Only the extension folds them away behind buttons, to stay low.
+  While the description is empty, a button at its right end fills in the members and
+  keywords shown as its placeholder (`suggestion` of `DescriptionTextarea`).
   Adding takes start and end in one line ("09:25 ‹ › – 09:50 ‹ ›", `TimeInput`
   from `@/components/common/time-input`, shared by both; named only for screen
   readers). Editing only shows the duration, with an `InfoAlert`: it is

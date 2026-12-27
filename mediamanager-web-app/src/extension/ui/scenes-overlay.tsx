@@ -70,6 +70,9 @@ function isOnControl(target: EventTarget): boolean {
 const seeThroughClassName = cn(
     "border-transparent bg-background/30 shadow-none",
     "not-hover:not-has-focus-visible:text-shadow-md not-hover:not-has-focus-visible:text-shadow-background",
+    // No gray behind what is open or edited (bg-muted/50): behind a whole edited highlight
+    // it hid too much of the video.
+    "not-hover:not-has-focus-visible:[--muted:transparent]",
     // The dark shadow keeps light text readable over the video, but blurs dark text on a
     // filled surface: a chosen rating or chip, and the main button.
     "[&_[data-checked]]:text-shadow-none [&_[aria-pressed=true]]:text-shadow-none [&_.bg-primary]:text-shadow-none",

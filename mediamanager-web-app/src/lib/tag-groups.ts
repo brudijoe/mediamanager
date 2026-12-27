@@ -128,6 +128,14 @@ export function tagFields({ item, belonging, tags, selected, highlightTags = [] 
     return fields;
 }
 
+/** Names the fields together, e.g. on the extension's button that opens them; a show with idols has two. */
+export function tagFieldsTitle(fields: TagField[]): string {
+    if (fields.length === 1) {
+        return tagGroupInfo(fields[0].group).label;
+    }
+    return "Tags";
+}
+
 export type NamedTags = { group: TagGroup; names: string[] };
 
 /** In Entertainment the kinds are only known with the list of tags; an artist's videos have only keywords. */
