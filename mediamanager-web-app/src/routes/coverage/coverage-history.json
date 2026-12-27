@@ -18,5 +18,30 @@
       "branches": 84.56,
       "functions": 88.89
     }
+  },
+  {
+    "week": "2026-W52",
+    "date": "2026-12-27T23:32:39.650Z",
+    "commit": "c224fdf",
+    "app": {
+      "lines": 97.21,
+      "branches": 92.68,
+      "functions": 98.29
+    },
+    "extension": {
+      "lines": 97.11,
+      "branches": 92.09,
+      "functions": 97.46
+    },
+    "backend": {
+      "lines": 98.37,
+      "branches": 91.27,
+      "functions": 90.91
+    },
+    "tests": {
+      "app": 964,
+      "extension": 201,
+      "backend": 378
+    }
   }
 ]
