@@ -100,4 +100,20 @@ describe('subscriptions of channels that are gone', () => {
         await saveLink('https://www.youtube.com/channel/UCother/videos');
         assert.deepEqual(await subscribedIds(), []);
     });
+
+    it('ends when the channel becomes one on YouTube Music, which has no videos', async (t) => {
+        const channel = await addArtistChannel('tripleS');
+        await subscribe();
+        setYouTubeApiKey(t, 'test-api-key');
+        t.mock.method(globalThis, 'fetch', async () => Response.json({ items: [{ id: CHANNEL_ID, snippet: { title: 'Channel' } }] }));
+
+        const response = await app.request(`/artists/youtube-channels/${channel.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ url: CHANNEL_URL, type: 'music' }),
+        });
+
+        assert.equal(response.status, 200);
+        assert.deepEqual(await subscribedIds(), []);
+    });
 });

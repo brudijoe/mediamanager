@@ -63,9 +63,10 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 | `GET /new-videos` | The Overview: shown videos, newest first |
 | `PUT` / `DELETE /new-videos/{youtubeVideoId}/dismissed` | Dismiss, undo |
 | `GET /subscriptions` | All saved channels with a YouTube id; the subscribed ones with rules, number of hidden videos and state of the last check |
-| `PUT` / `DELETE /subscriptions/{youtubeChannelId}` | Subscribe or save the rules, unsubscribe |
+| `POST /subscriptions` | Subscribe with the default rules and look for videos at once |
+| `PUT` / `DELETE /subscriptions/{youtubeChannelId}` | Save the rules, unsubscribe |
 | `GET /subscriptions/{youtubeChannelId}/hidden-videos` | Hidden videos with their reason |
-| `GET /subscriptions/{youtubeChannelId}/series` | Suggested series |
+| `GET /subscriptions/{youtubeChannelId}/series-suggestions` | Suggested series |
 | `GET /subscriptions/{youtubeChannelId}/matches?text=` | How many of the found videos a series would match |
 
 - The matches are a `GET` on purpose: every successful `POST` makes all open pages reload (ADR 0016).

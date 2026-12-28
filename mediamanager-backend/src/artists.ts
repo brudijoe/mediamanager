@@ -558,7 +558,7 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
             if (!savedChannel) {
                 return null;
             }
-            // A new link can mean another channel.
+            // A new link can mean another channel, and YouTube Music has no videos to subscribe to.
             await deleteUnusedSubscriptions(transaction);
             const memberIds = await saveChannelMembers(transaction, id, input);
             return { ...savedChannel, memberIds };

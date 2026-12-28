@@ -57,7 +57,7 @@ async function saveNewVideos(youtubeChannelId: string): Promise<boolean> {
 }
 
 /** Looks for new videos of one channel; returns whether something changed. */
-async function checkSubscription(subscription: typeof subscriptionsTable.$inferSelect): Promise<boolean> {
+export async function checkSubscription(subscription: typeof subscriptionsTable.$inferSelect): Promise<boolean> {
     const { youtubeChannelId } = subscription;
     let hasChanged = false;
     let hasFailed = false;

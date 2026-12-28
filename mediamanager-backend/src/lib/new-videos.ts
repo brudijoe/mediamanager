@@ -1,0 +1,96 @@
+import { isBefore, subDays } from 'date-fns';
+import { asc, desc, isNull } from 'drizzle-orm';
+import { db } from '../db/index.js';
+import { newVideosTable, subscriptionSeriesTable, subscriptionsTable, videosTable } from '../db/schema.js';
+import { type HiddenReason, type SubscriptionRules, applySubscriptionRules } from './subscription-rules.js';
+import { loadSubscribableChannels } from './subscriptions.js';
+import { getYouTubeThumbnailUrl, getYouTubeVideoId } from './youtube.js';
+
+// A new subscription starts with the last days only, not with a month of videos.
+const DAYS_BEFORE_SUBSCRIBING = 7;
+
+type NewVideo = {
+    youtubeVideoId: string;
+    url: string;
+    title: string;
+    thumbnailUrl: string;
+    publishedAt: Date;
+    durationSeconds: number | null;
+    youtubeChannelId: string;
+    channelName: string;
+    channelImageFile: string | null;
+};
+
+type HiddenVideo = NewVideo & { reason: HiddenReason; seriesName: string | null };
+
+export type SavedSubscription = typeof subscriptionsTable.$inferSelect & Pick<SubscriptionRules, 'series'>;
+
+/** All subscriptions with their series, by the id of the channel. */
+export async function loadSubscriptions(): Promise<Map<string, SavedSubscription>> {
+    const [subscriptions, series] = await Promise.all([
+        db.select().from(subscriptionsTable),
+        db.select().from(subscriptionSeriesTable).orderBy(asc(subscriptionSeriesTable.id)),
+    ]);
+    return new Map(subscriptions.map((subscription) => [subscription.youtubeChannelId, {
+        ...subscription,
+        series: series
+            .filter((entry) => entry.youtubeChannelId === subscription.youtubeChannelId)
+            .map(({ name, action }) => ({ name, action })),
+    }]));
+}
+
+async function loadSavedYouTubeIds(): Promise<Set<string | null>> {
+    const videos = await db.select({ url: videosTable.url }).from(videosTable);
+    return new Set(videos.map((video) => getYouTubeVideoId(video.url)));
+}
+
+/**
+ * The videos the user has not decided about yet (neither saved nor dismissed), newest first,
+ * split by the rules of their channel. The rules are applied here on every read (ADR 0053).
+ */
+export async function loadNewVideos(): Promise<{ shown: NewVideo[]; hidden: HiddenVideo[] }> {
+    const [videos, subscriptions, channels, savedYouTubeIds] = await Promise.all([
+        db.select().from(newVideosTable).where(isNull(newVideosTable.dismissedAt)).orderBy(desc(newVideosTable.publishedAt)),
+        loadSubscriptions(),
+        loadSubscribableChannels(),
+        loadSavedYouTubeIds(),
+    ]);
+    const channelsById = new Map(channels.map((channel) => [channel.youtubeChannelId, channel]));
+
+    const shown: NewVideo[] = [];
+    const hidden: HiddenVideo[] = [];
+    for (const video of videos) {
+        const subscription = subscriptions.get(video.youtubeChannelId);
+        const channel = channelsById.get(video.youtubeChannelId);
+        // Unsubscribed or deleted while this was loading.
+        if (!subscription || !channel) {
+            continue;
+        }
+        if (savedYouTubeIds.has(video.youtubeVideoId)) {
+            continue;
+        }
+        if (isBefore(video.publishedAt, subDays(subscription.createdAt, DAYS_BEFORE_SUBSCRIBING))) {
+            continue;
+        }
+
+        const url = `https://www.youtube.com/watch?v=${video.youtubeVideoId}`;
+        const newVideo: NewVideo = {
+            youtubeVideoId: video.youtubeVideoId,
+            url,
+            title: video.title,
+            thumbnailUrl: getYouTubeThumbnailUrl(url)!,
+            publishedAt: video.publishedAt,
+            durationSeconds: video.durationSeconds,
+            youtubeChannelId: video.youtubeChannelId,
+            channelName: channel.name,
+            channelImageFile: channel.imageFile,
+        };
+        const decision = applySubscriptionRules(video, subscription);
+        if (decision.isShown) {
+            shown.push(newVideo);
+        } else {
+            hidden.push({ ...newVideo, reason: decision.reason, seriesName: decision.seriesName });
+        }
+    }
+    return { shown, hidden };
+}

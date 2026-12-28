@@ -492,6 +492,275 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /new-videos:
+    get:
+      operationId: listNewVideos
+      summary: List the new videos of the subscribed channels
+      description: >
+        What the Overview shows, newest first: without saved and dismissed videos and
+        without those the channel's rules hide (ADR 0053).
+      responses:
+        "200":
+          description: New videos, newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewVideoList"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /new-videos/{youtubeVideoId}/dismissed:
+    put:
+      operationId: dismissNewVideo
+      summary: Take a video out of the new videos for good
+      parameters:
+        - $ref: "#/components/parameters/YouTubeVideoId"
+      responses:
+        "204":
+          description: Video dismissed
+        "404":
+          description: New video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: restoreNewVideo
+      summary: Undo dismissing a video
+      parameters:
+        - $ref: "#/components/parameters/YouTubeVideoId"
+      responses:
+        "204":
+          description: Video is new again
+        "404":
+          description: New video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /subscriptions:
+    get:
+      operationId: listSubscriptions
+      summary: List the saved channels, subscribed or not
+      description: >
+        Channels of artists and of Entertainment whose YouTube id is known, each one once.
+        Channels on YouTube Music are left out.
+      responses:
+        "200":
+          description: Channels sorted by name
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SubscribableChannelList"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: createSubscription
+      summary: Subscribe to a saved channel
+      description: >
+        Starts with the default rules (5 to 50 minutes) and looks for its videos right away. A channel
+        that is already subscribed to keeps its rules.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionInput"
+      responses:
+        "201":
+          description: Subscribed; lastCheckFailed says whether YouTube answered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid channel id
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: This channel is not saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          $ref: "#/components/responses/TooManyYouTubeRequests"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /subscriptions/{youtubeChannelId}:
+    put:
+      operationId: updateSubscription
+      summary: Save which videos of a channel are shown
+      description: >
+        Replaces all rules. They also count for the videos already found.
+      parameters:
+        - $ref: "#/components/parameters/SubscribedChannelId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubscriptionRules"
+      responses:
+        "200":
+          description: Rules saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subscription"
+        "400":
+          description: Invalid rules
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: No subscription of this channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    delete:
+      operationId: deleteSubscription
+      summary: Unsubscribe from a channel; its rules are deleted
+      parameters:
+        - $ref: "#/components/parameters/SubscribedChannelId"
+      responses:
+        "204":
+          description: Unsubscribed
+        "404":
+          description: No subscription of this channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /subscriptions/{youtubeChannelId}/hidden-videos:
+    get:
+      operationId: listHiddenVideos
+      summary: List the videos the channel's rules hide, with the reason
+      parameters:
+        - $ref: "#/components/parameters/SubscribedChannelId"
+      responses:
+        "200":
+          description: Hidden videos, newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HiddenVideoList"
+        "404":
+          description: No subscription of this channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /subscriptions/{youtubeChannelId}/series-suggestions:
+    get:
+      operationId: listSeriesSuggestions
+      summary: Suggest series from the parts of the titles that repeat
+      parameters:
+        - $ref: "#/components/parameters/SubscribedChannelId"
+      responses:
+        "200":
+          description: Up to 10 suggestions, the most frequent first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeriesSuggestionList"
+        "404":
+          description: No subscription of this channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /subscriptions/{youtubeChannelId}/matches:
+    get:
+      operationId: countSeriesMatches
+      summary: Count the found videos a series would match
+      description: >
+        For the preview before a series is saved.
+      parameters:
+        - $ref: "#/components/parameters/SubscribedChannelId"
+        - name: text
+          in: query
+          required: true
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 100
+      responses:
+        "200":
+          description: Number of matching videos
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeriesMatches"
+        "400":
+          description: Missing or too long text
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: No subscription of this channel
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /images/{kind}/{file}:
     get:
       operationId: getStoredImage
@@ -1508,6 +1777,19 @@ components:
       schema:
         type: integer
         minimum: 1
+    SubscribedChannelId:
+      name: youtubeChannelId
+      in: path
+      required: true
+      description: YouTube's own id of the channel ("UC…").
+      schema:
+        type: string
+    YouTubeVideoId:
+      name: youtubeVideoId
+      in: path
+      required: true
+      schema:
+        type: string
   schemas:
     KeywordGroup:
       type: string
@@ -2208,6 +2490,223 @@ components:
         updatedAt:
           type: string
           format: date-time
+    SeriesRule:
+      type: object
+      required:
+        - name
+        - action
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 100
+          description: A text in the title, e.g. "SIGNAL"; upper and lower case do not matter.
+        action:
+          type: string
+          enum: [show, hide]
+          description: Whatever the length. "show" wins when a title names a series of both.
+    SubscriptionRules:
+      type: object
+      required:
+        - series
+        - everythingElse
+        - minSeconds
+        - maxSeconds
+      properties:
+        series:
+          type: array
+          maxItems: 100
+          items:
+            $ref: "#/components/schemas/SeriesRule"
+        everythingElse:
+          type: string
+          enum: [length, show, hide]
+          description: What happens to videos of none of the series; "length" uses the two limits.
+        minSeconds:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Shorter videos are hidden; null = no limit.
+        maxSeconds:
+          type: integer
+          minimum: 1
+          nullable: true
+          description: Longer videos are hidden; null = no limit.
+    Subscription:
+      allOf:
+        - $ref: "#/components/schemas/SubscriptionRules"
+        - type: object
+          required:
+            - hiddenCount
+            - lastCheckedAt
+            - lastCheckFailed
+          properties:
+            hiddenCount:
+              type: integer
+              description: How many of the new videos the rules hide right now.
+            lastCheckedAt:
+              type: string
+              format: date-time
+              nullable: true
+            lastCheckFailed:
+              type: boolean
+              description: YouTube did not answer the last check, so new videos may be missing.
+    SubscriptionInput:
+      type: object
+      required:
+        - youtubeChannelId
+      properties:
+        youtubeChannelId:
+          type: string
+          minLength: 1
+          maxLength: 100
+    SubscribableChannel:
+      type: object
+      required:
+        - youtubeChannelId
+        - name
+        - url
+        - imageFile
+        - artists
+        - subscription
+      properties:
+        youtubeChannelId:
+          type: string
+        name:
+          type: string
+        url:
+          type: string
+          format: uri
+        imageFile:
+          type: string
+          nullable: true
+          description: Channel picture stored on the server, served at /images/{imageFile}.
+        artists:
+          type: array
+          description: Whose channel it is; empty for a channel of Entertainment.
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
+        subscription:
+          nullable: true
+          description: Null when the channel is not subscribed to.
+          allOf:
+            - $ref: "#/components/schemas/Subscription"
+    SubscribableChannelList:
+      type: object
+      required:
+        - channels
+      properties:
+        channels:
+          type: array
+          items:
+            $ref: "#/components/schemas/SubscribableChannel"
+    NewVideo:
+      type: object
+      required:
+        - youtubeVideoId
+        - url
+        - title
+        - thumbnailUrl
+        - publishedAt
+        - durationSeconds
+        - youtubeChannelId
+        - channelName
+        - channelImageFile
+      properties:
+        youtubeVideoId:
+          type: string
+        url:
+          type: string
+          format: uri
+          description: The link POST /videos takes to save the video.
+        title:
+          type: string
+        thumbnailUrl:
+          type: string
+          format: uri
+        publishedAt:
+          type: string
+          format: date-time
+        durationSeconds:
+          type: integer
+          nullable: true
+          description: Null while YouTube does not tell it, e.g. before a premiere.
+        youtubeChannelId:
+          type: string
+        channelName:
+          type: string
+        channelImageFile:
+          type: string
+          nullable: true
+    NewVideoList:
+      type: object
+      required:
+        - videos
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/NewVideo"
+    HiddenVideo:
+      allOf:
+        - $ref: "#/components/schemas/NewVideo"
+        - type: object
+          required:
+            - reason
+            - seriesName
+          properties:
+            reason:
+              type: string
+              enum: [series, not-in-series, too-short, too-long, length-unknown]
+            seriesName:
+              type: string
+              nullable: true
+              description: Which series hides it; null for every other reason.
+    HiddenVideoList:
+      type: object
+      required:
+        - videos
+      properties:
+        videos:
+          type: array
+          items:
+            $ref: "#/components/schemas/HiddenVideo"
+    SeriesSuggestionList:
+      type: object
+      required:
+        - suggestions
+      properties:
+        suggestions:
+          type: array
+          items:
+            type: object
+            required:
+              - name
+              - videoCount
+            properties:
+              name:
+                type: string
+              videoCount:
+                type: integer
+    SeriesMatches:
+      type: object
+      required:
+        - matchCount
+        - videoCount
+      properties:
+        matchCount:
+          type: integer
+        videoCount:
+          type: integer
+          description: All found videos of the channel from the last 30 days.
     VideoList:
       type: object
       required:

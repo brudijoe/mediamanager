@@ -9,6 +9,8 @@ import entertainmentChannels from './entertainment-channels.js';
 import health from './health.js';
 import images from './images.js';
 import keywords from './keywords.js';
+import newVideos from './new-videos.js';
+import subscriptions from './subscriptions.js';
 import system from './system.js';
 import { announceChanges, liveEvents } from './lib/live-updates.js';
 
@@ -66,6 +68,8 @@ app.route('/entertainment-channels', entertainmentChannels);
 app.route('/idols', idols);
 app.route('/images', images);
 app.route('/keywords', keywords);
+app.route('/new-videos', newVideos);
+app.route('/subscriptions', subscriptions);
 app.route('/system', system);
 app.get('/events', liveEvents);
 

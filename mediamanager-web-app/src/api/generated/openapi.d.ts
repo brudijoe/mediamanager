@@ -187,6 +187,143 @@ export interface paths {
         patch: operations["updateEntertainmentChannel"];
         trace?: never;
     };
+    "/new-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the new videos of the subscribed channels
+         * @description What the Overview shows, newest first: without saved and dismissed videos and without those the channel's rules hide (ADR 0053).
+         */
+        get: operations["listNewVideos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/new-videos/{youtubeVideoId}/dismissed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Take a video out of the new videos for good */
+        put: operations["dismissNewVideo"];
+        post?: never;
+        /** Undo dismissing a video */
+        delete: operations["restoreNewVideo"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the saved channels, subscribed or not
+         * @description Channels of artists and of Entertainment whose YouTube id is known, each one once. Channels on YouTube Music are left out.
+         */
+        get: operations["listSubscriptions"];
+        put?: never;
+        /**
+         * Subscribe to a saved channel
+         * @description Starts with the default rules (5 to 50 minutes) and looks for its videos right away. A channel that is already subscribed to keeps its rules.
+         */
+        post: operations["createSubscription"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{youtubeChannelId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save which videos of a channel are shown
+         * @description Replaces all rules. They also count for the videos already found.
+         */
+        put: operations["updateSubscription"];
+        post?: never;
+        /** Unsubscribe from a channel; its rules are deleted */
+        delete: operations["deleteSubscription"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{youtubeChannelId}/hidden-videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List the videos the channel's rules hide, with the reason */
+        get: operations["listHiddenVideos"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{youtubeChannelId}/series-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Suggest series from the parts of the titles that repeat */
+        get: operations["listSeriesSuggestions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/subscriptions/{youtubeChannelId}/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Count the found videos a series would match
+         * @description For the preview before a series is saved.
+         */
+        get: operations["countSeriesMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/images/{kind}/{file}": {
         parameters: {
             query?: never;
@@ -909,6 +1046,97 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        SeriesRule: {
+            /** @description A text in the title, e.g. "SIGNAL"; upper and lower case do not matter. */
+            name: string;
+            /**
+             * @description Whatever the length. "show" wins when a title names a series of both.
+             * @enum {string}
+             */
+            action: "show" | "hide";
+        };
+        SubscriptionRules: {
+            series: components["schemas"]["SeriesRule"][];
+            /**
+             * @description What happens to videos of none of the series; "length" uses the two limits.
+             * @enum {string}
+             */
+            everythingElse: "length" | "show" | "hide";
+            /** @description Shorter videos are hidden; null = no limit. */
+            minSeconds: number | null;
+            /** @description Longer videos are hidden; null = no limit. */
+            maxSeconds: number | null;
+        };
+        Subscription: components["schemas"]["SubscriptionRules"] & {
+            /** @description How many of the new videos the rules hide right now. */
+            hiddenCount: number;
+            /** Format: date-time */
+            lastCheckedAt: string | null;
+            /** @description YouTube did not answer the last check, so new videos may be missing. */
+            lastCheckFailed: boolean;
+        };
+        SubscriptionInput: {
+            youtubeChannelId: string;
+        };
+        SubscribableChannel: {
+            youtubeChannelId: string;
+            name: string;
+            /** Format: uri */
+            url: string;
+            /** @description Channel picture stored on the server, served at /images/{imageFile}. */
+            imageFile: string | null;
+            /** @description Whose channel it is; empty for a channel of Entertainment. */
+            artists: {
+                id: number;
+                name: string;
+            }[];
+            /** @description Null when the channel is not subscribed to. */
+            subscription: components["schemas"]["Subscription"] | null;
+        };
+        SubscribableChannelList: {
+            channels: components["schemas"]["SubscribableChannel"][];
+        };
+        NewVideo: {
+            youtubeVideoId: string;
+            /**
+             * Format: uri
+             * @description The link POST /videos takes to save the video.
+             */
+            url: string;
+            title: string;
+            /** Format: uri */
+            thumbnailUrl: string;
+            /** Format: date-time */
+            publishedAt: string;
+            /** @description Null while YouTube does not tell it, e.g. before a premiere. */
+            durationSeconds: number | null;
+            youtubeChannelId: string;
+            channelName: string;
+            channelImageFile: string | null;
+        };
+        NewVideoList: {
+            videos: components["schemas"]["NewVideo"][];
+        };
+        HiddenVideo: components["schemas"]["NewVideo"] & {
+            /** @enum {string} */
+            reason: "series" | "not-in-series" | "too-short" | "too-long" | "length-unknown";
+            /** @description Which series hides it; null for every other reason. */
+            seriesName: string | null;
+        };
+        HiddenVideoList: {
+            videos: components["schemas"]["HiddenVideo"][];
+        };
+        SeriesSuggestionList: {
+            suggestions: {
+                name: string;
+                videoCount: number;
+            }[];
+        };
+        SeriesMatches: {
+            matchCount: number;
+            /** @description All found videos of the channel from the last 30 days. */
+            videoCount: number;
+        };
         VideoList: {
             videos: components["schemas"]["Video"][];
         };
@@ -1253,6 +1481,9 @@ export interface components {
         AlbumId: number;
         TrackId: number;
         KeywordId: number;
+        /** @description YouTube's own id of the channel ("UC…"). */
+        SubscribedChannelId: string;
+        YouTubeVideoId: string;
     };
     requestBodies: never;
     headers: never;
@@ -1954,6 +2185,419 @@ export interface operations {
                 };
             };
             /** @description YouTube channel not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listNewVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description New videos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewVideoList"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    dismissNewVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                youtubeVideoId: components["parameters"]["YouTubeVideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Video dismissed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description New video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    restoreNewVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                youtubeVideoId: components["parameters"]["YouTubeVideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Video is new again */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description New video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listSubscriptions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Channels sorted by name */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscribableChannelList"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    createSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionInput"];
+            };
+        };
+        responses: {
+            /** @description Subscribed; lastCheckFailed says whether YouTube answered */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            /** @description Invalid channel id */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description This channel is not saved */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            429: components["responses"]["TooManyYouTubeRequests"];
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    updateSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description YouTube's own id of the channel ("UC…"). */
+                youtubeChannelId: components["parameters"]["SubscribedChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubscriptionRules"];
+            };
+        };
+        responses: {
+            /** @description Rules saved */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Subscription"];
+                };
+            };
+            /** @description Invalid rules */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No subscription of this channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    deleteSubscription: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description YouTube's own id of the channel ("UC…"). */
+                youtubeChannelId: components["parameters"]["SubscribedChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Unsubscribed */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No subscription of this channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listHiddenVideos: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description YouTube's own id of the channel ("UC…"). */
+                youtubeChannelId: components["parameters"]["SubscribedChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Hidden videos, newest first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HiddenVideoList"];
+                };
+            };
+            /** @description No subscription of this channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listSeriesSuggestions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description YouTube's own id of the channel ("UC…"). */
+                youtubeChannelId: components["parameters"]["SubscribedChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Up to 10 suggestions, the most frequent first */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesSuggestionList"];
+                };
+            };
+            /** @description No subscription of this channel */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    countSeriesMatches: {
+        parameters: {
+            query: {
+                text: string;
+            };
+            header?: never;
+            path: {
+                /** @description YouTube's own id of the channel ("UC…"). */
+                youtubeChannelId: components["parameters"]["SubscribedChannelId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Number of matching videos */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesMatches"];
+                };
+            };
+            /** @description Missing or too long text */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description No subscription of this channel */
             404: {
                 headers: {
                     [name: string]: unknown;

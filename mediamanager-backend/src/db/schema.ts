@@ -314,7 +314,7 @@ export const subCategoriesTable = pgTable('sub_categories', {
 ]);
 // Channels whose new videos show on the Overview (ADR 0053). The channel itself is in
 // youtubeChannelsTable or entertainmentChannelsTable, so there is no foreign key;
-// deleteUnusedSubscriptions (src/lib/subscriptions.ts) removes those without a saved channel.
+// deleteUnusedSubscriptions (src/lib/subscriptions.ts) removes those whose channel is gone.
 export const subscriptionsTable = pgTable('subscriptions', {
     youtubeChannelId: text('youtube_channel_id').primaryKey(),
     // What happens to videos of no series below: filtered by 'length', all shown or all hidden.
