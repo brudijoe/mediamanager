@@ -137,6 +137,8 @@ describe("Subscriptions layout", () => {
 
         await user.click(bell);
         await screen.findByRole("button", { name: "Edit rules" });
+        // Their request would otherwise arrive after the test.
+        await screen.findByRole("list", { name: "Hidden videos" });
 
         // "Subscribed" is longer than "Subscribe": the bell grows to the left, away from "Edit".
         const after = screen.getByRole("button", { name: "Unsubscribe from tripleS official" }).getBoundingClientRect();
@@ -155,6 +157,8 @@ describe("Subscriptions layout", () => {
         const series = Array.from({ length: 12 }, (_, index) => ({ name: `Series ${index}`, action: index % 2 === 0 ? "show" as const : "hide" as const }));
         renderAt(worker, "/channel", [makeSubscribableChannel({ subscription: makeSubscription({ series }) })]);
         const section = within(await screen.findByRole("region", { name: "Subscription" }));
+        // Their request would otherwise arrive after the test.
+        await section.findByRole("list", { name: "Hidden videos" });
 
         const labels = section.getAllByRole("term").map((label) => label.getBoundingClientRect());
         expect(labels).toHaveLength(4);
@@ -168,7 +172,9 @@ describe("Subscriptions layout", () => {
     test("on a phone a long breadcrumb wraps beside the page's buttons, which show only their icons", async ({ worker }) => {
         await page.viewport(432, 900);
         renderAt(worker, "/channel");
-        const bell = (await screen.findByRole("button", { name: "Unsubscribe from tripleS official" })).getBoundingClientRect();
+        // Their request would otherwise arrive after the test.
+        await screen.findByRole("list", { name: "Hidden videos" });
+        const bell = screen.getByRole("button", { name: "Unsubscribe from tripleS official" }).getBoundingClientRect();
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" }).getBoundingClientRect();
 
         expect(bell.width).toBe(32);
