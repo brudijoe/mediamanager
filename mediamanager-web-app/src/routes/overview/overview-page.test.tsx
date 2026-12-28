@@ -8,6 +8,7 @@ import { queryKeys } from "@/hooks/query-keys";
 import { http } from "@/testing/msw/http";
 import { createNewVideoBackend, makeNewVideo } from "@/testing/msw/new-videos";
 import { createVideoBackend } from "@/testing/msw/videos";
+import { createSubscriptionBackend, makeSubscribableChannel, makeSubscription } from "@/testing/msw/subscriptions";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { OverviewPage } from "./overview-page";
@@ -20,6 +21,7 @@ const nmixx = makeNewVideo({
     publishedAt: "2026-12-25T09:00:00.000Z",
     youtubeChannelId: "UCnmixx",
     channelName: "NMIXX",
+    artists: [{ id: 2, name: "NMIXX" }],
 });
 
 function CurrentSearch() {
@@ -29,7 +31,8 @@ function CurrentSearch() {
 function renderPage(worker: SetupWorker, newVideos: NewVideoDto[], url = "/") {
     const videoBackend = createVideoBackend([]);
     const newVideoBackend = createNewVideoBackend(newVideos, videoBackend);
-    worker.use(...videoBackend.handlers, ...newVideoBackend.handlers);
+    const subscriptionBackend = createSubscriptionBackend([makeSubscribableChannel({ subscription: makeSubscription() })]);
+    worker.use(...videoBackend.handlers, ...newVideoBackend.handlers, ...subscriptionBackend.handlers);
     const result = renderWithQueryClient(
         <MemoryRouter initialEntries={[url]}>
             <OverviewPage />
@@ -40,11 +43,12 @@ function renderPage(worker: SetupWorker, newVideos: NewVideoDto[], url = "/") {
 }
 
 async function findRows() {
-    return within(await screen.findByRole("list", { name: "New videos" })).getAllByRole("listitem");
+    return screen.findAllByRole("listitem");
 }
 
-function heading() {
-    return screen.getByRole("heading", { level: 2 });
+/** The artists with their number of open videos beside the name, e.g. "tripleS2 videos". */
+function groups() {
+    return screen.getAllByRole("heading", { level: 3 }).map((heading) => heading.parentElement?.textContent);
 }
 
 /** Waits until the list is loaded again, which then no longer has a decided video. */
@@ -53,17 +57,46 @@ async function waitForReload(queryClient: ReturnType<typeof renderPage>["queryCl
 }
 
 describe("Overview", () => {
-    test("lists the new videos with their length and channel; the title opens YouTube", async ({ worker }) => {
+    test("leads to the subscriptions", async ({ worker }) => {
+        renderPage(worker, [taipei]);
+        expect(await screen.findByRole("link", { name: "Subscriptions" })).toHaveAttribute("href", "/subscriptions");
+    });
+
+    test("leads to the channels while none is subscribed", async ({ worker }) => {
+        renderPage(worker, []);
+        // Added last, so it answers before the backend.
+        worker.use(...createSubscriptionBackend([makeSubscribableChannel()]).handlers);
+
+        expect(await screen.findByText("No subscriptions yet")).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: "Choose channels" })).toHaveAttribute("href", "/subscriptions");
+    });
+
+    test("lists the new videos with their length and channel, which leads to its rules", async ({ worker }) => {
         renderPage(worker, [taipei, signal]);
 
         const [first, second] = await findRows();
-        expect(heading()).toHaveTextContent("New videos 2");
+        expect(groups()).toEqual(["tripleS2 videos"]);
         expect(first).toHaveTextContent("In Taipei Behind");
         expect(first).toHaveTextContent("18:01");
-        expect(first).toHaveTextContent("tripleS official");
         expect(second).toHaveTextContent("SIGNAL 261222");
-        expect(within(first).getByRole("link")).toHaveAttribute("href", taipei.url);
-        expect(within(first).getByRole("link")).toHaveAttribute("target", "_blank");
+        // The only link: this page only sorts, watching starts on the Videos page.
+        const link = within(first).getByRole("link");
+        expect(link).toHaveTextContent("tripleS official");
+        expect(link).toHaveAttribute("href", "/artists/triples/channels/triples-official");
+    });
+
+    test("leads from each heading to the artist", async ({ worker }) => {
+        renderPage(worker, [
+            taipei,
+            makeNewVideo({ youtubeVideoId: "both", channelName: "Moon", artists: [{ id: 1, name: "tripleS" }, { id: 3, name: "ARTMS" }] }),
+            makeNewVideo({ youtubeVideoId: "show", channelName: "BeHaind", artists: [] }),
+        ]);
+
+        await findRows();
+        expect(groups()).toEqual(["ARTMS, tripleS1 video", "tripleS1 video", "Entertainment1 video"]);
+        const paths = screen.getAllByRole("heading", { level: 3 })
+            .map((heading) => within(heading).getAllByRole("link").map((link) => link.getAttribute("href")));
+        expect(paths).toEqual([["/artists/artms", "/artists/triples"], ["/artists/triples"], ["/entertainment"]]);
     });
 
     test("puts a video into To-Watch with one click; its row stays in place", async ({ worker }) => {
@@ -75,11 +108,55 @@ describe("Overview", () => {
         expect(videoBackend.videos.map((video) => [video.url, video.status])).toEqual([[nmixx.url, "to-watch"]]);
         const rows = await findRows();
         expect(rows).toHaveLength(3);
-        expect(rows[1]).toHaveTextContent("In To-Watch");
-        for (const button of within(rows[1]).getAllByRole("button")) {
-            expect(button).toBeDisabled();
+        expect(rows[0]).toHaveTextContent("In To-Watch");
+        for (const name of [/to To-Watch$/, /to Watching$/, /^Dismiss/]) {
+            expect(within(rows[0]).getByRole("button", { name })).toBeDisabled();
         }
-        expect(heading()).toHaveTextContent("New videos 2");
+        expect(groups()).toEqual(["NMIXX0 videos", "tripleS2 videos"]);
+        expect(screen.getByRole("heading", { level: 2, name: "New videos 2" })).toBeInTheDocument();
+    });
+
+    test("puts a video into Watching with one click", async ({ worker }) => {
+        const { user, videoBackend } = renderPage(worker, [taipei]);
+
+        await user.click(await screen.findByRole("button", { name: "Add In Taipei Behind to Watching" }));
+
+        expect(await screen.findByText("In Watching")).toBeInTheDocument();
+        expect(videoBackend.videos.map((video) => video.status)).toEqual(["watching"]);
+    });
+
+    test("groups the videos by artist, each with the number of open ones", async ({ worker }) => {
+        const fanVideo = makeNewVideo({ youtubeVideoId: "fan12345678", title: "Fan subs", channelName: "Cosmos", youtubeChannelId: "UCfan" });
+        const { user } = renderPage(worker, [taipei, nmixx, fanVideo]);
+
+        const triples = within(await screen.findByRole("list", { name: "New videos of tripleS" }));
+        expect(triples.getAllByRole("listitem")).toHaveLength(2);
+        expect(groups()).toEqual(["NMIXX1 video", "tripleS2 videos"]);
+        expect(screen.getByRole("heading", { level: 2, name: "New videos 3" })).toBeInTheDocument();
+
+        await user.click(triples.getByRole("button", { name: "Dismiss Fan subs" }));
+
+        expect(await screen.findByRole("heading", { level: 2, name: "New videos 2" })).toBeInTheDocument();
+        expect(groups()).toEqual(["NMIXX1 video", "tripleS1 video"]);
+        expect(triples.getAllByRole("listitem")).toHaveLength(2);
+    });
+
+    test("shows the subtitles like in To-Watch, and looks for them again", async ({ worker }) => {
+        const { user } = renderPage(worker, [
+            makeNewVideo({ youtubeVideoId: "a", englishSubtitles: true }),
+            makeNewVideo({ youtubeVideoId: "b", englishSubtitles: false, refreshRemainingMs: 120_000 }),
+            makeNewVideo({ youtubeVideoId: "c", englishSubtitles: null, subtitleCheckFailed: true }),
+            makeNewVideo({ youtubeVideoId: "d", englishSubtitles: null, subtitlesNeeded: false }),
+        ]);
+
+        const [available, missing, failed, notNeeded] = await findRows();
+        expect(within(available).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
+        expect(within(missing).getByRole("button", { name: /^No English subtitles found\. .* available in 0/ })).toBeDisabled();
+        expect(within(notNeeded).getByRole("button", { name: /^No subtitles needed/ })).toBeInTheDocument();
+
+        await user.click(within(failed).getByRole("button", { name: "Subtitle check unavailable. Refresh subtitles" }));
+
+        expect(await within(failed).findByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
     });
 
     test("dismisses a video and brings it back with undo", async ({ worker }) => {
@@ -97,8 +174,11 @@ describe("Overview", () => {
 
         await waitFor(() => expect(screen.getByRole("button", { name: "Dismiss In Taipei Behind" })).toBeEnabled());
         expect(newVideoBackend.dismissedIds.size).toBe(0);
-        expect(await findRows()).toHaveLength(2);
-        expect(heading()).toHaveTextContent("New videos 2");
+        const rows = await findRows();
+        expect(rows).toHaveLength(2);
+        expect(groups()).toEqual(["tripleS2 videos"]);
+        // "Undo" had the focus; it stays in the row instead of going back to the top of the page.
+        expect(rows[0].contains(document.activeElement)).toBe(true);
     });
 
     test("shows an error in the row when adding fails and lets the user try again", async ({ worker }) => {
@@ -111,13 +191,13 @@ describe("Overview", () => {
         expect(screen.getByRole("button", { name: "Add In Taipei Behind to To-Watch" })).toBeEnabled();
     });
 
-    test("counts a video that was saved in the meantime as added", async ({ worker }) => {
+    test("says that a video was saved in the meantime", async ({ worker }) => {
         const { user } = renderPage(worker, [taipei]);
         worker.use(http.post("/videos", ({ response }) => response(409).json({ error: "This video has already been added.", videoId: 7 })));
 
         await user.click(await screen.findByRole("button", { name: "Add In Taipei Behind to To-Watch" }));
 
-        expect(await screen.findByText("In To-Watch")).toBeInTheDocument();
+        expect(await screen.findByText("Already saved")).toBeInTheDocument();
         expect(screen.queryByRole("alert")).not.toBeInTheDocument();
     });
 
@@ -129,7 +209,7 @@ describe("Overview", () => {
 
         await waitFor(async () => expect(await findRows()).toHaveLength(1));
         expect((await findRows())[0]).toHaveTextContent("PICK NMIXX");
-        expect(heading()).toHaveTextContent("New videos 1");
+        expect(groups()).toEqual(["NMIXX1 video"]);
         expect(screen.getByRole("status", { name: "URL" }).textContent).toBe("?channel=UCnmixx");
     });
 
@@ -147,7 +227,7 @@ describe("Overview", () => {
     });
 
     test("shows a placeholder while loading", async ({ worker }) => {
-        worker.use(http.get("/new-videos", () => delay("infinite")));
+        worker.use(...createSubscriptionBackend([]).handlers, http.get("/new-videos", () => delay("infinite")));
         renderWithQueryClient(<MemoryRouter><OverviewPage /></MemoryRouter>);
 
         expect(await screen.findByRole("status", { name: "Loading new videos" })).toBeInTheDocument();

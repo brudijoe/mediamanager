@@ -8,6 +8,7 @@ export const queryKeys = {
     keywords: ["keywords"],
     newVideos: ["new-videos"],
     relatedSuggestions: ["related-suggestions"],
+    subscriptions: ["subscriptions"],
     system: ["system"],
     entertainmentChannels: ["entertainment-channels"],
     videos: ["videos"],

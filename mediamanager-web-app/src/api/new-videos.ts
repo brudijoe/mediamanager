@@ -16,6 +16,14 @@ export async function dismissNewVideo(youtubeVideoId: string): Promise<void> {
     );
 }
 
+/** Looks for English subtitles again. */
+export async function refreshNewVideo(youtubeVideoId: string): Promise<void> {
+    await request(
+        api.POST("/new-videos/{youtubeVideoId}/refresh", { params: { path: { youtubeVideoId } } }),
+        "Failed to refresh the video",
+    );
+}
+
 /** Undoes `dismissNewVideo`. */
 export async function restoreNewVideo(youtubeVideoId: string): Promise<void> {
     await request(

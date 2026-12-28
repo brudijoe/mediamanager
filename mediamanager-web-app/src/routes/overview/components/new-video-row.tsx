@@ -1,152 +1,139 @@
-import { Plus, X } from "lucide-react";
+import { useRef } from "react";
+import { Ban } from "lucide-react";
 import { cn } from "cn";
-import { AlreadyAddedError } from "@/api/api-error";
 import type { NewVideoDto } from "@/api/new-videos";
 import { MetaLine } from "@/components/common/meta-line";
+import { NameLink } from "@/components/common/name-link";
 import { roundedRowClassName } from "@/components/common/rounded-rows";
+import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { UndoIconButton } from "@/components/common/undo-icon-button";
+import { WrappingBadge } from "@/components/common/wrapping-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { useDismissNewVideo, useRestoreNewVideo } from "@/hooks/useNewVideos";
-import { useCreateVideo } from "@/hooks/useVideos";
+import { useRefreshNewVideo } from "@/hooks/useNewVideos";
 import { formatAge } from "@/lib/format-date";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { VideoThumbnail } from "@/routes/artists/components/videos/video-thumbnail";
-
-/** What the user did with a video since the page was opened. */
-export type Decision = "added" | "dismissed";
+import type { Decision } from "../use-decisions";
+import { STATUSES, useSortVideo } from "../use-sort-video";
 
 type NewVideoRowProps = {
     video: NewVideoDto;
-    /** When the list was loaded, in milliseconds; the age is counted up to then. */
+    /** When the list was loaded, in milliseconds: the age and the countdown of the subtitle check go by it. */
     fetchedAt: number;
+    /** URL of the channel's page with its rules. Left out on that page itself, which already names the channel. */
+    channelPath?: string;
+    /** Why the rules hide the video. A hidden one needs no "Dismiss". */
+    hiddenReason?: string;
     /** Null while the user has not decided. */
     decision: Decision | null;
-    onDecisionChange: (video: NewVideoDto, decision: Decision | null) => void;
+    onDecisionChange: (decision: Decision | null) => void;
 };
 
 /**
- * One new video: a click opens it on YouTube, plus puts it into To-Watch, X takes it out for good.
- * The row stays after either, so the next one does not slide under the mouse, where a double click
- * would hit it.
+ * A new video as a row like those of an artist's videos, with its controls at the right, on phones below.
+ * Nothing here opens the video: the Overview only sorts, watching starts on the Videos page, which knows
+ * the status and the position.
  */
-export function NewVideoRow({ video, fetchedAt, decision, onDecisionChange }: NewVideoRowProps) {
-    const addMutation = useCreateVideo();
-    const dismissMutation = useDismissNewVideo();
-    const restoreMutation = useRestoreNewVideo();
+export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decision, onDecisionChange }: NewVideoRowProps) {
+    const row = useRef<HTMLLIElement>(null);
+    const refreshMutation = useRefreshNewVideo();
+    const { add, dismiss, undoDismiss, decisionText, error } = useSortVideo({ video, decision, onDecisionChange: changeDecision });
+    const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
+    const isDecided = decision !== null;
+    const isDismissed = decision === "dismissed";
 
-    function add() {
-        dismissMutation.reset();
-        // At once, not when it is saved: the reloaded list no longer has the video, and the row would go.
-        onDecisionChange(video, "added");
-        addMutation.mutate({ url: video.url }, {
-            onError: (error) => {
-                // Saved in the meantime, e.g. by the extension: it is where the user wants it.
-                if (!(error instanceof AlreadyAddedError)) {
-                    onDecisionChange(video, null);
-                }
-            },
-        });
-    }
-
-    function dismiss() {
-        addMutation.reset();
-        restoreMutation.reset();
-        onDecisionChange(video, "dismissed");
-        dismissMutation.mutate(video.youtubeVideoId, {
-            onError: () => onDecisionChange(video, null),
-        });
-    }
-
-    function undo() {
-        // Not `disabled`: the button has the focus, which would get lost while the video is dismissed.
-        if (dismissMutation.isPending || restoreMutation.isPending) {
-            return;
+    function changeDecision(nextDecision: Decision | null) {
+        if (isDismissed) {
+            // "Undo" goes away with the focus. The row takes it, where Enter does nothing.
+            row.current?.focus();
         }
-        restoreMutation.mutate(video.youtubeVideoId, {
-            onSuccess: () => onDecisionChange(video, null),
-        });
+        onDecisionChange(nextDecision);
     }
-
-    let decisionText: string | null = null;
-    if (decision === "dismissed") {
-        decisionText = "Dismissed";
-    } else if (decision === "added") {
-        decisionText = addMutation.isPending ? "Adding…" : "In To-Watch";
-    }
-
-    // Adding failed only when the row is open again (see add).
-    const addError = decision === null ? addMutation.error : null;
-    const error = addError ?? dismissMutation.error ?? restoreMutation.error;
 
     return (
-        <li className={cn(roundedRowClassName, "p-2 transition-colors hover:bg-muted/50")}>
-            {/* On the smallest phones the buttons wrap below the text (min-w-64). */}
-            <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
-                <a
-                    href={video.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={cn(
-                        "flex min-w-64 flex-1 items-center gap-3 rounded-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                        decision && "opacity-50",
-                    )}
-                >
-                    <VideoThumbnail url={video.thumbnailUrl} title={video.title} className="w-24 sm:w-32" />
-                    <span className="min-w-0 flex-1">
-                        <span className={cn("block font-semibold leading-snug break-words", decision === "dismissed" && "line-through")}>
+        <li ref={row} tabIndex={-1} className={cn(roundedRowClassName, "p-2 outline-none transition-colors hover:bg-muted/50")}>
+            <div className="flex flex-col gap-x-3 gap-y-1 sm:flex-row sm:items-center">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <VideoThumbnail url={video.thumbnailUrl} title={video.title} className={cn("w-20", isDecided && "opacity-50")} />
+                    <div className="min-w-0 flex-1">
+                        <p className={cn("font-semibold leading-snug [overflow-wrap:anywhere]", isDecided && "opacity-50", isDismissed && "line-through")}>
                             {video.title}
-                        </span>
-                        {/* Both share one grid cell: the info line keeps its room, or a shorter or longer
-                            text would move the rows below. */}
-                        <span className="mt-1 grid">
-                            <span className={cn("col-start-1 row-start-1", decisionText && "invisible")}>
+                        </p>
+                        {/* Both share one grid cell: the info line keeps its room, so the row keeps its height. */}
+                        <div className="mt-1 grid grid-cols-1">
+                            <div className={cn("col-start-1 row-start-1", decisionText && "invisible")}>
                                 <MetaLine
                                     items={[
+                                        hiddenReason && <WrappingBadge variant="secondary">{hiddenReason}</WrappingBadge>,
                                         video.durationSeconds !== null && formatYouTubeTimestamp(video.durationSeconds),
                                         formatAge(new Date(video.publishedAt), new Date(fetchedAt)),
-                                        video.channelName,
+                                        channelPath && <NameLink to={channelPath}>{video.channelName}</NameLink>,
                                     ]}
                                 />
-                            </span>
-                            {decisionText && (
-                                <span className="col-start-1 row-start-1"><MetaLine items={[decisionText]} /></span>
-                            )}
-                        </span>
-                    </span>
-                </a>
-                <div className="flex shrink-0 gap-2">
-                    {decision === "dismissed" ? (
-                        <UndoIconButton label={`Undo dismissing ${video.title}`} title="Undo" autoFocus onClick={undo} />
-                    ) : (
+                            </div>
+                            {decisionText && <Badge variant="secondary" className="col-start-1 row-start-1">{decisionText}</Badge>}
+                        </div>
+                    </div>
+                </div>
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                    {STATUSES.map(({ status, label }) => (
                         <Button
+                            key={status}
                             type="button"
                             variant="outline"
-                            size="icon-sm"
-                            aria-label={`Add ${video.title} to To-Watch`}
-                            title="Add to To-Watch"
-                            disabled={decision !== null}
-                            onClick={add}
+                            size="sm"
+                            aria-label={`Add ${video.title} to ${label}`}
+                            title={`Add to ${label}`}
+                            disabled={isDecided}
+                            onClick={() => add(status)}
                         >
-                            <Plus aria-hidden="true" />
+                            {label}
+                        </Button>
+                    ))}
+                    {/* "Undo" takes the place of the subtitles, so no other control moves. */}
+                    <div className="grid items-center justify-items-end">
+                        {/* Without the button's transition, which would let it shine through "Undo" for a moment. */}
+                        <div className={cn("col-start-1 row-start-1", isDecided && "invisible *:transition-none")}>
+                            <SubtitlePill
+                                key={refreshAvailableAt}
+                                englishSubtitles={video.englishSubtitles}
+                                subtitleCheckFailed={video.subtitleCheckFailed}
+                                subtitlesNeeded={video.subtitlesNeeded}
+                                isRefreshing={refreshMutation.isPending}
+                                refreshAvailableAt={refreshAvailableAt}
+                                onRefresh={() => refreshMutation.mutate(video.youtubeVideoId)}
+                            />
+                        </div>
+                        {isDismissed && (
+                            <UndoIconButton
+                                label={`Undo dismissing ${video.title}`}
+                                title="Undo"
+                                className="col-start-1 row-start-1"
+                                autoFocus
+                                onClick={undoDismiss}
+                            />
+                        )}
+                    </div>
+                    {hiddenReason === undefined && (
+                        // It stays in its place, disabled, so a double click does not hit "Undo".
+                        <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground"
+                            aria-label={`Dismiss ${video.title}`}
+                            title="Dismiss"
+                            disabled={isDecided}
+                            onClick={dismiss}
+                        >
+                            <Ban aria-hidden="true" />
                         </Button>
                     )}
-                    {/* Stays in its place, disabled, so a double click does not hit "Undo". */}
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        className="text-muted-foreground"
-                        aria-label={`Dismiss ${video.title}`}
-                        title="Dismiss"
-                        disabled={decision !== null}
-                        onClick={dismiss}
-                    >
-                        <X aria-hidden="true" />
-                    </Button>
                 </div>
             </div>
-            <FieldError className="mt-2">{error?.message}</FieldError>
+            <FieldError className="mt-1">{error?.message ?? refreshMutation.error?.message}</FieldError>
         </li>
     );
 }

@@ -31,10 +31,11 @@ function invalidateVideosAndKeywords(queryClient: QueryClient) {
     ]);
 }
 
-function invalidateVideosAndNewVideos(queryClient: QueryClient) {
+// A saved video is neither new nor hidden by the rules of its channel (ADR 0053).
+function invalidateNewAndHiddenVideos(queryClient: QueryClient) {
     return Promise.all([
-        queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
     ]);
 }
 
@@ -53,8 +54,10 @@ export function useCreateVideo() {
 
     return useMutation({
         mutationFn: createVideo,
-        // A saved video is no longer a new one.
-        onSettled: () => invalidateVideosAndNewVideos(queryClient),
+        onSettled: () => Promise.all([
+            queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+            invalidateNewAndHiddenVideos(queryClient),
+        ]),
     });
 }
 
@@ -66,7 +69,7 @@ export function useDeleteVideo() {
         onSuccess: () => Promise.all([
             invalidateVideosKeywordsAndRatings(queryClient),
             // One of the last 30 days is new again.
-            queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
+            invalidateNewAndHiddenVideos(queryClient),
         ]),
     });
 }

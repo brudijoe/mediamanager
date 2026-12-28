@@ -1,4 +1,5 @@
 import { api, request, unwrap } from "@/api/client";
+import type { components } from "@/api/generated/openapi";
 import type {
     HighlightInput,
     VideoDetailsInput,
@@ -11,7 +12,8 @@ export async function fetchVideos(): Promise<VideoDto[]> {
     return result.videos;
 }
 
-export function createVideo(input: { url: string }): Promise<VideoDto> {
+/** Without a status the link decides: one with a position is being watched already. */
+export function createVideo(input: components["schemas"]["CreateVideoRequest"]): Promise<VideoDto> {
     return request(api.POST("/videos", { body: input }), "Failed to save video");
 }
 

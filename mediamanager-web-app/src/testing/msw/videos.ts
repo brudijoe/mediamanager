@@ -23,12 +23,12 @@ export function createVideoBackend(initialVideos: VideoDto[]) {
         http.get("/videos", ({ response }) => response(200).json({ videos: videos.map(withSeenValues) })),
 
         http.post("/videos", async ({ request, response }) => {
-            const { url } = await request.json();
+            const { url, status } = await request.json();
             const video: VideoDto = {
                 ...testVideo,
                 id: Math.max(0, ...videos.map((item) => item.id)) + 1,
                 url,
-                status: "to-watch",
+                status: status ?? "to-watch",
             };
             videos = [...videos, video];
             return response(201).json(video);

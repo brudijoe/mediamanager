@@ -22,6 +22,7 @@ import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { http } from "@/testing/msw/http";
 import { createNewVideoBackend, makeNewVideo } from "@/testing/msw/new-videos";
+import { createSubscriptionBackend } from "@/testing/msw/subscriptions";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -33,6 +34,7 @@ function startBackend(worker: SetupWorker) {
         ...createArtistBackend([makeArtist({ id: 1, name: "tripleS", members: [makeMember({ id: 1, name: "ChaeYeon" })] })]).handlers,
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
         ...createNewVideoBackend([makeNewVideo({ title: "New video" }), makeNewVideo({ youtubeVideoId: "second", youtubeChannelId: "UCother" })]).handlers,
+        ...createSubscriptionBackend([]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
         ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,
         ...createKeywordBackend([makeKeyword({ id: 1, name: "funny", groups: ["artists"], videoCount: 1, highlightCount: 0 })]).handlers,

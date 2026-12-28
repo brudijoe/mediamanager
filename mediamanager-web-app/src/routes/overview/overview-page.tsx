@@ -1,15 +1,22 @@
-import { useState } from "react";
-import { Video } from "lucide-react";
+import { Bell, Video } from "lucide-react";
+import { Link } from "react-router";
+import { cn } from "cn";
 import type { NewVideoDto } from "@/api/new-videos";
 import { EmptyState } from "@/components/common/empty-state";
-import { RowList } from "@/components/common/row-list";
+import { RowListCard } from "@/components/common/row-list";
 import { StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
-import { Card } from "@/components/ui/card";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNewVideos } from "@/hooks/useNewVideos";
+import { useSubscribableChannels } from "@/hooks/useSubscriptions";
+import { subscribedChannelPath } from "@/lib/channel-segment";
+import { countLabel } from "@/lib/count-label";
 import { useUrlParams } from "@/routes/artists/components/url-params";
+import { GroupTitle } from "./components/group-title";
 import { NewVideoFilters } from "./components/new-video-filters";
-import { NewVideoRow, type Decision } from "./components/new-video-row";
+import { NewVideoRow } from "./components/new-video-row";
+import { useDecisions } from "./use-decisions";
+import { groupByArtist } from "./video-groups";
 
 /** The channels of the videos, each one once, by name. */
 function channelsOf(videos: NewVideoDto[]) {
@@ -19,23 +26,20 @@ function channelsOf(videos: NewVideoDto[]) {
         .sort((first, second) => first.name.localeCompare(second.name));
 }
 
-function NewVideosSkeleton() {
+/** Nothing new, or nothing subscribed yet: then it leads to the channels. */
+function NoNewVideos() {
+    const { data: channels, isPending } = useSubscribableChannels();
+
+    if (isPending) {
+        return <Skeleton role="status" aria-label="Loading subscriptions" className="h-48 rounded-xl" />;
+    }
+    if (channels?.some((channel) => channel.subscription !== null)) {
+        return <EmptyState icon={Video} color="videos" title="No new videos" />;
+    }
     return (
-        <div role="status" aria-label="Loading new videos">
-            <StatusSectionSkeleton>
-                <Card className="gap-0 p-2">
-                    {[1, 2, 3].map((row) => (
-                        <div key={row} className="flex items-center gap-3 p-2">
-                            <Skeleton className="aspect-video w-24 shrink-0 sm:w-32" />
-                            <div className="flex-1 space-y-2">
-                                <Skeleton className="h-5 w-3/4" />
-                                <Skeleton className="h-4 w-1/2" />
-                            </div>
-                        </div>
-                    ))}
-                </Card>
-            </StatusSectionSkeleton>
-        </div>
+        <EmptyState icon={Bell} color="channels" title="No subscriptions yet">
+            <Link to="/subscriptions" className={buttonVariants()}>Choose channels</Link>
+        </EmptyState>
     );
 }
 
@@ -43,25 +47,15 @@ function NewVideos() {
     const { data: newVideos = [], dataUpdatedAt, isPending } = useNewVideos();
     // In the URL, so "Back" keeps it, like the filters of the other pages.
     const { searchParams, setParam } = useUrlParams();
-    // The backend no longer sends these videos. Their rows stay until the page is left.
-    const [decided, setDecided] = useState<Array<{ video: NewVideoDto; decision: Decision }>>([]);
+    const { videos, decisions, changeDecision } = useDecisions(newVideos);
 
     if (isPending) {
-        return <NewVideosSkeleton />;
+        return (
+            <div role="status" aria-label="Loading new videos">
+                <StatusSectionSkeleton><Skeleton className="h-40 rounded-xl" /></StatusSectionSkeleton>
+            </div>
+        );
     }
-
-    function changeDecision(video: NewVideoDto, decision: Decision | null) {
-        setDecided((current) => {
-            const others = current.filter((item) => item.video.youtubeVideoId !== video.youtubeVideoId);
-            return decision === null ? others : [...others, { video, decision }];
-        });
-    }
-
-    const decisions = new Map(decided.map((item) => [item.video.youtubeVideoId, item.decision]));
-    const openVideos = newVideos.filter((video) => !decisions.has(video.youtubeVideoId));
-    // Newest first, as the backend sends them, so a decided video keeps its place.
-    const videos = [...openVideos, ...decided.map((item) => item.video)]
-        .sort((first, second) => second.publishedAt.localeCompare(first.publishedAt));
 
     const channels = channelsOf(videos);
     // An old link may name a channel without new videos; the menu could not switch it off.
@@ -71,34 +65,47 @@ function NewVideos() {
         return channelId === null || video.youtubeChannelId === channelId;
     }
 
-    let content = <EmptyState icon={Video} color="videos" title="No new videos" />;
-    if (videos.length > 0) {
-        content = (
-            <Card className="p-2">
-                <RowList label="New videos">
-                    {videos.filter(matchesChannel).map((video) => (
+    function countOpen(countedVideos: NewVideoDto[]) {
+        return countedVideos.filter((video) => !decisions.has(video.youtubeVideoId)).length;
+    }
+
+    const shownVideos = videos.filter(matchesChannel);
+
+    const action = (
+        <Link to="/subscriptions" title="Subscriptions" className={cn(buttonVariants({ variant: "outline" }), "w-8 px-0 sm:w-auto sm:px-2.5")}>
+            <Bell aria-hidden="true" />
+            {/* Only the bell on phones, like AddButton: the text would wrap below the heading. */}
+            <span className="sr-only sm:not-sr-only">Subscriptions</span>
+        </Link>
+    );
+
+    const filters = channels.length > 1 && (
+        <NewVideoFilters channels={channels} channelId={channelId} onChannelChange={(next) => setParam("channel", next)} />
+    );
+
+    return (
+        <StatusSection title="New videos" count={countOpen(shownVideos)} action={action} filters={filters}>
+            {videos.length === 0 && <NoNewVideos />}
+            {groupByArtist(shownVideos).map((group) => (
+                <RowListCard
+                    key={group.key}
+                    title={<GroupTitle group={group} />}
+                    meta={countLabel(countOpen(group.videos), "video", "videos")}
+                    label={`New videos of ${group.name}`}
+                >
+                    {group.videos.map((video) => (
                         <NewVideoRow
                             key={video.youtubeVideoId}
                             video={video}
                             fetchedAt={dataUpdatedAt}
+                            // Its subscription is the same at each of its artists.
+                            channelPath={subscribedChannelPath(video.channelName, video.artists[0]?.name)}
                             decision={decisions.get(video.youtubeVideoId) ?? null}
-                            onDecisionChange={changeDecision}
+                            onDecisionChange={(decision) => changeDecision(video, decision)}
                         />
                     ))}
-                </RowList>
-            </Card>
-        );
-    }
-
-    return (
-        <StatusSection
-            title="New videos"
-            count={openVideos.filter(matchesChannel).length}
-            filters={channels.length > 1 && (
-                <NewVideoFilters channels={channels} channelId={channelId} onChannelChange={(next) => setParam("channel", next)} />
-            )}
-        >
-            {content}
+                </RowListCard>
+            ))}
         </StatusSection>
     );
 }

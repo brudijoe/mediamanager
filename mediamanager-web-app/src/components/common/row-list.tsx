@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { cn } from "cn";
 import { MetaLine } from "@/components/common/meta-line";
 import { roundedRowClassName } from "@/components/common/rounded-rows";
+import { Card } from "@/components/ui/card";
 
 type RowListProps = {
     /** Names the list for screen readers, e.g. "tripleS videos from 2026". */
@@ -32,6 +33,32 @@ export function FramedRows({ label, children }: RowListProps) {
     );
 }
 
+type TitledRowListProps = RowListProps & {
+    /** What or whose rows these are, e.g. an artist's name as a `NameLink`. */
+    title: ReactNode;
+    /** Short info beside the title, e.g. "4 channels". */
+    meta?: ReactNode;
+};
+
+/** Rows with a small heading above them, for a part of a card, e.g. the hidden videos below a channel's rules. */
+export function TitledRowList({ title, meta, label, children }: TitledRowListProps) {
+    return (
+        <div className="space-y-1">
+            {/* 8px of its own, like the rows, so the title lines up with the pictures. */}
+            <div className="flex flex-wrap items-baseline gap-x-2 px-2 pt-1">
+                <h3 className="min-w-0 text-lg font-semibold break-words">{title}</h3>
+                {meta && <span className="text-muted-foreground">{meta}</span>}
+            </div>
+            <RowList label={label}>{children}</RowList>
+        </div>
+    );
+}
+
+/** A card of its own with such rows, e.g. an artist with its channels or new videos. */
+export function RowListCard(props: TitledRowListProps) {
+    return <Card className="p-2"><TitledRowList {...props} /></Card>;
+}
+
 type LinkRowProps = {
     to: string;
     /** Thumbnail or cover on the left. */
@@ -41,15 +68,20 @@ type LinkRowProps = {
     meta: Array<ReactNode | null | false>;
     /** Short text at the right edge, only on a wide screen, where that side is empty. */
     note?: ReactNode;
+    /** An icon button at the right edge, e.g. the bell of a channel; the rest of the row stays the link. */
+    action?: ReactNode;
 };
 
 /** One row that opens a page as a whole: picture, title and a short info line. */
-export function LinkRow({ to, picture, title, meta, note }: LinkRowProps) {
+export function LinkRow({ to, picture, title, meta, note, action }: LinkRowProps) {
     return (
-        <li className={cn(roundedRowClassName, "has-[+[data-framed]]:border-b-0")}>
+        <li className={cn(roundedRowClassName, "relative has-[+[data-framed]]:border-b-0")}>
             <Link
                 to={to}
-                className="flex items-center gap-3 rounded-[inherit] p-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50"
+                className={cn(
+                    "flex items-center gap-3 rounded-[inherit] p-2 outline-none transition-colors hover:bg-muted/50 focus-visible:ring-3 focus-visible:ring-ring/50",
+                    action && "pr-12",
+                )}
             >
                 {picture}
                 <span className="min-w-0 flex-1">
@@ -59,6 +91,8 @@ export function LinkRow({ to, picture, title, meta, note }: LinkRowProps) {
                 </span>
                 {note && <span className="hidden shrink-0 self-start text-muted-foreground lg:block">{note}</span>}
             </Link>
+            {/* Above the link, not inside it: a button in a link would be two controls in one. */}
+            {action && <div className="absolute top-1/2 right-2 -translate-y-1/2">{action}</div>}
         </li>
     );
 }
