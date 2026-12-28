@@ -28,12 +28,12 @@ describe("Header", () => {
         expect(labels).toEqual(["Videos", "Music", "Artists", "Entertainment"]);
     });
 
-    it("links the logo to the videos page", () => {
+    it("links the logo to the Overview", () => {
         renderHeader();
 
         expect(screen.getByRole("link", { name: "Mediamanager home" })).toHaveAttribute(
             "href",
-            "/videos",
+            "/",
         );
     });
 

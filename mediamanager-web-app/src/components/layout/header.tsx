@@ -62,7 +62,7 @@ export function Header() {
         )}
       >
         <Link
-          to="/videos"
+          to="/"
           className="flex items-center gap-2 font-semibold"
           aria-label="Mediamanager home"
         >

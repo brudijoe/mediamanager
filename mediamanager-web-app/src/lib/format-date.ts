@@ -1,4 +1,4 @@
-import { format, parse } from "date-fns";
+import { format, formatDistanceStrict, parse } from "date-fns";
 
 // Dates from the backend have no time ("2026-06-01"). They are read as local midnight and
 // written back in local time, so the day stays the same in every time zone.
@@ -26,4 +26,9 @@ export function formatGermanDay(timestamp: string): string {
 /** A local Date → "2026-11-25". toISOString() would use UTC and could shift the day. */
 export function toIsoDate(date: Date): string {
     return format(date, "yyyy-MM-dd");
+}
+
+/** "30 seconds ago", "3 hours ago", "2 days ago": whole units, rounded down, so "2 days" means at least 48 hours. */
+export function formatAge(date: Date, now: Date): string {
+    return formatDistanceStrict(date, now, { addSuffix: true, roundingMethod: "floor" });
 }

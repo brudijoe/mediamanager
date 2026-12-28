@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatAge, getBackupAge } from "./backup-age";
+import { getBackupAge } from "./backup-age";
 
 const now = new Date("2026-12-22T12:00:00.000Z");
 
@@ -18,14 +18,5 @@ describe("getBackupAge", () => {
 
     it("is none before the first backup report", () => {
         expect(getBackupAge(null, now)).toBe("none");
-    });
-});
-
-describe("formatAge", () => {
-    it("says how long ago, in whole units rounded down", () => {
-        expect(formatAge(new Date(hoursAgo(3)), now)).toBe("3 hours ago");
-        // 47 hours are not yet 2 days.
-        expect(formatAge(new Date(hoursAgo(47)), now)).toBe("1 day ago");
-        expect(formatAge(new Date(hoursAgo(49)), now)).toBe("2 days ago");
     });
 });

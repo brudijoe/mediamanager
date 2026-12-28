@@ -6,6 +6,7 @@ export const queryKeys = {
     discography: ["discography"],
     health: ["health"],
     keywords: ["keywords"],
+    newVideos: ["new-videos"],
     relatedSuggestions: ["related-suggestions"],
     system: ["system"],
     entertainmentChannels: ["entertainment-channels"],

@@ -14,7 +14,8 @@ import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { useHealth } from "@/hooks/useHealth"
 import { getHealthBackupAge, getSystemState, isHealthChecking, systemStateTitles, type Health, type SystemState } from "@/hooks/useSystemState"
-import { backupAgeClassNames, formatAge } from "@/lib/backup-age"
+import { backupAgeClassNames } from "@/lib/backup-age"
+import { formatAge } from "@/lib/format-date"
 import { cn } from "cn"
 
 // A local health check answers in a few milliseconds. Without a minimum the

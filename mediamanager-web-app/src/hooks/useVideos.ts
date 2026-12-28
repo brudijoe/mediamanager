@@ -31,6 +31,13 @@ function invalidateVideosAndKeywords(queryClient: QueryClient) {
     ]);
 }
 
+function invalidateVideosAndNewVideos(queryClient: QueryClient) {
+    return Promise.all([
+        queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
+    ]);
+}
+
 export function useVideos() {
     return useQuery({
         queryKey: queryKeys.videos,
@@ -46,7 +53,8 @@ export function useCreateVideo() {
 
     return useMutation({
         mutationFn: createVideo,
-        onSettled: () => queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+        // A saved video is no longer a new one.
+        onSettled: () => invalidateVideosAndNewVideos(queryClient),
     });
 }
 
@@ -55,7 +63,11 @@ export function useDeleteVideo() {
 
     return useMutation({
         mutationFn: deleteVideo,
-        onSuccess: () => invalidateVideosKeywordsAndRatings(queryClient),
+        onSuccess: () => Promise.all([
+            invalidateVideosKeywordsAndRatings(queryClient),
+            // One of the last 30 days is new again.
+            queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
+        ]),
     });
 }
 

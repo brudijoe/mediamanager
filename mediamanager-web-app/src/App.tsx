@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router";
 import { RootLayout } from "@/components/layout/root-layout";
+import { OverviewPage } from "@/routes/overview/overview-page";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { OldKeywordRedirect } from "@/routes/tags/old-keyword-redirect";
 import { TagGroupPage } from "@/routes/tags/tag-group-page";
@@ -43,7 +44,7 @@ function App() {
   return (
     <Routes>
       <Route element={<RootLayout />}>
-        <Route index element={<Navigate to="/videos" replace />} />
+        <Route index element={<OverviewPage />} />
         <Route path="videos" element={<VideosPage />} />
         <Route path="tags" element={<TagsPage />} />
         <Route path="tags/:group" element={<TagGroupPage />} />

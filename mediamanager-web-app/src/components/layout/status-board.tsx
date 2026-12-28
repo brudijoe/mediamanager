@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Toolbar } from "./toolbar";
 
 type StatusBoardProps = {
     /** What is in progress right now (Watching, Listening): the large cards. */
@@ -31,24 +32,28 @@ type StatusSectionProps = {
     icon?: ReactNode;
     /** How many items it has; left out for a section of one thing, e.g. "Video" on the video page. */
     count?: number;
+    /** The "Filters" menu, right of the heading. */
+    filters?: ReactNode;
     children: ReactNode;
 };
 
-/** One column of the `StatusBoard`, headed by its status and how many items it has. */
-export function StatusSection({ title, icon, count, children }: StatusSectionProps) {
+/** One column of the `StatusBoard`, or a whole page like the Overview, headed by its status and how many items it has. */
+export function StatusSection({ title, icon, count, filters, children }: StatusSectionProps) {
     const headingId = useId();
 
     return (
         // The heading is the first row of the page: 32px high (min-h-8) and 12px above the content
         // (space-y-3), like the search of the artists page, so the first card starts at the same height.
         <section aria-labelledby={headingId} className="min-w-0 space-y-3">
-            <h2 id={headingId} className="flex min-h-8 items-center gap-2 text-xl font-semibold">
-                {icon}
-                {title}
-                {/* The space only comes with the count, so screen readers say "Highlights 1", not
-                    "Highlights1"; a section of one thing ("Video") shows no count at all. */}
-                {count !== undefined && <>{" "}<Badge variant="secondary">{count}</Badge></>}
-            </h2>
+            <Toolbar filters={filters}>
+                <h2 id={headingId} className="flex min-h-8 items-center gap-2 text-xl font-semibold">
+                    {icon}
+                    {title}
+                    {/* The space only comes with the count, so screen readers say "Highlights 1", not
+                        "Highlights1"; a section of one thing ("Video") shows no count at all. */}
+                    {count !== undefined && <>{" "}<Badge variant="secondary">{count}</Badge></>}
+                </h2>
+            </Toolbar>
             {children}
         </section>
     );

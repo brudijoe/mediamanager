@@ -82,14 +82,14 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 
 - `src/routes/overview/`, route `/` instead of the redirect to `/videos`; the logo leads there. No fifth
   link in the header, which has no room for one on a phone.
-- First row: "New videos" with their number, right of it "Filters" (channel) and "Subscriptions".
+- First row: "New videos" with their number, right of it "Filters" (channel, only with more than one).
 - One `RowList`: thumbnail with length, title (opens YouTube), channel and age, then the buttons "Add to
   To-Watch" (plus) and "Dismiss" (X). `LinkRow` is one link as a whole and cannot hold buttons, so this needs a
   row of its own.
 - **Rows do not move while sorting.** An added or dismissed row stays, muted, until the page is left:
   "In To-Watch", or "Dismissed" with `UndoIconButton` left of the disabled X. Otherwise the next row slides
   under the mouse, and a double click hits it.
-- Empty states: no subscriptions yet (leads to `/subscriptions`) and nothing new.
+- Empty state: nothing new.
 - Check at 432px, 1920px and 320px.
 
 ## Step 4: Manage subscriptions
@@ -99,6 +99,7 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 - `/subscriptions/{youtubeChannelId}`: the rules (series with Show or Hide, suggested series,
   "Everything else" with its limits in minutes) and the hidden videos with their reason and "Add to To-Watch".
 - A failed check shows as a `WarningAlert`.
+- The Overview gets a "Subscriptions" button left of "Filters", and an empty state without any subscription that leads here.
 - A bell on the channel's card (artist, member, Entertainment) subscribes and unsubscribes.
 
 From here on it can be used every day.

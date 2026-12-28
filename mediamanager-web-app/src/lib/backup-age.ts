@@ -1,4 +1,4 @@
-import { differenceInHours, formatDistanceStrict } from "date-fns";
+import { differenceInHours } from "date-fns";
 
 /**
  * How old the last backup is (ADR 0030). The PC makes one at its first logon of a day, so a day
@@ -28,8 +28,3 @@ export const backupAgeClassNames: Record<BackupAge, string> = {
     overdue: "text-warning",
     longOverdue: "text-destructive",
 };
-
-/** "30 seconds ago", "3 hours ago", "2 days ago": whole units, rounded down, so "2 days" means at least 48 hours. */
-export function formatAge(date: Date, now: Date): string {
-    return formatDistanceStrict(date, now, { addSuffix: true, roundingMethod: "floor" });
-}

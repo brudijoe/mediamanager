@@ -5,7 +5,8 @@ import { WarningAlert } from "@/components/common/warning-alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHealth } from "@/hooks/useHealth";
 import { getHealthBackupAge } from "@/hooks/useSystemState";
-import { backupAgeClassNames, formatAge } from "@/lib/backup-age";
+import { backupAgeClassNames } from "@/lib/backup-age";
+import { formatAge } from "@/lib/format-date";
 import { SystemPageHeader } from "./system-page-header";
 
 function BackupFacts({ health }: { health: ReturnType<typeof useHealth> }) {

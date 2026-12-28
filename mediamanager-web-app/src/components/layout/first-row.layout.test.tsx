@@ -12,6 +12,7 @@ import { CoveragePage } from "@/routes/coverage/coverage-page";
 import { EntertainmentPage } from "@/routes/entertainment/entertainment-page";
 import { TagsPage } from "@/routes/tags/tags-page";
 import { MusicPage } from "@/routes/music/music-page";
+import { OverviewPage } from "@/routes/overview/overview-page";
 import { VideosPage } from "@/routes/videos/videos-page";
 import { makeKeyword } from "@/testing/keyword-fixtures";
 import { makeAlbum } from "@/testing/album-fixtures";
@@ -20,6 +21,7 @@ import { createArtistBackend, makeArtist, makeMember } from "@/testing/msw/artis
 import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/msw/entertainment";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { http } from "@/testing/msw/http";
+import { createNewVideoBackend, makeNewVideo } from "@/testing/msw/new-videos";
 import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -30,6 +32,7 @@ function startBackend(worker: SetupWorker) {
     worker.use(
         ...createArtistBackend([makeArtist({ id: 1, name: "tripleS", members: [makeMember({ id: 1, name: "ChaeYeon" })] })]).handlers,
         ...createVideoBackend([{ ...testVideo, id: 1, artistId: 1, status: "watching", title: "Watching video" }]).handlers,
+        ...createNewVideoBackend([makeNewVideo({ title: "New video" }), makeNewVideo({ youtubeVideoId: "second", youtubeChannelId: "UCother" })]).handlers,
         ...createAlbumBackend([makeAlbum({ id: 1, artistId: 1, status: "listening" })]).handlers,
         ...createEntertainmentBackend([makeEntertainmentChannel()]).handlers,
         ...createKeywordBackend([makeKeyword({ id: 1, name: "funny", groups: ["artists"], videoCount: 1, highlightCount: 0 })]).handlers,
@@ -52,11 +55,12 @@ async function firstCardTop(worker: SetupWorker, width: number, pageElement: Rea
 }
 
 describe("First row of the pages", () => {
-    // Videos and Music start with their status heading, the artists page with its search, tags
+    // Videos, Music and the Overview start with a heading, the artists page with its search, tags
     // and coverage with their breadcrumb. The first card must start at the same height, so nothing jumps.
     test.for([432, 1920])("starts the first card at the same height on every page at %i px", async (width, { worker }) => {
         const artists = await firstCardTop(worker, width, <ArtistsPage />, /^tripleS$/);
         const videos = await firstCardTop(worker, width, <VideosPage />, /^Watching video$/);
+        const overview = await firstCardTop(worker, width, <OverviewPage />, /^New video$/);
         const music = await firstCardTop(worker, width, <MusicPage />, /tripleS/);
         const tags = await firstCardTop(worker, width, <TagsPage />, /^Keywords$/);
         const entertainment = await firstCardTop(worker, width, <EntertainmentPage />, /^BeHaind$/);
@@ -64,7 +68,7 @@ describe("First row of the pages", () => {
 
         // The 32px first row, then the 12px gap of the page's space-y-3.
         expect(artists).toBe(44);
-        expect({ videos, music, tags, coverage }).toEqual({ videos: artists, music: artists, tags: artists, coverage: artists });
+        expect({ videos, overview, music, tags, coverage }).toEqual({ videos: artists, overview: artists, music: artists, tags: artists, coverage: artists });
         expect(entertainment).toBe(artists);
     });
 

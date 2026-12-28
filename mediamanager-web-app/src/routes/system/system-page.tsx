@@ -3,7 +3,7 @@ import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { useHealth } from "@/hooks/useHealth";
 import { useSystemStatusTitle } from "@/hooks/useSystemState";
-import { formatAge } from "@/lib/backup-age";
+import { formatAge } from "@/lib/format-date";
 import { useSystem } from "@/hooks/useSystem";
 import { countLabel } from "@/lib/count-label";
 import { coverageHistory } from "@/routes/coverage/coverage-history";
