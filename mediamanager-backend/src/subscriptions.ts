@@ -3,15 +3,15 @@ import { Hono } from 'hono';
 import { eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from './db/index.js';
-import { newVideosTable, subscriptionSeriesTable, subscriptionsTable } from './db/schema.js';
-import { type SavedSubscription, loadNewVideos, loadSubscriptions } from './lib/new-videos.js';
+import { subscriptionSeriesTable, subscriptionsTable } from './db/schema.js';
+import { type SavedSubscription, loadNewVideos, loadSubscriptions, loadTitles } from './lib/new-videos.js';
 import { checkNewVideoSubtitles } from './lib/new-video-subtitles.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { suggestSeries } from './lib/series-suggestions.js';
 import { checkSubscription } from './lib/subscription-checker.js';
-import { MAX_SERIES_NAME_LENGTH, isInSeries, normalizeTitle } from './lib/subscription-rules.js';
+import { MAX_SERIES, isInSeries, normalizeTitle } from './lib/subscription-rules.js';
 import { loadSubscribableChannels } from './lib/subscriptions.js';
-import { jsonBody, positionSeconds } from './lib/validation.js';
+import { jsonBody, positionSeconds, seriesName } from './lib/validation.js';
 
 // Which channels show their new videos on the Overview, and which of them (ADR 0053).
 const app = new Hono();
@@ -20,11 +20,10 @@ const NOT_SUBSCRIBED = { error: 'This channel is not subscribed to.' };
 
 const newSubscriptionSchema = z.object({ youtubeChannelId: z.string().trim().min(1).max(100) });
 
-const seriesName = z.string().trim().min(1).max(MAX_SERIES_NAME_LENGTH);
 const limitSeconds = positionSeconds.min(1).nullable();
 
 const rulesSchema = z.object({
-    series: z.array(z.object({ name: seriesName, action: z.enum(['show', 'hide']) })).max(100),
+    series: z.array(z.object({ name: seriesName, action: z.enum(['show', 'hide']) })).max(MAX_SERIES),
     everythingElse: z.enum(['length', 'show', 'hide']),
     minSeconds: limitSeconds,
     maxSeconds: limitSeconds,
@@ -49,15 +48,6 @@ async function loadSubscriptionDto(youtubeChannelId: string) {
     const [subscriptions, { hidden }] = await Promise.all([loadSubscriptions(), loadNewVideos()]);
     const subscription = subscriptions.get(youtubeChannelId);
     return subscription ? toSubscriptionDto(subscription, hidden) : null;
-}
-
-/** The titles of all found videos of a channel, also of saved and dismissed ones: a series is more than what is new. */
-async function loadTitles(youtubeChannelId: string): Promise<string[]> {
-    const videos = await db
-        .select({ title: newVideosTable.title })
-        .from(newVideosTable)
-        .where(eq(newVideosTable.youtubeChannelId, youtubeChannelId));
-    return videos.map((video) => video.title);
 }
 
 app.get('/', async (context) => {

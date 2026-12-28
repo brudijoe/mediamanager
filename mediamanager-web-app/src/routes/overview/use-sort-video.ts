@@ -61,6 +61,8 @@ export function useSortVideo({ video, decision, onDecisionChange }: SortVideoOpt
     let decisionText: string | null = null;
     if (decision === "dismissed") {
         decisionText = "Dismissed";
+    } else if (decision === "series-hidden") {
+        decisionText = "Series hidden";
     } else if (addMutation.isPending) {
         decisionText = "Adding…";
     } else if (addMutation.error instanceof AlreadyAddedError) {

@@ -24,20 +24,35 @@ export function makeNewVideo(overrides: Partial<NewVideoDto> = {}): NewVideoDto 
 }
 
 /**
- * A fake backend for the Overview that remembers dismissed and refreshed videos. Pass the videos backend,
+ * A fake backend for the Overview that remembers dismissed and refreshed videos and hidden series. Pass the videos backend,
  * too: like the real one it then leaves out the videos saved there.
  */
 export function createNewVideoBackend(initialVideos: NewVideoDto[], videoBackend?: { readonly videos: VideoDto[] }) {
     let newVideos = [...initialVideos];
     const dismissedIds = new Set<string>();
+    const hiddenSeries: string[] = [];
 
     function isOpen(video: NewVideoDto) {
         const isSaved = videoBackend?.videos.some((saved) => saved.url === video.url);
-        return !isSaved && !dismissedIds.has(video.youtubeVideoId);
+        const isHidden = hiddenSeries.some((name) => video.title.includes(name));
+        return !isSaved && !isHidden && !dismissedIds.has(video.youtubeVideoId);
     }
 
     const handlers = [
         http.get("/new-videos", ({ response }) => response(200).json({ videos: newVideos.filter(isOpen) })),
+
+        // The parts of the title, the last one first. How often they repeat only the real backend looks at.
+        http.get("/new-videos/{youtubeVideoId}/series-suggestions", ({ params, response }) => {
+            const video = newVideos.find((item) => item.youtubeVideoId === params.youtubeVideoId);
+            const parts = video?.title.split(" | ") ?? [];
+            const names = parts.length > 1 ? parts.reverse() : [];
+            return response(200).json({ suggestions: names.map((name) => ({ name, videoCount: 1 })) });
+        }),
+
+        http.put("/new-videos/{youtubeVideoId}/hidden-series", async ({ request, response }) => {
+            hiddenSeries.push((await request.json()).name);
+            return response(204).empty();
+        }),
 
         // Like a successful check on YouTube: English subtitles were found.
         http.post("/new-videos/{youtubeVideoId}/refresh", ({ params, response }) => {
@@ -58,5 +73,5 @@ export function createNewVideoBackend(initialVideos: NewVideoDto[], videoBackend
         }),
     ];
 
-    return { handlers, dismissedIds };
+    return { handlers, dismissedIds, hiddenSeries };
 }

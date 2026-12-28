@@ -225,6 +225,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/new-videos/{youtubeVideoId}/series-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest which series a new or dismissed video belongs to
+         * @description All parts of its title, the most likely first; none when the title has only one part.
+         */
+        get: operations["listSeriesSuggestionsOfVideo"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/new-videos/{youtubeVideoId}/hidden-series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hide the series of a new or dismissed video
+         * @description Adds the series to the rules of the video's channel, or changes it from "show" to "hide"; the other rules stay as they are. A dismissed video that the rules hide now is no longer dismissed: it is listed with the hidden videos and comes back with them when the rule is deleted.
+         */
+        put: operations["hideSeriesOfVideo"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/new-videos/{youtubeVideoId}/refresh": {
         parameters: {
             query?: never;
@@ -2326,6 +2366,100 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description New video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listSeriesSuggestionsOfVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                youtubeVideoId: components["parameters"]["YouTubeVideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The parts, with how many of the channel's videos each would match */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesSuggestionList"];
+                };
+            };
+            /** @description New video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    hideSeriesOfVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                youtubeVideoId: components["parameters"]["YouTubeVideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @description A text in the title, e.g. "SIGNAL"; upper and lower case do not matter. */
+                    name: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Series hidden */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Invalid text, or the channel already has 100 series */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
             };
             /** @description New video not found */
             404: {

@@ -1,5 +1,6 @@
 import { zValidator } from '@hono/zod-validator';
 import { z } from 'zod';
+import { MAX_SERIES_NAME_LENGTH } from './subscription-rules.js';
 
 /**
  * Validates the JSON body of a route. Invalid input is answered with
@@ -43,6 +44,9 @@ export function idParams<const Name extends string>(names: Name[], message: stri
  * month and leap years, so "2026-02-30" is no date.
  */
 export const dateOnly = z.iso.date();
+
+// A text in the title that names a series (ADR 0053).
+export const seriesName = z.string().trim().min(1).max(MAX_SERIES_NAME_LENGTH);
 
 // Upper bound of a PostgreSQL integer column.
 export const positionSeconds = z.int().min(0).max(2_147_483_647);

@@ -38,6 +38,8 @@ export function makeHiddenVideo(overrides: Partial<HiddenVideoDto> = {}): Hidden
 type SubscriptionBackendOptions = {
     hiddenVideos?: HiddenVideoDto[];
     suggestions?: SeriesSuggestionDto[];
+    /** The titles in which a text is searched for "Matches 4 of 30 videos". */
+    titles?: string[];
     /** Like the real one, videos saved there are no longer hidden ones. */
     videoBackend?: { readonly videos: VideoDto[] };
 };
@@ -45,7 +47,7 @@ type SubscriptionBackendOptions = {
 /** A fake backend that remembers subscriptions and rules. It does not apply the rules: that is tested in the real one. */
 export function createSubscriptionBackend(
     initialChannels: SubscribableChannelDto[],
-    { hiddenVideos = [], suggestions = [], videoBackend }: SubscriptionBackendOptions = {},
+    { hiddenVideos = [], suggestions = [], titles = [], videoBackend }: SubscriptionBackendOptions = {},
 ) {
     let channels = [...initialChannels];
 
@@ -81,6 +83,14 @@ export function createSubscriptionBackend(
             const saved = { ...subscription, ...await request.json() };
             setSubscription(params.youtubeChannelId, saved);
             return response(200).json(saved);
+        }),
+
+        http.get("/subscriptions/{youtubeChannelId}/matches", ({ query, response }) => {
+            const text = query.get("text") ?? "";
+            return response(200).json({
+                matchCount: titles.filter((title) => title.toLowerCase().includes(text.toLowerCase())).length,
+                videoCount: titles.length,
+            });
         }),
 
         http.delete("/subscriptions/{youtubeChannelId}", ({ params, response }) => {

@@ -1,5 +1,5 @@
 import { isBefore, subDays } from 'date-fns';
-import { asc, desc, isNull } from 'drizzle-orm';
+import { asc, desc, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { newVideosTable, subscriptionSeriesTable, subscriptionsTable, videosTable } from '../db/schema.js';
 import { refreshRemainingMsUntil } from './refresh-cooldown.js';
@@ -45,6 +45,15 @@ export async function loadSubscriptions(): Promise<Map<string, SavedSubscription
             .filter((entry) => entry.youtubeChannelId === subscription.youtubeChannelId)
             .map(({ name, action }) => ({ name, action })),
     }]));
+}
+
+/** The titles of all found videos of a channel, also of saved and dismissed ones: a series is more than what is new. */
+export async function loadTitles(youtubeChannelId: string): Promise<string[]> {
+    const videos = await db
+        .select({ title: newVideosTable.title })
+        .from(newVideosTable)
+        .where(eq(newVideosTable.youtubeChannelId, youtubeChannelId));
+    return videos.map((video) => video.title);
 }
 
 async function loadSavedYouTubeIds(): Promise<Set<string | null>> {

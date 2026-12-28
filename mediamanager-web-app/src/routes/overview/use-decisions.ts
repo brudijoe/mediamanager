@@ -2,7 +2,7 @@ import { useState } from "react";
 import type { NewVideoDto } from "@/api/new-videos";
 
 /** What the user did with a video since the page was opened. */
-export type Decision = "to-watch" | "watching" | "dismissed";
+export type Decision = "to-watch" | "watching" | "dismissed" | "series-hidden";
 
 /**
  * Keeps the videos the user has decided about in the list until the page is left, although the backend

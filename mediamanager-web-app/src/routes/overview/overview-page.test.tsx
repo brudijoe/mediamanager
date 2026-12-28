@@ -31,7 +31,10 @@ function CurrentSearch() {
 function renderPage(worker: SetupWorker, newVideos: NewVideoDto[], url = "/") {
     const videoBackend = createVideoBackend([]);
     const newVideoBackend = createNewVideoBackend(newVideos, videoBackend);
-    const subscriptionBackend = createSubscriptionBackend([makeSubscribableChannel({ subscription: makeSubscription() })]);
+    const subscriptionBackend = createSubscriptionBackend(
+        [makeSubscribableChannel({ subscription: makeSubscription() })],
+        { titles: ["Born to act? | SIGNAL 1", "Gifts | SIGNAL 2", "Nien | SecretBase"] },
+    );
     worker.use(...videoBackend.handlers, ...newVideoBackend.handlers, ...subscriptionBackend.handlers);
     const result = renderWithQueryClient(
         <MemoryRouter initialEntries={[url]}>
@@ -180,6 +183,74 @@ describe("Overview", () => {
         expect(groups()).toEqual(["tripleS2 videos"]);
         // "Undo" had the focus; it stays in the row instead of going back to the top of the page.
         expect(rows[0].contains(document.activeElement)).toBe(true);
+    });
+
+    describe("Hide series…", () => {
+        const episode = makeNewVideo({ youtubeVideoId: "episode1234", title: "Born to act? | SIGNAL" });
+
+        async function openDialog(user: ReturnType<typeof renderPage>["user"]) {
+            await user.click(await screen.findByRole("button", { name: "Dismiss Born to act? | SIGNAL" }));
+            await user.click(await screen.findByRole("button", { name: "Hide series of Born to act? | SIGNAL" }));
+            return within(await screen.findByRole("dialog", { name: "Hide series" }));
+        }
+
+        test("is offered only for a dismissed video", async ({ worker }) => {
+            const { user } = renderPage(worker, [episode, taipei]);
+            await user.click(await screen.findByRole("button", { name: "Add Born to act? | SIGNAL to To-Watch" }));
+
+            expect(await screen.findByText("In To-Watch")).toBeInTheDocument();
+            expect(screen.queryByRole("button", { name: /^Hide series/ })).not.toBeInTheDocument();
+        });
+
+        test("hides the suggested series and says how many videos that are", async ({ worker }) => {
+            const nextEpisode = makeNewVideo({ youtubeVideoId: "next1234567", title: "Gifts | SIGNAL" });
+            const { user, newVideoBackend } = renderPage(worker, [episode, nextEpisode, taipei]);
+            const dialog = await openDialog(user);
+
+            await waitFor(() => expect(dialog.getByRole("textbox", { name: /Text in the title/ })).toHaveValue("SIGNAL"));
+            expect(await dialog.findByText("Matches 2 of 3 videos")).toBeInTheDocument();
+            await user.click(dialog.getByRole("button", { name: "Hide series" }));
+
+            expect(await screen.findByText("Series hidden")).toBeInTheDocument();
+            expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+            expect(newVideoBackend.hiddenSeries).toEqual(["SIGNAL"]);
+            await waitFor(() => expect(screen.queryByText("Gifts | SIGNAL")).not.toBeInTheDocument());
+            expect(screen.getByText("In Taipei Behind")).toBeInTheDocument();
+            // It is among the hidden videos of the channel now, whose page also has the rule.
+            expect(screen.queryByRole("button", { name: /^Undo/ })).not.toBeInTheDocument();
+            const row = screen.getByText("Series hidden").closest("li")!;
+            expect(within(row).getAllByRole("link", { name: "tripleS official" })[0])
+                .toHaveAttribute("href", "/artists/triples/channels/triples-official");
+            expect(row.contains(document.activeElement)).toBe(true);
+        });
+
+        test("takes another part of the title or a typed text", async ({ worker }) => {
+            const { user, newVideoBackend } = renderPage(worker, [episode]);
+            const dialog = await openDialog(user);
+            const text = dialog.getByRole("textbox", { name: /Text in the title/ });
+
+            await user.click(await dialog.findByRole("button", { name: "Born to act?" }));
+            expect(text).toHaveValue("Born to act?");
+            expect(dialog.getByRole("button", { name: "Born to act?" })).toHaveAttribute("aria-pressed", "true");
+            expect(await dialog.findByText("Matches 1 of 3 videos")).toBeInTheDocument();
+
+            await user.clear(text);
+            expect(dialog.getByRole("button", { name: "Hide series" })).toBeDisabled();
+            await user.type(text, "secret{Enter}");
+
+            await waitFor(() => expect(newVideoBackend.hiddenSeries).toEqual(["secret"]));
+        });
+
+        test("shows an error and keeps the dialog open when saving fails", async ({ worker }) => {
+            const { user } = renderPage(worker, [episode]);
+            worker.use(http.put("/new-videos/{youtubeVideoId}/hidden-series", ({ response }) => response(503).json({ error: "The database is unavailable." })));
+            const dialog = await openDialog(user);
+            await waitFor(() => expect(dialog.getByRole("button", { name: "Hide series" })).toBeEnabled());
+
+            await user.click(dialog.getByRole("button", { name: "Hide series" }));
+
+            expect(await dialog.findByRole("alert")).toHaveTextContent("The database is unavailable.");
+        });
     });
 
     test("shows an error in the row when adding fails and lets the user try again", async ({ worker }) => {

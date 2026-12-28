@@ -52,11 +52,11 @@ describe("Overview layout", () => {
         function rowBoxes() {
             return within(list).getAllByRole("listitem").map(boxOf);
         }
-        function buttonBoxes() {
-            return within(list).getAllByRole("button", { name: /^(Add|Dismiss) / }).map(boxOf);
+        function dismissBoxes() {
+            return within(list).getAllByRole("button", { name: /^Dismiss / }).map(boxOf);
         }
         const rowsBefore = rowBoxes();
-        const buttonsBefore = buttonBoxes();
+        const dismissBefore = dismissBoxes();
 
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
 
@@ -65,13 +65,13 @@ describe("Overview layout", () => {
         await waitFor(() => expect(screen.getByText("In To-Watch")).toBeInTheDocument());
 
         expect(rowBoxes()).toEqual(rowsBefore);
-        // "Dismiss" keeps its place, too, so a double click does not hit "Undo", which is in the info line.
-        expect(buttonBoxes()).toEqual(buttonsBefore);
+        // "Dismiss" keeps its place, too, so a double click does not hit "Undo", which is right beside it.
+        expect(dismissBoxes()).toEqual(dismissBefore);
         const undo = boxOf(screen.getByRole("button", { name: "Undo dismissing SIGNAL" }));
         const dismiss = boxOf(screen.getByRole("button", { name: "Dismiss SIGNAL" }));
-        const isBeside = undo.right < dismiss.left;
-        const isAbove = undo.bottom <= dismiss.top;
-        expect(isBeside || isAbove).toBe(true);
+        expect(undo.top).toBe(dismiss.top);
+        expect(undo.right).toBeLessThan(dismiss.left);
+        expect(dismiss.left - undo.right).toBeLessThan(10);
     });
 
     test.for([320, 432, 1920])("has the decisions about a video in one row at %i px, the subtitles in its info line", async (width, { worker }) => {

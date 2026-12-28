@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
     fetchHiddenVideos,
+    fetchSeriesMatches,
     fetchSeriesSuggestions,
     fetchSubscribableChannels,
     saveSubscriptionRules,
@@ -46,6 +47,19 @@ export function useSeriesSuggestions(youtubeChannelId: string) {
     return useQuery({
         queryKey: [...queryKeys.subscriptions, youtubeChannelId, "series-suggestions"],
         queryFn: () => fetchSeriesSuggestions(youtubeChannelId),
+        staleTime: Infinity,
+        throwOnError: false,
+    });
+}
+
+/** Only a preview in a form, which shows a failed load itself. */
+export function useSeriesMatches(youtubeChannelId: string, text: string) {
+    return useQuery({
+        queryKey: [...queryKeys.subscriptions, youtubeChannelId, "matches", text],
+        queryFn: () => fetchSeriesMatches(youtubeChannelId, text),
+        enabled: text !== "",
+        // The last numbers stay until the next ones are there, or the line would flicker with every letter.
+        placeholderData: keepPreviousData,
         staleTime: Infinity,
         throwOnError: false,
     });

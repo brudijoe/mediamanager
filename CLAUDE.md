@@ -554,8 +554,12 @@ old code.
   "Dismiss" does not ask, because it can be undone. What only informs is in the info line, first the
   subtitles (`SubtitlePill` with `inLine`, a button only while there is something to look for; none for a video that needs no
   subtitles), then the length. A decided row
-  stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" and "Undo" instead of its info line,
-  so the next one does not slide under the mouse. A card's heading leads to the
+  stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" instead of its info line,
+  so the next one does not slide under the mouse. After "Dismiss", "Undo" and
+  "Hide series…" take the place of "To-Watch" and "Watching", right beside the clicked button. "Hide series…" (`HideSeriesDialog`) hides all videos
+  of the same series: only there, because only then the question comes up, and the rows need no fourth button. The backend suggests the
+  parts of the title and counts the matches; then the row says "Series hidden", and the
+  video is one of the channel's hidden videos instead of a dismissed one. A card's heading leads to the
   artist, the channel's badge in a row (like on a video's page) to the channel's page.
 - **Subscriptions** (`/subscriptions`, ADR 0053): two sections below each other, each a
   `StatusSection` with its count like "To-Watch" (24px apart, `space-y-6`): "Artists", one card per
@@ -717,7 +721,7 @@ old code.
 - **Never a dialog on top of a dialog**, so no `DeleteIconButton` inside a
   dialog. Something small that can be saved again (a rewatch, ADR 0039) is
   deleted at once, like a new video is dismissed on the Overview (ADR 0053): it stays, struck through, until the dialog closes (or the page is left), with
-  "Undo" left of the clicked icon (on the Overview beside "Dismissed"), which stays in its place, disabled. Never put a
+  "Undo" left of the clicked icon, which stays in its place, disabled. Never put a
   button that confirms or undoes where that icon was: a double click would
   hit it.
 - **Undo** always looks the same, in the app and the extension:

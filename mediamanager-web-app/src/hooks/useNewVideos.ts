@@ -1,5 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { dismissNewVideo, fetchNewVideos, refreshNewVideo, restoreNewVideo } from "@/api/new-videos";
+import {
+    dismissNewVideo,
+    fetchNewVideos,
+    fetchSeriesSuggestionsOfVideo,
+    hideSeriesOfVideo,
+    refreshNewVideo,
+    restoreNewVideo,
+} from "@/api/new-videos";
 import { queryKeys } from "@/hooks/query-keys";
 
 export function useNewVideos() {
@@ -11,6 +18,16 @@ export function useNewVideos() {
     });
 }
 
+/** For a dialog, which shows a failed load itself. */
+export function useSeriesSuggestionsOfVideo(youtubeVideoId: string) {
+    return useQuery({
+        queryKey: [...queryKeys.newVideos, youtubeVideoId, "series-suggestions"],
+        queryFn: () => fetchSeriesSuggestionsOfVideo(youtubeVideoId),
+        staleTime: Infinity,
+        throwOnError: false,
+    });
+}
+
 export function useRefreshNewVideo() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -19,6 +36,18 @@ export function useRefreshNewVideo() {
         onSettled: () => Promise.all([
             queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
             // The hidden videos of a channel are loaded with its subscription.
+            queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
+        ]),
+    });
+}
+
+export function useHideSeriesOfVideo() {
+    const queryClient = useQueryClient();
+    return useMutation({
+        mutationFn: hideSeriesOfVideo,
+        onSuccess: () => Promise.all([
+            queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
+            // The channel has another rule and more hidden videos.
             queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
         ]),
     });

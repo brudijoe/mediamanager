@@ -49,3 +49,11 @@ export async function fetchSeriesSuggestions(youtubeChannelId: string): Promise<
     );
     return result.suggestions;
 }
+
+/** How many of the channel's videos have this text in the title. */
+export function fetchSeriesMatches(youtubeChannelId: string, text: string): Promise<components["schemas"]["SeriesMatches"]> {
+    return request(
+        api.GET("/subscriptions/{youtubeChannelId}/matches", { params: { path: { youtubeChannelId }, query: { text } } }),
+        "Failed to count the videos",
+    );
+}

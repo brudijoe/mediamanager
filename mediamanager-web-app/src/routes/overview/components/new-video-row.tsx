@@ -16,6 +16,7 @@ import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { VideoThumbnail } from "@/routes/artists/components/videos/video-thumbnail";
 import type { Decision } from "../use-decisions";
 import { STATUSES, useSortVideo } from "../use-sort-video";
+import { HideSeriesDialog } from "./hide-series-dialog";
 
 type NewVideoRowProps = {
     video: NewVideoDto;
@@ -42,16 +43,19 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
     const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
     const isDecided = decision !== null;
     const isDismissed = decision === "dismissed";
+    const isSeriesHidden = decision === "series-hidden";
     // Nothing to say about a video that needs none, e.g. an English one.
     const showsSubtitles = video.subtitlesNeeded || video.englishSubtitles === true;
 
     function changeDecision(nextDecision: Decision | null) {
         if (isDismissed) {
-            // "Undo" goes away with the focus. The row takes it, where Enter does nothing.
+            // "Undo" and "Hide series…" go away with the focus. The row takes it, where Enter does nothing.
             row.current?.focus();
         }
         onDecisionChange(nextDecision);
     }
+
+    const channelBadge = channelPath && <WrappingBadge variant="outline" render={<Link to={channelPath} />}>{video.channelName}</WrappingBadge>;
 
     return (
         <li ref={row} tabIndex={-1} className={cn(roundedRowClassName, "p-2 outline-none transition-colors hover:bg-muted/50")}>
@@ -59,7 +63,7 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                     <VideoThumbnail url={video.thumbnailUrl} title={video.title} className={cn("w-20", isDecided && "opacity-50")} />
                     <div className="min-w-0 flex-1">
-                        <p className={cn("font-semibold leading-snug [overflow-wrap:anywhere]", isDecided && "opacity-50", isDismissed && "line-through")}>
+                        <p className={cn("font-semibold leading-snug [overflow-wrap:anywhere]", isDecided && "opacity-50", (isDismissed || isSeriesHidden) && "line-through")}>
                             {video.title}
                         </p>
                         {/* Both share one grid cell: the info line keeps its room, so the row keeps its height. */}
@@ -83,43 +87,47 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
                                         ),
                                         video.durationSeconds !== null && formatYouTubeTimestamp(video.durationSeconds),
                                         formatAge(new Date(video.publishedAt), new Date(fetchedAt)),
-                                        channelPath && <WrappingBadge variant="outline" render={<Link to={channelPath} />}>{video.channelName}</WrappingBadge>,
+                                        channelBadge,
                                     ]}
                                 />
                             </div>
                             {decisionText && (
-                                <div className="col-start-1 row-start-1 flex items-center gap-1">
+                                <div className="col-start-1 row-start-1 flex flex-wrap items-center gap-1">
                                     <Badge variant="secondary">{decisionText}</Badge>
-                                    {isDismissed && (
-                                        // -my-1: as high as the badge, so the row keeps its height.
-                                        <UndoIconButton
-                                            label={`Undo dismissing ${video.title}`}
-                                            title="Undo"
-                                            className="-my-1"
-                                            autoFocus
-                                            onClick={undoDismiss}
-                                        />
-                                    )}
+                                    {/* No "Undo": the video is among the hidden ones of its channel now, whose page also has the rule. */}
+                                    {isSeriesHidden && channelBadge}
                                 </div>
                             )}
                         </div>
                     </div>
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-                    {STATUSES.map(({ status, label }) => (
-                        <Button
-                            key={status}
-                            type="button"
-                            variant="outline"
-                            size="sm"
-                            aria-label={`Add ${video.title} to ${label}`}
-                            title={`Add to ${label}`}
-                            disabled={isDecided}
-                            onClick={() => add(status)}
-                        >
-                            {label}
-                        </Button>
-                    ))}
+                    {/* Both share one grid cell: "Undo" is beside the clicked "Dismiss", which stays in its place. */}
+                    <div className="grid items-center justify-items-end">
+                        {/* Without the buttons' transition, which would let them shine through for a moment. */}
+                        <div className={cn("col-start-1 row-start-1 flex gap-2", isDismissed && "invisible *:transition-none")}>
+                            {STATUSES.map(({ status, label }) => (
+                                <Button
+                                    key={status}
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    aria-label={`Add ${video.title} to ${label}`}
+                                    title={`Add to ${label}`}
+                                    disabled={isDecided}
+                                    onClick={() => add(status)}
+                                >
+                                    {label}
+                                </Button>
+                            ))}
+                        </div>
+                        {isDismissed && (
+                            <div className="col-start-1 row-start-1 flex items-center gap-2">
+                                <HideSeriesDialog video={video} onHidden={() => changeDecision("series-hidden")} />
+                                <UndoIconButton label={`Undo dismissing ${video.title}`} title="Undo" autoFocus onClick={undoDismiss} />
+                            </div>
+                        )}
+                    </div>
                     {hiddenReason === undefined && (
                         // It stays in its place, disabled, so a double click does not hit "Undo".
                         <Button

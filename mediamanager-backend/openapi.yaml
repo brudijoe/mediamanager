@@ -553,6 +553,78 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/ApiError"
+  /new-videos/{youtubeVideoId}/series-suggestions:
+    get:
+      operationId: listSeriesSuggestionsOfVideo
+      summary: Suggest which series a new or dismissed video belongs to
+      description: >
+        All parts of its title, the most likely first; none when the title has only one part.
+      parameters:
+        - $ref: "#/components/parameters/YouTubeVideoId"
+      responses:
+        "200":
+          description: The parts, with how many of the channel's videos each would match
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SeriesSuggestionList"
+        "404":
+          description: New video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /new-videos/{youtubeVideoId}/hidden-series:
+    put:
+      operationId: hideSeriesOfVideo
+      summary: Hide the series of a new or dismissed video
+      description: >
+        Adds the series to the rules of the video's channel, or changes it from "show" to "hide"; the other rules stay as
+        they are. A dismissed video that the rules hide now is no longer dismissed: it is listed with the
+        hidden videos and comes back with them when the rule is deleted.
+      parameters:
+        - $ref: "#/components/parameters/YouTubeVideoId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+                - name
+              properties:
+                name:
+                  type: string
+                  minLength: 1
+                  maxLength: 100
+                  description: A text in the title, e.g. "SIGNAL"; upper and lower case do not matter.
+      responses:
+        "204":
+          description: Series hidden
+        "400":
+          description: Invalid text, or the channel already has 100 series
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: New video not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Database is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
   /new-videos/{youtubeVideoId}/refresh:
     post:
       operationId: refreshNewVideo

@@ -89,7 +89,7 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
   channel (leads to its rules), the subtitles left of the length, and at the end "To-Watch", "Watching" and
   "Dismiss" as text buttons.
 - **Rows do not move while sorting.** An added or dismissed one stays, faded, until the page is left:
-  "In To-Watch", or "Dismissed" with `UndoIconButton` beside it, and the clicked button stays, disabled. Otherwise the next row slides
+  "In To-Watch", or "Dismissed" with `UndoIconButton` left of the clicked button, which stays, disabled. Otherwise the next row slides
   under the mouse, and a double click hits it.
 - Empty state: nothing new.
 - Check at 432px, 1920px and 320px.
@@ -111,9 +111,11 @@ From here on it can be used every day.
 
 ## Step 5: "Hide series…" from the Overview
 
-- A button in the row opens a dialog with the parts of the title as `ChoiceChips` and a text field.
+- Beside "Undo" of a dismissed video, a button opens a dialog with the parts of the title as `ChoiceChips`
+  (`GET /new-videos/{youtubeVideoId}/series-suggestions`, the most likely one is chosen) and a text field.
 - It says what the rule does before saving: "Matches 4 of 30 videos".
-- Saving adds the series with "Hide" to the channel's rules.
+- Saving (`PUT /new-videos/{youtubeVideoId}/hidden-series`) adds the series with "Hide" to the channel's rules, or changes it
+  from "Show" to "Hide". The video is then hidden by the rule and no longer dismissed, so it comes back with the others.
 
 ## Finish
 

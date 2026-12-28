@@ -12,6 +12,8 @@ export type HiddenReason = 'series' | 'not-in-series' | 'too-short' | 'too-long'
 
 // Longer than any real series; also keeps the search in the titles cheap.
 export const MAX_SERIES_NAME_LENGTH = 100;
+/** Per channel. */
+export const MAX_SERIES = 100;
 
 type Decision =
     | { isShown: true }

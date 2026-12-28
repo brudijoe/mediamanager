@@ -36,7 +36,9 @@ Checked with real uploads on 2026-12-28:
   3. Everything else is filtered by length (5 to 50 minutes at first, each limit can be changed or removed), all shown, or
      all hidden.
 - **A series is a text in the title,** without regard to upper and lower case. Series are suggested from
-  the parts of the titles that repeat, but never hidden automatically.
+  the parts of the titles that repeat, but never hidden automatically. A series can also be hidden from the Overview,
+  after dismissing one of its videos; before saving, the dialog says how many videos the text matches. That video is then no longer dismissed but hidden by the rule, or
+  it would stay away after the rule is deleted, without a place to find it.
 - **The Overview says whether a Korean video has English subtitles**, which often decides whether it is worth
   saving ([0013](./0013-subtitles-only-for-korean-videos.md)). That needs one request to the watch page per video
   ([0010](./0010-subtitle-check-reads-the-watch-page.md)), so only shown videos without a positive answer are

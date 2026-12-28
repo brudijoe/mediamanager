@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { describe, it } from 'node:test';
-import { suggestSeries } from './series-suggestions.js';
+import { suggestSeries, suggestSeriesOfTitle } from './series-suggestions.js';
 
 function titlesOf(channel: string): string[] {
     const file = new URL('./fixtures/subscribed-channel-videos.json', import.meta.url);
@@ -37,5 +37,34 @@ describe('suggestSeries', () => {
             'Third | tripleS | Live',
             'Fourth | tripleS',
         ]), ['Log']);
+    });
+});
+
+describe('suggestSeriesOfTitle', () => {
+    const titles = titlesOf('tripleS');
+
+    it('starts with the part that repeats in the titles of the channel', () => {
+        const title = titles.find((item) => item.includes('SIGNAL'))!;
+        assert.deepEqual(suggestSeriesOfTitle(title, titles)[0], { name: 'SIGNAL', videoCount: 4 });
+    });
+
+    it('starts with the last part when none repeats, without its episode', () => {
+        const title = 'Merry tripleS | 2판4판 (Ep.2)';
+        assert.deepEqual(
+            suggestSeriesOfTitle(title, [title, 'Teaser']).map((suggestion) => suggestion.name),
+            ['2판4판', 'Merry tripleS'],
+        );
+    });
+
+    it('ends with a part that most titles have, e.g. the name of the group', () => {
+        const channelTitles = ['One | Log EP.1 | tripleS', 'Two | Log EP.2 | tripleS', 'Three | tripleS', 'Four | tripleS'];
+        assert.deepEqual(
+            suggestSeriesOfTitle(channelTitles[0], channelTitles).map((suggestion) => suggestion.name),
+            ['Log', 'One', 'tripleS'],
+        );
+    });
+
+    it('suggests nothing for a title with only one part', () => {
+        assert.deepEqual(suggestSeriesOfTitle('[ENG] 나랑 데이트 할래요?', titles), []);
     });
 });
