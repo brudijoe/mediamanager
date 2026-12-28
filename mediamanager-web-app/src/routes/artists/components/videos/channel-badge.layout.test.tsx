@@ -7,7 +7,7 @@ import { makeArtist, makeChannel } from "@/testing/msw/artists";
 import { ChannelBadge } from "./channel-badge";
 
 const tripleS = makeArtist({ id: 1, name: "tripleS", youtubeChannels: [makeChannel({ id: 8 })] });
-const loona = makeArtist({ id: 2, name: "LOONA", youtubeChannels: [makeChannel({ id: 9 })] });
+const loona = makeArtist({ id: 2, name: "LOONA", youtubeChannels: [makeChannel({ id: 9, name: "HYUNJIN" })] });
 
 type BadgeVideo = Parameters<typeof ChannelBadge>[0]["video"];
 
@@ -24,7 +24,7 @@ function renderBadge(video: Partial<BadgeVideo>, artists = [tripleS, loona]) {
 describe("ChannelBadge", () => {
     it("links a saved channel to its page at the artist it belongs to", () => {
         renderBadge({ channelName: "HYUNJIN", artistChannelId: 9 });
-        expect(screen.getByRole("link", { name: "HYUNJIN" })).toHaveAttribute("href", "/artists/loona/channels/9");
+        expect(screen.getByRole("link", { name: "HYUNJIN" })).toHaveAttribute("href", "/artists/loona/channels/hyunjin");
     });
 
     it("links a channel of Entertainment to its page there", () => {

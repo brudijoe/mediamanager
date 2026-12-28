@@ -1,6 +1,10 @@
 import { tagGroupInfo, type TagGroup } from "@/lib/tag-groups";
 import { getPublishedYear, UNKNOWN_YEAR } from "@/lib/published-year";
 
+// The slugs made so far. Pages compare the same names again and again: the links of 100 channels,
+// each checked for a name shared with another one, took 50 ms per key typed into the search.
+const knownSlugs = new Map<string, string>();
+
 /**
  * Turn a name into a readable URL segment.
  * Example: "tripleS" -> "triples", "Chae Won" -> "chae-won", "Beyoncé" -> "beyonce"
@@ -9,13 +13,19 @@ import { getPublishedYear, UNKNOWN_YEAR } from "@/lib/published-year";
  * still get a usable slug instead of an empty string.
  */
 export function slugify(text: string): string {
-    return text
+    const knownSlug = knownSlugs.get(text);
+    if (knownSlug !== undefined) {
+        return knownSlug;
+    }
+    const slug = text
         .normalize("NFKD") // split "é" into "e" + accent mark
         .replace(/\p{M}/gu, "") // drop the accent marks
         .normalize("NFC") // join Hangul and other split characters again
         .toLowerCase()
         .replace(/[^\p{L}\p{N}]+/gu, "-") // everything else becomes a dash
         .replace(/^-+|-+$/g, "");
+    knownSlugs.set(text, slug);
+    return slug;
 }
 
 /** Sections of the artist page. Each has its own page, e.g. "/artists/triples/music". */
@@ -109,11 +119,6 @@ export function albumPath(artistName: string, releaseYear: number, albumId: numb
  */
 export function videoPath(artistName: string, publishedAt: string | null, videoId: number): string {
     return `${artistYearPath(artistName, "videos", getPublishedYear(publishedAt))}/${videoId}`;
-}
-
-/** URL of a YouTube channel page, e.g. "/artists/triples/channels/3". */
-export function channelPath(artistName: string, channelId: number): string {
-    return `${artistPath(artistName)}/channels/${channelId}`;
 }
 
 /** URL of the tags of one kind, e.g. "/tags/topics". */

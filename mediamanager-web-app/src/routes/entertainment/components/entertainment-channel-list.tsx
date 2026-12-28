@@ -5,9 +5,10 @@ import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
 import { TagText } from "@/components/common/tag-text";
+import { channelSegment } from "@/lib/channel-segment";
 import { countLabel } from "@/lib/count-label";
 import type { CountedTag } from "@/lib/count-tags";
-import { channelSegment, entertainmentChannelPath } from "@/lib/entertainment-paths";
+import { entertainmentChannelPath } from "@/lib/entertainment-paths";
 import type { VideoDto } from "@/types/types";
 import { topicsOf } from "../topics";
 

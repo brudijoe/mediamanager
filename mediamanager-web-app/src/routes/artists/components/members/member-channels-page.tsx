@@ -29,7 +29,7 @@ export function MemberChannelsPage() {
                 current="Channels"
                 title={`${member.name} channels`}
             />
-            <ChannelList artistName={artist.name} channels={channels} listLabel={`${member.name} channels`} />
+            <ChannelList artist={artist} channels={channels} listLabel={`${member.name} channels`} />
         </div>
     );
 }

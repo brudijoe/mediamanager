@@ -11,7 +11,7 @@ import { ChannelList } from "./channel-list";
 function renderTab(artist: ArtistWithMembersDto) {
     return renderWithQueryClient(
         <MemoryRouter>
-            <ChannelList artistName={artist.name} channels={artist.youtubeChannels} listLabel={`${artist.name} channels`} />
+            <ChannelList artist={artist} channels={artist.youtubeChannels} listLabel={`${artist.name} channels`} />
         </MemoryRouter>,
     );
 }
@@ -24,7 +24,7 @@ describe("ChannelList", () => {
         }));
 
         const link = screen.getByRole("link", { name: /KimChaeYeon/ });
-        expect(link).toHaveAttribute("href", "/artists/kim-chaeyeon/channels/8");
+        expect(link).toHaveAttribute("href", encodeURI("/artists/kim-chaeyeon/channels/13년-차-신인-김채연-kimchaeyeon"));
         expect(link).toHaveTextContent("Member");
         expect(link).not.toHaveTextContent("Type:");
         expect(link).not.toHaveTextContent("youtube.com");

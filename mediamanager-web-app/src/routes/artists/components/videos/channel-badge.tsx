@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { WrappingBadge } from "@/components/common/wrapping-badge";
 import { findChannelOwner } from "@/lib/channel-owner";
-import { channelPath } from "@/lib/slug";
+import { channelPath } from "@/lib/channel-segment";
 import { entertainmentChannelPath } from "@/lib/entertainment-paths";
 import type { VideoDto } from "@/types/types";
 
@@ -26,7 +26,7 @@ export function ChannelBadge({ video, artists }: ChannelBadgeProps) {
     const owner = findChannelOwner(artists, video.artistChannelId);
     let channelPage: string | null = null;
     if (owner && video.artistChannelId !== null) {
-        channelPage = channelPath(owner.name, video.artistChannelId);
+        channelPage = channelPath(owner, video.artistChannelId);
     } else if (video.entertainmentChannelId !== null) {
         channelPage = entertainmentChannelPath(video.entertainmentChannelId);
     }

@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useArtists } from "@/hooks/useArtists";
 import { VideoMemberGroup } from "@/pages/video-member-group";
-import { channelPath } from "@/lib/slug";
+import { channelPath } from "@/lib/channel-segment";
 import { displayYouTubeChannelUrl, isYouTubeMusicUrl } from "@/lib/youtube-channel-url";
 import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
 
@@ -65,7 +65,7 @@ export function YouTubeChannelFormDialog({
     if (error instanceof AlreadyAddedError) {
         errorMessage = undefined;
         if (artist) {
-            alreadySavedPath = channelPath(artist.name, error.existingId);
+            alreadySavedPath = channelPath(artist, error.existingId);
         }
     }
 

@@ -80,7 +80,7 @@ function App() {
           <Route path="music/:year" element={<ArtistMusicYearPage />} />
           <Route path="music/:year/:albumId" element={<AlbumDetailPage />} />
           <Route path="channels" element={<ArtistChannelsPage />} />
-          <Route path="channels/:channelId" element={<ChannelDetailPage />} />
+          <Route path="channels/:channel" element={<ChannelDetailPage />} />
           <Route path="members" element={<ArtistMembersPage />} />
           <Route path="members/:memberSlug" element={<MemberDetailPage />} />
           <Route path="members/:memberSlug/details" element={<MemberDetailsPage />} />

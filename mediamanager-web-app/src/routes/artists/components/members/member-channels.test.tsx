@@ -63,8 +63,8 @@ describe("channels of a member", () => {
         const list = screen.getByRole("list", { name: "ChaeYeon channels" });
         const links = within(list).getAllByRole("link");
         expect(links.map((link) => link.getAttribute("href"))).toEqual([
-            "/artists/triples/channels/17",
-            "/artists/triples/channels/18",
+            "/artists/triples/channels/kimchaeyeon",
+            "/artists/triples/channels/together",
         ]);
     });
 

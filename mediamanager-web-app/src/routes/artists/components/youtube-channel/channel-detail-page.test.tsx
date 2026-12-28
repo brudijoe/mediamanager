@@ -3,6 +3,7 @@ import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
+import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { ArtistDetailLayout } from "../artist/artist-detail-layout";
@@ -27,7 +28,7 @@ const members = [
     makeMember({ id: 3, name: "JiWoo" }),
 ];
 
-function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/8", shownChannel = channel) {
+function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/triples-official", shownChannel = channel) {
     const backend = createArtistBackend([makeArtist({ members, youtubeChannels: [shownChannel] })]);
     worker.use(...backend.handlers);
     const rendered = renderWithQueryClient(
@@ -37,7 +38,7 @@ function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channel
                 <Route path="/artists/:artistSlug" element={<ArtistDetailLayout />}>
                     <Route index element={<p>Artist page</p>} />
                     <Route path="channels" element={<p>Channels page</p>} />
-                    <Route path="channels/:channelId" element={<ChannelDetailPage />} />
+                    <Route path="channels/:channel" element={<ChannelDetailPage />} />
                 </Route>
             </Routes>
         </MemoryRouter>,
@@ -65,6 +66,31 @@ describe("ChannelDetailPage", () => {
         expect(youTubeLink).toHaveAttribute("href", "https://www.youtube.com/@triplescosmos/videos");
         expect(youTubeLink).toHaveAttribute("target", "_blank");
         expect(screen.getByRole("button", { name: "Copy link to tripleS official" })).toBeInTheDocument();
+    });
+
+    test("shows the name in the URL when it is opened by the channel's id", async ({ worker }) => {
+        renderChannelPage(worker, "/artists/triples/channels/8");
+
+        expect(await screen.findByRole("heading", { level: 1, name: "tripleS official" })).toBeInTheDocument();
+        expect(screen.getByTestId("current-location").textContent).toBe("/artists/triples/channels/triples-official");
+    });
+
+    test("stays on the channel when a new link brings another name", async ({ worker }) => {
+        const { user, backend } = renderChannelPage(worker);
+        const renamed = { ...channel, name: "Cosmos" };
+        // Added last, so it answers first. The backend reads the name from YouTube again.
+        worker.use(
+            http.patch("/artists/youtube-channels/{id}", ({ response }) => {
+                worker.use(...createArtistBackend([{ ...backend.artists[0], youtubeChannels: [renamed] }]).handlers);
+                return response(200).json(renamed);
+            }),
+        );
+
+        await user.click(await screen.findByRole("button", { name: "Edit channel" }));
+        await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Save channel" }));
+
+        expect(await screen.findByRole("heading", { level: 1, name: "Cosmos" })).toBeInTheDocument();
+        expect(screen.getByTestId("current-location").textContent).toBe("/artists/triples/channels/cosmos");
     });
 
     test("saves a new URL from the edit dialog", async ({ worker }) => {

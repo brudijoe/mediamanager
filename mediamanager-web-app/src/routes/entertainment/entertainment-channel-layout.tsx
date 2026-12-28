@@ -4,7 +4,8 @@ import { EmptyState } from "@/components/common/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useEntertainmentChannels } from "@/hooks/useEntertainment";
 import { useVideos } from "@/hooks/useVideos";
-import { channelSegment, entertainmentChannelPath, findChannelBySegment } from "@/lib/entertainment-paths";
+import { channelSegment, findChannelBySegment } from "@/lib/channel-segment";
+import { entertainmentChannelPath } from "@/lib/entertainment-paths";
 import type { ChannelContext } from "./channel-context";
 
 /** Loads the channel of the URL and its videos for every page below "/entertainment/:channel". */
@@ -18,7 +19,7 @@ export function EntertainmentChannelLayout() {
         return (
             <div className="space-y-3" role="status" aria-label="Loading channel">
                 <Skeleton className="h-8 w-1/2" />
-                <Skeleton className="h-40 rounded-xl" />
+                <Skeleton className="h-28 rounded-xl" />
                 <Skeleton className="h-14 rounded-xl" />
             </div>
         );
