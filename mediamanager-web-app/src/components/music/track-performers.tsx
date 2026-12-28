@@ -1,21 +1,15 @@
 import { Fragment } from "react";
-import { Link } from "react-router";
+import { NameLink } from "@/components/common/name-link";
 import { useArtists } from "@/hooks/useArtists";
 import { artistPath } from "@/lib/slug";
 import { trackPerformers, type TrackPerformer } from "@/lib/track-performers";
 import type { AlbumDto } from "@/types/types";
 
-const linkClassName = "rounded-md outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
-
 function PerformerName({ performer }: { performer: TrackPerformer }) {
     if (performer.kind === "name") {
         return <>{performer.name}</>;
     }
-    return (
-        <Link to={artistPath(performer.artist.name)} className={linkClassName}>
-            {performer.artist.name}
-        </Link>
-    );
+    return <NameLink to={artistPath(performer.artist.name)}>{performer.artist.name}</NameLink>;
 }
 
 type TrackPerformersProps = {

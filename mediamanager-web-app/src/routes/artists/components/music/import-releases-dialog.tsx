@@ -40,7 +40,7 @@ function ReleaseRow({ release, checked, disabled, onCheckedChange }: ReleaseRowP
                     onCheckedChange={onCheckedChange}
                 />
                 <FieldLabel htmlFor={id} className="min-w-0 flex-1 items-center gap-3 font-normal">
-                    <AlbumCover coverUrl={release.coverUrl} title={release.title} className="size-10" />
+                    <AlbumCover coverUrl={release.coverUrl} title={release.title} className="size-12" />
                     <span className="min-w-0 flex-1">
                         <span className="block break-words">{release.title}</span>
                         <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -89,9 +89,9 @@ function ReleaseSection({ title, releases, selected, disabled, onToggle }: Relea
 function ReleaseListSkeleton() {
     return (
         <div className="space-y-3" role="status" aria-label="Loading releases">
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
-            <Skeleton className="h-10 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
+            <Skeleton className="h-12 w-full" />
         </div>
     );
 }

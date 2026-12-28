@@ -18,7 +18,8 @@ export function MetaLine({ items }: MetaLineProps) {
                 // The order never changes while shown, so the position is a stable key.
                 <Fragment key={index}>
                     {index > 0 && <span aria-hidden="true">·</span>}
-                    <span className="inline-flex items-center gap-1">{item}</span>
+                    {/* min-w-0: a badge longer than the line breaks inside it. */}
+                    <span className="inline-flex min-w-0 items-center gap-1">{item}</span>
                 </Fragment>
             ))}
         </span>

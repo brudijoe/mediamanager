@@ -140,7 +140,7 @@ export function PictureFocusPicker({ imageFile, name, focus, onFocusChange }: Pi
                 onPointerDown={handleAvatarPointerDown}
                 onDragStart={(event) => event.preventDefault()}
             >
-                <ProfilePicture imageFile={imageFile} name={name} placeholderIcon={User} focus={focus} className="size-24" />
+                <ProfilePicture imageFile={imageFile} name={name} placeholderIcon={User} focus={focus} className="size-20" />
             </div>
         </div>
     );

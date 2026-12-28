@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { RatingBadge } from "@/components/common/rating-badge";
-import { Badge } from "@/components/ui/badge";
+import { WrappingBadge } from "@/components/common/wrapping-badge";
 import { TableCell, TableRow } from "@/components/ui/table";
 import { tagPath } from "@/lib/slug";
 import type { TagGroupInfo } from "@/lib/tag-groups";
@@ -22,14 +22,8 @@ export function TagRow({ tag, group }: TagRowProps) {
     return (
         <TableRow>
             <TableCell className="pr-0 whitespace-normal sm:pr-2">
-                {/* Opens the page with everything that uses it. A long name wraps inside the badge. */}
-                <Badge
-                    variant="secondary"
-                    className="h-auto max-w-full shrink py-px whitespace-normal"
-                    render={<Link to={tagPath(group.value, tag.name)} />}
-                >
-                    <span className="min-w-0 break-words">{tag.name}</span>
-                </Badge>
+                {/* Opens the page with everything that uses it. */}
+                <WrappingBadge variant="secondary" render={<Link to={tagPath(group.value, tag.name)} />}>{tag.name}</WrappingBadge>
             </TableCell>
             <TableCell className="px-0 text-center sm:px-2"><RatingBadge kind="videos" rating={tag.rating} /></TableCell>
             {group.countColumns.map((column) => (

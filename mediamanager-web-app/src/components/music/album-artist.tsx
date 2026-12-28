@@ -1,6 +1,5 @@
 import { Users } from "lucide-react";
-import { Link } from "react-router";
-import { cn } from "cn";
+import { NameLink } from "@/components/common/name-link";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { useArtists } from "@/hooks/useArtists";
 import { artistPath } from "@/lib/slug";
@@ -16,9 +15,6 @@ function useAlbumArtist(album: AlbumArtistSource) {
     return artists.find((artist) => artist.id === album.matchedArtistId);
 }
 
-const artistLinkClassName =
-    "rounded-md outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50";
-
 /** Picture and name of the album's artist; a link to the artist page once the artist is saved. */
 export function AlbumArtist({ album }: { album: AlbumArtistSource }) {
     const artist = useAlbumArtist(album);
@@ -33,10 +29,7 @@ export function AlbumArtist({ album }: { album: AlbumArtistSource }) {
     }
 
     return (
-        <Link
-            to={artistPath(artist.name)}
-            className={cn("flex max-w-full items-center gap-2 font-medium text-foreground", artistLinkClassName)}
-        >
+        <NameLink to={artistPath(artist.name)} className="flex max-w-full items-center gap-2 font-medium text-foreground">
             <ProfilePicture
                 imageFile={artist.imageFile}
                 name={artist.name}
@@ -45,6 +38,6 @@ export function AlbumArtist({ album }: { album: AlbumArtistSource }) {
                 decorative
             />
             <span className="min-w-0 break-words">{artist.name}</span>
-        </Link>
+        </NameLink>
     );
 }

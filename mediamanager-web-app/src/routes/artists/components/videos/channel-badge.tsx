@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { ArtistWithMembersDto } from "@/api/artists";
-import { Badge } from "@/components/ui/badge";
+import { WrappingBadge } from "@/components/common/wrapping-badge";
 import { findChannelOwner } from "@/lib/channel-owner";
 import { channelPath } from "@/lib/slug";
 import { entertainmentChannelPath } from "@/lib/entertainment-paths";
@@ -34,15 +34,5 @@ export function ChannelBadge({ video, artists }: ChannelBadgeProps) {
         return <span>{channelName}</span>;
     }
 
-    return (
-        <Badge
-            variant="outline"
-            // A long channel name wraps inside the badge instead of being cut off.
-            // py-px: one line stays 20px high, like every other badge.
-            className="h-auto max-w-full shrink py-px whitespace-normal"
-            render={<Link to={channelPage} />}
-        >
-            <span className="min-w-0 break-words">{channelName}</span>
-        </Badge>
-    );
+    return <WrappingBadge variant="outline" render={<Link to={channelPage} />}>{channelName}</WrappingBadge>;
 }
