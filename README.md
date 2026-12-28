@@ -3,8 +3,9 @@
 Save YouTube videos and organize them by artist. Mediamanager has two parts
 that work on the same data:
 
-- **The web app** (phone and PC): the lists of videos and music, the artists
-  with their members, channels and releases, and every detail page.
+- **The web app** (phone and PC): the new videos of subscribed channels, the
+  lists of videos and music, the artists with their members, channels and
+  releases, and every detail page.
 - **The Chrome extension "Mediamanager for YouTube"** (PC): the place where
   videos are watched. It edits a video's details and marks scenes as
   highlights right in YouTube's player, also in fullscreen, so watching
@@ -13,17 +14,45 @@ that work on the same data:
 Both stay in step through the server: a change on one side shows up on the
 other at once.
 
+## Overview and subscriptions
+
+The start page lists the new videos of the subscribed channels, one card per
+artist. It is only for sorting: one click puts a video into To-Watch or
+Watching, or dismisses it. Videos leave the list 30 days after their
+publication, and Shorts never appear.
+
+Every saved channel (except those on YouTube Music) can be subscribed to with
+the bell on its page or on "Subscriptions", which the Overview links to. Each
+subscription has its own rules ("Edit rules" on the channel's page):
+
+1. A series set to "Show" is always shown. A series is a text in the video's
+   title, e.g. "SIGNAL".
+2. A series set to "Hide" is hidden.
+3. Everything else is filtered by its length (5 to 50 minutes at first), all
+   shown, or all hidden.
+
+The channel's page lists the hidden videos with the reason, so a rule that
+hides too much is noticed. After dismissing a video on the Overview,
+"Hide series…" adds such a rule for its series.
+
+The backend looks for new videos at 9:00, 12:00, 15:00, 18:00 and 21:00, and
+right after subscribing. This needs the YouTube Data API key. The reasons for
+all this are in
+[ADR 0053](./docs/adr/0053-subscriptions-with-rules-per-channel.md).
+
 ## Videos
 
-Add a link first, then move it between To-Watch and Watching. When marking it
-watched, add an artist; members, collaboration status, a rating from 6 to
-10 and a description are optional (without one, the YouTube title is shown). A video can also be skipped: watched,
-but deliberately not rated. "Rewatch video" on a seen video's page opens it on YouTube and saves each
-further time, so its page and the lists show how often it was watched again: "1x" in bronze, "2x" in silver, from
-"3x" on in gold. A video that was seen but is nothing special can
-be archived instead of deleted: it needs no artist, appears in no list, and is
-kept with the day it was seen for a look back on the year. Watched videos are grouped under their artist by
-publication year.
+Add a link or pick a new video on the Overview, then move it between To-Watch
+and Watching. When marking it watched, add an artist; members, collaboration
+status, a rating from 6 to 10 and a description are optional (without one, the
+YouTube title is shown). A video can also be skipped: watched, but deliberately
+not rated. "Rewatch video" on a seen video's page opens it on YouTube and saves
+each further time, so its page and the lists show how often it was watched
+again: "1x" in bronze, "2x" in silver, from "3x" on in gold. A video that was
+seen but is nothing special can be archived instead of deleted: it needs no
+artist, appears in no list, and is kept with the day it was seen for a look
+back on the year. Watched videos are grouped under their artist by publication
+year.
 
 Saved videos that belong together, e.g. the episodes of a series, can be linked: the video's page
 lists them as "Related videos", oldest first. "Add related videos" searches the saved videos and
@@ -234,7 +263,7 @@ flowchart LR
     extension -->|"/api/*,<br/>WebSocket /api/events"| frontend
     frontend -->|"/api/* without prefix, /health,<br/>/events"| backend
     backend -->|"SQL, migrations at startup"| db
-    backend -->|"video and album metadata,<br/>subtitle check daily at 6:00"| youtube
+    backend -->|"video and album metadata,<br/>new videos five times a day,<br/>subtitle check daily at 6:00"| youtube
     backend -->|"English subtitles found"| ntfy
     ntfy --> phone
 ```
