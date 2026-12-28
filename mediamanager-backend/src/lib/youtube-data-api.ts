@@ -52,6 +52,17 @@ const videoSchema = z.object({
 // Upper bound of the PostgreSQL integer column.
 const storableSeconds = z.int().min(0).max(2_147_483_647);
 
+// A deleted or private video is still listed, but without its date.
+const channelVideoItem = z.object({
+    snippet: z.object({ title: z.string() }),
+    contentDetails: z.object({ videoId: z.string(), videoPublishedAt: z.iso.datetime() }),
+});
+
+const durationItem = z.object({
+    id: z.string(),
+    contentDetails: z.object({ duration: z.string() }),
+});
+
 /** Loads an endpoint of the YouTube Data API and returns its `items`. */
 async function fetchItems(endpoint: URL): Promise<unknown[]> {
     let response: Response;
@@ -73,7 +84,7 @@ async function fetchItems(endpoint: URL): Promise<unknown[]> {
     return result.data.items;
 }
 
-function apiEndpoint(resource: 'channels' | 'videos', apiKey: string, parameters: Record<string, string>): URL {
+function apiEndpoint(resource: 'channels' | 'playlistItems' | 'videos', apiKey: string, parameters: Record<string, string>): URL {
     const endpoint = new URL(`https://www.googleapis.com/youtube/v3/${resource}`);
     for (const [name, value] of Object.entries(parameters)) {
         endpoint.searchParams.set(name, value);
@@ -230,4 +241,72 @@ export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTube
         publishedAt: snippet.publishedAt,
         durationSeconds: parseDurationSeconds(contentDetails?.duration),
     };
+}
+
+export type ChannelVideo = {
+    youtubeVideoId: string;
+    title: string;
+    publishedAt: Date;
+};
+
+function requireApiKey(): string {
+    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    if (!apiKey) {
+        throw new Error('YOUTUBE_API_KEY is not set.');
+    }
+    return apiKey;
+}
+
+/** The newest 50 videos of a channel (UC…), without its Shorts. */
+export async function fetchNewestChannelVideos(youtubeChannelId: string): Promise<ChannelVideo[]> {
+    // YouTube keeps this playlist for every channel, but does not document it (ADR 0053).
+    // The documented one, "UU…", also contains the Shorts, which push the videos out.
+    const playlistId = youtubeChannelId.replace(/^UC/, 'UULF');
+    const items = await fetchItems(apiEndpoint('playlistItems', requireApiKey(), {
+        part: 'snippet,contentDetails',
+        playlistId,
+        maxResults: '50',
+    }));
+
+    const videos: ChannelVideo[] = [];
+    for (const item of items) {
+        const parsed = channelVideoItem.safeParse(item);
+        if (parsed.success) {
+            const { snippet, contentDetails } = parsed.data;
+            videos.push({
+                youtubeVideoId: contentDetails.videoId,
+                title: snippet.title,
+                publishedAt: new Date(contentDetails.videoPublishedAt),
+            });
+        }
+    }
+    return videos;
+}
+
+/**
+ * The lengths of up to 50 videos in seconds, by video id. A video without a length yet
+ * (a premiere or a running live stream) is left out.
+ */
+export async function fetchVideoDurations(youtubeVideoIds: string[]): Promise<Map<string, number>> {
+    const durations = new Map<string, number>();
+    if (youtubeVideoIds.length === 0) {
+        return durations;
+    }
+
+    const items = await fetchItems(apiEndpoint('videos', requireApiKey(), {
+        part: 'contentDetails',
+        id: youtubeVideoIds.join(','),
+    }));
+    for (const item of items) {
+        const parsed = durationItem.safeParse(item);
+        if (!parsed.success) {
+            continue;
+        }
+        const seconds = parseDurationSeconds(parsed.data.contentDetails.duration);
+        // A premiere is sent as "P0D" or "PT0S".
+        if (seconds) {
+            durations.set(parsed.data.id, seconds);
+        }
+    }
+    return durations;
 }

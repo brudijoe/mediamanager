@@ -312,3 +312,49 @@ export const subCategoriesTable = pgTable('sub_categories', {
 }, (table) => [
     uniqueIndex('sub_categories_category_name_unique').on(table.categoryId, table.name),
 ]);
+// Channels whose new videos show on the Overview (ADR 0053). The channel itself is in
+// youtubeChannelsTable or entertainmentChannelsTable, so there is no foreign key;
+// deleteUnusedSubscriptions (src/lib/subscriptions.ts) removes those without a saved channel.
+export const subscriptionsTable = pgTable('subscriptions', {
+    youtubeChannelId: text('youtube_channel_id').primaryKey(),
+    // What happens to videos of no series below: filtered by 'length', all shown or all hidden.
+    everythingElse: text('everything_else', { enum: ['length', 'show', 'hide'] }).notNull().default('length'),
+    // Limits for 'length', 5 to 50 minutes at first; null = no limit.
+    minSeconds: integer('min_seconds').default(5 * 60),
+    maxSeconds: integer('max_seconds').default(50 * 60),
+    // Null until the first check.
+    lastCheckedAt: timestamp('last_checked_at'),
+    lastCheckFailed: boolean('last_check_failed').notNull().default(false),
+    createdAt: timestamps.createdAt,
+    updatedAt: timestamps.updatedAt,
+});
+
+// Series that are shown or hidden whatever their length, found by a text in the title, e.g. "SIGNAL".
+export const subscriptionSeriesTable = pgTable('subscription_series', {
+    id: integer().primaryKey().generatedAlwaysAsIdentity(),
+    youtubeChannelId: text('youtube_channel_id')
+        .notNull()
+        .references(() => subscriptionsTable.youtubeChannelId, { onDelete: 'cascade' }),
+    name: text().notNull(),
+    action: text({ enum: ['show', 'hide'] }).notNull(),
+}, (table) => [
+    // Upper and lower case do not matter in a title, so "signal" would be the same series.
+    uniqueIndex('subscription_series_channel_name_unique').on(table.youtubeChannelId, sql`lower(${table.name})`),
+]);
+
+// The subscribed channels' videos of the last 30 days, shown or not: the rules are applied on every
+// read, so a changed rule also counts for them.
+export const newVideosTable = pgTable('new_videos', {
+    youtubeVideoId: text('youtube_video_id').primaryKey(),
+    youtubeChannelId: text('youtube_channel_id')
+        .notNull()
+        .references(() => subscriptionsTable.youtubeChannelId, { onDelete: 'cascade' }),
+    title: text().notNull(),
+    publishedAt: timestamp('published_at').notNull(),
+    // Null while YouTube does not tell it, e.g. before a premiere.
+    durationSeconds: integer('duration_seconds'),
+    // The user does not want it. The row stays, or the next check would bring the video back.
+    dismissedAt: timestamp('dismissed_at'),
+}, (table) => [
+    index('new_videos_youtube_channel_id_index').on(table.youtubeChannelId),
+]);

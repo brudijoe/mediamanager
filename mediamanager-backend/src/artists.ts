@@ -20,6 +20,7 @@ import { channelIdFromUrl, fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChan
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { deleteUnusedSubscriptions } from './lib/subscriptions.js';
 import { ImageDownloadError, downloadAndStoreImage, removeImage } from './lib/images.js';
 
 const app = new Hono();
@@ -557,6 +558,8 @@ app.patch('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.'
             if (!savedChannel) {
                 return null;
             }
+            // A new link can mean another channel.
+            await deleteUnusedSubscriptions(transaction);
             const memberIds = await saveChannelMembers(transaction, id, input);
             return { ...savedChannel, memberIds };
         });
@@ -584,6 +587,7 @@ app.delete('/youtube-channels/:id', idParams(['id'], 'YouTube channel not found.
     if (!channel) {
         return context.json({ error: 'YouTube channel not found.' }, 404);
     }
+    await deleteUnusedSubscriptions(db);
     await removeImage(channel.imageFile);
     return context.body(null, 204);
 });

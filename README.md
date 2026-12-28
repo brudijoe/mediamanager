@@ -282,6 +282,10 @@ erDiagram
     members ||--o{ youtube_channel_members : ""
     artists |o--o{ videos : "assigned to"
     entertainment_channels |o..o{ videos : "same YouTube channel id"
+    youtube_channels }o..o| subscriptions : "same YouTube channel id"
+    entertainment_channels |o..o| subscriptions : "same YouTube channel id"
+    subscriptions ||--o{ subscription_series : "shows or hides"
+    subscriptions ||--o{ new_videos : "finds"
     video_groups |o--o{ videos : "belong together"
     videos ||--o{ video_members : ""
     members ||--o{ video_members : ""
@@ -379,6 +383,24 @@ erDiagram
         int albumId FK
         int position
         boolean fromPc
+    }
+    subscriptions {
+        text youtubeChannelId PK
+        text everythingElse
+        int minSeconds
+        int maxSeconds
+    }
+    subscription_series {
+        int id PK
+        text youtubeChannelId FK
+        text name
+        text action
+    }
+    new_videos {
+        text youtubeVideoId PK
+        text youtubeChannelId FK
+        int durationSeconds
+        timestamp dismissedAt
     }
     backups {
         int id PK

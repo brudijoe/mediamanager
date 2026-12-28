@@ -7,6 +7,7 @@ import { averageRating } from './lib/average-rating.js';
 import { SEEN_STATUSES } from './lib/seen-videos.js';
 import { removeImage } from './lib/images.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { deleteUnusedSubscriptions } from './lib/subscriptions.js';
 import { idParams, jsonBody } from './lib/validation.js';
 import { storeChannelImage, youtubeChannelUrl } from './lib/youtube-channel.js';
 import { fetchYouTubeDataApiChannelInfo, type YouTubeDataApiChannelInfo } from './lib/youtube-data-api.js';
@@ -108,6 +109,7 @@ app.delete('/:id', idParams(['id'], 'YouTube channel not found.'), async (contex
     if (!channel) {
         return context.json({ error: 'YouTube channel not found.' }, 404);
     }
+    await deleteUnusedSubscriptions(db);
     await removeImage(channel.imageFile);
     return context.body(null, 204);
 });
