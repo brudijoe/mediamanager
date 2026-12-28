@@ -1,5 +1,4 @@
-import { ListFilter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FiltersButton } from "@/components/layout/filters-button";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -24,14 +23,7 @@ type NewVideoFiltersProps = {
 export function NewVideoFilters({ channels, channelId, onChannelChange }: NewVideoFiltersProps) {
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger
-                render={
-                    <Button type="button" variant="outline">
-                        <ListFilter aria-hidden="true" />
-                        Filters
-                    </Button>
-                }
-            />
+            <DropdownMenuTrigger render={<FiltersButton />} />
             <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuGroup>
                     <DropdownMenuLabel>Channel</DropdownMenuLabel>

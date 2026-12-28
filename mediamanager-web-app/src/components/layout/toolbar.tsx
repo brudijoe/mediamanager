@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 type ToolbarProps = {
-    /** A search field or the breadcrumb, on the left. */
+    /** On the left: a heading (`ToolbarHeading`), a search field, both, or the breadcrumb. */
     children?: ReactNode;
     /** The "Filters" menu. Always the last item on the right, so it is in the same place on every page. */
     filters?: ReactNode;
@@ -10,7 +10,7 @@ type ToolbarProps = {
 };
 
 /**
- * One row with a search (or the breadcrumb) on the left and the main action plus filters on the right.
+ * One row with a heading, a search or the breadcrumb on the left and the main action plus filters on the right.
  * Every page uses the same order, so users always find them in the same place.
  */
 export function Toolbar({ children, filters, action }: ToolbarProps) {

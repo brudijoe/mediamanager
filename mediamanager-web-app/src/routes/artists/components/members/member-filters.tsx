@@ -1,5 +1,4 @@
-import { ListFilter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FiltersButton } from "@/components/layout/filters-button";
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -14,14 +13,7 @@ export function MemberFilters() {
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger
-                render={
-                    <Button type="button" variant="outline">
-                        <ListFilter aria-hidden="true" />
-                        Filters
-                    </Button>
-                }
-            />
+            <DropdownMenuTrigger render={<FiltersButton />} />
             <DropdownMenuContent align="end" className="w-auto">
                 <DropdownMenuCheckboxItem checked={onlyFormer} onCheckedChange={setOnlyFormer}>
                     Only former

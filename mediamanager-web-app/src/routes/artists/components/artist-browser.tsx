@@ -2,6 +2,7 @@ import { SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionCardGridSkeleton } from "@/components/common/section-card";
 import { Toolbar } from "@/components/layout/toolbar";
+import { ToolbarHeading } from "@/components/layout/toolbar-heading";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useArtists } from "@/hooks/useArtists";
 import { AddArtistDialog } from "./add-artist-dialog";
@@ -73,7 +74,12 @@ export function ArtistBrowser() {
           />
         }
       >
-        <ToolbarSearch label="Search artists" value={search} onChange={setSearch} />
+        <ToolbarSearch
+          heading={<ToolbarHeading as="h1" title="Artists" count={artistsPending ? undefined : filteredArtists.length} />}
+          label="Search artists" placeholder="Search"
+          value={search}
+          onChange={setSearch}
+        />
       </Toolbar>
 
       {content}

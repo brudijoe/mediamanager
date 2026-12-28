@@ -2,6 +2,7 @@ import { Clapperboard, SearchX } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { SectionCardGridSkeleton } from "@/components/common/section-card";
 import { Toolbar } from "@/components/layout/toolbar";
+import { ToolbarHeading } from "@/components/layout/toolbar-heading";
 import { ToolbarSearch } from "@/components/layout/toolbar-search";
 import { useEntertainmentChannels } from "@/hooks/useEntertainment";
 import { useVideos } from "@/hooks/useVideos";
@@ -48,9 +49,10 @@ export function EntertainmentPage() {
         noMatchTitle = "No channels match your search and filters";
     }
 
+    const isPending = channelsPending || videosPending || topicsPending;
     let content = <EntertainmentChannelList channels={matchingChannels} allChannels={channels} videos={videos} topicNames={topicNames} />;
     // Also waits for the videos: the cards are sorted by their rating and would jump.
-    if (channelsPending || videosPending || topicsPending) {
+    if (isPending) {
         content = <SectionCardGridSkeleton label="Loading channels" />;
     } else if (channels.length === 0) {
         content = <EmptyState icon={Clapperboard} color="entertainment" title="No channels yet" />;
@@ -60,8 +62,6 @@ export function EntertainmentPage() {
 
     return (
         <section className="space-y-3">
-            {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
-            <h1 className="sr-only">Entertainment</h1>
             <Toolbar
                 action={<AddChannelDialog />}
                 filters={(topics.length > 0 || hasInactive) && (
@@ -75,7 +75,12 @@ export function EntertainmentPage() {
                     />
                 )}
             >
-                <ToolbarSearch label="Search channels" value={search} onChange={setSearch} />
+                <ToolbarSearch
+                    heading={<ToolbarHeading as="h1" title="Entertainment" count={isPending ? undefined : matchingChannels.length} />}
+                    label="Search channels" placeholder="Search"
+                    value={search}
+                    onChange={setSearch}
+                />
             </Toolbar>
             {content}
         </section>

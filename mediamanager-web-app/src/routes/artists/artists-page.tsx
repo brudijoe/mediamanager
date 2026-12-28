@@ -5,8 +5,6 @@ import { ArtistBrowser } from "./components/artist-browser";
 export function ArtistsPage() {
   return (
     <section className="space-y-3">
-      {/* The header navigation already shows the page name, so the heading is for screen readers only. */}
-      <h1 className="sr-only">Artists</h1>
       <ArtistBrowser />
     </section>
   );

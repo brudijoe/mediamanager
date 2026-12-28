@@ -22,7 +22,7 @@ describe("ArtistBrowser layout", () => {
         await page.viewport(414, 896);
     });
 
-    test.for([320, 1024])("keeps the search and the filters in one row at %i px", async (width, { worker }) => {
+    test.for([432, 1920])("keeps the heading, the search and the filters in one row at %i px", async (width, { worker }) => {
         // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
         startBackend(worker);
         await page.viewport(width, 900);
@@ -36,6 +36,10 @@ describe("ArtistBrowser layout", () => {
         const search = screen.getByRole("searchbox", { name: "Search artists" }).getBoundingClientRect();
         const filters = screen.getByRole("button", { name: "Filters" }).getBoundingClientRect();
 
+        const heading = screen.getByRole("heading", { name: "Artists 1" }).getBoundingClientRect();
+        expect(search.left).toBeGreaterThan(heading.right);
+        expect(heading.top).toBeLessThan(search.bottom);
+        expect(heading.bottom).toBeGreaterThan(search.top);
         expect(filters.left).toBeGreaterThan(search.right);
         // The input inside the field has no border, so compare with the field around it.
         const searchField = screen.getByRole("searchbox", { name: "Search artists" }).parentElement!.getBoundingClientRect();
@@ -44,9 +48,7 @@ describe("ArtistBrowser layout", () => {
         expect(filters.bottom).toBeGreaterThan(search.top);
     });
 
-    // Half the page from sm:, a third from lg:, so it does not stretch across the desktop.
-    test.for([640, 1024, 1920])("makes the search as wide as an artist card at %i px", async (width, { worker }) => {
-        // The backend first: resizing takes a moment, in which the page of the test before may still ask for data.
+    test.for([1024, 1920])("makes the heading and the search together as wide as a card at %i px", async (width, { worker }) => {
         startBackend(worker);
         await page.viewport(width, 900);
         renderWithQueryClient(
@@ -58,7 +60,9 @@ describe("ArtistBrowser layout", () => {
         const card = (await screen.findByRole("link", { name: "Open tripleS" })).getBoundingClientRect();
         const searchField = screen.getByRole("searchbox", { name: "Search artists" }).parentElement!.getBoundingClientRect();
 
-        expect(searchField.left).toBeCloseTo(card.left, 0);
-        expect(searchField.width).toBeCloseTo(card.width, 0);
+        const heading = screen.getByRole("heading", { name: "Artists 1" }).getBoundingClientRect();
+        expect(heading.left).toBeCloseTo(card.left, 0);
+        expect(searchField.left).toBeGreaterThan(heading.right);
+        expect(searchField.right).toBeCloseTo(card.right, 0);
     });
 });

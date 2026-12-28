@@ -4,7 +4,9 @@ import { render, screen } from "@testing-library/react";
 import { page } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/button";
+import { pageContainerClassName } from "./page-container";
 import { Toolbar } from "./toolbar";
+import { ToolbarHeading } from "./toolbar-heading";
 import { ToolbarSearch } from "./toolbar-search";
 
 // A search on the left, the main action and "Filters" on the right.
@@ -35,6 +37,29 @@ describe("Toolbar", () => {
         expect(Math.abs(filters.top + filters.height / 2 - (search.top + search.height / 2))).toBeLessThan(1);
         // "Filters" closes the row on the right, like on pages without an action.
         expect(filters.right).toBeCloseTo(document.body.getBoundingClientRect().right, 0);
+    });
+
+    // The longest heading of the pages with a search.
+    it.for([320, 432])("fits the heading and the search on a phone of %i px", async (width) => {
+        await page.viewport(width, 800);
+        render(
+            <div className={pageContainerClassName}>
+                <Toolbar>
+                    <ToolbarSearch
+                        heading={<ToolbarHeading as="h1" title="Entertainment" count={48} />}
+                        label="Search channels"
+                        value=""
+                        onChange={() => {}}
+                    />
+                </Toolbar>
+            </div>,
+        );
+
+        const heading = screen.getByRole("heading", { name: "Entertainment 48" }).getBoundingClientRect();
+        const search = screen.getByRole("searchbox", { name: "Search channels" }).parentElement!.getBoundingClientRect();
+        expect(search.left).toBeGreaterThan(heading.right);
+        // 16px: the padding of the page.
+        expect(search.right).toBeLessThanOrEqual(width - 16);
     });
 
     it("keeps filters and action on the right when there is nothing on the left", async () => {

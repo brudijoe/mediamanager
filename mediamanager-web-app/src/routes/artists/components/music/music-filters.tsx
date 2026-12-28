@@ -1,5 +1,4 @@
-import { ListFilter } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { FiltersButton } from "@/components/layout/filters-button";
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
@@ -44,14 +43,7 @@ export function MusicFilters({ releasesOnly = false }: {
 
     return (
         <DropdownMenu>
-            <DropdownMenuTrigger
-                render={
-                    <Button type="button" variant="outline">
-                        <ListFilter aria-hidden="true" />
-                        Filters
-                    </Button>
-                }
-            />
+            <DropdownMenuTrigger render={<FiltersButton />} />
             <DropdownMenuContent align="end" className="w-auto">
                 {!releasesOnly && (
                     <>
