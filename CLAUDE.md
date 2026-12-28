@@ -538,6 +538,8 @@ old code.
   kind, so the form only asks for the name. It counts only the use as this
   kind (`usage` from the backend, ADR 0047), and the trash icon takes a tag of two kinds out of this
   one only. Old `/keywords` links are sent to the new pages.
+  The table has the same columns on every screen; below `sm:` the headers of the numbers are
+  only icons (`phoneIcon` of `SortButton`: star, camera, sparkles), because the words do not fit.
 - **System page** (`/system`, ADR 0029): facts for the developer, not for
   daily use, built like an artist's page: the breadcrumb "System" alone
   (`sr-only` h1), so nothing changes its look when "› Status" joins it, and one

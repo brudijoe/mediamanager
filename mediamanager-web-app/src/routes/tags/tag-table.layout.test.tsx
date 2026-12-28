@@ -45,17 +45,40 @@ describe("TagTable columns", () => {
         expect(Math.abs((countBox.left + countBox.right) / 2 - (sortBox.left + sortBox.right) / 2)).toBeLessThan(1);
     });
 
-    test("keeps all sort buttons in one line on the 432px phone", async ({ worker }) => {
+    test.for([320, 432])("puts every value below its own header at %i px", async (width, { worker }) => {
+        const ratedVideos = [1, 2, 3].map((id) => ({ ...testVideo, id, status: "watched" as const, isSeen: true, rating: 9, keywords: ["funny"] }));
+        const ratedKeywords = [makeKeyword({ id: 1, name: "funny", videos: ratedVideos })];
+        worker.use(...createKeywordBackend(ratedKeywords).handlers, ...createVideoBackend(ratedVideos).handlers);
+        await page.viewport(width, 900);
+        renderWithQueryClient(<MemoryRouter><div className="px-4"><TagTable group={tagGroupInfo("artists")} /></div></MemoryRouter>);
+
+        const badge = (await screen.findByLabelText("Video rating 9")).getBoundingClientRect();
+        const name = screen.getByRole("link", { name: "funny" }).getBoundingClientRect();
+        const ratingSort = screen.getByRole("button", { name: /^Sort by rating/ }).getBoundingClientRect();
+        const videosSort = screen.getByRole("button", { name: /^Sort by videos/ }).getBoundingClientRect();
+        const count = screen.getByRole("cell", { name: "3" }).getBoundingClientRect();
+
+        // The rating sits beside the name, not below it.
+        expect(badge.left).toBeGreaterThanOrEqual(name.right);
+        expect(Math.abs((badge.left + badge.right) / 2 - (ratingSort.left + ratingSort.right) / 2)).toBeLessThan(1);
+        expect(Math.abs((count.left + count.right) / 2 - (videosSort.left + videosSort.right) / 2)).toBeLessThan(1);
+    });
+
+    test("keeps the arrow of the sorted name clear of the next header on the smallest phone", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);
-        await page.viewport(432, 900);
+        await page.viewport(320, 900);
         renderWithQueryClient(<MemoryRouter><div className="px-4"><TagTable group={tagGroupInfo("artists")} /></div></MemoryRouter>);
 
         await screen.findByRole("link", { name: "funny" });
-        // The fallback font has other widths, on GitHub's Linux wide enough to wrap the buttons.
+        // The fallback font has other widths.
         await document.fonts.ready;
-        const tops = screen.getAllByRole("button", { name: /^Sort by/ }).map((button) => button.getBoundingClientRect().top);
-        expect(tops).toHaveLength(4);
-        expect(new Set(tops).size).toBe(1);
+        await page.getByRole("button", { name: /^Sort by keyword/ }).click();
+        await screen.findByRole("button", { name: "Sort by keyword descending" });
+
+        const arrow = screen.getByRole("button", { name: /^Sort by keyword/ }).querySelector("svg")!.getBoundingClientRect();
+        const star = screen.getByRole("button", { name: /^Sort by rating/ }).querySelector("svg")!.getBoundingClientRect();
+        expect(arrow.width).toBeGreaterThan(0);
+        expect(arrow.right).toBeLessThanOrEqual(star.left);
     });
 });
 

@@ -80,8 +80,8 @@ describe("TagGroupPage", () => {
             expect.stringContaining("dramatic"),
             expect.stringContaining("cool"),
         ]);
-        expect(within(rows[1]).getByText("3 videos")).toBeInTheDocument();
-        expect(within(rows[1]).getByText("2 highlights")).toBeInTheDocument();
+        expect(within(rows[1]).getByRole("cell", { name: "3" })).toBeInTheDocument();
+        expect(within(rows[1]).getByRole("cell", { name: "2" })).toBeInTheDocument();
     });
 
     test("shows the average rating of the seen videos with a keyword, from 3 rated ones", async ({ worker }) => {
@@ -95,17 +95,15 @@ describe("TagGroupPage", () => {
 
         const table = await screen.findByRole("table", { name: "Keywords" });
         const [funny, dramatic] = [...table.querySelectorAll<HTMLElement>("tbody tr")];
-        // Once in its column and once below the name, for small screens.
-        expect(within(funny).getAllByLabelText("Video rating 9")).toHaveLength(2);
+        expect(within(funny).getByLabelText("Video rating 9")).toBeInTheDocument();
         expect(within(dramatic).queryByLabelText(/^Video rating/)).not.toBeInTheDocument();
     });
 
     test("sorts the table by a column the user clicks", async ({ worker }) => {
         const { user } = renderPage(worker);
         const table = await screen.findByRole("table", { name: "Keywords" });
-        // Small screens get their own copy of the count sort buttons; take the first one.
         async function clickSort(name: string) {
-            await user.click(within(table).getAllByRole("button", { name })[0]);
+            await user.click(within(table).getByRole("button", { name }));
         }
 
         expect(within(table).getByRole("columnheader", { name: /^Videos/ }))
@@ -198,7 +196,7 @@ describe("TagGroupPage", () => {
 
         // Its uses as a keyword do not count here.
         const table = await screen.findByRole("table", { name: "Moments" });
-        expect(within(table).getByText("0 highlights")).toBeInTheDocument();
+        expect(within(table).getByRole("cell", { name: "0" })).toBeInTheDocument();
         expect(backend.keywords).toHaveLength(3);
         expect(backend.keywords[2]).toMatchObject({ name: "funny", groups: ["artists", "entertainment-highlights"] });
     });
@@ -231,8 +229,8 @@ describe("TagGroupPage", () => {
         renderPage(worker, [makeKeyword({ name: "movies", groups: ["topics"], videos: movieVideos })], "/tags/topics", movieVideos);
 
         const table = await screen.findByRole("table", { name: "Topics" });
-        expect(within(table).getByText("2 videos")).toBeInTheDocument();
-        expect(within(table).queryByText(/highlight/i)).not.toBeInTheDocument();
+        expect(within(table).getByRole("cell", { name: "2" })).toBeInTheDocument();
+        expect(within(table).queryByRole("button", { name: /highlights/ })).not.toBeInTheDocument();
     });
 
     test("says when there is no such kind", async ({ worker }) => {

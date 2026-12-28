@@ -1,4 +1,5 @@
-import { Fragment, useState } from "react";
+import { Sparkles, Star, Video, type LucideIcon } from "lucide-react";
+import { useState } from "react";
 import { EmptyState } from "@/components/common/empty-state";
 import { roundedTableBodyClassName } from "@/components/common/rounded-rows";
 import { SortButton } from "@/components/common/sort-button";
@@ -24,6 +25,13 @@ function ariaSort(sort: TagSort, column: TagSortColumn) {
     return "descending";
 }
 
+// On phones the words do not fit above their columns. The star for a rating, like in an album's songs.
+const phoneIcons: Partial<Record<TagSortColumn, LucideIcon>> = {
+    rating: Star,
+    videos: Video,
+    highlights: Sparkles,
+};
+
 // About as many as there are, so the page keeps its height once they are loaded.
 const SKELETON_ROWS = 12;
 
@@ -35,7 +43,7 @@ function TagTableSkeleton({ label }: { label: string }) {
                 <Skeleton className="h-5 w-40" />
             </div>
             {Array.from({ length: SKELETON_ROWS }, (_, index) => (
-                <div key={index} className="flex h-[62px] items-center px-2 sm:h-[45px]">
+                <div key={index} className="flex h-[45px] items-center px-2">
                     <Skeleton className="h-5 w-20 rounded-full" />
                 </div>
             ))}
@@ -84,6 +92,7 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
                 nextDirection={next.direction}
                 onClick={() => setSort(next)}
                 centered={centered}
+                phoneIcon={phoneIcons[column]}
             />
         );
     }
@@ -94,30 +103,19 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
             {/* Fixed layout: the name takes the free space and wraps long names,
                 the others keep their width, so the edit button always fits on small screens. */}
             <Table aria-label={group.label} className="table-fixed">
-                {/* The widths, because the first header row has only one cell on small screens. */}
                 <colgroup>
                     <col />
-                    <col className="hidden w-32 sm:table-column" />
-                    {group.countColumns.map((column) => <col key={column} className="hidden w-32 sm:table-column" />)}
+                    <col className="w-14 sm:w-32" />
+                    {group.countColumns.map((column) => <col key={column} className="w-10 sm:w-32" />)}
                     {/* Room for edit and delete; delete only shows for unused tags. */}
-                    <col className="w-20" />
+                    <col className="w-16 sm:w-20" />
                 </colgroup>
                 <TableHeader>
-                    {/* Small screens hide the count columns, so all sort buttons share one row as wide as the table. */}
-                    <TableRow className="hover:bg-transparent sm:hidden">
-                        <TableHead colSpan={2} aria-sort={ariaSort(sort, "name")}>
-                            <div className="flex flex-wrap gap-x-1">
-                                {sortButton("name")}
-                                {sortButton("rating")}
-                                {group.countColumns.map((column) => <Fragment key={column}>{sortButton(column)}</Fragment>)}
-                            </div>
-                        </TableHead>
-                    </TableRow>
-                    <TableRow className="hidden hover:bg-transparent sm:table-row">
+                    <TableRow className="hover:bg-transparent">
                         <TableHead aria-sort={ariaSort(sort, "name")}>{sortButton("name")}</TableHead>
-                        <TableHead aria-sort={ariaSort(sort, "rating")} className="text-center">{sortButton("rating", true)}</TableHead>
+                        <TableHead aria-sort={ariaSort(sort, "rating")} className="px-0 text-center sm:px-2">{sortButton("rating", true)}</TableHead>
                         {group.countColumns.map((column) => (
-                            <TableHead key={column} aria-sort={ariaSort(sort, column)} className="text-center">
+                            <TableHead key={column} aria-sort={ariaSort(sort, column)} className="px-0 text-center sm:px-2">
                                 {sortButton(column, true)}
                             </TableHead>
                         ))}
