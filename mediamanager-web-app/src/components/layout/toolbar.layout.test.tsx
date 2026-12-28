@@ -1,9 +1,12 @@
 // Loads the real styles, so positions can be measured in the browser.
 import "@/index.css";
 import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { Plus } from "lucide-react";
 import { page } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { Button } from "@/components/ui/button";
+import { DetailBreadcrumb } from "./detail-breadcrumb";
 import { pageContainerClassName } from "./page-container";
 import { Toolbar } from "./toolbar";
 import { ToolbarHeading } from "./toolbar-heading";
@@ -60,6 +63,25 @@ describe("Toolbar", () => {
         expect(search.left).toBeGreaterThan(heading.right);
         // 16px: the padding of the page.
         expect(search.right).toBeLessThanOrEqual(width - 16);
+    });
+
+    // The widest button beside a breadcrumb: it once slipped into a row of its own by one pixel.
+    it("keeps a breadcrumb and the widest action in one row on the Moto g75", async () => {
+        await page.viewport(432, 800);
+        render(
+            <MemoryRouter>
+                <div className={pageContainerClassName}>
+                    <Toolbar action={<Button><Plus /> Add YouTube channel</Button>}>
+                        <DetailBreadcrumb parents={[{ label: "Artists", to: "/artists" }, { label: "tripleS", to: "/artists/triples" }]} current="Channels" />
+                    </Toolbar>
+                </div>
+            </MemoryRouter>,
+        );
+
+        const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" }).getBoundingClientRect();
+        const action = screen.getByRole("button", { name: "Add YouTube channel" }).getBoundingClientRect();
+        expect(action.left).toBeGreaterThan(breadcrumb.left);
+        expect(action.top).toBe(breadcrumb.top);
     });
 
     it("keeps filters and action on the right when there is nothing on the left", async () => {

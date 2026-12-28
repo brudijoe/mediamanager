@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { User } from "lucide-react";
 import type { MemberWithGroupsDto } from "@/api/artists";
 import { DetailRow, FactsCard } from "@/components/common/detail-card";
@@ -10,15 +9,13 @@ type MemberFactsCardProps = {
     member: MemberWithGroupsDto;
     videoCount: number;
     highlightCount: number;
-    /** Pencil at the bottom right of the card. Members are never deleted, so there is no trash icon. */
-    editButton: ReactNode;
 };
 
 /**
  * The facts about the person right of the picture: status, counts, aliases and other groups.
  * The breadcrumb already shows the name.
  */
-export function MemberFactsCard({ member, videoCount, highlightCount, editButton }: MemberFactsCardProps) {
+export function MemberFactsCard({ member, videoCount, highlightCount }: MemberFactsCardProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
     if (member.status === "active") {
@@ -38,7 +35,6 @@ export function MemberFactsCard({ member, videoCount, highlightCount, editButton
                     className="size-20"
                 />
             )}
-            actions={editButton}
         >
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>

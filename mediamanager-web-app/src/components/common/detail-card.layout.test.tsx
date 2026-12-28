@@ -66,21 +66,6 @@ describe("DetailMediaCard", () => {
 });
 
 describe("FactsCard", () => {
-    it("puts the action beside the last row instead of in a row of its own", async () => {
-        await page.viewport(320, 640);
-        render(
-            <FactsCard actions={<button type="button">Edit</button>}>
-                <DetailRow label="Status">Active</DetailRow>
-                <DetailRow label="Videos">3</DetailRow>
-            </FactsCard>,
-        );
-
-        const lastRow = screen.getByText("Videos", { selector: "dt" }).getBoundingClientRect();
-        const edit = screen.getByRole("button", { name: "Edit" }).getBoundingClientRect();
-        expect(edit.top).toBeLessThan(lastRow.bottom);
-        expect(edit.bottom).toBeLessThanOrEqual(lastRow.bottom + 4);
-    });
-
     it("keeps the labels evenly spaced and at the first line when a value wraps", async () => {
         await page.viewport(432, 900);
         render(

@@ -6,9 +6,11 @@ type DeleteAlbumButtonProps = {
     album: Pick<AlbumDto, "id" | "title">;
     /** E.g. to leave the album page, which shows nothing once the album is gone. */
     onDeleted?: () => void;
+    /** Right of the breadcrumb on the album's page. */
+    inHeader?: boolean;
 };
 
-export function DeleteAlbumButton({ album, onDeleted }: DeleteAlbumButtonProps) {
+export function DeleteAlbumButton({ album, onDeleted, inHeader }: DeleteAlbumButtonProps) {
     const deleteMutation = useDeleteAlbum();
 
     async function deleteAlbum() {
@@ -27,6 +29,7 @@ export function DeleteAlbumButton({ album, onDeleted }: DeleteAlbumButtonProps) 
             error={deleteMutation.error?.message}
             onOpen={() => deleteMutation.reset()}
             onConfirm={deleteAlbum}
+            inHeader={inHeader}
         />
     );
 }

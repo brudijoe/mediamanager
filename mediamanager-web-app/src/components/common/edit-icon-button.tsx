@@ -10,7 +10,8 @@ type EditIconButtonProps = Omit<ComponentProps<typeof Button>, "children"> & {
 };
 
 /**
- * The pencil icon left of the trash icon at the bottom right of a card. Other props are passed
+ * The pencil icon left of the trash icon at the bottom right of a card in a list; for the thing a whole
+ * page is about see `EditButton`. Other props are passed
  * on, so it works as a dialog trigger (`render={<EditIconButton thing="album" />}`).
  */
 export function EditIconButton({ thing, label, ...props }: EditIconButtonProps) {

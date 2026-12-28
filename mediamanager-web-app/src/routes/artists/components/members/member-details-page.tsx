@@ -1,6 +1,6 @@
 import { useNavigate } from "react-router";
 import { CircleAlert } from "lucide-react";
-import { EditIconButton } from "@/components/common/edit-icon-button";
+import { EditButton } from "@/components/common/edit-button";
 import { EmptyState } from "@/components/common/empty-state";
 import { useUpdateMember } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
@@ -29,6 +29,7 @@ export function MemberDetailsPage() {
 
     const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
 
+    // Members are never deleted (ADR 0003), so there is no trash icon.
     const editButton = (
         <MemberFormDialog
             artistId={artist.id}
@@ -49,7 +50,7 @@ export function MemberDetailsPage() {
                     },
                 );
             }}
-            trigger={<EditIconButton thing="member" />}
+            trigger={<EditButton thing="member" />}
         />
     );
 
@@ -59,9 +60,10 @@ export function MemberDetailsPage() {
                 parents={memberParents(artist.name, member.name)}
                 current="Details"
                 title={`${member.name} details`}
+                action={editButton}
             />
             {/* One card below the other, like the artist's details. */}
-            <MemberFactsCard member={member} videoCount={videoCount} highlightCount={highlightCount} editButton={editButton} />
+            <MemberFactsCard member={member} videoCount={videoCount} highlightCount={highlightCount} />
             <VideoInsights
                 name={member.name}
                 artistName={artist.name}

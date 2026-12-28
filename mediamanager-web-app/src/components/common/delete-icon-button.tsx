@@ -31,13 +31,15 @@ type DeleteIconButtonProps = {
     onConfirm: () => unknown;
     /** On a video thumbnail it looks like the other controls there: outlined, on the player background. */
     onThumbnail?: boolean;
+    /** Right of the breadcrumb, for the thing the whole page is about: outlined and as high as "Edit" beside it. */
+    inHeader?: boolean;
 };
 
 /**
- * The trash icon at the bottom right of a card or detail page, with a dialog that asks first.
+ * The trash icon at the bottom right of a card or at the end of a page's first row, with a dialog that asks first.
  * Cards and detail pages share it, so deleting looks and works the same everywhere.
  */
-export function DeleteIconButton({ thing, label, description, isPending, error, onOpen, onConfirm, onThumbnail = false }: DeleteIconButtonProps) {
+export function DeleteIconButton({ thing, label, description, isPending, error, onOpen, onConfirm, onThumbnail = false, inHeader = false }: DeleteIconButtonProps) {
     const [open, setOpen] = useState(false);
     const buttonLabel = label ?? `Delete ${thing}`;
 
@@ -60,11 +62,11 @@ export function DeleteIconButton({ thing, label, description, isPending, error, 
 
     return (
         <Dialog open={open} onOpenChange={changeOpen}>
-            {/* Icon only: it sits next to the status and the edit button, where a text label would steal space on phones. */}
+            {/* Icon only: it sits next to the status and the edit button, and the dialog says in words what is deleted. */}
             <Button
                 type="button"
-                variant={onThumbnail ? "outline" : "ghost"}
-                size="icon-sm"
+                variant={onThumbnail || inHeader ? "outline" : "ghost"}
+                size={inHeader ? "icon" : "icon-sm"}
                 className={cn(destructiveGhostClassName, onThumbnail && playerControlClassName)}
                 aria-label={buttonLabel}
                 title={`Delete ${thing}`}

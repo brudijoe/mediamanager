@@ -56,27 +56,22 @@ export function DetailMediaCard({ title, titleHidden = false, media, actions, ch
 type FactsCardProps = {
     /** The rows, as DetailRow elements. */
     children: ReactNode;
-    /** Edit icon at the bottom right, right of the last row. */
-    actions?: ReactNode;
-    /** The round picture (80px) left of the facts. On a wide screen the facts that do not fit beside it go into the next column. */
+    /** The round picture (80px) left of the facts. */
     picture?: ReactNode;
 };
 
-/** The facts without a title: for a page whose name the breadcrumb already shows, e.g. the artist's details. */
-export function FactsCard({ children, actions, picture }: FactsCardProps) {
+/**
+ * The facts without a title: for a page whose name the breadcrumb already shows, e.g. the artist's details.
+ * It only informs; what the user can do with the thing (edit, delete) is right of the breadcrumb.
+ * On a wide screen three rows go down, as many as fit beside the picture, and the rest into the next columns.
+ */
+export function FactsCard({ children, picture }: FactsCardProps) {
     return (
         <Card>
             <CardContent className="flex flex-wrap items-center gap-4">
                 {picture}
                 {/* The facts move below the picture when they would get less than 176px (a 320px phone). */}
-                <div className="flex min-w-44 flex-1 items-end gap-2 self-stretch">
-                    {picture
-                        ? <FlowingDetailList pictureHeight={AVATAR_HEIGHT} className="min-w-0 flex-1">{children}</FlowingDetailList>
-                        : <DetailList className="min-w-0 flex-1">{children}</DetailList>}
-                    {/* Beside the last row, because a row of its own would only hold the icon.
-                        -mr-1 puts it at the corner, like in CardActions. */}
-                    {actions && <div className="-mr-1 flex shrink-0 items-center">{actions}</div>}
-                </div>
+                <FlowingDetailList pictureHeight={AVATAR_HEIGHT} className="min-w-44 flex-1">{children}</FlowingDetailList>
             </CardContent>
         </Card>
     );

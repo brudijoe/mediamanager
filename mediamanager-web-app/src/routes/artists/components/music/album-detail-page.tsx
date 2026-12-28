@@ -3,8 +3,8 @@ import { CircleAlert } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { EmptyState } from "@/components/common/empty-state";
 import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
-import { EditIconButton } from "@/components/common/edit-icon-button";
-import { CardActions } from "@/components/common/card-actions";
+import { Toolbar } from "@/components/layout/toolbar";
+import { EditButton } from "@/components/common/edit-button";
 import { AlbumHeader } from "@/components/music/album-header";
 import { TrackList } from "@/components/music/track-list";
 import { Card } from "@/components/ui/card";
@@ -54,34 +54,35 @@ export function AlbumDetailPage() {
 
     return (
         <div className="space-y-3">
-            <DetailBreadcrumb
-                // The year leads to the other releases of that year.
-                parents={albumYearParents(artist.name, album.releaseYear)}
-                current={album.title}
-            />
+            <Toolbar
+                action={(
+                    <>
+                        <EditAlbumDialog
+                            album={album}
+                            trigger={<EditButton thing="album" />}
+                            // A new release date can change the year, which is part of the URL.
+                            onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
+                        />
+                        <DeleteAlbumButton
+                            album={album}
+                            onDeleted={() => navigate(artistYearPath(artist.name, "music", String(album.releaseYear)), { replace: true })}
+                            inHeader
+                        />
+                    </>
+                )}
+            >
+                <DetailBreadcrumb
+                    // The year leads to the other releases of that year.
+                    parents={albumYearParents(artist.name, album.releaseYear)}
+                    current={album.title}
+                />
+            </Toolbar>
 
             {/* Built like the Listening card, so an album looks the same everywhere. */}
             <Card className="gap-4 p-3">
                 <AlbumHeader album={album} headingLevel="h1" />
                 <TrackList album={album} />
-                <CardActions
-                    actions={(
-                        <>
-                            <EditAlbumDialog
-                                album={album}
-                                trigger={<EditIconButton thing="album" />}
-                                // A new release date can change the year, which is part of the URL.
-                                onSaved={(saved) => navigate(albumPath(artist.name, saved.releaseYear, saved.id), { replace: true })}
-                            />
-                            <DeleteAlbumButton
-                                album={album}
-                                onDeleted={() => navigate(artistYearPath(artist.name, "music", String(album.releaseYear)), { replace: true })}
-                            />
-                        </>
-                    )}
-                >
-                    <AlbumStatusSelect album={album} />
-                </CardActions>
+                <div><AlbumStatusSelect album={album} /></div>
             </Card>
         </div>
     );

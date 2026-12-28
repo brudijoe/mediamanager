@@ -108,10 +108,10 @@ describe("MemberDetailPage layout", () => {
         } else {
             expect(firstFact.left).toBeGreaterThan(picture.right);
         }
-        // Edit sits at the bottom right of the card.
+        // "Edit" sits above the card, at its right edge.
         const edit = screen.getByRole("button", { name: "Edit member" }).getBoundingClientRect();
-        expect(facts.right - edit.right).toBeLessThan(20);
-        expect(facts.bottom - edit.bottom).toBeLessThan(20);
+        expect(edit.right).toBe(facts.right);
+        expect(edit.bottom).toBeLessThan(facts.top);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 });

@@ -3,7 +3,7 @@ import { Users } from "lucide-react";
 import { useLocation, useNavigate, useOutletContext } from "react-router";
 import type { ArtistDto, ArtistWithMembersDto } from "@/api/artists";
 import { DetailRow, FactsCard } from "@/components/common/detail-card";
-import { EditIconButton } from "@/components/common/edit-icon-button";
+import { EditButton } from "@/components/common/edit-button";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { Badge } from "@/components/ui/badge";
 import { useVideos } from "@/hooks/useVideos";
@@ -52,13 +52,17 @@ export function ArtistDetailsPage() {
 
     return (
         <div className="space-y-3">
-            <ArtistSectionHeader parents={artistBreadcrumbParents(artist.name)} current="Details" title={`${artist.name} details`} />
+            <ArtistSectionHeader
+                parents={artistBreadcrumbParents(artist.name)}
+                current="Details"
+                title={`${artist.name} details`}
+                // Artists are never deleted (ADR 0003), so there is no trash icon.
+                action={<DialogArtist artist={artist} onSaved={followRenamedArtist} trigger={<EditButton thing="artist" />} />}
+            />
             {/* One card below the other, as wide as the page, like on the System pages. */}
             {/* Keep the rows in step with countArtistDetails, which the artist's card shows. */}
             <FactsCard
                 picture={<ProfilePicture imageFile={artist.imageFile} name={artist.name} placeholderIcon={Users} className="size-20" />}
-                // Artists are never deleted (ADR 0003), so there is no trash icon.
-                actions={<DialogArtist artist={artist} onSaved={followRenamedArtist} trigger={<EditIconButton thing="artist" />} />}
             >
                 <DetailRow label="Rating">{ratings}</DetailRow>
                 <DetailRow label="Debut">{artist.debutDate ? formatGermanDate(artist.debutDate) : "—"}</DetailRow>

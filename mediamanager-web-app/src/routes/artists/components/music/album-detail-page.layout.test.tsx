@@ -43,8 +43,8 @@ function startBackend(worker: SetupWorker) {
 }
 
 describe("AlbumDetailPage layout", () => {
-    // Same three parts as the Listening card: header, songs, action row.
-    test("puts the title beside the cover, the songs below and the controls at the bottom on the 1920px desktop", async ({ worker }) => {
+    // Same parts as the Listening card: header, songs, status. Edit and delete are in the page's first row.
+    test("puts the title beside the cover, the songs and the status below, and the actions above the card on the 1920px desktop", async ({ worker }) => {
         startBackend(worker);
         await page.viewport(1920, 1000);
         renderAlbumPage();
@@ -54,11 +54,12 @@ describe("AlbumDetailPage layout", () => {
         expect(title.left).toBeGreaterThanOrEqual(cover.right);
         expect(songs.top).toBeGreaterThanOrEqual(cover.bottom);
         expect(status.top).toBeGreaterThan(songs.bottom);
-        const edit = within(card).getByRole("button", { name: "Edit album" }).getBoundingClientRect();
-        const deleteButton = within(card).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
-        expect(edit.top + edit.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
+        const cardBox = card.getBoundingClientRect();
+        const edit = screen.getByRole("button", { name: "Edit album" }).getBoundingClientRect();
+        const deleteButton = screen.getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
+        expect(edit.bottom).toBeLessThan(cardBox.top);
         expect(deleteButton.left).toBeGreaterThanOrEqual(edit.right);
-        expect(card.getBoundingClientRect().right - deleteButton.right).toBeLessThan(20);
+        expect(deleteButton.right).toBeCloseTo(cardBox.right, 0);
     });
 
     test("keeps the title beside the cover on the Moto g75", async ({ worker }) => {

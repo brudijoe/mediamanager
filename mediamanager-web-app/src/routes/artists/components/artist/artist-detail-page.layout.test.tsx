@@ -124,10 +124,10 @@ describe("ArtistDetailPage layout", () => {
         } else {
             expect(fourthFact.left).toBe(firstFact.left);
         }
-        // Edit sits at the bottom right of the card.
+        // Edit sits right of the breadcrumb, above the card.
         const edit = screen.getByRole("button", { name: "Edit artist" }).getBoundingClientRect();
-        expect(facts.right - edit.right).toBeLessThan(20);
-        expect(facts.bottom - edit.bottom).toBeLessThan(20);
+        expect(edit.right).toBeCloseTo(facts.right, 0);
+        expect(edit.bottom).toBeLessThan(facts.top);
         expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(window.innerWidth);
     });
 
