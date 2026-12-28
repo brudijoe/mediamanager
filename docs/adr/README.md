@@ -58,6 +58,7 @@ choice is not undone by accident.
 | [0050](./0050-jumping-picture-fixed-by-an-earlier-start.md) | A jumping picture after "Restart" is fixed by an earlier start, not in code | 2026-12-26 |
 | [0051](./0051-related-videos-as-a-group.md) | Videos that belong together are linked as a group | 2026-12-27 |
 | [0052](./0052-as-little-logic-as-possible-in-the-frontend.md) | As little logic as possible in the frontend | 2026-12-27 |
+| [0053](./0053-subscriptions-with-rules-per-channel.md) | New videos come from subscriptions with rules per channel | 2026-12-28 |
 
 ## Adding a record
 
