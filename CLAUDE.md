@@ -129,6 +129,11 @@ Mediamanager saves YouTube videos and organizes them by artist. See
 4. Frontend: always use what already exists, e.g. shadcn components from
    `src/components/ui/`. If something is missing and could be built with
    shadcn, **ask for permission first** before adding or building it.
+   **New features complement the existing design:** first find the page that
+   already shows the same kind of thing for the same task (an overview is short
+   rows, not large cards) and use its layout, controls, icons and texts, then
+   compare screenshots of both pages. No second look for something the app
+   already shows.
 5. Commit messages follow [COMMIT_CONVENTION.md](./COMMIT_CONVENTION.md)
    (scopes: `auth`, `api`, `ui`, `navigation`). Only commit when asked.
 6. When the backend API changes, update `openapi.yaml`, regenerate the types,
@@ -153,6 +158,9 @@ Mediamanager saves YouTube videos and organizes them by artist. See
      two first; they decide what a page looks like. Widths in between
      (tablets, small laptops) matter little: they only must not break (no
      overlap, no horizontal scrolling), they need not look polished.
+   - **No design for 1280px:** the desktop layout starts at `lg:` (1024px), so check it there and at 1920px, and never
+     use `xl:`. Only what has no room at 1024px waits for the large monitor (`2xl:`): two "Watching" videos side by
+     side, a video's facts in two columns, and the rules of a subscription in one line instead of two.
    - Also check 320px (smallest phone) for overflow. Two-column grids make
      cards narrower than on a phone.
    - A picture next to text (cover, avatar beside facts) wraps by the room it
@@ -248,7 +256,9 @@ old code.
   its page or search (member, keyword, other group, a video's channel with
   `ChannelBadge`). A name without a target is plain text, so nobody clicks in
   vain: a member's aliases ("Kim Min-jeong, 김민정", only for the search) and
-  a video's channel that is not saved in the app.
+  a video's channel that is not saved in the app. A long name wraps inside its
+  badge (`WrappingBadge`). In a heading or a line of text the name is a
+  `NameLink`, underlined under the mouse.
 - **Channel types** (`YOUTUBE_CHANNEL_TYPE_ITEMS`): Official, Music (the artist
   on YouTube Music, ADR 0043, a `music.youtube.com` link, asked first by "Import
   releases"), Member and Fan. An artist's picture is that of its official, else
@@ -258,21 +268,23 @@ old code.
   11.10.2024", "[Official]"); the badge already reads as a category.
 - **Keep it minimal:** the app is self-explanatory. No page descriptions
   ("Save and organize …") and no headings that repeat what the header
-  navigation or the active tab already says.
-- **Headings:** one `h1` per page. Main pages (Videos, Music, Artists,
-  Entertainment) use `<h1 className="sr-only">` because the navigation shows
-  the name. Tags and System do the same, but also show their name as a
+  navigation or the active tab already says, unless they add the count ("Artists 48").
+- **Headings:** one `h1` per page. Videos and Music use
+  `<h1 className="sr-only">` because the navigation shows the name. Artists and Entertainment
+  show theirs with the number of cards (`ToolbarHeading`). Tags and System do the same, but also show their name as a
   breadcrumb, like the pages below them (on a phone they are only in the
   menu). `h2` = section (`text-xl font-semibold`), `h3` = card/sub-section
   (`text-lg font-semibold`).
 - **Main action and filters:** put the search, filters and the
   main action in one row with `Toolbar` from `@/components/layout/toolbar`.
-  Always the same order: search left (`children`, a `ToolbarSearch` from
-  `@/components/layout/toolbar-search`: full width next to "Filters" on a
-  phone, as wide as an artist card from `sm:`, half, then a third from `lg:`),
-  then on the right
+  Always the same order: on `/artists`, `/entertainment` and `/subscriptions` first the heading
+  with its count (`ToolbarHeading`, "Artists 48", passed as `heading` of the search), then the
+  search (a `ToolbarSearch` from `@/components/layout/toolbar-search`: it fills the row up to the
+  buttons; from `lg:` it is as wide as a card, together with its heading; beside one its placeholder is
+  only "Search"), then on the right
   at most **one** main action (`action`) and the "Filters" menu (`filters`)
-  as the last item, so "Filters" is always in the same place. The right side wraps below the search on small screens.
+  as the last item, so "Filters" is always in the same place. Its button is always `FiltersButton`: below `sm:` only the icon,
+  like `AddButton`, so all of it fits in one row at 432px (at 320px it may wrap).
   The app has no tabs: a part of a page that needs its own list gets its own
   page and a link to it (see "Artist pages"). Videos and Music show both open statuses at once
   with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
@@ -292,7 +304,7 @@ old code.
   row; buttons inside cards, tables and dialogs use `size="sm"` (28px).
 - **Icon buttons:** only two sizes. `size="icon-sm"` for actions in the
   content (tables, cards, dialogs, controls on a video thumbnail);
-  `size="icon"` for the header and navigation. No `icon-xs` / `icon-lg` and
+  `size="icon"` for the header, the navigation and a page's first row. No `icon-xs` / `icon-lg` and
   no custom button sizes. Controls on a video thumbnail only add the dark
   player background (`playerControlClassName`), not a different size.
 - **Icon sizes:** we keep shadcn's sizes and do not override them, so the
@@ -308,6 +320,12 @@ old code.
     icon in the status dialog, icon on an artist's section card).
   - Images are not icons: e.g. the album cover placeholder scales with
     `size-1/2`.
+- **Picture sizes:** only these, no new ones.
+  - Avatars (`ProfilePicture`): 24px beside a name (`size-6`), 48px in a row (`size-12`),
+    64px on a card (`size-16`), 80px beside the facts of an artist, member or channel (`size-20`).
+  - Thumbnails, always 16:9: 80px wide in a row (`w-20`), 320px on a video's page (`w-80`), else as wide
+    as the card.
+  - Album covers: 48px in a row, 112px in To-Listen, 160px in Listening and on the album's page.
 - **Submit buttons in dialogs** name the action, never just "Save":
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add video", "Save artist", "Save keyword". The
@@ -324,7 +342,7 @@ old code.
   (e.g. `Artists › tripleS › Members › ChaeWon`). Every parent is a page of its
   own, also the year of a video or album (`Artists › tripleS › Videos › 2026 › …`,
   helpers in `artist-breadcrumb.ts`), so the breadcrumb leads to the
-  neighbours of a page. A page with a picture (video, channel) shows its `h1`
+  neighbours of a page. A video's page shows its `h1`
   as the `title` of one `DetailMediaCard` from
   `@/components/common/detail-card`: the picture left, the title and facts
   right of it, like an album's header. The facts (status, type, counts,
@@ -336,21 +354,17 @@ old code.
   the order Description, Rating, Channel, Video title, Published, Duration, Watched (the day, only when known; "Rewatched", "[3x] last on 24.12.2026", after a rewatch), Members,
   then its tags (Topics, Moments, Keywords); a video of Entertainment leaves out
   an empty Description and empty Members. Its description is only that row, not a big title above (`titleHidden`,
-  `sr-only` h1). From `xl:` six rows go down beside the thumbnail, as many as
+  `sr-only` h1). From `2xl:` (before, the "Highlights" column leaves no room) six rows go down beside the thumbnail, as many as
   fit its height (fewer when a long value wraps: `useRowsPerColumn` measures them),
   and the rest continues in a second column (`flowRows` of
   `DetailMediaCard`; each child is one row); a highlight's card
   shows its description as a row the same way ("—" without one). Deleting and the status are not part of the edit
-  dialog: like on the cards in a list, the card ends with one action row
-  (`CardActions`): the status select at the bottom left (`status`), not as a
-  fact row, and edit (`EditIconButton`) and the trash icon at the bottom
-  right. Without a status (artist, member, channel) the icons sit right of
-  the facts instead (`actions` of `FactsCard` / `DetailMediaCard`), so they do
-  not take a row of their own. They belong to the card, not to a fact row:
-  always in its bottom right corner, also when a channel's picture is taller
-  than its rows. Only on phones a channel gives them their own row, so its
-  title fits beside the picture. A channel's open and copy link icons sit left
-  of edit there, so it needs no "YouTube" row. A video shows them like the Watching card instead: play on the
+  dialog. **What the user does with the thing a page is about sits right of the breadcrumb**
+  (artist, member, channel, album; `action` of `Toolbar`), always in this order: `SubscribeButton` (`inHeader`), `EditButton`
+  ("Edit"), the trash icon (`DeleteIconButton` with `inHeader`); outlined, 32px, on phones only the icons. The card
+  below only informs, with nothing in its corners: on the large monitor icons there stood far from everything. An album's status stays
+  at the bottom of its card. A link is used where it is written: a channel's URL opens YouTube, with the copy icon
+  right of it. A video shows its actions like the Watching card instead: play on the
   thumbnail, status, copy link, "Rewatch video" (`RewatchButton`, only for a seen video),
   edit and delete in the bar at its bottom (`VideoDetailThumbnail`), so it needs no "YouTube" row. Its page is a
   `StatusBoard` like Videos: "Video" on the left (a `StatusSection` without
@@ -382,8 +396,8 @@ old code.
   from `@/components/music/album-header`: the cover, and beside it the release type as a
   plain `Badge`, the title, and one `MetaLine` with the artist's picture and
   name (linked to the artist page), release date and song count. Listening
-  and the album page (an `h1` there, with edit next to delete in the
-  action row) show it large (160px cover, the title `text-2xl sm:text-3xl`, text at
+  and the album page (an `h1` there, with edit and delete right of the
+  breadcrumb) show it large (160px cover, the title `text-2xl sm:text-3xl`, text at
   the bottom of the cover, plus
   length and the rating once there is one), then the songs, then
   `CardActions`; To-Listen shows it `compact` (112px cover with the text at
@@ -422,7 +436,8 @@ old code.
   songs) are a `RowList` of `LinkRow`s from `@/components/common/row-list`:
   picture, title and one `MetaLine`, a line between the rows and a hover
   background, like in a table. They sit in a `Card className="p-2"` or a
-  `CollapsibleBox` (8px, too), so the text lines up with the box's title. A long
+  `CollapsibleBox` (8px, too), so the text lines up with the box's title. Rows that belong to someone
+  (an artist's channels, its new videos) are a `RowListCard`: the name (`h3`) and the count above them. A long
   text (a highlight's video) is the last item of its info line; the video's
   name is left out when it is the highlight's title (often, ADR 0025).
 - **Hover on rows:** the first row of a list is round at the top, the last one
@@ -451,7 +466,7 @@ old code.
   wide as the page, one below the other like on System › Storage (`sr-only`
   h1), but compact inside, not table rows, which cost too much height. First a
   `FactsCard` from `@/components/common/detail-card`: the picture (80px) left
-  of the facts, edit at the bottom right; from `xl:` three rows go down beside
+  of the facts, "Edit" right of the breadcrumb; from `lg:` three rows go down beside
   it and the rest into the next columns, like on a video's page and at the same
   distance (`FlowingDetailList`). An artist's "Rating" shows
   the same badges as the card on `/artists` (`ArtistRatings`): the average of
@@ -516,7 +531,7 @@ old code.
   "Artists", laid out like the artists page (search, `SectionCard`s). A card
   shows the average rating of its seen videos (`rating`,
   from the backend, ADR 0041), the best channel first. A channel's page
-  (`ChannelMediaCard`, shared with the artist's channels, with edit and delete;
+  (`ChannelPageLayout`, shared with the artist's channels, with edit and delete;
   only its status can be edited, active or inactive) lists "All videos"
   and one `LinkBox` per year of publication, each with its average; a year is
   one list, like an artist's (ADR 0037). No change of a rating ("−2.0") and no
@@ -530,6 +545,33 @@ old code.
   `hooks/useEntertainment.ts` and `lib/entertainment-paths.ts`, and shared
   components get props instead of importing from there (the details dialog is
   the exception: it adds the channel).
+- **Overview** (`/`, ADR 0053): the start page only sorts new videos and never opens one; watching starts
+  on Videos. Its task is a quick overview, so it stays low: one section "New videos" with its count,
+  "Subscriptions" and "Filters" in the first row, and in it one `RowListCard` per artist
+  (`groupByArtist`), by name, Entertainment last, so nothing moves when new ones arrive. A `NewVideoRow` (also for the
+  hidden videos of a channel) is as high as a row of an artist's videos and ends with its controls, on phones in a line below:
+  "To-Watch" and "Watching" as buttons with text (one click each; icons alone are ambiguous),
+  `SubtitlePill`, and "Dismiss" (`Ban`, gray: neither the trash icon, nothing saved is deleted, nor `X`, which closes),
+  which does not ask, because it can be undone. A decided row
+  stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" instead of its info line,
+  so the next one does not slide under the mouse. A card's heading leads to the
+  artist, the channel's name in a row to the channel's page.
+- **Subscriptions** (`/subscriptions`, ADR 0053): two sections below each other, each a
+  `StatusSection` with its count like "To-Watch" (24px apart, `space-y-6`): "Artists", one card per
+  artist with its channels as rows (nobody remembers the names of all fan channels), and
+  "Entertainment", one `SectionCard` per channel. A section without a match is left out. The first section shares its
+  row with the search and "Filters". A page that
+  lists several kinds of things does the same: headings with counts, no card around cards. The
+  artists' cards differ in height, so they stand in CSS columns, not in a grid, which would leave
+  gaps. Subscribed ones come first, decided once when the page opens, so nothing moves under the
+  mouse after a click on a bell (`SubscribeButton`). There is only one page
+  per channel, below its artist (`/artists/nmixx/channels/nmixx`, `channelPath`) or in Entertainment; links from
+  here and from the Overview lead there (`subscribedChannelPath`). Its card looks like an artist's details
+  (`ChannelPageLayout`, an 80px picture, the name only in the breadcrumb). A subscribed channel ends with a `SubscriptionSection`:
+  "Subscription" with "Edit rules" in the heading's row (it names the rules, because "Edit" in the
+  page's first row edits the channel) and one card, because the rules and what they hide belong together: the rules as
+  facts (from `lg:` in two lines, from `2xl:` in one, because no picture stands beside them), and below a line "Hidden videos", the rows of the Overview with the reason as the first badge of the
+  info line. Never mix the rules into the channel's card or give the hidden videos a section of their own.
 - **Tags pages** (`/tags`, ADR 0038), under `routes/tags/`: the overview is
   built like System's, one `SectionCard` per kind (`TAG_GROUPS`) in the color of
   the content it is for (`tagGroupLooks`): keywords violet (artists), topics
@@ -630,6 +672,8 @@ old code.
     next to a disabled save button, or "YouTube only provided the year …".
     Where its box is too big (beside a heading, below chips, in the extension),
     `InfoLine` from `@/components/common/info-line` shows the same icon in one line.
+    Gray text without an icon is only a description: under a dialog's title, what the dialog is for. Better than
+    any hint is a control that needs none (a choice "No limit" instead of "Leave the field empty for no limit").
   - **No dead ends:** when something cannot be saved because it already
     exists, say so with `AlreadySavedNote` from
     `@/components/common/already-saved-note` and lead to it: "This video is
@@ -662,17 +706,18 @@ old code.
   their own group), not a `Select`: the artist list keeps growing.
 - **Delete triggers:** `DeleteIconButton` from
   `@/components/common/delete-icon-button` – the trash icon at the bottom
-  right of a card or detail card (last item of its action row), which asks in a dialog ("Delete this album?")
-  before deleting. It uses `variant="ghost"` with `destructiveGhostClassName`
+  right of a card (last item of its action row) or at the end of a detail page's first row, which asks in a dialog ("Delete this album?")
+  before deleting. It uses `variant="ghost"` (outlined in the first row and on a thumbnail) with `destructiveGhostClassName`
   from `@/components/common/destructive-ghost`; only the confirm button in
   the dialog uses `variant="destructive"`. Edit dialogs have no delete
   button (a song in the album dialog is the exception: it is part of what
-  the dialog edits).
+  the dialog edits). The `X` icon only closes something or clears a choice in a
+  form (an artist, a search); what is taken off a page gets the trash icon.
 - **Never a dialog on top of a dialog**, so no `DeleteIconButton` inside a
   dialog. Something small that can be saved again (a rewatch, ADR 0039) is
-  deleted at once: its row stays, struck through, until the dialog closes, with
-  "Undo" left of the trash icon, which stays in its place, disabled. Never put a
-  button that confirms or undoes where the trash icon was: a double click would
+  deleted at once, like a new video is dismissed on the Overview (ADR 0053): it stays, struck through, until the dialog closes (or the page is left), with
+  "Undo" left of the clicked icon, which stays in its place, disabled. Never put a
+  button that confirms or undoes where that icon was: a double click would
   hit it.
 - **Undo** always looks the same, in the app and the extension:
   `UndoIconButton` from `@/components/common/undo-icon-button` (the `Undo2`
@@ -711,6 +756,8 @@ old code.
   loads (import releases) keeps the fixed height, so it does not jump.
 - **Links:** do not put a `Button` inside a `Link` (nested interactive
   elements). Style the link, or use `<Button render={<Link to="…" />}>`.
+  The URL of a new page has the name in it, not an id (`lib/slug.ts`;
+  `channelSegment` takes the id only when two channels share a name).
 - Use `cn()` to combine class names instead of template strings. Import it
   directly with `import { cn } from "cn"` (there is no `@/lib/utils`).
 - **Reusing styles:** write Tailwind classes directly in the markup. Short

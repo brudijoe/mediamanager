@@ -26,8 +26,10 @@ Checked with real uploads on 2026-12-28:
 
 - **Only channels saved here can be subscribed to,** an artist's (also a member's or a fan channel) or one of
   Entertainment. A subscription belongs to the YouTube channel id, and nothing is subscribed at first.
-- **An Overview is the start page** (`/`). It lists the new videos of all subscriptions in one list, newest first.
-  One click puts a video into To-Watch or dismisses it.
+- **An Overview is the start page** (`/`). It lists the new videos of all subscriptions grouped by artist, newest
+  first within a group, or the videos of a group with four channels would be scattered.
+  One click puts a video into To-Watch or Watching, or dismisses it. It only sorts and does not open videos: watching starts
+  on the Videos page, or a video would be watched without a status, position or rating.
 - **The series decides before the length.** For each channel:
   1. A series set to "Show" is shown, whatever its length.
   2. A series set to "Hide" is hidden. When a title names both, "Show" wins, so nothing wanted is missed.
@@ -35,7 +37,17 @@ Checked with real uploads on 2026-12-28:
      all hidden.
 - **A series is a text in the title,** without regard to upper and lower case. Series are suggested from
   the parts of the titles that repeat, but never hidden automatically.
-- **Hidden videos can be looked up** on `/subscriptions` with the reason, and put into To-Watch from
+- **The Overview says whether a Korean video has English subtitles**, which often decides whether it is worth
+  saving ([0013](./0013-subtitles-only-for-korean-videos.md)). That needs one request to the watch page per video
+  ([0010](./0010-subtitle-check-reads-the-watch-page.md)), so only shown videos without a positive answer are
+  asked about, once a day, and the check stops when YouTube throttles. A click on the subtitle symbol asks again
+  at once, like for a saved video: at most every five minutes per video, and for hidden videos, too.
+- **A new video is a short row**, like in the list of an artist's videos, with its buttons at the end. The first
+  version used the large cards of To-Watch: five videos filled more than a screen, and the overview was gone.
+- **A channel keeps its one page**, below its artist or in Entertainment, and the subscription is a section of it:
+  the rules and the videos they hide in one card. A page
+  of its own for the subscription showed the same channel a second time, with other facts and another pencil.
+- **Hidden videos can be looked up** on the page of their channel with the reason, and put into To-Watch from
   there. Otherwise a rule that is too broad would go unnoticed.
 - **Videos leave 30 days after their publication,** so no second To-Watch list builds up. A new
   subscription starts with the last seven days.

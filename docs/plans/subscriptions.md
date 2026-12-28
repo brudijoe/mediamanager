@@ -62,6 +62,7 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 | --- | --- |
 | `GET /new-videos` | The Overview: shown videos, newest first |
 | `PUT` / `DELETE /new-videos/{youtubeVideoId}/dismissed` | Dismiss, undo |
+| `POST /new-videos/{youtubeVideoId}/refresh` | Look for English subtitles again, at most every five minutes |
 | `GET /subscriptions` | All saved channels with a YouTube id; the subscribed ones with rules, number of hidden videos and state of the last check |
 | `POST /subscriptions` | Subscribe with the default rules and look for videos at once |
 | `PUT` / `DELETE /subscriptions/{youtubeChannelId}` | Save the rules, unsubscribe |
@@ -82,22 +83,26 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 
 - `src/routes/overview/`, route `/` instead of the redirect to `/videos`; the logo leads there. No fifth
   link in the header, which has no room for one on a phone.
-- First row: "New videos" with their number, right of it "Filters" (channel, only with more than one).
-- One `RowList`: thumbnail with length, title (opens YouTube), channel and age, then the buttons "Add to
-  To-Watch" (plus) and "Dismiss" (X). `LinkRow` is one link as a whole and cannot hold buttons, so this needs a
-  row of its own.
-- **Rows do not move while sorting.** An added or dismissed row stays, muted, until the page is left:
-  "In To-Watch", or "Dismissed" with `UndoIconButton` left of the disabled X. Otherwise the next row slides
+- First row: "New videos" with their number, right of it "Subscriptions" and "Filters" (channel, only with more than one).
+- One card per artist (Entertainment last), its heading leads to the artist. In it one short row per video, as
+  high as a row of an artist's videos: small thumbnail, title (no link: the Overview only sorts), length, age and
+  channel (leads to its rules), and at the end "To-Watch" and "Watching" as text buttons, the
+  `SubtitlePill` and "Dismiss".
+- **Rows do not move while sorting.** An added or dismissed one stays, faded, until the page is left:
+  "In To-Watch", or "Dismissed" with `UndoIconButton` left of the disabled "Dismiss". Otherwise the next row slides
   under the mouse, and a double click hits it.
 - Empty state: nothing new.
 - Check at 432px, 1920px and 320px.
 
 ## Step 4: Manage subscriptions
 
-- `src/routes/subscriptions/`: `/subscriptions` lists the saved channels, the subscribed ones first,
-  with a search. One click subscribes with the default rules.
-- `/subscriptions/{youtubeChannelId}`: the rules (series with Show or Hide, suggested series,
-  "Everything else" with its limits in minutes) and the hidden videos with their reason and "Add to To-Watch".
+- `src/routes/subscriptions/`: `/subscriptions` lists the saved channels below their artist (nobody
+  remembers the names of all fan channels), the subscribed ones first,
+  in two counted sections (Artists, Entertainment), with a search and "Filters". One click
+  subscribes with the default rules.
+- The page of a channel (`/artists/triples/channels/triples-official`, `/entertainment/behaind`) shows a subscribed one's
+  rules as facts, edited in a dialog (series with Show or Hide, suggested series, "Everything else" with its limits
+  in minutes), and below them the hidden videos, as the same rows as on the Overview, with their reason.
 - A failed check shows as a `WarningAlert`.
 - The Overview gets a "Subscriptions" button left of "Filters", and an empty state without any subscription that leads here.
 - A bell on the channel's card (artist, member, Entertainment) subscribes and unsubscribes.
@@ -106,7 +111,7 @@ From here on it can be used every day.
 
 ## Step 5: "Hide series…" from the Overview
 
-- A menu at the end of a row opens a dialog with the parts of the title as `ChoiceChips` and a text field.
+- A button in the row opens a dialog with the parts of the title as `ChoiceChips` and a text field.
 - It says what the rule does before saving: "Matches 4 of 30 videos".
 - Saving adds the series with "Hide" to the channel's rules.
 
