@@ -5,6 +5,8 @@ import { page } from "vitest/browser";
 import { describe, expect, it } from "vitest";
 import { DetailMediaCard, DetailRow, FactsCard } from "./detail-card";
 
+const picture = <div role="img" aria-label="Picture" className="size-20" />;
+
 function ChannelLikeCard() {
     return (
         <DetailMediaCard
@@ -102,8 +104,26 @@ describe("FactsCard", () => {
 });
 
 describe("rows beside a picture", () => {
-    // The first width with columns, and the desktop.
-    it.each([1280, 1920])("keeps the same distance between the columns of a narrow and a wide card at %i px", async (width) => {
+    it("has columns from 1024 px, but not beside a video's thumbnail, where they would have no room", async () => {
+        await page.viewport(1024, 900);
+        const rows = Array.from({ length: 7 }, (_, index) => (
+            <DetailRow key={index} label={`Row ${index + 1}`}>29.11.2026</DetailRow>
+        ));
+        render(
+            <>
+                <DetailMediaCard title="Video" media={<div className="h-45 w-80" />} flowRows>{rows}</DetailMediaCard>
+                <FactsCard picture={picture}>{rows}</FactsCard>
+            </>,
+        );
+
+        const labels = screen.getAllByRole("term").map((label) => label.getBoundingClientRect());
+        const [video, facts] = [labels.slice(0, 7), labels.slice(7)];
+        expect(new Set(video.map((label) => label.left)).size).toBe(1);
+        expect(new Set(facts.map((label) => label.left)).size).toBe(3);
+    });
+
+    // The first width with columns beside both pictures, and the desktop.
+    it.each([1536, 1920])("keeps the same distance between the columns of a narrow and a wide card at %i px", async (width) => {
         await page.viewport(width, 900);
         const rows = Array.from({ length: 7 }, (_, index) => (
             <DetailRow key={index} label={`Row ${index + 1}`}>29.11.2026</DetailRow>

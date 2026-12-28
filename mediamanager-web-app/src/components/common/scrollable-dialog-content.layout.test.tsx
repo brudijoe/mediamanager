@@ -42,7 +42,7 @@ describe("ScrollableDialogContent layout", () => {
     });
 
     it("leaves no empty space below a short form, and keeps a long one on the screen", async () => {
-        await page.viewport(1280, 800);
+        await page.viewport(1024, 800);
         const { rerender } = render(<FormDialog fieldHeight={100} />);
 
         const gapBelowField = () => screen.getByRole("button", { name: "Save" }).getBoundingClientRect().top
@@ -55,7 +55,7 @@ describe("ScrollableDialogContent layout", () => {
     });
 
     it("uses the wide size for lists", async () => {
-        await page.viewport(1280, 800);
+        await page.viewport(1024, 800);
         render(
             <Dialog open>
                 <ScrollableDialogContent title="Import releases" description="Pick releases." footer={null} size="4xl">

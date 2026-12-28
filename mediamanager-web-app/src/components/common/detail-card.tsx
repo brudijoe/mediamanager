@@ -40,7 +40,7 @@ export function DetailMediaCard({ title, titleHidden = false, media, actions, ch
                                 ? <h1 className="sr-only">{title}</h1>
                                 : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
                             {flowRows
-                                ? <FlowingDetailList pictureHeight={THUMBNAIL_HEIGHT}>{children}</FlowingDetailList>
+                                ? <FlowingDetailList pictureHeight={THUMBNAIL_HEIGHT} columnsFrom="2xl">{children}</FlowingDetailList>
                                 : <DetailList>{children}</DetailList>}
                         </div>
                     </div>
@@ -95,7 +95,7 @@ export function DetailList({ children, className, ref }: { children: ReactNode; 
 /** A video's thumbnail (320px wide, 16:9): room for 6 rows of one line. */
 const THUMBNAIL_HEIGHT = 180;
 
-/** The round picture of an artist or member: room for 3 rows of one line. */
+/** The round picture of an artist, member or channel: room for 3 rows of one line. */
 const AVATAR_HEIGHT = 80;
 
 /**
@@ -103,14 +103,21 @@ const AVATAR_HEIGHT = 80;
  * it wraps), so the next one follows at the same distance on every card, however wide the card is.
  */
 const flowingColumnsClassNames: Record<number, string> = {
-    2: "xl:grid-cols-[auto_fit-content(33%)_auto_minmax(0,1fr)]",
-    3: "xl:grid-cols-[auto_fit-content(20%)_auto_fit-content(20%)_auto_minmax(0,1fr)]",
+    2: "lg:grid-cols-[auto_fit-content(33%)_auto_minmax(0,1fr)]",
+    3: "lg:grid-cols-[auto_fit-content(20%)_auto_fit-content(20%)_auto_minmax(0,1fr)]",
+    // Four need more room: first two and two below each other. The last value never wraps for longer ones before it.
+    4: "lg:grid-cols-[auto_fit-content(33%)_auto_minmax(0,1fr)] 2xl:grid-cols-[auto_fit-content(20%)_auto_fit-content(20%)_auto_fit-content(20%)_auto_minmax(max-content,1fr)]",
 };
+
+/** A video's rows, at most 11, so two columns: beside its thumbnail and the "Highlights" column there is no room for them at `lg:`. */
+const videoColumnsClassName = "2xl:grid-cols-[auto_fit-content(33%)_auto_minmax(0,1fr)]";
 
 type FlowingDetailListProps = {
     children: ReactNode;
-    /** In px. The columns end above the picture's bottom, except the last one when there is too much. */
+    /** In px, or how high the columns shall be without a picture. They end above the picture's bottom, except the last one when there is too much. */
     pictureHeight: number;
+    /** The width with columns: `lg:`, or `2xl:` for a card that shares the page with another column. */
+    columnsFrom?: "lg" | "2xl";
     className?: string;
 };
 
@@ -119,7 +126,7 @@ type FlowingDetailListProps = {
  * go into the next column, where one column would leave half the card empty. Each child counts as one
  * row. The subgrid shares the label column, so all labels line up while the rows are stacked.
  */
-function FlowingDetailList({ children, pictureHeight, className }: FlowingDetailListProps) {
+function FlowingDetailList({ children, pictureHeight, columnsFrom = "lg", className }: FlowingDetailListProps) {
     // Leaves out the rows that are not shown (false, null).
     const rows = Children.toArray(children);
     const { listRef, rowsPerColumn } = useRowsPerColumn(children, rows.length, pictureHeight);
@@ -133,12 +140,24 @@ function FlowingDetailList({ children, pictureHeight, className }: FlowingDetail
         columns.push(rows.slice(start, start + rowCount));
         start += rowCount;
     }
+
+    const columnsClassName = columnsFrom === "2xl" ? videoColumnsClassName : flowingColumnsClassNames[columns.length];
+    /** The room to the column on the left, only once there is one. */
+    function gapClassName(index: number) {
+        if (index === 0) {
+            return undefined;
+        }
+        // The third of four starts the second line at `lg:`.
+        const isBesideFrom2xl = columnsFrom === "2xl" || (columns.length === 4 && index === 2);
+        return isBesideFrom2xl ? "2xl:pl-8" : "lg:pl-8";
+    }
+
     return (
-        <DetailList ref={listRef} className={cn(flowingColumnsClassNames[columns.length], className)}>
+        <DetailList ref={listRef} className={cn(columnsClassName, className)}>
             {columns.map((columnRows, index) => (
                 <div
                     key={index}
-                    className={cn("col-span-2 grid grid-cols-subgrid content-start items-start gap-y-2", index > 0 && "xl:pl-8")}
+                    className={cn("col-span-2 grid grid-cols-subgrid content-start items-start gap-y-2", gapClassName(index))}
                 >
                     {columnRows}
                 </div>

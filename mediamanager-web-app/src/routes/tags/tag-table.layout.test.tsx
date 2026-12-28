@@ -84,7 +84,7 @@ describe("TagTable columns", () => {
 
 describe.each([
     ["phone", 320, 640],
-    ["desktop", 1280, 800],
+    ["desktop", 1024, 800],
 ])("TagTable layout on %s", (_name, width, height) => {
     test("shows the edit button of every row without horizontal scrolling", async ({ worker }) => {
         worker.use(...createKeywordBackend(keywords).handlers, ...createVideoBackend(videos).handlers);

@@ -158,7 +158,7 @@ describe("ListeningAlbumCard layout", () => {
 describe("TrackList", () => {
     test("highlights the song row under the pointer", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]));
-        await page.viewport(1280, 800);
+        await page.viewport(1024, 800);
         renderListeningCard("w-[870px]");
 
         const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
