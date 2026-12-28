@@ -53,6 +53,10 @@ export function getYouTubeTimestampSeconds(link: string): number | null {
     }
 }
 
+export function getYouTubeVideoUrl(videoId: string): string {
+    return `https://www.youtube.com/watch?v=${videoId}`;
+}
+
 // Derive the thumbnail URL from the link instead of storing a duplicate value.
 export function getYouTubeThumbnailUrl(link: string): string | null {
     const videoId = getYouTubeVideoId(link);

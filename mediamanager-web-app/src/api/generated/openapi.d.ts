@@ -225,6 +225,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/new-videos/{youtubeVideoId}/refresh": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Look for English subtitles of a new video again
+         * @description Like POST /videos/{id}/refresh for a saved video, with the same cooldown. When YouTube does not answer, the video's subtitleCheckFailed says so.
+         */
+        post: operations["refreshNewVideo"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/subscriptions": {
         parameters: {
             query?: never;
@@ -813,6 +833,11 @@ export interface components {
         };
         CreateVideoRequest: {
             url: string;
+            /**
+             * @description Without it the link decides; one with a position (`t=`) is saved as watching, any other as to-watch.
+             * @enum {string}
+             */
+            status?: "to-watch" | "watching";
         };
         /** @description A skipped video has no rating; sending both is rejected. */
         VideoDetailsInput: {
@@ -1089,6 +1114,7 @@ export interface components {
             artists: {
                 id: number;
                 name: string;
+                channelType: components["schemas"]["YouTubeChannelType"];
             }[];
             /** @description Null when the channel is not subscribed to. */
             subscription: components["schemas"]["Subscription"] | null;
@@ -1112,7 +1138,19 @@ export interface components {
             durationSeconds: number | null;
             youtubeChannelId: string;
             channelName: string;
-            channelImageFile: string | null;
+            /** @description Whose channel it is, more than one when it is saved for several artists; empty for a channel of Entertainment. */
+            artists: {
+                id: number;
+                name: string;
+            }[];
+            /** @description False when the title has no Korean (Hangul) text; such videos are not checked for subtitles. */
+            subtitlesNeeded: boolean;
+            /** @description Null while it is not known, e.g. because the video was not checked yet. */
+            englishSubtitles: boolean | null;
+            /** @description YouTube did not answer the last check, so englishSubtitles may be out of date. */
+            subtitleCheckFailed: boolean;
+            /** @description How long until POST /new-videos/{youtubeVideoId}/refresh asks YouTube again. */
+            refreshRemainingMs: number;
         };
         NewVideoList: {
             videos: components["schemas"]["NewVideo"][];
@@ -2292,6 +2330,54 @@ export interface operations {
             /** @description New video not found */
             404: {
                 headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Database is unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    refreshNewVideo: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                youtubeVideoId: components["parameters"]["YouTubeVideoId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Video checked */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description New video not found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The refresh cooldown of this video is active, or the shared budget of 30 YouTube requests per minute is used up. */
+            429: {
+                headers: {
+                    "Retry-After"?: number;
                     [name: string]: unknown;
                 };
                 content: {

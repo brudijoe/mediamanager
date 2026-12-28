@@ -281,6 +281,19 @@ describe('adding a video', () => {
         assert.equal(video.subtitleCheckFailed, false);
     });
 
+    it('saves a video with the chosen status, but only an open one', async (t) => {
+        setEnv(t, 'YOUTUBE_API_KEY', undefined);
+        t.mock.method(globalThis, 'fetch', async () => watchPage({ title: 'Video title' }));
+
+        const response = await jsonRequest('/videos', 'POST', { url: VIDEO_URL, status: 'watching' });
+
+        assert.equal(response.status, 201);
+        assert.equal((await response.json()).status, 'watching');
+        // A watched video needs an artist and a description, which only the details have.
+        const rejected = await jsonRequest('/videos', 'POST', { url: 'https://youtu.be/hOavoHSG7qc', status: 'watched' });
+        assert.equal(rejected.status, 400);
+    });
+
     it('saves available metadata with an unknown subtitle status if the video page cannot be fetched', async (t) => {
         setEnv(t, 'YOUTUBE_API_KEY', 'test-api-key');
         t.mock.method(console, 'error', () => {});

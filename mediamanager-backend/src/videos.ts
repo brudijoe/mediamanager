@@ -1,4 +1,4 @@
-import { addMinutes, differenceInMilliseconds } from 'date-fns';
+import { addMinutes } from 'date-fns';
 import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, asc, count, eq, gt, inArray, isNotNull, isNull, lte, notInArray, or } from 'drizzle-orm';
@@ -28,19 +28,11 @@ import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody, positionSecon
 import { MAX_KEYWORD_LENGTH } from './lib/keywords.js';
 import { findMissingKeywords } from './keywords.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { REFRESH_COOLDOWN_MINUTES, cooldownResponse, refreshRemainingMsUntil } from './lib/refresh-cooldown.js';
 import { suggestRelatedVideoIds } from './lib/related-suggestions.js';
 import { removeImage, storeImage } from './lib/images.js';
 
 const app = new Hono();
-const REFRESH_COOLDOWN_MINUTES = 5;
-
-/** How long until the video can be refreshed again; 0 when it can be now. */
-function refreshRemainingMsUntil(refreshAvailableAt: Date | null | undefined): number {
-    if (!refreshAvailableAt) {
-        return 0;
-    }
-    return Math.max(0, differenceInMilliseconds(refreshAvailableAt, new Date()));
-}
 
 const MAX_HIGHLIGHTS_PER_VIDEO = 100;
 
@@ -85,6 +77,8 @@ const memberIdList = z.array(databaseId).max(MAX_MEMBERS_PER_ITEM);
 
 const newVideoSchema = z.object({
     url: z.string().trim().max(MAX_URL_LENGTH).refine((url) => getYouTubeVideoId(url) !== null),
+    // Without it the link decides: one with a position is being watched already.
+    status: z.enum(['to-watch', 'watching']).optional(),
 });
 
 const videoDetailsSchema = z.object({
@@ -317,7 +311,7 @@ app.get('/youtube/:youtubeId', async (context) => {
 
 // Add a YouTube video URL to PostgreSQL.
 app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid YouTube video URL.'), async (context) => {
-    const { url } = context.req.valid('json');
+    const { url, status } = context.req.valid('json');
 
     // Before asking YouTube: a duplicate needs no metadata.
     const existingVideo = await findVideoByYouTubeId(getYouTubeVideoId(url)!);
@@ -350,7 +344,7 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
         description: null,
         rating: null,
         skipped: false,
-        status: positionSeconds === null ? 'to-watch' : 'watching',
+        status: status ?? (positionSeconds === null ? 'to-watch' : 'watching'),
         isCollaboration: false,
         ...metadata,
         // The user sees the subtitle status right after adding, so ntfy is
@@ -804,14 +798,7 @@ app.post('/:id/refresh', idParams(['id'], 'Video not found.'), youtubeRateLimit,
         if (!existingVideo) {
             return context.json({ error: 'Video not found.' }, 404);
         }
-
-        const refreshRemainingMs = refreshRemainingMsUntil(existingVideo.refreshAvailableAt);
-        return context.json({
-            error: 'Refresh cooldown active.',
-            refreshRemainingMs,
-        }, 429, {
-            'Retry-After': String(Math.ceil(refreshRemainingMs / 1000)),
-        });
+        return cooldownResponse(context, existingVideo.refreshAvailableAt);
     }
 
     let metadata: VideoMetadata;

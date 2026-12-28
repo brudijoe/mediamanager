@@ -14,16 +14,21 @@ export function makeNewVideo(overrides: Partial<NewVideoDto> = {}): NewVideoDto 
         durationSeconds: 1081,
         youtubeChannelId: "UCtriples",
         channelName: "tripleS official",
-        channelImageFile: null,
+        artists: [{ id: 1, name: "tripleS" }],
+        subtitlesNeeded: true,
+        englishSubtitles: null,
+        subtitleCheckFailed: false,
+        refreshRemainingMs: 0,
         ...overrides,
     };
 }
 
 /**
- * A fake backend for the Overview that remembers dismissed videos. Pass the videos backend, too:
- * like the real one it then leaves out the videos saved there.
+ * A fake backend for the Overview that remembers dismissed and refreshed videos. Pass the videos backend,
+ * too: like the real one it then leaves out the videos saved there.
  */
-export function createNewVideoBackend(newVideos: NewVideoDto[], videoBackend?: { readonly videos: VideoDto[] }) {
+export function createNewVideoBackend(initialVideos: NewVideoDto[], videoBackend?: { readonly videos: VideoDto[] }) {
+    let newVideos = [...initialVideos];
     const dismissedIds = new Set<string>();
 
     function isOpen(video: NewVideoDto) {
@@ -33,6 +38,14 @@ export function createNewVideoBackend(newVideos: NewVideoDto[], videoBackend?: {
 
     const handlers = [
         http.get("/new-videos", ({ response }) => response(200).json({ videos: newVideos.filter(isOpen) })),
+
+        // Like a successful check on YouTube: English subtitles were found.
+        http.post("/new-videos/{youtubeVideoId}/refresh", ({ params, response }) => {
+            newVideos = newVideos.map((video) => (
+                video.youtubeVideoId === params.youtubeVideoId ? { ...video, englishSubtitles: true } : video
+            ));
+            return response(204).empty();
+        }),
 
         http.put("/new-videos/{youtubeVideoId}/dismissed", ({ params, response }) => {
             dismissedIds.add(params.youtubeVideoId);

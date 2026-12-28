@@ -2,13 +2,15 @@ import { and, asc, eq, isNotNull, ne, notExists } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { artistsTable, entertainmentChannelsTable, subscriptionsTable, youtubeChannelsTable } from '../db/schema.js';
 
+type ChannelType = typeof youtubeChannelsTable.$inferSelect['type'];
+
 export type SubscribableChannel = {
     youtubeChannelId: string;
     name: string;
     url: string;
     imageFile: string | null;
     /** Whose channel it is, more than one when it is saved for several; empty for Entertainment. */
-    artists: Array<{ id: number; name: string }>;
+    artists: Array<{ id: number; name: string; channelType: ChannelType }>;
 };
 
 // YouTube Music has only releases, which come through "Import releases".
@@ -26,8 +28,10 @@ export async function loadSubscribableChannels(): Promise<SubscribableChannel[]>
     ]);
 
     const channels = new Map<string, SubscribableChannel>();
-    for (const { channel, artist } of artistChannels) {
+    for (const { channel, artist: { id, name } } of artistChannels) {
         const youtubeChannelId = channel.youtubeChannelId!;
+        // Per artist: the official channel of one can be saved as a fan channel of another.
+        const artist = { id, name, channelType: channel.type };
         const known = channels.get(youtubeChannelId);
         if (known) {
             known.artists.push(artist);

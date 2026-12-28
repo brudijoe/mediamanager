@@ -5,6 +5,7 @@ import { z } from 'zod';
 import { db } from './db/index.js';
 import { newVideosTable, subscriptionSeriesTable, subscriptionsTable } from './db/schema.js';
 import { type SavedSubscription, loadNewVideos, loadSubscriptions } from './lib/new-videos.js';
+import { checkNewVideoSubtitles } from './lib/new-video-subtitles.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { suggestSeries } from './lib/series-suggestions.js';
 import { checkSubscription } from './lib/subscription-checker.js';
@@ -92,6 +93,8 @@ app.post('/', youtubeRateLimit, jsonBody(newSubscriptionSchema, 'Please provide 
     if (newSubscription) {
         // At once, or the Overview would stay empty until the next check, over night for 12 hours.
         await checkSubscription(newSubscription);
+        // Not awaited: it takes about a second per video, and the bell should answer at once.
+        void checkNewVideoSubtitles();
     }
     return context.json(await loadSubscriptionDto(youtubeChannelId), 201);
 });

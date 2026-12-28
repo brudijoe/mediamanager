@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it, type TestContext } from 'node:test';
 import { subDays } from 'date-fns';
 import { asc, eq } from 'drizzle-orm';
-import { newVideosTable, subscriptionsTable } from '../db/schema.js';
+import { entertainmentChannelsTable, newVideosTable, subscriptionsTable } from '../db/schema.js';
 import { resetTestDatabase, testDb } from '../testing/test-database.js';
+import { watchPage } from '../testing/watch-page.js';
 import { setYouTubeApiKey } from '../testing/youtube-api-key.js';
 import { subscribeToChanges } from './live-updates.js';
 import { checkSubscriptions, findCheckToCatchUp, millisecondsUntilNextSubscriptionCheck } from './subscription-checker.js';
@@ -37,6 +38,9 @@ function mockYouTube(t: TestContext, videosByChannel: Record<string, YouTubeVide
                 })),
             });
         }
+        if (url.pathname === '/watch') {
+            return watchPage(['en']);
+        }
         const ids = url.searchParams.get('id')!.split(',');
         const videos = Object.values(videosByChannel).flat().filter((video) => ids.includes(video.id));
         return Response.json({ items: videos.map((video) => ({ id: video.id, contentDetails: { duration: video.duration ?? 'PT10M' } })) });
@@ -69,20 +73,31 @@ describe('checkSubscriptions', () => {
 
         await checkSubscriptions(new Date());
 
-        assert.deepEqual(await savedVideos(), [{
-            youtubeVideoId: 'new',
-            youtubeChannelId: 'UCtriples',
-            title: '딸기공주🍓 | SSSnack',
-            publishedAt,
-            durationSeconds: 159,
-            dismissedAt: null,
-        }]);
+        const videos = await savedVideos();
+        assert.deepEqual(videos.map((video) => video.youtubeVideoId), ['new']);
+        assert.equal(videos[0].youtubeChannelId, 'UCtriples');
+        assert.equal(videos[0].title, '딸기공주🍓 | SSSnack');
+        assert.deepEqual(videos[0].publishedAt, publishedAt);
+        assert.equal(videos[0].durationSeconds, 159);
+        assert.equal(videos[0].dismissedAt, null);
         // The playlist without Shorts, and no question about the old video.
         assert.equal(requests[0].searchParams.get('playlistId'), 'UULFtriples');
         assert.equal(requests[1].searchParams.get('id'), 'new');
         const [subscription] = await testDb.select().from(subscriptionsTable);
         assert.ok(subscription.lastCheckedAt);
         assert.equal(subscription.lastCheckFailed, false);
+    });
+
+    it('looks for English subtitles of the videos it found', async (t) => {
+        mockYouTube(t, { UCtriples: [{ id: 'korean00000', title: '비하인드' }] });
+        await testDb.insert(entertainmentChannelsTable).values({
+            name: 'tripleS', url: 'https://www.youtube.com/@triples/videos', youtubeChannelId: 'UCtriples',
+        });
+        await subscribe('UCtriples');
+
+        await checkSubscriptions(new Date());
+
+        assert.equal((await savedVideos())[0].englishSubtitles, true);
     });
 
     it('asks again only for a length that is still missing', async (t) => {

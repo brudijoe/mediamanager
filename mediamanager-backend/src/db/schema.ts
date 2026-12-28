@@ -355,6 +355,12 @@ export const newVideosTable = pgTable('new_videos', {
     durationSeconds: integer('duration_seconds'),
     // The user does not want it. The row stays, or the next check would bring the video back.
     dismissedAt: timestamp('dismissed_at'),
+    // Null while YouTube was not asked yet, or could not tell.
+    englishSubtitles: boolean('english_subtitles'),
+    subtitleCheckedAt: timestamp('subtitle_checked_at'),
+    subtitleCheckFailed: boolean('subtitle_check_failed').notNull().default(false),
+    // The end of the cooldown after the user asked to check it again.
+    refreshAvailableAt: timestamp('refresh_available_at'),
 }, (table) => [
     index('new_videos_youtube_channel_id_index').on(table.youtubeChannelId),
 ]);

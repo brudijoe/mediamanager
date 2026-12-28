@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { beforeEach, describe, it } from 'node:test';
 import { subDays } from 'date-fns';
 import app from './app.js';
-import { entertainmentChannelsTable, newVideosTable, subscriptionsTable, videosTable } from './db/schema.js';
+import { artistsTable, entertainmentChannelsTable, newVideosTable, subscriptionsTable, videosTable, youtubeChannelsTable } from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
+import { watchPage } from './testing/watch-page.js';
 
 beforeEach(resetTestDatabase);
 
@@ -14,7 +15,6 @@ async function subscribeToChannel() {
         name: 'BeHaind',
         url: 'https://www.youtube.com/@BeHaind/videos',
         youtubeChannelId: CHANNEL_ID,
-        imageFile: 'channels/behaind.jpg',
     });
     await testDb.insert(subscriptionsTable).values({ youtubeChannelId: CHANNEL_ID });
 }
@@ -62,8 +62,39 @@ describe('GET /new-videos', () => {
             durationSeconds: 600,
             youtubeChannelId: CHANNEL_ID,
             channelName: 'BeHaind',
-            channelImageFile: 'channels/behaind.jpg',
+            artists: [],
+            subtitlesNeeded: false,
+            englishSubtitles: null,
+            subtitleCheckFailed: false,
+            refreshRemainingMs: 0,
         });
+    });
+
+    it('names every artist the channel is saved for', async () => {
+        await testDb.insert(subscriptionsTable).values({ youtubeChannelId: CHANNEL_ID });
+        const artists = await testDb.insert(artistsTable)
+            .values([{ name: 'tripleS', type: 'girl-group' }, { name: 'ARTMS', type: 'girl-group' }])
+            .returning({ id: artistsTable.id, name: artistsTable.name });
+        await testDb.insert(youtubeChannelsTable).values(artists.map((artist) => ({
+            artistId: artist.id, name: 'Subs', url: 'https://www.youtube.com/@subs/videos', youtubeChannelId: CHANNEL_ID, type: 'fan' as const,
+        })));
+        await addNewVideo('video');
+
+        const { videos } = await (await app.request('/new-videos')).json();
+
+        assert.deepEqual(videos[0].artists, artists);
+    });
+
+    it('tells whether a video needs and has English subtitles', async () => {
+        await subscribeToChannel();
+        await addNewVideo('unknown', { title: '직캠' });
+        await addNewVideo('found', { title: '비하인드', englishSubtitles: true });
+        await addNewVideo('in-title', { title: '[ENG SUB] 브이로그', englishSubtitles: false });
+
+        const { videos } = await (await app.request('/new-videos')).json();
+
+        const subtitles = videos.map((video: Record<string, unknown>) => [video.title, video.subtitlesNeeded, video.englishSubtitles]);
+        assert.deepEqual(subtitles.sort(), [['[ENG SUB] 브이로그', true, true], ['비하인드', true, true], ['직캠', true, null]]);
     });
 
     it('leaves out a saved video, whichever form its link has', async () => {
@@ -100,5 +131,55 @@ describe('dismissing a new video', () => {
     it('answers 404 for a video that is not among the new ones', async () => {
         assert.equal((await app.request('/new-videos/unknown/dismissed', { method: 'PUT' })).status, 404);
         assert.equal((await app.request('/new-videos/unknown/dismissed', { method: 'DELETE' })).status, 404);
+    });
+});
+
+describe('refreshing a new video', () => {
+    async function refresh(name: string) {
+        return app.request(`/new-videos/${youtubeId(name)}/refresh`, { method: 'POST' });
+    }
+
+    async function listedVideo() {
+        const { videos } = await (await app.request('/new-videos')).json();
+        return videos[0];
+    }
+
+    it('looks for subtitles and a missing length, then waits before asking YouTube again', async (t) => {
+        await subscribeToChannel();
+        // Shown although the length is unknown.
+        await testDb.update(subscriptionsTable).set({ everythingElse: 'show' });
+        await addNewVideo('premiere', { title: '비하인드', durationSeconds: null, subtitleCheckFailed: true });
+        const fetchMock = t.mock.method(globalThis, 'fetch', async () => watchPage(['ko', 'en'], { lengthSeconds: '754' }));
+
+        assert.equal((await refresh('premiere')).status, 204);
+
+        const video = await listedVideo();
+        assert.equal(video.englishSubtitles, true);
+        assert.equal(video.subtitleCheckFailed, false);
+        assert.equal(video.durationSeconds, 754);
+        assert.ok(video.refreshRemainingMs > 0);
+
+        const tooEarly = await refresh('premiere');
+        assert.equal(tooEarly.status, 429);
+        assert.equal(tooEarly.headers.get('Retry-After'), '300');
+        assert.ok((await tooEarly.json()).refreshRemainingMs > 0);
+        assert.equal(fetchMock.mock.callCount(), 1);
+    });
+
+    it('says that the check was not possible when YouTube does not answer', async (t) => {
+        await subscribeToChannel();
+        await addNewVideo('video', { title: '비하인드', englishSubtitles: false });
+        t.mock.method(console, 'error', () => {});
+        t.mock.method(globalThis, 'fetch', async () => new Response(null, { status: 429 }));
+
+        assert.equal((await refresh('video')).status, 204);
+
+        const video = await listedVideo();
+        assert.equal(video.subtitleCheckFailed, true);
+        assert.equal(video.englishSubtitles, false);
+    });
+
+    it('answers 404 for a video that is not among the new ones', async () => {
+        assert.equal((await refresh('unknown')).status, 404);
     });
 });

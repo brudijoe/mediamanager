@@ -2,9 +2,11 @@ import { isBefore, subDays } from 'date-fns';
 import { asc, desc, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { newVideosTable, subscriptionSeriesTable, subscriptionsTable, videosTable } from '../db/schema.js';
+import { refreshRemainingMsUntil } from './refresh-cooldown.js';
 import { type HiddenReason, type SubscriptionRules, applySubscriptionRules } from './subscription-rules.js';
 import { loadSubscribableChannels } from './subscriptions.js';
-import { getYouTubeThumbnailUrl, getYouTubeVideoId } from './youtube.js';
+import { hasEnglishSubtitlesInTitle, needsSubtitles } from './title-subtitles.js';
+import { getYouTubeThumbnailUrl, getYouTubeVideoId, getYouTubeVideoUrl } from './youtube.js';
 
 // A new subscription starts with the last days only, not with a month of videos.
 const DAYS_BEFORE_SUBSCRIBING = 7;
@@ -18,7 +20,13 @@ type NewVideo = {
     durationSeconds: number | null;
     youtubeChannelId: string;
     channelName: string;
-    channelImageFile: string | null;
+    /** Whose channel it is, more than one when it is saved for several; empty for Entertainment. */
+    artists: Array<{ id: number; name: string }>;
+    subtitlesNeeded: boolean;
+    /** Null while it is not known. */
+    englishSubtitles: boolean | null;
+    subtitleCheckFailed: boolean;
+    refreshRemainingMs: number;
 };
 
 type HiddenVideo = NewVideo & { reason: HiddenReason; seriesName: string | null };
@@ -73,7 +81,7 @@ export async function loadNewVideos(): Promise<{ shown: NewVideo[]; hidden: Hidd
             continue;
         }
 
-        const url = `https://www.youtube.com/watch?v=${video.youtubeVideoId}`;
+        const url = getYouTubeVideoUrl(video.youtubeVideoId);
         const newVideo: NewVideo = {
             youtubeVideoId: video.youtubeVideoId,
             url,
@@ -83,7 +91,12 @@ export async function loadNewVideos(): Promise<{ shown: NewVideo[]; hidden: Hidd
             durationSeconds: video.durationSeconds,
             youtubeChannelId: video.youtubeChannelId,
             channelName: channel.name,
-            channelImageFile: channel.imageFile,
+            artists: channel.artists.map(({ id, name }) => ({ id, name })),
+            subtitlesNeeded: needsSubtitles(video.title),
+            // Subtitles burned into the picture are only named in the title (ADR 0010).
+            englishSubtitles: hasEnglishSubtitlesInTitle(video.title) || video.englishSubtitles,
+            subtitleCheckFailed: video.subtitleCheckFailed,
+            refreshRemainingMs: refreshRemainingMsUntil(video.refreshAvailableAt),
         };
         const decision = applySubscriptionRules(video, subscription);
         if (decision.isShown) {

@@ -401,6 +401,10 @@ erDiagram
         text youtubeChannelId FK
         int durationSeconds
         timestamp dismissedAt
+        boolean englishSubtitles
+        timestamp subtitleCheckedAt
+        boolean subtitleCheckFailed
+        timestamp refreshAvailableAt
     }
     backups {
         int id PK

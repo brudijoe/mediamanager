@@ -3,6 +3,7 @@ import { eq, isNull, lt, or } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { newVideosTable, subscriptionsTable } from '../db/schema.js';
 import { broadcastChanged } from './live-updates.js';
+import { checkNewVideoSubtitles } from './new-video-subtitles.js';
 import { fetchNewestChannelVideos, fetchVideoDurations } from './youtube-data-api.js';
 
 // Finds the new videos of the subscribed channels (ADR 0053).
@@ -99,6 +100,8 @@ export async function checkSubscriptions(dueSince: Date): Promise<void> {
         if (hasChanged) {
             broadcastChanged();
         }
+        // Afterwards, so the videos do not wait for it: each one needs a request of its own.
+        await checkNewVideoSubtitles();
     } catch (error) {
         console.error('Could not check the subscriptions:', error);
     }

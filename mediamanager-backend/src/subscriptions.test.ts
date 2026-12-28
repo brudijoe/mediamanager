@@ -64,7 +64,7 @@ async function subscribeWithVideos(videos: Array<{ title: string; durationSecond
 describe('GET /subscriptions', () => {
     it('lists each saved channel once by name, with whose it is', async () => {
         const tripleS = await addArtistChannel('tripleS');
-        const aria = await addArtistChannel('Aria');
+        const aria = await addArtistChannel('Aria', { type: 'fan' });
         // Not known to YouTube yet, and one without videos.
         await addArtistChannel('RESCENE', { youtubeChannelId: null });
         await addArtistChannel('Effie', { type: 'music', youtubeChannelId: 'UCeffie' });
@@ -74,7 +74,7 @@ describe('GET /subscriptions', () => {
 
         assert.deepEqual(channels, [
             { name: 'BeHaind', url: 'https://www.youtube.com/@BeHaind/videos', youtubeChannelId: 'UCbehaind', imageFile: null, artists: [], subscription: null },
-            { ...TRIPLES, imageFile: null, artists: [tripleS, aria], subscription: null },
+            { ...TRIPLES, imageFile: null, artists: [{ ...tripleS, channelType: 'official' }, { ...aria, channelType: 'fan' }], subscription: null },
         ]);
     });
 });
