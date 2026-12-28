@@ -1,9 +1,8 @@
 import { useRef } from "react";
-import { Ban } from "lucide-react";
+import { Link } from "react-router";
 import { cn } from "cn";
 import type { NewVideoDto } from "@/api/new-videos";
 import { MetaLine } from "@/components/common/meta-line";
-import { NameLink } from "@/components/common/name-link";
 import { roundedRowClassName } from "@/components/common/rounded-rows";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
 import { UndoIconButton } from "@/components/common/undo-icon-button";
@@ -43,6 +42,8 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
     const refreshAvailableAt = fetchedAt + video.refreshRemainingMs;
     const isDecided = decision !== null;
     const isDismissed = decision === "dismissed";
+    // Nothing to say about a video that needs none, e.g. an English one.
+    const showsSubtitles = video.subtitlesNeeded || video.englishSubtitles === true;
 
     function changeDecision(nextDecision: Decision | null) {
         if (isDismissed) {
@@ -63,17 +64,44 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
                         </p>
                         {/* Both share one grid cell: the info line keeps its room, so the row keeps its height. */}
                         <div className="mt-1 grid grid-cols-1">
-                            <div className={cn("col-start-1 row-start-1", decisionText && "invisible")}>
+                            {/* Without the transition of the subtitle button, which would let it shine through for a moment. */}
+                            <div className={cn("col-start-1 row-start-1", decisionText && "invisible **:transition-none")}>
                                 <MetaLine
                                     items={[
                                         hiddenReason && <WrappingBadge variant="secondary">{hiddenReason}</WrappingBadge>,
+                                        showsSubtitles && (
+                                            <SubtitlePill
+                                                key={refreshAvailableAt}
+                                                englishSubtitles={video.englishSubtitles}
+                                                subtitleCheckFailed={video.subtitleCheckFailed}
+                                                subtitlesNeeded={video.subtitlesNeeded}
+                                                isRefreshing={refreshMutation.isPending}
+                                                refreshAvailableAt={refreshAvailableAt}
+                                                onRefresh={() => refreshMutation.mutate(video.youtubeVideoId)}
+                                                inLine
+                                            />
+                                        ),
                                         video.durationSeconds !== null && formatYouTubeTimestamp(video.durationSeconds),
                                         formatAge(new Date(video.publishedAt), new Date(fetchedAt)),
-                                        channelPath && <NameLink to={channelPath}>{video.channelName}</NameLink>,
+                                        channelPath && <WrappingBadge variant="outline" render={<Link to={channelPath} />}>{video.channelName}</WrappingBadge>,
                                     ]}
                                 />
                             </div>
-                            {decisionText && <Badge variant="secondary" className="col-start-1 row-start-1">{decisionText}</Badge>}
+                            {decisionText && (
+                                <div className="col-start-1 row-start-1 flex items-center gap-1">
+                                    <Badge variant="secondary">{decisionText}</Badge>
+                                    {isDismissed && (
+                                        // -my-1: as high as the badge, so the row keeps its height.
+                                        <UndoIconButton
+                                            label={`Undo dismissing ${video.title}`}
+                                            title="Undo"
+                                            className="-my-1"
+                                            autoFocus
+                                            onClick={undoDismiss}
+                                        />
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>
@@ -92,43 +120,18 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
                             {label}
                         </Button>
                     ))}
-                    {/* "Undo" takes the place of the subtitles, so no other control moves. */}
-                    <div className="grid items-center justify-items-end">
-                        {/* Without the button's transition, which would let it shine through "Undo" for a moment. */}
-                        <div className={cn("col-start-1 row-start-1", isDecided && "invisible *:transition-none")}>
-                            <SubtitlePill
-                                key={refreshAvailableAt}
-                                englishSubtitles={video.englishSubtitles}
-                                subtitleCheckFailed={video.subtitleCheckFailed}
-                                subtitlesNeeded={video.subtitlesNeeded}
-                                isRefreshing={refreshMutation.isPending}
-                                refreshAvailableAt={refreshAvailableAt}
-                                onRefresh={() => refreshMutation.mutate(video.youtubeVideoId)}
-                            />
-                        </div>
-                        {isDismissed && (
-                            <UndoIconButton
-                                label={`Undo dismissing ${video.title}`}
-                                title="Undo"
-                                className="col-start-1 row-start-1"
-                                autoFocus
-                                onClick={undoDismiss}
-                            />
-                        )}
-                    </div>
                     {hiddenReason === undefined && (
                         // It stays in its place, disabled, so a double click does not hit "Undo".
                         <Button
                             type="button"
                             variant="ghost"
-                            size="icon-sm"
+                            size="sm"
                             className="text-muted-foreground"
                             aria-label={`Dismiss ${video.title}`}
-                            title="Dismiss"
                             disabled={isDecided}
                             onClick={dismiss}
                         >
-                            <Ban aria-hidden="true" />
+                            Dismiss
                         </Button>
                     )}
                 </div>

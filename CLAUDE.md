@@ -549,13 +549,14 @@ old code.
   on Videos. Its task is a quick overview, so it stays low: one section "New videos" with its count,
   "Subscriptions" and "Filters" in the first row, and in it one `RowListCard` per artist
   (`groupByArtist`), by name, Entertainment last, so nothing moves when new ones arrive. A `NewVideoRow` (also for the
-  hidden videos of a channel) is as high as a row of an artist's videos and ends with its controls, on phones in a line below:
-  "To-Watch" and "Watching" as buttons with text (one click each; icons alone are ambiguous),
-  `SubtitlePill`, and "Dismiss" (`Ban`, gray: neither the trash icon, nothing saved is deleted, nor `X`, which closes),
-  which does not ask, because it can be undone. A decided row
-  stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" instead of its info line,
+  hidden videos of a channel) is as high as a row of an artist's videos and ends with the user's decisions, on phones in a line below:
+  "To-Watch", "Watching" and, in gray without a frame, "Dismiss" (one click each, all with text: icons alone are ambiguous).
+  "Dismiss" does not ask, because it can be undone. What only informs is in the info line, first the
+  subtitles (`SubtitlePill` with `inLine`, a button only while there is something to look for; none for a video that needs no
+  subtitles), then the length. A decided row
+  stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" and "Undo" instead of its info line,
   so the next one does not slide under the mouse. A card's heading leads to the
-  artist, the channel's name in a row to the channel's page.
+  artist, the channel's badge in a row (like on a video's page) to the channel's page.
 - **Subscriptions** (`/subscriptions`, ADR 0053): two sections below each other, each a
   `StatusSection` with its count like "To-Watch" (24px apart, `space-y-6`): "Artists", one card per
   artist with its channels as rows (nobody remembers the names of all fan channels), and
@@ -716,7 +717,7 @@ old code.
 - **Never a dialog on top of a dialog**, so no `DeleteIconButton` inside a
   dialog. Something small that can be saved again (a rewatch, ADR 0039) is
   deleted at once, like a new video is dismissed on the Overview (ADR 0053): it stays, struck through, until the dialog closes (or the page is left), with
-  "Undo" left of the clicked icon, which stays in its place, disabled. Never put a
+  "Undo" left of the clicked icon (on the Overview beside "Dismissed"), which stays in its place, disabled. Never put a
   button that confirms or undoes where that icon was: a double click would
   hit it.
 - **Undo** always looks the same, in the app and the extension:

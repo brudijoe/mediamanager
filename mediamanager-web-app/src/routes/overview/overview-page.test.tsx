@@ -141,7 +141,7 @@ describe("Overview", () => {
         expect(triples.getAllByRole("listitem")).toHaveLength(2);
     });
 
-    test("shows the subtitles like in To-Watch, and looks for them again", async ({ worker }) => {
+    test("shows the subtitles before the length, and looks for them again", async ({ worker }) => {
         const { user } = renderPage(worker, [
             makeNewVideo({ youtubeVideoId: "a", englishSubtitles: true }),
             makeNewVideo({ youtubeVideoId: "b", englishSubtitles: false, refreshRemainingMs: 120_000 }),
@@ -152,7 +152,8 @@ describe("Overview", () => {
         const [available, missing, failed, notNeeded] = await findRows();
         expect(within(available).getByRole("img", { name: "English subtitles available" })).toBeInTheDocument();
         expect(within(missing).getByRole("button", { name: /^No English subtitles found\. .* available in 0/ })).toBeDisabled();
-        expect(within(notNeeded).getByRole("button", { name: /^No subtitles needed/ })).toBeInTheDocument();
+        // Nothing to decide about, so nothing is shown.
+        expect(within(notNeeded).queryByRole("button", { name: /subtitles/ })).not.toBeInTheDocument();
 
         await user.click(within(failed).getByRole("button", { name: "Subtitle check unavailable. Refresh subtitles" }));
 

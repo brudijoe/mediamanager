@@ -86,10 +86,10 @@ date or number at the end ("SIGNAL 261222" → "SIGNAL").
 - First row: "New videos" with their number, right of it "Subscriptions" and "Filters" (channel, only with more than one).
 - One card per artist (Entertainment last), its heading leads to the artist. In it one short row per video, as
   high as a row of an artist's videos: small thumbnail, title (no link: the Overview only sorts), length, age and
-  channel (leads to its rules), and at the end "To-Watch" and "Watching" as text buttons, the
-  `SubtitlePill` and "Dismiss".
+  channel (leads to its rules), the subtitles left of the length, and at the end "To-Watch", "Watching" and
+  "Dismiss" as text buttons.
 - **Rows do not move while sorting.** An added or dismissed one stays, faded, until the page is left:
-  "In To-Watch", or "Dismissed" with `UndoIconButton` left of the disabled "Dismiss". Otherwise the next row slides
+  "In To-Watch", or "Dismissed" with `UndoIconButton` beside it, and the clicked button stays, disabled. Otherwise the next row slides
   under the mouse, and a double click hits it.
 - Empty state: nothing new.
 - Check at 432px, 1920px and 320px.

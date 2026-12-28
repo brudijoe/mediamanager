@@ -14,8 +14,13 @@ type SubtitlePillProps = {
     /** Point in time (ms) from which the backend allows the next refresh. */
     refreshAvailableAt: number;
     onRefresh: () => void;
+    /** Part of an info line: without the frame, and it does not make the line higher. */
+    inLine?: boolean;
     className?: string;
 };
+
+// -mx/-my: the click area reaches over the edges of the line, while the icons start where its text would.
+const inLineClassName = "-mx-1.5 -my-1 px-1.5";
 
 type SubtitleStatus = {
     label: string;
@@ -52,11 +57,13 @@ export function SubtitlePill({
     isRefreshing,
     refreshAvailableAt,
     onRefresh,
+    inLine = false,
     className,
 }: SubtitlePillProps) {
     const remainingSeconds = useCooldownSeconds(refreshAvailableAt);
     const status = getSubtitleStatus(englishSubtitles, subtitleCheckFailed, subtitlesNeeded);
     const StatusIcon = status.icon;
+    const variant = inLine ? "ghost" : "outline";
 
     // Subtitles are there, so there is nothing to refresh: show a plain, non-clickable pill.
     if (englishSubtitles === true) {
@@ -66,7 +73,13 @@ export function SubtitlePill({
                 aria-label={status.label}
                 title={status.label}
                 // Looks like the refresh button below, but is not clickable.
-                className={cn(buttonVariants({ variant: "outline", size: "sm" }), "text-muted-foreground", className)}
+                className={cn(
+                    buttonVariants({ variant, size: "sm" }),
+                    "text-muted-foreground",
+                    // Without a frame, a background under the mouse would promise a click.
+                    inLine && cn(inLineClassName, "hover:bg-transparent hover:text-muted-foreground dark:hover:bg-transparent"),
+                    className,
+                )}
             >
                 <Captions aria-hidden="true" />
                 <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.className} />
@@ -98,9 +111,9 @@ export function SubtitlePill({
     return (
         <Button
             type="button"
-            variant="outline"
+            variant={variant}
             size="sm"
-            className={cn("tabular-nums text-muted-foreground", className)}
+            className={cn("tabular-nums text-muted-foreground", inLine && inLineClassName, className)}
             aria-label={label}
             title={title}
             disabled={isRefreshing || remainingSeconds > 0}

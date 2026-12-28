@@ -65,22 +65,28 @@ describe("Overview layout", () => {
         await waitFor(() => expect(screen.getByText("In To-Watch")).toBeInTheDocument());
 
         expect(rowBoxes()).toEqual(rowsBefore);
-        // "Dismiss" keeps its place, too, so a double click does not hit "Undo", which is left of it.
+        // "Dismiss" keeps its place, too, so a double click does not hit "Undo", which is in the info line.
         expect(buttonBoxes()).toEqual(buttonsBefore);
         const undo = boxOf(screen.getByRole("button", { name: "Undo dismissing SIGNAL" }));
         const dismiss = boxOf(screen.getByRole("button", { name: "Dismiss SIGNAL" }));
-        expect(undo.right).toBeLessThan(dismiss.left);
-        expect(undo.top).toBe(dismiss.top);
+        const isBeside = undo.right < dismiss.left;
+        const isAbove = undo.bottom <= dismiss.top;
+        expect(isBeside || isAbove).toBe(true);
     });
 
-    // Also with the countdown. On the smallest phones (320px) they wrap.
-    test.for([432, 1920])("has the controls of a video in one row at %i px", async (width, { worker }) => {
+    test.for([320, 432, 1920])("has the decisions about a video in one row at %i px, the subtitles in its info line", async (width, { worker }) => {
         const { list } = await renderOnScreen(worker, width, videos);
 
         const video = within(within(list).getAllByRole("listitem")[0]);
-        const tops = video.getAllByRole("button").map((button) => boxOf(button).top);
-        expect(tops).toHaveLength(4);
+        const tops = video.getAllByRole("button", { name: /^(Add|Dismiss) / }).map((button) => boxOf(button).top);
+        expect(tops).toHaveLength(3);
         expect(new Set(tops).size).toBe(1);
+
+        const subtitles = boxOf(video.getByRole("button", { name: /^No English subtitles found/ }));
+        const length = boxOf(video.getByText(/18:01/));
+        expect(subtitles.left).toBeLessThan(length.right);
+        expect(subtitles.top).toBeLessThan(length.bottom);
+        expect(subtitles.bottom).toBeGreaterThan(length.top);
     });
 
     test("has rows as low as those of an artist's videos on a wide screen", async ({ worker }) => {
