@@ -2,7 +2,9 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { describe, expect } from "vitest";
+import type { SubscribableChannelDto } from "@/api/subscriptions";
 import { createArtistBackend, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
+import { createSubscriptionBackend, makeSubscribableChannel, makeSubscription } from "@/testing/msw/subscriptions";
 import { http } from "@/testing/msw/http";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
@@ -28,9 +30,10 @@ const members = [
     makeMember({ id: 3, name: "JiWoo" }),
 ];
 
-function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/triples-official", shownChannel = channel) {
+function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channels/triples-official", shownChannel = channel, subscribable: SubscribableChannelDto[] = []) {
     const backend = createArtistBackend([makeArtist({ members, youtubeChannels: [shownChannel] })]);
-    worker.use(...backend.handlers);
+    const subscriptionBackend = createSubscriptionBackend(subscribable);
+    worker.use(...backend.handlers, ...subscriptionBackend.handlers);
     const rendered = renderWithQueryClient(
         <MemoryRouter initialEntries={[path]}>
             <CurrentLocation />
@@ -43,7 +46,7 @@ function renderChannelPage(worker: SetupWorker, path = "/artists/triples/channel
             </Routes>
         </MemoryRouter>,
     );
-    return { ...rendered, backend };
+    return { ...rendered, backend, subscriptionBackend };
 }
 
 /** The value next to a label in the channel's facts card. */
@@ -62,7 +65,7 @@ describe("ChannelDetailPage", () => {
         expect(detailValue("Type")).toHaveTextContent("Official");
         expect(detailValue("URL")).toHaveTextContent("https://www.youtube.com/@triplescosmos/videos");
         expect(detailValue("Added")).toHaveTextContent("12.03.2026");
-        const youTubeLink = screen.getByRole("link", { name: "Open on YouTube" });
+        const youTubeLink = screen.getByRole("link", { name: "https://www.youtube.com/@triplescosmos/videos" });
         expect(youTubeLink).toHaveAttribute("href", "https://www.youtube.com/@triplescosmos/videos");
         expect(youTubeLink).toHaveAttribute("target", "_blank");
         expect(screen.getByRole("button", { name: "Copy link to tripleS official" })).toBeInTheDocument();
@@ -133,8 +136,8 @@ describe("ChannelDetailPage", () => {
         expect(within(dialog).getByLabelText("Type")).toHaveTextContent("Music");
         await user.click(within(dialog).getByRole("button", { name: "Save channel" }));
 
-        expect(await screen.findByRole("link", { name: "Open on YouTube Music" }))
-            .toHaveAttribute("href", "https://music.youtube.com/@effi3e");
+        expect(await screen.findByRole("link", { name: "https://music.youtube.com/@effi3e" }))
+            .toHaveAttribute("title", "Open on YouTube Music");
         expect(backend.artists[0].youtubeChannels[0].type).toBe("music");
     });
 
@@ -205,6 +208,30 @@ describe("ChannelDetailPage", () => {
 
         await waitFor(() => expect(screen.getByTestId("current-location").textContent).toBe("/artists/triples/channels"));
         expect(backend.artists[0].youtubeChannels).toHaveLength(0);
+    });
+
+    test("subscribes with the bell, which brings the rules", async ({ worker }) => {
+        const { user, subscriptionBackend } = renderChannelPage(
+            worker, undefined, { ...channel, youtubeChannelId: "UCtriples" }, [makeSubscribableChannel()],
+        );
+
+        await user.click(await screen.findByRole("button", { name: "Subscribe to tripleS official" }));
+
+        expect(await screen.findByRole("button", { name: "Edit rules" })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: "Unsubscribe from tripleS official" })).toBeInTheDocument();
+        expect(subscriptionBackend.channels[0].subscription).not.toBeNull();
+    });
+
+    test("has no bell for a channel that cannot be subscribed to, e.g. one of YouTube Music", async ({ worker }) => {
+        const { queryClient } = renderChannelPage(
+            worker, undefined, { ...channel, type: "music", youtubeChannelId: "UCmusic" },
+            [makeSubscribableChannel({ subscription: makeSubscription() })],
+        );
+
+        await screen.findByRole("heading", { level: 1, name: "tripleS official" });
+        await waitFor(() => expect(queryClient.isFetching()).toBe(0));
+        expect(screen.queryByRole("button", { name: /subscribe/i })).not.toBeInTheDocument();
+        expect(screen.queryByRole("heading", { name: "Subscription" })).not.toBeInTheDocument();
     });
 
     test("shows not found for an unknown channel", async ({ worker }) => {

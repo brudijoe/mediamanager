@@ -8,6 +8,7 @@ import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { createEntertainmentBackend, makeEntertainmentChannel } from "@/testing/msw/entertainment";
 import { createKeywordBackend } from "@/testing/msw/keywords";
 import { createVideoBackend } from "@/testing/msw/videos";
+import { createSubscriptionBackend, makeSubscribableChannel, makeSubscription } from "@/testing/msw/subscriptions";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { testVideo } from "@/testing/video-fixtures";
@@ -62,6 +63,7 @@ function renderApp(worker: SetupWorker, path = "/entertainment", backendVideos =
         ...createVideoBackend(backendVideos).handlers,
         ...createKeywordBackend(keywords).handlers,
         artistsHandler([makeArtist({ id: 1 })]),
+        ...createSubscriptionBackend([]).handlers,
     );
     const result = renderWithQueryClient(
         <MemoryRouter initialEntries={[path]}>
@@ -245,6 +247,17 @@ describe("Entertainment", () => {
         await user.click(await screen.findByRole("menuitemcheckbox", { name: "Only inactive" }));
         expect(screen.getByRole("link", { name: /BeHaind/ })).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: /NileRed/ })).not.toBeInTheDocument();
+    });
+
+    test("shows the rules of a subscribed channel below its videos", async ({ worker }) => {
+        renderApp(worker, "/entertainment/behaind");
+        // Added last, so it answers before the backend without subscriptions.
+        worker.use(...createSubscriptionBackend([
+            makeSubscribableChannel({ youtubeChannelId: behaind.youtubeChannelId, name: "BeHaind", artists: [], subscription: makeSubscription() }),
+        ]).handlers);
+
+        expect(await screen.findByRole("button", { name: "Edit rules" })).toBeInTheDocument();
+        expect(await screen.findByText("No hidden videos")).toBeInTheDocument();
     });
 
     test("removes a channel", async ({ worker }) => {

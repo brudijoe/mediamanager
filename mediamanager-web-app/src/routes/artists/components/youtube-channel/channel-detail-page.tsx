@@ -2,21 +2,20 @@ import { useState } from "react";
 import { Navigate, useNavigate, useOutletContext, useParams } from "react-router";
 import { CircleAlert } from "lucide-react";
 import type { ArtistWithMembersDto, YouTubeChannelDto } from "@/api/artists";
-import { ChannelMediaCard } from "@/components/common/channel-media-card";
 import { DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
-import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { useUpdateYouTubeChannel } from "@/hooks/useArtists";
 import { channelPath, channelSegment, findChannelBySegment } from "@/lib/channel-segment";
 import { artistPath } from "@/lib/slug";
 import { sortChannelsByType, youtubeChannelTypeLabel } from "@/lib/youtube-channel-type";
+import { ChannelPageLayout } from "@/routes/subscriptions/components/channel-page-layout";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { MemberBadges } from "../videos/member-badges";
 import { YouTubeChannelFormDialog } from "./channel-form-dialog";
 import { DeleteChannelButton } from "./delete-channel-button";
 
 /**
- * One YouTube channel of an artist: picture, link, who runs it and "Edit channel".
+ * One YouTube channel of an artist: picture, link, who runs it, "Edit channel" and its subscription.
  * URL: /artists/:artistSlug/channels/:channel, e.g. "/artists/nmixx/channels/nmixx"
  */
 export function ChannelDetailPage() {
@@ -51,37 +50,31 @@ function ChannelDetails({ artist, channel }: { artist: ArtistWithMembersDto; cha
         .map((member) => ({ id: member.id, name: member.name, artistName: artist.name }));
 
     return (
-        <div className="space-y-3">
-            <DetailBreadcrumb
-                parents={artistSectionParents(artist.name, "channels")}
-                current={channel.name}
-            />
-
-            <ChannelMediaCard
-                channel={channel}
-                actions={(
-                    <>
-                        <YouTubeChannelFormDialog
-                            artistId={artist.id}
-                            channel={channel}
-                            isPending={update.isPending}
-                            error={update.error}
-                            onSave={(_, input, onSuccess) => update.mutate({ id: channel.id, ...input }, { onSuccess })}
-                        />
-                        <DeleteChannelButton
-                            channel={channel}
-                            onDeleted={() => navigate(channelsPage, { replace: true })}
-                        />
-                    </>
-                )}
-            >
-                <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
-                {channel.type === "member" && (
-                    <DetailRow label="Members">
-                        <MemberBadges members={channelMembers} artistName={artist.name} artistMembers={artist.members} />
-                    </DetailRow>
-                )}
-            </ChannelMediaCard>
-        </div>
+        <ChannelPageLayout
+            channel={channel}
+            parents={artistSectionParents(artist.name, "channels")}
+            actions={(
+                <>
+                    <YouTubeChannelFormDialog
+                        artistId={artist.id}
+                        channel={channel}
+                        isPending={update.isPending}
+                        error={update.error}
+                        onSave={(_, input, onSuccess) => update.mutate({ id: channel.id, ...input }, { onSuccess })}
+                    />
+                    <DeleteChannelButton
+                        channel={channel}
+                        onDeleted={() => navigate(channelsPage, { replace: true })}
+                    />
+                </>
+            )}
+        >
+            <DetailRow label="Type">{youtubeChannelTypeLabel(channel.type)}</DetailRow>
+            {channel.type === "member" && (
+                <DetailRow label="Members">
+                    <MemberBadges members={channelMembers} artistName={artist.name} artistMembers={artist.members} />
+                </DetailRow>
+            )}
+        </ChannelPageLayout>
     );
 }

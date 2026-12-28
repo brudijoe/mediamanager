@@ -29,11 +29,13 @@ function invalidateArtistsAndAlbums(queryClient: QueryClient) {
     ]);
 }
 
-// A video knows the saved channel that uploaded it.
-function invalidateArtistsAndVideos(queryClient: QueryClient) {
+// A video knows the saved channel that uploaded it, and only saved channels can be subscribed to.
+function invalidateChannels(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
         queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
     ]);
 }
 
@@ -65,7 +67,7 @@ export function useCreateYouTubeChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createYouTubeChannel,
-        onSuccess: () => invalidateArtistsAndVideos(queryClient),
+        onSuccess: () => invalidateChannels(queryClient),
     });
 }
 
@@ -73,7 +75,7 @@ export function useUpdateYouTubeChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: updateYouTubeChannel,
-        onSuccess: () => invalidateArtistsAndVideos(queryClient),
+        onSuccess: () => invalidateChannels(queryClient),
     });
 }
 
@@ -81,6 +83,6 @@ export function useDeleteYouTubeChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: deleteYouTubeChannel,
-        onSuccess: () => invalidateArtistsAndVideos(queryClient),
+        onSuccess: () => invalidateChannels(queryClient),
     });
 }

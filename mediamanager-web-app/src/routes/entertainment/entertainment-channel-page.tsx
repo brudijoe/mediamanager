@@ -1,18 +1,17 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Video } from "lucide-react";
-import { ChannelMediaCard } from "@/components/common/channel-media-card";
 import { CollapsibleBox } from "@/components/common/collapsible-box";
 import { DetailRow } from "@/components/common/detail-card";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
 import { RatingBadge } from "@/components/common/rating-badge";
 import { Badge } from "@/components/ui/badge";
-import { DetailBreadcrumb } from "@/components/layout/detail-breadcrumb";
 import { entertainmentYearPath } from "@/lib/entertainment-paths";
 import { TagBadges } from "@/routes/artists/components/videos/tag-badges";
 import { groupByPublishedYear } from "@/lib/published-year";
 import { tagPath } from "@/lib/slug";
+import { ChannelPageLayout } from "@/routes/subscriptions/components/channel-page-layout";
 import { DeleteChannelButton } from "./components/delete-channel-button";
 import { EditChannelDialog } from "./components/edit-channel-dialog";
 import { SeenVideoRows, SeenVideosMeta } from "./components/seen-video-rows";
@@ -59,22 +58,20 @@ export function EntertainmentChannelPage() {
     }
 
     return (
-        <div className="space-y-3">
-            <DetailBreadcrumb parents={channelPageParents} current={channel.name} />
-            <ChannelMediaCard
-                channel={channel}
-                actions={(
-                    <>
-                        <EditChannelDialog channel={channel} />
-                        <DeleteChannelButton channel={channel} onDeleted={() => navigate("/entertainment", { replace: true })} />
-                    </>
-                )}
-            >
-                <DetailRow label="Rating"><RatingBadge kind="videos" rating={channel.rating} /></DetailRow>
-                <DetailRow label="Status">{status}</DetailRow>
-                <DetailRow label="Topics"><TagBadges tags={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
-            </ChannelMediaCard>
-            {content}
-        </div>
+        <ChannelPageLayout
+            channel={channel}
+            parents={channelPageParents}
+            actions={(
+                <>
+                    <EditChannelDialog channel={channel} />
+                    <DeleteChannelButton channel={channel} onDeleted={() => navigate("/entertainment", { replace: true })} />
+                </>
+            )}
+            content={content}
+        >
+            <DetailRow label="Rating"><RatingBadge kind="videos" rating={channel.rating} /></DetailRow>
+            <DetailRow label="Status">{status}</DetailRow>
+            <DetailRow label="Topics"><TagBadges tags={topicsOf(seenVideos, topicNames)} pathOf={(topic) => tagPath("topics", topic)} /></DetailRow>
+        </ChannelPageLayout>
     );
 }

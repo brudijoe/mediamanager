@@ -14,38 +14,30 @@ type DetailMediaCardProps = {
     children: ReactNode;
     /** On a wide screen the rows go down beside the thumbnail, and the rest continues in the next column. */
     flowRows?: boolean;
-    /** Icons at the bottom right of the card (edit, delete as the last one), when the picture does not carry them (e.g. a channel). */
-    actions?: ReactNode;
     /** Below picture and facts, e.g. the error of a status change. */
     footer?: ReactNode;
 };
 
 /**
- * The card of a detail page with a picture (a video, a channel): the title and facts sit
+ * The card of a detail page with a large picture (a video): the title and facts sit
  * beside the picture, like an album's header, and move below it only when they would
  * get less than 176px. The small card padding (12px) matches the cards of a
  * `StatusBoard` column, so the picture starts level with theirs.
  */
-export function DetailMediaCard({ title, titleHidden = false, media, actions, children, flowRows = false, footer }: DetailMediaCardProps) {
+export function DetailMediaCard({ title, titleHidden = false, media, children, flowRows = false, footer }: DetailMediaCardProps) {
     return (
         <Card size="sm">
             <CardContent className="space-y-3">
-                {/* The actions belong to the card, so they sit in its corner. On a phone they get a row of
-                    their own: beside the facts they would take the room the title needs next to the picture. */}
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                    <div className="flex min-w-0 flex-1 flex-wrap items-start gap-4">
-                        {media}
-                        <div className="min-w-44 flex-1 space-y-3">
-                            {titleHidden
-                                ? <h1 className="sr-only">{title}</h1>
-                                : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
-                            {flowRows
-                                ? <FlowingDetailList pictureHeight={THUMBNAIL_HEIGHT} columnsFrom="2xl">{children}</FlowingDetailList>
-                                : <DetailList>{children}</DetailList>}
-                        </div>
+                <div className="flex flex-wrap items-start gap-4">
+                    {media}
+                    <div className="min-w-44 flex-1 space-y-3">
+                        {titleHidden
+                            ? <h1 className="sr-only">{title}</h1>
+                            : <h1 className="text-2xl font-bold tracking-tight break-words sm:text-3xl">{title}</h1>}
+                        {flowRows
+                            ? <FlowingDetailList pictureHeight={THUMBNAIL_HEIGHT} columnsFrom="2xl">{children}</FlowingDetailList>
+                            : <DetailList>{children}</DetailList>}
                     </div>
-                    {/* -mr-1 puts the last icon at the corner, like in CardActions. */}
-                    {actions && <div className="-mr-1 flex shrink-0 items-center self-end">{actions}</div>}
                 </div>
                 {footer}
             </CardContent>
@@ -121,7 +113,7 @@ type FlowingDetailListProps = {
  * go into the next column, where one column would leave half the card empty. Each child counts as one
  * row. The subgrid shares the label column, so all labels line up while the rows are stacked.
  */
-function FlowingDetailList({ children, pictureHeight, columnsFrom = "lg", className }: FlowingDetailListProps) {
+export function FlowingDetailList({ children, pictureHeight, columnsFrom = "lg", className }: FlowingDetailListProps) {
     // Leaves out the rows that are not shown (false, null).
     const rows = Children.toArray(children);
     const { listRef, rowsPerColumn } = useRowsPerColumn(children, rows.length, pictureHeight);

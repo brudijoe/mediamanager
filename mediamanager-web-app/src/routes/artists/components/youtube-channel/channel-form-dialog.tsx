@@ -1,7 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { PendingLabel } from "@/components/common/pending-label";
 import { Plus } from "lucide-react";
-import { EditIconButton } from "@/components/common/edit-icon-button";
+import { EditButton } from "@/components/common/edit-button";
 import { AlreadySavedNote } from "@/components/common/already-saved-note";
 import { AlreadyAddedError } from "@/api/api-error";
 import type { YouTubeChannelDto, YouTubeChannelInput } from "@/api/artists";
@@ -101,7 +101,7 @@ export function YouTubeChannelFormDialog({
     const submitLabel = channel ? "Save channel" : "Add channel";
     const pendingLabel = channel ? "Saving…" : "Adding…";
 
-    // Adding is the main action of the Channels tab; editing is the pencil in the card of the channel page.
+    // Adding is the main action of the Channels tab; editing is "Edit" in the first row of the channel page.
     let trigger = (
         <Button type="button" onClick={openDialog}>
             <Plus aria-hidden="true" />
@@ -109,7 +109,7 @@ export function YouTubeChannelFormDialog({
         </Button>
     );
     if (channel) {
-        trigger = <EditIconButton thing="channel" onClick={openDialog} />;
+        trigger = <EditButton thing="channel" onClick={openDialog} />;
     }
 
     return (

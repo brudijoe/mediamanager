@@ -3,12 +3,14 @@ import { createEntertainmentChannel, deleteEntertainmentChannel, fetchEntertainm
 import { queryKeys } from "@/hooks/query-keys";
 
 // The videos name their channel of Entertainment, and it decides whether a tag is used as a topic
-// or a keyword, so both reload, too.
-function invalidateChannelsVideosAndTags(queryClient: QueryClient) {
+// or a keyword. Only saved channels can be subscribed to.
+function invalidateChannelsAndTheirUse(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
         queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
     ]);
 }
 
@@ -24,7 +26,7 @@ export function useCreateEntertainmentChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: createEntertainmentChannel,
-        onSuccess: () => invalidateChannelsVideosAndTags(queryClient),
+        onSuccess: () => invalidateChannelsAndTheirUse(queryClient),
     });
 }
 
@@ -41,6 +43,6 @@ export function useDeleteEntertainmentChannel() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: deleteEntertainmentChannel,
-        onSuccess: () => invalidateChannelsVideosAndTags(queryClient),
+        onSuccess: () => invalidateChannelsAndTheirUse(queryClient),
     });
 }

@@ -8,7 +8,7 @@ type ProfilePictureProps = {
     name: string;
     /** Shown in the placeholder, e.g. User for members and Tv for channels. */
     placeholderIcon: LucideIcon;
-    /** Size classes, e.g. "size-12" or "size-32"; shadcn's own sizes stop at 40px. */
+    /** One of four sizes: "size-6" beside a name, "size-12" in a row, "size-16" on a card, "size-20" beside facts. */
     className?: string;
     /** Part of the picture to show, e.g. the face of a member. Without it the middle shows. */
     focus?: ImageFocus;

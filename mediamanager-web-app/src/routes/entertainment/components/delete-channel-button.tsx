@@ -25,6 +25,7 @@ export function DeleteChannelButton({ channel, onDeleted }: DeleteChannelButtonP
             error={deleteMutation.error?.message}
             onOpen={() => deleteMutation.reset()}
             onConfirm={deleteChannel}
+            inHeader
         />
     );
 }

@@ -1,6 +1,6 @@
 import { useState, type SubmitEvent } from "react";
 import type { EntertainmentChannelDto, EntertainmentChannelStatus } from "@/api/entertainment";
-import { EditIconButton } from "@/components/common/edit-icon-button";
+import { EditButton } from "@/components/common/edit-button";
 import { PendingLabel } from "@/components/common/pending-label";
 import { Button } from "@/components/ui/button";
 import {
@@ -46,7 +46,7 @@ export function EditChannelDialog({ channel }: { channel: EntertainmentChannelDt
 
     return (
         <Dialog open={open} onOpenChange={changeOpen}>
-            <DialogTrigger render={<EditIconButton thing="channel" />} />
+            <DialogTrigger render={<EditButton thing="channel" />} />
             <DialogContent className="sm:max-w-lg">
                 <form onSubmit={handleSubmit} className="grid gap-4">
                     <DialogHeader>
