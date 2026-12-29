@@ -532,6 +532,13 @@ frontend TypeScript types after changing it:
 npm run openapi:types
 ```
 
+## Code check
+
+After a large feature, `/code-check` in Claude Code looks for copied code, own solutions
+that a library already has, logic that belongs in the backend, tests without use and outdated
+dependencies. `/code-check all` checks the whole app. It fixes small things and asks before larger ones; the
+results are in [docs/code-checks.md](./docs/code-checks.md).
+
 ## Commit messages
 
 Follow the [commit message convention](./COMMIT_CONVENTION.md). VS Code
