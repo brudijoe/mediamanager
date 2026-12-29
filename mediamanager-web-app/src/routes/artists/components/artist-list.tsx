@@ -4,6 +4,7 @@ import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import type { ArtistWithMembersDto } from "@/api/artists";
+import { compareNames } from "@/lib/compare-names";
 import { artistPath } from "@/lib/slug";
 import { countLabel } from "@/lib/count-label";
 import { ArtistRatings } from "./artist-ratings";
@@ -21,9 +22,7 @@ function sortByVideoCountThenName(
   if (a.videoCount !== b.videoCount) {
     return b.videoCount - a.videoCount;
   }
-  return a.name.localeCompare(b.name, undefined, {
-    sensitivity: "base",
-  });
+  return compareNames(a.name, b.name);
 }
 
 export function ArtistList({ artists }: ArtistListProps) {

@@ -2,6 +2,9 @@ import type { HiddenVideoDto, SeriesRuleDto, SubscriptionDto, SubscriptionRulesD
 
 const SECONDS_PER_MINUTE = 60;
 
+/** The longest name of a series the backend accepts. */
+export const MAX_SERIES_NAME_LENGTH = 100;
+
 /** The value of the choice "No limit". */
 export const NO_LIMIT = "none";
 

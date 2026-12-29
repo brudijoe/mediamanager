@@ -8,6 +8,7 @@ import {
     restoreNewVideo,
 } from "@/api/new-videos";
 import { queryKeys } from "@/hooks/query-keys";
+import { invalidateSubscriptionsAndNewVideos } from "@/hooks/useSubscriptions";
 
 export function useNewVideos() {
     return useQuery({
@@ -33,11 +34,8 @@ export function useRefreshNewVideo() {
     return useMutation({
         mutationFn: refreshNewVideo,
         // Also after an error, like for a saved video: the cooldown may have been started elsewhere.
-        onSettled: () => Promise.all([
-            queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
-            // The hidden videos of a channel are loaded with its subscription.
-            queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
-        ]),
+        // The subscriptions, too: the hidden videos of a channel are loaded with them.
+        onSettled: () => invalidateSubscriptionsAndNewVideos(queryClient),
     });
 }
 
@@ -45,11 +43,8 @@ export function useHideSeriesOfVideo() {
     const queryClient = useQueryClient();
     return useMutation({
         mutationFn: hideSeriesOfVideo,
-        onSuccess: () => Promise.all([
-            queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
-            // The channel has another rule and more hidden videos.
-            queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
-        ]),
+        // The channel has another rule and more hidden videos.
+        onSuccess: () => invalidateSubscriptionsAndNewVideos(queryClient),
     });
 }
 

@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useNewVideos } from "@/hooks/useNewVideos";
 import { useSubscribableChannels } from "@/hooks/useSubscriptions";
 import { subscribedChannelPath } from "@/lib/channel-segment";
+import { compareNames } from "@/lib/compare-names";
 import { countLabel } from "@/lib/count-label";
 import { useUrlParams } from "@/routes/artists/components/url-params";
 import { GroupTitle } from "./components/group-title";
@@ -23,7 +24,7 @@ function channelsOf(videos: NewVideoDto[]) {
     const names = new Map(videos.map((video) => [video.youtubeChannelId, video.channelName]));
     return [...names]
         .map(([id, name]) => ({ id, name }))
-        .sort((first, second) => first.name.localeCompare(second.name));
+        .sort((first, second) => compareNames(first.name, second.name));
 }
 
 /** Nothing new, or nothing subscribed yet: then it leads to the channels. */

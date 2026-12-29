@@ -18,9 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useHideSeriesOfVideo, useSeriesSuggestionsOfVideo } from "@/hooks/useNewVideos";
 import { useSeriesMatches } from "@/hooks/useSubscriptions";
-
-/** The longest name the backend accepts. */
-const MAX_NAME_LENGTH = 100;
+import { MAX_SERIES_NAME_LENGTH } from "@/routes/subscriptions/rules";
 
 type HideSeriesFormProps = {
     video: NewVideoDto;
@@ -72,7 +70,7 @@ function HideSeriesForm({ video, onSaved }: HideSeriesFormProps) {
                     id={inputId}
                     placeholder="e.g. SIGNAL"
                     value={name}
-                    maxLength={MAX_NAME_LENGTH}
+                    maxLength={MAX_SERIES_NAME_LENGTH}
                     required
                     onChange={(event) => setTypedName(event.target.value)}
                 />

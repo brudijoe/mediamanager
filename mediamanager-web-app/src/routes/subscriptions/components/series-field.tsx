@@ -7,16 +7,13 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel, FieldLegend, FieldSet } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { useSeriesSuggestions } from "@/hooks/useSubscriptions";
-import { addSeries, hasSeries } from "../rules";
+import { addSeries, hasSeries, MAX_SERIES_NAME_LENGTH } from "../rules";
 import { RadioChips } from "./radio-chips";
 
 const ACTIONS: Array<{ value: SeriesRuleDto["action"]; label: string }> = [
     { value: "show", label: "Show" },
     { value: "hide", label: "Hide" },
 ];
-
-/** The longest name the backend accepts. */
-const MAX_NAME_LENGTH = 100;
 
 type SeriesFieldProps = {
     youtubeChannelId: string;
@@ -95,7 +92,7 @@ export function SeriesField({ youtubeChannelId, series, onChange, typedName, onT
                             id={inputId}
                             placeholder="Text in the title, e.g. SIGNAL"
                             value={typedName}
-                            maxLength={MAX_NAME_LENGTH}
+                            maxLength={MAX_SERIES_NAME_LENGTH}
                             aria-invalid={isDuplicate}
                             onChange={(event) => onTypedNameChange(event.target.value)}
                             onKeyDown={addOnEnter}

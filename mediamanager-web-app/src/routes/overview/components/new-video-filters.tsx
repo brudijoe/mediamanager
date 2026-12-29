@@ -1,16 +1,10 @@
+import { FilterChoice } from "@/components/layout/filter-choice";
 import { FiltersButton } from "@/components/layout/filters-button";
 import {
     DropdownMenu,
     DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-/** The menu's value for "no filter"; a channel's id is never empty. */
-const ALL_CHANNELS = "";
 
 type NewVideoFiltersProps = {
     channels: Array<{ id: string; name: string }>;
@@ -25,18 +19,13 @@ export function NewVideoFilters({ channels, channelId, onChannelChange }: NewVid
         <DropdownMenu>
             <DropdownMenuTrigger render={<FiltersButton />} />
             <DropdownMenuContent align="end" className="w-auto">
-                <DropdownMenuGroup>
-                    <DropdownMenuLabel>Channel</DropdownMenuLabel>
-                    <DropdownMenuRadioGroup
-                        value={channelId ?? ALL_CHANNELS}
-                        onValueChange={(value: string) => onChannelChange(value === ALL_CHANNELS ? null : value)}
-                    >
-                        <DropdownMenuRadioItem value={ALL_CHANNELS}>All channels</DropdownMenuRadioItem>
-                        {channels.map((channel) => (
-                            <DropdownMenuRadioItem key={channel.id} value={channel.id}>{channel.name}</DropdownMenuRadioItem>
-                        ))}
-                    </DropdownMenuRadioGroup>
-                </DropdownMenuGroup>
+                <FilterChoice
+                    label="Channel"
+                    allLabel="All channels"
+                    options={channels.map((channel) => ({ value: channel.id, label: channel.name }))}
+                    value={channelId}
+                    onChange={onChannelChange}
+                />
             </DropdownMenuContent>
         </DropdownMenu>
     );

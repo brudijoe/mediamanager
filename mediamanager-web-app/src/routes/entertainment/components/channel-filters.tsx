@@ -1,18 +1,12 @@
+import { FilterChoice } from "@/components/layout/filter-choice";
 import { FiltersButton } from "@/components/layout/filters-button";
 import {
     DropdownMenu,
     DropdownMenuCheckboxItem,
     DropdownMenuContent,
-    DropdownMenuGroup,
-    DropdownMenuLabel,
-    DropdownMenuRadioGroup,
-    DropdownMenuRadioItem,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-/** The menu's value for "no filter"; a topic is never empty. */
-const ALL_TOPICS = "";
 
 type ChannelFiltersProps = {
     topics: string[];
@@ -32,18 +26,13 @@ export function ChannelFilters({ topics, topic, onTopicChange, hasInactive, only
             <DropdownMenuTrigger render={<FiltersButton />} />
             <DropdownMenuContent align="end" className="w-auto">
                 {topics.length > 0 && (
-                    <DropdownMenuGroup>
-                        <DropdownMenuLabel>Topic</DropdownMenuLabel>
-                        <DropdownMenuRadioGroup
-                            value={topic ?? ALL_TOPICS}
-                            onValueChange={(value: string) => onTopicChange(value === ALL_TOPICS ? null : value)}
-                        >
-                            <DropdownMenuRadioItem value={ALL_TOPICS}>All topics</DropdownMenuRadioItem>
-                            {topics.map((name) => (
-                                <DropdownMenuRadioItem key={name} value={name}>{name}</DropdownMenuRadioItem>
-                            ))}
-                        </DropdownMenuRadioGroup>
-                    </DropdownMenuGroup>
+                    <FilterChoice
+                        label="Topic"
+                        allLabel="All topics"
+                        options={topics.map((name) => ({ value: name, label: name }))}
+                        value={topic}
+                        onChange={onTopicChange}
+                    />
                 )}
                 {topics.length > 0 && hasInactive && <DropdownMenuSeparator />}
                 {hasInactive && (

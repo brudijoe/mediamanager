@@ -6,6 +6,7 @@ import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { Badge } from "@/components/ui/badge";
 import { TagText } from "@/components/common/tag-text";
 import { channelSegment } from "@/lib/channel-segment";
+import { compareNames } from "@/lib/compare-names";
 import { countLabel } from "@/lib/count-label";
 import type { CountedTag } from "@/lib/count-tags";
 import { entertainmentChannelPath } from "@/lib/entertainment-paths";
@@ -28,7 +29,7 @@ function sortByRatingThenName(first: ChannelWithVideos, second: ChannelWithVideo
     if (firstRating !== secondRating) {
         return secondRating - firstRating;
     }
-    return first.channel.name.localeCompare(second.channel.name, undefined, { sensitivity: "base" });
+    return compareNames(first.channel.name, second.channel.name);
 }
 
 type EntertainmentChannelListProps = {

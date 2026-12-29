@@ -12,7 +12,7 @@ import { queryKeys } from "@/hooks/query-keys";
 
 // The subscriptions and their rules decide what the Overview shows. The key also covers
 // the hidden videos and suggestions of each channel, which start with it.
-function invalidateSubscriptionsAndNewVideos(queryClient: QueryClient) {
+export function invalidateSubscriptionsAndNewVideos(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
         queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),

@@ -1,4 +1,5 @@
 import type { NewVideoDto } from "@/api/new-videos";
+import { compareNames } from "@/lib/compare-names";
 
 export type VideoGroup = {
     /** The ids of the artists; empty for Entertainment. */
@@ -10,7 +11,7 @@ export type VideoGroup = {
 };
 
 function byName(first: { name: string }, second: { name: string }) {
-    return first.name.localeCompare(second.name, undefined, { sensitivity: "base" });
+    return compareNames(first.name, second.name);
 }
 
 /**

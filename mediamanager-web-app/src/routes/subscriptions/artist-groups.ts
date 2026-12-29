@@ -1,4 +1,5 @@
 import type { SubscribableChannelDto } from "@/api/subscriptions";
+import { compareNames } from "@/lib/compare-names";
 import { YOUTUBE_CHANNEL_TYPE_ITEMS, type YouTubeChannelType } from "@/lib/youtube-channel-type";
 
 export type ArtistGroup = {
@@ -29,7 +30,7 @@ export function groupByArtist(channels: SubscribableChannelDto[]): ArtistGroup[]
         // The official channel first; the backend sorts by name within a type.
         group.channels.sort((a, b) => typeOrder.indexOf(a.type) - typeOrder.indexOf(b.type));
     }
-    return [...groups.values()].sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" }));
+    return [...groups.values()].sort((a, b) => compareNames(a.name, b.name));
 }
 
 function matches(name: string, search: string): boolean {

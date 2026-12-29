@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAlbums } from "@/hooks/useAlbums";
 import { useArtists } from "@/hooks/useArtists";
 import { albumSongs } from "@/lib/album";
+import { compareNames } from "@/lib/compare-names";
 import { useSearchParam } from "@/routes/artists/components/search-param";
 import { ImportedSongRow } from "./components/imported-song-row";
 
@@ -35,7 +36,7 @@ export function ImportedSongsPage() {
     shownSongs.sort((first, second) => {
         const firstName = first.artist?.name ?? first.album.artistName;
         const secondName = second.artist?.name ?? second.album.artistName;
-        return firstName.localeCompare(secondName, undefined, { sensitivity: "base" });
+        return compareNames(firstName, secondName);
     });
 
     let content = (
