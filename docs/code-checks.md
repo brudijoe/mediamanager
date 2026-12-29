@@ -10,13 +10,12 @@ starts.
 
 - Fixed: one choice in a "Filters" menu (`FilterChoice`), sorting by name (`compareNames`), the
   reload after a changed subscription, the longest name of a series and the check of a highlight's members and keywords
-  existed several times. Minor updates of TanStack Query, oxlint, knip and `@hono/zod-validator`. `.nvmrc` has the Node version
+  existed several times. The guests of a song
+  come from the backend (ADR 0054). Minor updates of TanStack Query, oxlint, knip and `@hono/zod-validator`. `.nvmrc` has the Node version
   of the Dockerfiles again; Dependabot updates only those.
 - Open:
   - Links from the Overview and the subscriptions know a channel only by its name. When an artist has two
     channels of the same name, they can open the wrong one (`subscribedChannelPath`). The API should deliver the channel's id.
-  - The app reads the guests of a song from its title (`lib/track-performers.ts`), which belongs in the backend (ADR 0052).
-  - TypeScript 7 for the web app: the type check already passes with 7.1.2.
   - `@fontsource-variable/geist` 6: the import stays the same; compare screenshots.
   - Drizzle 1.0.0-rc.6 has breaking changes (dates of `pg`, format of the snapshots); needs its own pull request.
   - Overview and subscriptions import general helpers (`useUrlParams`, `useSearchParam`, `VideoThumbnail`) from
@@ -28,4 +27,5 @@ starts.
 
 Suggestions the user turned down, with the reason, so they do not come up again.
 
-None yet.
+- **TypeScript 7 for the web app** (2026-12-29): TanStack's ESLint plugin allows it, but uses `@typescript-eslint/utils`, which
+  allows only versions below 6.1 (8.79.0). Suggest it again when `npm view @typescript-eslint/utils peerDependencies` allows 7.

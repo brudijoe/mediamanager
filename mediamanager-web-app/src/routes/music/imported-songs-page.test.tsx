@@ -29,7 +29,7 @@ const albums = [
         artistName: "BTS",
         title: "ARIRANG",
         youtubeBrowseId: "MPREb_arirang",
-        tracks: [makeTrack({ id: 4, albumId: 2, title: "SWIM", fromPc: true })],
+        tracks: [makeTrack({ id: 4, albumId: 2, title: "SWIM", fromPc: true, performers: [{ artistId: 5, name: "BTS" }] })],
     }),
 ];
 

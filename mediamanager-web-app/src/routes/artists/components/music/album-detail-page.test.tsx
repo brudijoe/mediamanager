@@ -78,7 +78,7 @@ describe("AlbumDetailPage", () => {
         const title = await screen.findByRole("heading", { level: 1, name: "<LOVE&POP> pt.1" });
         const card = title.closest<HTMLElement>('[data-slot="card"]')!;
         expect(within(card).getByText("Album")).toBeInTheDocument();
-        expect((await within(card).findAllByRole("link", { name: "tripleS" }))[0]).toHaveAttribute("href", "/artists/triples");
+        expect(await within(title.parentElement!).findByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
         expect(card).toHaveTextContent("01.06.2026");
         expect(card).toHaveTextContent("7 songs");
         expect(card).toHaveTextContent("17 minutes");

@@ -87,7 +87,9 @@ describe("MusicBoard", () => {
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("album-card-1");
-        const link = (await within(card).findAllByRole("link", { name: "tripleS" }))[0];
+        // The one beside the cover; the songs below have the same link.
+        const header = within(card).getByRole("heading").parentElement!;
+        const link = await within(header).findByRole("link", { name: "tripleS" });
         expect(link).toHaveAttribute("href", "/artists/triples");
     });
 

@@ -102,7 +102,9 @@ Known traps:
 - **Drizzle** runs on a 1.0 release candidate, so "Latest" (0.x) is *older*: never "update" to it. Compare with
   `npm view drizzle-orm dist-tags.rc`. `drizzle-orm` and `drizzle-kit` always get the same version.
 - **TypeScript** differs on purpose: the root needs version 5 for `openapi-typescript` (ADR 0031). Do not align
-  the three packages just to make them equal.
+  the three packages just to make them equal. The web app stays on version 6 while `@typescript-eslint/utils`
+  (used by TanStack's ESLint plugin) allows no 7. A passing type check is not enough: look at the peer dependencies in
+  `package-lock.json` before you suggest a major update.
 - `openapi-typescript` and `openapi-fetch` are frozen on purpose (ADR 0031); check only whether its
   "Revisit" conditions are met.
 

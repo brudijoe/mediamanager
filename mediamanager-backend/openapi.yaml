@@ -3343,6 +3343,7 @@ components:
         - skipped
         - fromPc
         - isImported
+        - performers
         - createdAt
         - updatedAt
       properties:
@@ -3378,6 +3379,21 @@ components:
         isImported:
           type: boolean
           description: From the PC and still open, so neither rated nor skipped.
+        performers:
+          type: array
+          description: The album's artist, then the guests its title names ("feat. …").
+          items:
+            type: object
+            required:
+              - artistId
+              - name
+            properties:
+              artistId:
+                type: integer
+                nullable: true
+                description: The saved artist; null when there is none with this name.
+              name:
+                type: string
         createdAt:
           type: string
           format: date-time

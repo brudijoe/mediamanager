@@ -6,6 +6,7 @@ import { albumsTable, albumTracksTable, artistsTable } from './db/schema.js';
 import { findByArtistName } from './lib/artist-name.js';
 import { averageRating } from './lib/average-rating.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
+import { trackPerformers } from './lib/track-performers.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
 import { fetchYouTubeDataApiReleaseDate } from './lib/youtube-data-api.js';
 import {
@@ -27,17 +28,6 @@ type AlbumTrack = typeof albumTracksTable.$inferSelect;
 // Response helpers
 // ---------------------------------------------------------------------------
 
-// Adds the values derived from the track.
-function toTrackDto(track: AlbumTrack) {
-    return {
-        ...track,
-        // Not loaded yet (null) shows like "no music video" until the startup backfill ran.
-        hasMusicVideo: track.hasMusicVideo === true,
-        // From the PC and still open: neither rated nor skipped (ADR 0042).
-        isImported: track.fromPc && track.rating === null && !track.skipped,
-    };
-}
-
 type ArtistName = { id: number; name: string };
 
 // Albums get their artist only when they are listened (or imported from an artist page), so
@@ -46,12 +36,25 @@ function findMatchedArtistId(album: Album, artists: ArtistName[]): number | null
     return album.artistId ?? findByArtistName(artists, album.artistName)?.id ?? null;
 }
 
+// Adds the values derived from the track and its album.
+function toTrackDto(track: AlbumTrack, album: { artistName: string; matchedArtistId: number | null }, artists: ArtistName[]) {
+    return {
+        ...track,
+        // Not loaded yet (null) shows like "no music video" until the startup backfill ran.
+        hasMusicVideo: track.hasMusicVideo === true,
+        // From the PC and still open: neither rated nor skipped (ADR 0042).
+        isImported: track.fromPc && track.rating === null && !track.skipped,
+        performers: trackPerformers(track.title, album, artists),
+    };
+}
+
 // Adds the album's tracks and the values derived from them.
 export function toAlbumDto(album: Album, allTracks: AlbumTrack[], artists: ArtistName[]) {
+    const matchedArtistId = findMatchedArtistId(album, artists);
     const tracks = allTracks
         .filter((track) => track.albumId === album.id)
         .sort((first, second) => first.position - second.position)
-        .map(toTrackDto);
+        .map((track) => toTrackDto(track, { artistName: album.artistName, matchedArtistId }, artists));
 
     let totalDurationSeconds = 0;
     for (const track of tracks) {
@@ -60,7 +63,7 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[], artists: Artis
 
     return {
         ...album,
-        matchedArtistId: findMatchedArtistId(album, artists),
+        matchedArtistId,
         tracks,
         trackCount: tracks.length,
         totalDurationSeconds,
@@ -317,6 +320,11 @@ app.patch('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'
 
     const input = context.req.valid('json');
 
+    const album = await findAlbum(albumId);
+    if (!album) {
+        return context.json({ error: 'Track not found.' }, 404);
+    }
+
     const [updatedTrack] = await db
         .update(albumTracksTable)
         .set({ rating: input.rating, skipped: input.skipped })
@@ -325,7 +333,9 @@ app.patch('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'
     if (!updatedTrack) {
         return context.json({ error: 'Track not found.' }, 404);
     }
-    return context.json(toTrackDto(updatedTrack));
+    const artists = await findArtistNames();
+    const matchedArtistId = findMatchedArtistId(album, artists);
+    return context.json(toTrackDto(updatedTrack, { artistName: album.artistName, matchedArtistId }, artists));
 });
 
 app.delete('/:id/tracks/:trackId', idParams(['id', 'trackId'], 'Track not found.'), async (context) => {

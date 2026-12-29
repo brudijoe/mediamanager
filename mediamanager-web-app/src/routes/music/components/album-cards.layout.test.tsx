@@ -13,6 +13,12 @@ import { ListeningAlbumCard, ToListenAlbumCard } from "./album-cards";
 // A real image that loads, so the card shows the <img> and not the placeholder.
 const coverUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
 
+/** The artist beside the cover, not one of the same links in the list of songs. */
+function findArtistLink(card: HTMLElement) {
+    const header = within(card).getByRole("heading").parentElement!;
+    return within(header).findByRole("link", { name: "tripleS" });
+}
+
 /** A To-Listen card as on the page: inside a router (artist link) with the artist list loaded. */
 function renderToListenCard(width: string) {
     return renderWithQueryClient(
@@ -38,14 +44,14 @@ describe("ToListenAlbumCard layout", () => {
 
         expect(title.left).toBeGreaterThanOrEqual(cover.right);
         // Type, title and artist sit at the bottom of the cover, like on the Listening card.
-        const artistLine = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
+        const artistLine = (await findArtistLink(card)).getBoundingClientRect();
         expect(artistLine.bottom).toBeCloseTo(cover.bottom, -1);
         // The status select is exactly as wide as the cover above it.
         expect(status.left).toBeCloseTo(cover.left, 0);
         expect(status.width).toBeCloseTo(cover.width, 0);
         // The title is larger than the artist line, so it reads first.
         const titleSize = parseFloat(getComputedStyle(within(card).getByRole("heading")).fontSize);
-        const artistSize = parseFloat(getComputedStyle((await within(card).findAllByRole("link", { name: "tripleS" }))[0]).fontSize);
+        const artistSize = parseFloat(getComputedStyle((await findArtistLink(card))).fontSize);
         expect(titleSize).toBeGreaterThan(artistSize);
         expect(status.top).toBeGreaterThan(cover.bottom);
         // Delete sits in the status row, at the right edge.
@@ -62,7 +68,7 @@ describe("ToListenAlbumCard layout", () => {
 
         const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
         const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
-        const artist = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
+        const artist = (await findArtistLink(card)).getBoundingClientRect();
 
         expect(artist.left).toBeGreaterThanOrEqual(cover.right);
         expect(artist.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
@@ -109,7 +115,7 @@ describe("ListeningAlbumCard layout", () => {
 
         const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
         const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
-        const artist = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
+        const artist = (await findArtistLink(card)).getBoundingClientRect();
         const title = within(card).getByRole("heading").getBoundingClientRect();
         const songs = within(card).getByRole("table", { name: /^Songs of/ }).getBoundingClientRect();
 
@@ -150,7 +156,7 @@ describe("ListeningAlbumCard layout", () => {
         expect(cover.width).toBe(160);
         expect(parseFloat(getComputedStyle(title).fontSize)).toBe(30);
         // Type, title and the artist line sit at the bottom of the cover, like on a record shelf.
-        const artistLine = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
+        const artistLine = (await findArtistLink(card)).getBoundingClientRect();
         expect(artistLine.bottom).toBeCloseTo(cover.bottom, -1);
     });
 });

@@ -530,6 +530,25 @@ describe('editing an album', () => {
     });
 });
 
+describe('performers of a song', () => {
+    it('are the saved artist and the guests of the title, in the album and after rating', async () => {
+        const tripleS = await addArtist();
+        const yves = await addArtist('Yves');
+        const { album, tracks } = await addAlbum({}, [track(1, { title: 'Duet (feat. YVES & AKRIILA)' })]);
+        const performers = [
+            { artistId: tripleS.id, name: 'tripleS' },
+            { artistId: yves.id, name: 'Yves' },
+            { artistId: null, name: 'AKRIILA' },
+        ];
+
+        const loaded = await (await app.request(`/albums/${album.id}`)).json();
+        assert.deepEqual(loaded.tracks[0].performers, performers);
+
+        const rated = await app.request(`/albums/${album.id}/tracks/${tracks[0].id}`, jsonRequest('PATCH', { rating: 9 }));
+        assert.deepEqual((await rated.json()).performers, performers);
+    });
+});
+
 describe('rating tracks', () => {
     it('rates a track and removes the rating again', async () => {
         const { album, tracks } = await addAlbum({}, [track(1)]);

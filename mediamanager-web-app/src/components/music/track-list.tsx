@@ -22,7 +22,7 @@ function MusicVideoMark() {
 }
 
 type TrackListProps = {
-    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId" | "matchedArtistId" | "artistName">;
+    album: Pick<AlbumDto, "id" | "title" | "tracks" | "youtubePlaylistId">;
 };
 
 // Tighter than shadcn's cells, so the title keeps enough room on a phone.
@@ -71,11 +71,11 @@ export function TrackList({ album }: TrackListProps) {
                                     {track.hasMusicVideo && <MusicVideoMark />}
                                 </span>
                                 <span className="block text-muted-foreground sm:hidden">
-                                    <TrackPerformers title={track.title} album={album} />
+                                    <TrackPerformers performers={track.performers} />
                                 </span>
                             </TableCell>
                             <TableCell className={cn(cellClassName, "hidden whitespace-normal text-muted-foreground sm:table-cell")}>
-                                <TrackPerformers title={track.title} album={album} />
+                                <TrackPerformers performers={track.performers} />
                             </TableCell>
                             <TableCell className={cn(cellClassName, "text-center tabular-nums text-muted-foreground")}>
                                 {formatTrackDuration(track.durationSeconds)}

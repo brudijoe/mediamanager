@@ -18,7 +18,11 @@ describe("ImportedSongsPage layout", () => {
                 status: "listened",
                 artistId: 4,
                 title: "pullup to busan 4 morE hypEr summEr it's gonna bE a fuckin moviE",
-                tracks: [makeTrack({ title: "Dancing in the starlit night (feat. SEBii, The Deep & Effie)", fromPc: true })],
+                tracks: [makeTrack({
+                    title: "Dancing in the starlit night (feat. SEBii, The Deep & Effie)",
+                    fromPc: true,
+                    performers: ["tripleS", "SEBii", "The Deep", "Effie"].map((name) => ({ artistId: null, name })),
+                })],
             });
             worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend([album]).handlers);
             await page.viewport(width, 800);

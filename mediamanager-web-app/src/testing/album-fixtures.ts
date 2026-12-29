@@ -18,6 +18,7 @@ export function makeTrack(overrides: Partial<Omit<AlbumTrackDto, "isImported">> 
         rating: null,
         skipped: false,
         fromPc: false,
+        performers: [{ artistId: 4, name: "tripleS" }],
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         ...overrides,

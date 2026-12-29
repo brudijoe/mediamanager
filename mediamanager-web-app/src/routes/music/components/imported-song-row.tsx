@@ -56,7 +56,7 @@ export function ImportedSongRow({ song, artist, onRate }: ImportedSongRowProps) 
                     <span className="mt-1 block">
                         <MetaLine
                             items={[
-                                <TrackPerformers key="artist" title={track.title} album={album} />,
+                                <TrackPerformers key="artist" performers={track.performers} />,
                                 <span key="album" className="min-w-0 break-words">{albumTitle}</span>,
                             ]}
                         />

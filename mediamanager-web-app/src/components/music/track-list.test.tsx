@@ -53,14 +53,17 @@ describe("TrackList", () => {
         expect(links[0]).toHaveAttribute("href", "/artists/triples");
     });
 
-    test("adds the featured artists from the title of a song", async ({ worker }) => {
+    test("names the guests of a song, without a link when they are not saved", async ({ worker }) => {
         renderTrackList(worker, makeAlbum({
-            tracks: [makeTrack({ title: "Duet (feat. AKRIILA)" })],
+            tracks: [makeTrack({
+                title: "Duet (feat. AKRIILA)",
+                performers: [{ artistId: 4, name: "tripleS" }, { artistId: null, name: "AKRIILA" }],
+            })],
         }));
 
         const song = within(screen.getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).getAllByRole("row")[1];
-        await within(song).findAllByRole("link", { name: "tripleS" });
         expect(within(song).getAllByRole("cell")[2]).toHaveTextContent("tripleS, AKRIILA");
+        expect(within(song).queryByRole("link", { name: "AKRIILA" })).not.toBeInTheDocument();
     });
 
     test("marks the songs that have an official music video", async ({ worker }) => {

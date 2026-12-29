@@ -1407,6 +1407,12 @@ export interface components {
             fromPc: boolean;
             /** @description From the PC and still open, so neither rated nor skipped. */
             isImported: boolean;
+            /** @description The album's artist, then the guests its title names ("feat. …"). */
+            performers: {
+                /** @description The saved artist; null when there is none with this name. */
+                artistId: number | null;
+                name: string;
+            }[];
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
