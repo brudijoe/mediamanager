@@ -321,13 +321,13 @@ app.post('/', youtubeRateLimit, jsonBody(newVideoSchema, 'Please provide a valid
 
     const positionSeconds = getYouTubeTimestampSeconds(url);
     let metadata: VideoMetadata = {
-        title: null as string | null,
-        channelName: null as string | null,
-        channelId: null as string | null,
+        title: null,
+        channelName: null,
+        channelId: null,
         publishedAt: null,
         durationSeconds: null,
-        englishSubtitles: null as boolean | null,
-        subtitleCheckedAt: null as Date | null,
+        englishSubtitles: null,
+        subtitleCheckedAt: null,
         subtitleCheckFailed: true,
     };
     try {
@@ -587,6 +587,33 @@ app.put('/:id/related', idParams(['id'], 'Video not found.'), jsonBody(relatedVi
     return context.body(null, 204);
 });
 
+/** Why a highlight cannot be saved with these members and keywords, as the API's answer; null when it can. */
+async function findHighlightError(videoId: number, memberIds: number[], keywords: string[]): Promise<{ error: string } | null> {
+    const linkedMembers = await db.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId));
+    const linkedMemberIds = linkedMembers.map((videoMember) => videoMember.memberId);
+    if (memberIds.some((memberId) => !linkedMemberIds.includes(memberId))) {
+        return { error: 'Highlight members must be assigned to this video.' };
+    }
+
+    const unknownKeywords = await findMissingKeywords(keywords);
+    if (unknownKeywords.length > 0) {
+        return unknownKeywordsError(unknownKeywords);
+    }
+    return null;
+}
+
+/** The members chosen for a highlight, as the API returns them. */
+async function loadHighlightMembers(memberIds: number[]) {
+    if (memberIds.length === 0) {
+        return [];
+    }
+    const [members, artists] = await Promise.all([
+        db.select().from(membersTable).where(inArray(membersTable.id, memberIds)),
+        db.select().from(artistsTable),
+    ]);
+    return members.map((member) => toVideoMember(member, artists));
+}
+
 app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
     const { id: videoId } = context.req.valid('param');
 
@@ -596,20 +623,10 @@ app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highl
     if (!video) return context.json({ error: 'Video not found.' }, 404);
 
     const uniqueMemberIds = [...new Set(body.memberIds)];
-    const linkedMemberRows = uniqueMemberIds.length > 0
-        ? await db.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId))
-        : [];
-    if (uniqueMemberIds.some((memberId) =>
-        !linkedMemberRows.some((videoMember) => videoMember.memberId === memberId),
-    )) {
-        return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
-    }
-
     const uniqueKeywords = [...new Set(body.keywords)];
-    const unknownKeywords = await findMissingKeywords(uniqueKeywords);
-    if (unknownKeywords.length > 0) {
-        return context.json(unknownKeywordsError(unknownKeywords), 400);
-    }
+    const invalidError = await findHighlightError(videoId, uniqueMemberIds, uniqueKeywords);
+    if (invalidError) return context.json(invalidError, 400);
+
     const result = await db.transaction(async (transaction) => {
         await transaction.select({ id: videosTable.id })
             .from(videosTable)
@@ -640,15 +657,7 @@ app.post('/:id/highlights', idParams(['id'], 'Video not found.'), jsonBody(highl
         return context.json({ error: `A video can have at most ${MAX_HIGHLIGHTS_PER_VIDEO} highlights.` }, 400);
     }
     const highlight = result.highlight;
-    const selectedMembers = uniqueMemberIds.length > 0
-        ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
-        : [];
-    const artists = selectedMembers.length > 0 ? await db.select().from(artistsTable) : [];
-
-    return context.json({
-        ...highlight,
-        members: selectedMembers.map((member) => toVideoMember(member, artists)),
-    }, 201);
+    return context.json({ ...highlight, members: await loadHighlightMembers(uniqueMemberIds) }, 201);
 });
 
 app.patch('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highlight not found.'), jsonBody(highlightSchema, 'Please provide valid highlight details.'), async (context) => {
@@ -665,20 +674,10 @@ app.patch('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highl
     if (!existingHighlight) return context.json({ error: 'Highlight not found.' }, 404);
 
     const uniqueMemberIds = [...new Set(body.memberIds)];
-    const linkedMemberRows = uniqueMemberIds.length > 0
-        ? await db.select().from(videoMembersTable).where(eq(videoMembersTable.videoId, videoId))
-        : [];
-    if (uniqueMemberIds.some((memberId) =>
-        !linkedMemberRows.some((videoMember) => videoMember.memberId === memberId),
-    )) {
-        return context.json({ error: 'Highlight members must be assigned to this video.' }, 400);
-    }
-
     const uniqueKeywords = [...new Set(body.keywords)];
-    const unknownKeywords = await findMissingKeywords(uniqueKeywords);
-    if (unknownKeywords.length > 0) {
-        return context.json(unknownKeywordsError(unknownKeywords), 400);
-    }
+    const invalidError = await findHighlightError(videoId, uniqueMemberIds, uniqueKeywords);
+    if (invalidError) return context.json(invalidError, 400);
+
     const savedHighlight = await db.transaction(async (transaction) => {
         const [updatedHighlight] = await transaction.update(videoHighlightsTable).set({
             description: body.description,
@@ -700,15 +699,7 @@ app.patch('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highl
         return updatedHighlight;
     });
     if (!savedHighlight) return context.json({ error: 'Highlight not found.' }, 404);
-    const selectedMembers = uniqueMemberIds.length > 0
-        ? await db.select().from(membersTable).where(inArray(membersTable.id, uniqueMemberIds))
-        : [];
-    const artists = selectedMembers.length > 0 ? await db.select().from(artistsTable) : [];
-
-    return context.json({
-        ...savedHighlight,
-        members: selectedMembers.map((member) => toVideoMember(member, artists)),
-    });
+    return context.json({ ...savedHighlight, members: await loadHighlightMembers(uniqueMemberIds) });
 });
 
 app.delete('/:id/highlights/:highlightId', idParams(['id', 'highlightId'], 'Highlight not found.'), async (context) => {

@@ -63,6 +63,11 @@ const durationItem = z.object({
     contentDetails: z.object({ duration: z.string() }),
 });
 
+/** Read on every call, not once at the start, so the tests can change it. */
+function readApiKey(): string | undefined {
+    return process.env.YOUTUBE_API_KEY?.trim();
+}
+
 /** Loads an endpoint of the YouTube Data API and returns its `items`. */
 async function fetchItems(endpoint: URL): Promise<unknown[]> {
     let response: Response;
@@ -150,7 +155,7 @@ function channelLookup(url: string): { key: string; value: string } | null {
 }
 
 async function fetchYouTubeDataApiChannel(url: string): Promise<z.infer<typeof channelSchema> | null> {
-    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    const apiKey = readApiKey();
     if (!apiKey) {
         return null;
     }
@@ -175,7 +180,7 @@ export function parseReleasedOnDate(description: string): string | null {
 // Checks the tracks in album order, because some tracks (e.g. music videos)
 // have no "Released on" line. One request covers up to 50 tracks.
 export async function fetchYouTubeDataApiReleaseDate(videoIds: string[]): Promise<string | null> {
-    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    const apiKey = readApiKey();
     if (!apiKey || videoIds.length === 0) {
         return null;
     }
@@ -213,7 +218,7 @@ function parseDurationSeconds(duration: string | undefined): number | null {
 }
 
 export async function fetchYouTubeDataApiVideoInfo(url: string): Promise<YouTubeDataApiVideoInfo | null> {
-    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    const apiKey = readApiKey();
     if (!apiKey) {
         return null;
     }
@@ -250,7 +255,7 @@ export type ChannelVideo = {
 };
 
 function requireApiKey(): string {
-    const apiKey = process.env.YOUTUBE_API_KEY?.trim();
+    const apiKey = readApiKey();
     if (!apiKey) {
         throw new Error('YOUTUBE_API_KEY is not set.');
     }

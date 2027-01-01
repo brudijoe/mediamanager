@@ -312,6 +312,7 @@ export const subCategoriesTable = pgTable('sub_categories', {
 }, (table) => [
     uniqueIndex('sub_categories_category_name_unique').on(table.categoryId, table.name),
 ]);
+
 // Channels whose new videos show on the Overview (ADR 0053). The channel itself is in
 // youtubeChannelsTable or entertainmentChannelsTable, so there is no foreign key;
 // deleteUnusedSubscriptions (src/lib/subscriptions.ts) removes those whose channel is gone.
