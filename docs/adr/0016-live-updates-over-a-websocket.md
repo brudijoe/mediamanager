@@ -1,6 +1,6 @@
 # 0016: Live updates over a WebSocket
 
-- **Status:** Accepted
+- **Status:** Accepted; the daily subtitle check is reported since [0054](./0054-daily-subtitle-check-stops-and-reports.md)
 - **Date:** 2026-12-19
 
 ## Context

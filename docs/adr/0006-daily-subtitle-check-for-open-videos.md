@@ -1,6 +1,6 @@
 # 0006: Subtitle check once a day, only for open videos
 
-- **Status:** Accepted
+- **Status:** Accepted; stops when YouTube throttles since [0054](./0054-daily-subtitle-check-stops-and-reports.md)
 - **Date:** 2026-12-13
 
 ## Context

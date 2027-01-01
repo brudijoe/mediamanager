@@ -2,6 +2,7 @@ import { addDays, differenceInMilliseconds, isAfter, set } from 'date-fns';
 import { and, eq, isNull } from 'drizzle-orm';
 import { db } from '../db/index.js';
 import { videosTable } from '../db/schema.js';
+import { broadcastChanged } from './live-updates.js';
 import { isSeen } from './seen-videos.js';
 import { sendNotification } from './notify.js';
 import { hasEnglishSubtitlesInTitle, needsSubtitles } from './title-subtitles.js';
@@ -137,6 +138,7 @@ export async function checkAllVideos(): Promise<void> {
             })
             .from(videosTable);
 
+        let hasResult = false;
         for (const video of videos) {
             if (!needsSubtitleCheck(video)) continue;
 
@@ -144,7 +146,17 @@ export async function checkAllVideos(): Promise<void> {
                 await checkVideo(video.id);
             } catch (error) {
                 console.error(`Could not check video ${video.id}:`, error);
+                // More requests would only prolong the throttling; the next check tries again (ADR 0054).
+                if (error instanceof YouTubeRateLimitError) {
+                    break;
+                }
             }
+            // A failed check is saved, too ("check not possible").
+            hasResult = true;
+        }
+
+        if (hasResult) {
+            broadcastChanged();
         }
     } catch (error) {
         console.error('Could not load videos for subtitle checks:', error);

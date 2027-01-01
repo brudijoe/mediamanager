@@ -59,6 +59,7 @@ choice is not undone by accident.
 | [0051](./0051-related-videos-as-a-group.md) | Videos that belong together are linked as a group | 2026-12-27 |
 | [0052](./0052-as-little-logic-as-possible-in-the-frontend.md) | As little logic as possible in the frontend | 2026-12-27 |
 | [0053](./0053-subscriptions-with-rules-per-channel.md) | New videos come from subscriptions with rules per channel | 2026-12-28 |
+| [0054](./0054-daily-subtitle-check-stops-and-reports.md) | The daily subtitle check stops when throttled and reports its results | 2027-01-01 |
 
 ## Adding a record
 

@@ -3,6 +3,7 @@ import { beforeEach, describe, it, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 import { videosTable } from '../db/schema.js';
 import { resetTestDatabase, testDb } from '../testing/test-database.js';
+import { subscribeToChanges } from './live-updates.js';
 import {
     checkAllVideos,
     checkVideo,
@@ -80,6 +81,15 @@ async function addVideo(values: Partial<typeof videosTable.$inferInsert> = {}) {
         .values({ url: 'https://www.youtube.com/watch?v=wfaL-baiNUo', ...values })
         .returning();
     return video;
+}
+
+/** Counts how often the open pages are told to reload. */
+function countReloads(t: TestContext) {
+    const reloads = { count: 0 };
+    t.after(subscribeToChanges(() => {
+        reloads.count += 1;
+    }));
+    return reloads;
 }
 
 async function findVideo(id: number) {
@@ -241,6 +251,40 @@ describe('daily check of all videos', () => {
 
         assert.equal((await findVideo(broken.id)).subtitleCheckFailed, true);
         assert.equal((await findVideo(working.id)).englishSubtitles, true);
+    });
+
+    it('stops when YouTube throttles', async (t) => {
+        t.mock.method(console, 'error', () => {});
+        const { youtubeUrls } = mockFetch(t, () => new Response('Too Many Requests', { status: 429 }));
+        const reloads = countReloads(t);
+        await addVideo({ url: 'https://www.youtube.com/watch?v=firstVideo1' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=secondVideo' });
+
+        await checkAllVideos();
+
+        assert.equal(youtubeUrls.length, 1);
+        // Nothing was saved, so there is nothing to show.
+        assert.equal(reloads.count, 0);
+    });
+
+    it('tells the open pages once, after all videos are checked', async (t) => {
+        mockFetch(t, () => watchPage(KOREAN_TITLE));
+        const reloads = countReloads(t);
+        await addVideo({ url: 'https://www.youtube.com/watch?v=firstVideo1' });
+        await addVideo({ url: 'https://www.youtube.com/watch?v=secondVideo' });
+
+        await checkAllVideos();
+
+        assert.equal(reloads.count, 1);
+    });
+
+    it('does not tell the open pages when no video had to be checked', async (t) => {
+        const reloads = countReloads(t);
+        await addVideo({ status: 'watched' });
+
+        await checkAllVideos();
+
+        assert.equal(reloads.count, 0);
     });
 });
 
