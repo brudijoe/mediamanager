@@ -1,7 +1,8 @@
 import { Hono } from 'hono'
-import { desc, sql } from 'drizzle-orm'
+import { desc } from 'drizzle-orm'
 import { db } from './db/index.js';
 import { backupsTable } from './db/schema.js';
+import { isDatabaseAvailable } from './lib/database-status.js';
 
 /**
  * When the newest backup reached the PC (ADR 0030), or null before the first one. Part of the
@@ -22,10 +23,7 @@ const app = new Hono()
 
 // Check the local database.
 app.get('/', async (context) => {
-    const databaseAvailable = await db.execute(sql`select 1`).then(
-        () => true,
-        () => false,
-    );
+    const databaseAvailable = await isDatabaseAvailable();
     const database = databaseAvailable ? 'ok' : 'error';
     const status = databaseAvailable ? 'operational' : 'degraded';
     const responseStatus = databaseAvailable ? 200 : 503;

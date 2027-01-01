@@ -19,6 +19,18 @@ describe("QueryError", () => {
         expect(alert).toHaveTextContent("The database is offline.")
     })
 
+    it("does not blame the connection for an error on the server", () => {
+        render(
+            <QueryError
+                title="The videos could not be loaded."
+                error={new ApiError("Something went wrong on the server.", 500)}
+                onRetry={vi.fn()}
+            />,
+        )
+
+        expect(screen.getByRole("alert")).toHaveTextContent("Something went wrong on the server.")
+    })
+
     it("shows a general hint for other errors", () => {
         render(
             <QueryError

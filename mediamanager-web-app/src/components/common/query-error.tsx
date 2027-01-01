@@ -1,5 +1,5 @@
 import { CircleAlert, RotateCw } from "lucide-react";
-import { isDatabaseUnavailable } from "@/api/api-error";
+import { ApiError, isDatabaseUnavailable } from "@/api/api-error";
 import { Button } from "@/components/ui/button";
 import {
     Empty,
@@ -20,6 +20,9 @@ type QueryErrorProps = {
 function getErrorHint(error: unknown): string {
     if (isDatabaseUnavailable(error)) {
         return "The database is offline. The page reloads on its own once it is back.";
+    }
+    if (error instanceof ApiError && error.status >= 500) {
+        return "Something went wrong on the server. Try again in a moment.";
     }
     return "Check your connection and try again.";
 }

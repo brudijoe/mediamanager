@@ -6,6 +6,7 @@ info:
     API for saved YouTube videos and music albums.
     Every request body may be at most 100 KB (a highlight's picture 512 KB);
     a larger one is answered with 413 and `{ error }`, like every other error.
+    Any route can answer 500 after an unexpected error; 503 always means that the database is down.
 paths:
   /artists:
     get:

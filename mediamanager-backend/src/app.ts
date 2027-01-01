@@ -12,6 +12,7 @@ import keywords from './keywords.js';
 import newVideos from './new-videos.js';
 import subscriptions from './subscriptions.js';
 import system from './system.js';
+import { isDatabaseAvailable } from './lib/database-status.js';
 import { announceChanges, liveEvents } from './lib/live-updates.js';
 
 const app = new Hono();
@@ -44,15 +45,20 @@ app.use('*', (context, next) => {
 });
 
 // One place for errors the routes do not handle themselves, always as `{ error }` like
-// every other API error. Nearly all of them come from the database, and the frontend
-// shows its "database is offline" hint for a 503.
-app.onError((error, context) => {
+// every other API error. The frontend shows its "database is offline" hint for a 503, so
+// only an outage may send it; a bug in the code is a 500.
+app.onError(async (error, context) => {
     // Thrown by Hono itself, e.g. 400 for a body that is not valid JSON.
     if (error instanceof HTTPException) {
         return context.json({ error: error.message }, error.status);
     }
 
     console.error(`${context.req.method} ${context.req.path} failed:`, error);
+    // Asked instead of read from the error: a lost connection arrives in many shapes,
+    // wrapped by Drizzle or not, with a code or only a message.
+    if (await isDatabaseAvailable()) {
+        return context.json({ error: 'Something went wrong on the server.' }, 500);
+    }
     return context.json({ error: 'The database is unavailable.' }, 503);
 });
 

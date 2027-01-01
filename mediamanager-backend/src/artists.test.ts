@@ -298,8 +298,11 @@ describe('adding and editing artists', () => {
     it('leaves other database errors to the shared 503 handler', async (t) => {
         const artist = await addArtist();
         t.mock.method(console, 'error', () => {});
-        // The one mock left: PGlite cannot lose its connection, so the outage is simulated.
+        // The only mocks left: PGlite cannot lose its connection, so the outage is simulated.
         t.mock.method(db, 'update', () => {
+            throw new Error('Connection terminated unexpectedly');
+        });
+        t.mock.method(db, 'execute', async () => {
             throw new Error('Connection terminated unexpectedly');
         });
 
