@@ -9,7 +9,7 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "cn";
 
-// Widths from the dialog size rule in CLAUDE.md: large forms use 2xl, tables/lists 4xl.
+// Widths from the dialog size rule in .claude/rules/design.md: large forms use 2xl, tables/lists 4xl.
 const sizeClassNames = {
     "2xl": "sm:max-w-2xl",
     "4xl": "sm:max-w-4xl",

@@ -6,7 +6,7 @@ description: Check Mediamanager's code for best practices, reuse, proper use of 
 # Code check
 
 Goal: the code stays easy to understand, and nothing is built twice. The rules are in
-`CLAUDE.md` and `docs/adr/`; this file only says how to check them, so it does not repeat them.
+`CLAUDE.md`, `.claude/rules/` and `docs/adr/`; this file only says how to check them, so it does not repeat them.
 
 ## 1. Choose the scope
 
@@ -22,7 +22,7 @@ say which ones you took.
 
 Read before you start:
 
-- `CLAUDE.md` and the records in `docs/adr/` about the code you check. What they decided is not a finding.
+- `CLAUDE.md`, the rules in `.claude/rules/` for the area, and the records in `docs/adr/` about the code you check. What they decided is not a finding.
 - "Decided against" in `docs/code-checks.md`. Do not suggest these again unless the reason no longer holds.
 
 ## 2. Let the tools look first
@@ -80,8 +80,8 @@ instead of why or are no longer true. Length alone is not a finding.
 **Safety and speed.** Input that is not validated, errors that are swallowed, secrets in the code or the
 log, `any`, `as` and `@ts-ignore`, missing indexes for frequent queries, lists that load more than they show.
 
-**Documentation.** Do `CLAUDE.md`, `README.md` (also the `erDiagram`) and `openapi.yaml` still say what the
-code does? Does a rule in `CLAUDE.md` contradict another one or describe something that is gone?
+**Documentation.** Do `CLAUDE.md`, `.claude/rules/`, `README.md` (also the `erDiagram`) and `openapi.yaml` still say what the
+code does? Does a rule contradict another one or describe something that is gone?
 
 ## 4. Check the dependencies
 

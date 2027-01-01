@@ -628,7 +628,7 @@ function VideoStatus({ loaded }: { loaded: Loaded | null }) {
     }
     const video = loaded.video;
     if (!video) {
-        // Amber like a warning: the user still has to add the video (CLAUDE.md, status colors).
+        // Amber like a warning: the user still has to add the video (.claude/rules/design.md, status colors).
         return (
             <Badge variant="secondary" className="max-w-full bg-warning/10 text-warning">
                 <span className="truncate">Not saved yet</span>

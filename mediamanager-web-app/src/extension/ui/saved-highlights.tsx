@@ -77,7 +77,7 @@ function toScene(highlight: Highlight): Scene {
 
 /**
  * Time and title, with restart, play/pause, edit and delete at the right like a scene.
- * The overlay cannot open a dialog (see CLAUDE.md), so editing and deleting
+ * The overlay cannot open a dialog (see .claude/rules/extension.md), so editing and deleting
  * happen in the row.
  */
 function SavedHighlightRow({ highlight, members, tagFieldsFor, playbackFor, currentTime, durationSeconds, loadImage, captureFrame, framesBlocked, onSave, onDelete }: SavedHighlightRowProps) {
