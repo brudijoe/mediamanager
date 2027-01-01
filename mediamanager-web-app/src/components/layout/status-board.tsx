@@ -6,7 +6,7 @@ import { ToolbarHeading } from "./toolbar-heading";
 type StatusBoardProps = {
     /** What is in progress right now (Watching, Listening): the large cards. */
     current: ReactNode;
-    /** What comes next (To-Watch, To-Listen): a narrow column of compact rows. */
+    /** What comes next (To-Watch, To-Listen): a narrow column. */
     queue: ReactNode;
 };
 

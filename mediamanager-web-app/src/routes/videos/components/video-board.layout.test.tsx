@@ -2,6 +2,7 @@
 import "@/index.css";
 import { screen, waitFor, within } from "@testing-library/react";
 import type { SetupWorker } from "msw/browser";
+import { MemoryRouter } from "react-router";
 import { page } from "vitest/browser";
 import { afterEach, describe, expect } from "vitest";
 import type { VideoDto } from "@/types/types";
@@ -62,13 +63,13 @@ describe("VideoBoard layout on different screens", () => {
     });
 
     /** Renders the board like on the page (with its padding) at the given screen width. */
-    async function renderOnScreen(worker: SetupWorker, width: number, videoCount = 2) {
-        const videos = [watchingVideo, { ...watchingVideo, id: 2 }].slice(0, videoCount);
-        startBackend(worker, [...videos, { ...video, id: 3, title: "Next video" }]);
+    async function renderOnScreen(worker: SetupWorker, width: number, videoCount = 2, artistsById: Record<number, VideoDto["artists"]> = {}) {
+        const videos = [1, 2, 3].slice(0, videoCount).map((id) => ({ ...watchingVideo, id, artists: artistsById[id] ?? watchingVideo.artists }));
+        startBackend(worker, [...videos, { ...video, id: 9, title: "Next video" }]);
         await page.viewport(width, 900);
         renderWithQueryClient(
             <div className={pageContainerClassName}>
-                <VideoBoard />
+                <MemoryRouter><VideoBoard /></MemoryRouter>
             </div>,
         );
         for (const image of await screen.findAllByRole("img", { name: "Thumbnail for First video" }) as HTMLImageElement[]) {
@@ -121,6 +122,35 @@ describe("VideoBoard layout on different screens", () => {
         expect(sideBySide).toBe(columns === 2);
     });
 
+    function boxOf(videoId: number) {
+        return screen.getByTestId(`video-card-${videoId}`).getBoundingClientRect();
+    }
+
+    test("shows the third video of an artist in the full width, so no gap is left", async ({ worker }) => {
+        await renderOnScreen(worker, 1920, 3);
+
+        expect(boxOf(2).top).toBe(boxOf(1).top);
+        expect(boxOf(3).top).toBeGreaterThanOrEqual(boxOf(1).bottom);
+        expect(boxOf(3).left).toBe(boxOf(1).left);
+        expect(boxOf(3).right).toBe(boxOf(2).right);
+    });
+
+    test("shows the only video of a second artist in the full width, too", async ({ worker }) => {
+        await renderOnScreen(worker, 1920, 3, { 3: [{ id: 2, name: "Yves" }] });
+
+        expect(boxOf(2).top).toBe(boxOf(1).top);
+        expect(boxOf(3).top).toBeGreaterThan(boxOf(1).bottom);
+        expect(boxOf(3).left).toBe(boxOf(1).left);
+        expect(boxOf(3).right).toBe(boxOf(2).right);
+    });
+
+    test("puts the cards of two artists with one video each side by side", async ({ worker }) => {
+        await renderOnScreen(worker, 1920, 2, { 2: [{ id: 2, name: "Yves" }] });
+
+        expect(boxOf(2).top).toBe(boxOf(1).top);
+        expect(boxOf(2).left).toBeGreaterThan(boxOf(1).right);
+    });
+
     test("puts To-Watch below Watching on a tablet", async ({ worker }) => {
         await renderOnScreen(worker, 768, 1);
 
@@ -137,8 +167,8 @@ describe("VideoBoard layout on different screens", () => {
         expect(toWatch.top).toBe(watching.top);
         expect(toWatch.left).toBeGreaterThan(watching.right);
         expect(toWatch.width).toBe(320);
-        // A single video fills the space next to the column.
-        expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(watching.width);
+        // A single video fills the space next to the column, in the card of its artist (8px on each side).
+        expect(screen.getByTestId("video-card-1").getBoundingClientRect().width).toBe(watching.width - 16);
     });
 
     test("puts the channel above the title of a video being watched", async ({ worker }) => {
@@ -196,7 +226,7 @@ describe("VideoBoard layout on different screens", () => {
     test("puts status and delete of a video to watch on its thumbnail and the names below it on a 320px phone", async ({ worker }) => {
         await renderOnScreen(worker, 320, 1);
 
-        const card = screen.getByTestId("video-card-3");
+        const card = screen.getByTestId("video-card-9");
         const title = within(card).getByRole("heading", { name: "Next video" }).getBoundingClientRect();
         const thumbnail = (card.querySelector("img") as HTMLImageElement).getBoundingClientRect();
         const status = within(card).getByRole("combobox", { name: "Change status" }).getBoundingClientRect();
@@ -215,7 +245,7 @@ describe("VideoBoard layout on different screens", () => {
     async function renderToWatchWithCountdown(worker: SetupWorker, width: number) {
         startBackend(worker, [{ ...video, thumbnailUrl, englishSubtitles: false, refreshRemainingMs: 120_000 }]);
         await page.viewport(width, 900);
-        renderWithQueryClient(<div className={pageContainerClassName}><VideoBoard /></div>);
+        renderWithQueryClient(<div className={pageContainerClassName}><MemoryRouter><VideoBoard /></MemoryRouter></div>);
 
         const card = await screen.findByTestId("video-card-1");
         return {
@@ -253,7 +283,7 @@ describe("VideoBoard layout on different screens", () => {
     test("shows the whole title of a video to watch, however long", async ({ worker }) => {
         const longTitle = "A very long video title ".repeat(8).trim();
         startBackend(worker, [{ ...video, title: longTitle }]);
-        renderWithQueryClient(<div className="w-80"><VideoBoard /></div>);
+        renderWithQueryClient(<div className="w-80"><MemoryRouter><VideoBoard /></MemoryRouter></div>);
 
         const title = await screen.findByRole("heading", { name: longTitle });
         // Not cut off: the box is as high as the text inside it.

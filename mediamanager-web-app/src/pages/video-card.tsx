@@ -42,13 +42,15 @@ const statusItems = [
 // Seen, but nothing special: needs no artist (ADR 0034).
 const archivedItem = { label: "Archived", value: "archived" } as const;
 
+/** An artist's card in Watching or To-Watch while it loads: the name and one video. */
 export function VideoCardSkeleton() {
     return (
         <Card className="gap-0 overflow-hidden py-0" aria-hidden="true">
-            <div className="mx-3 mt-3 overflow-hidden rounded-md">
+            <Skeleton className="mx-4 mt-4 h-6 w-24" />
+            <div className="mx-4 mt-3 overflow-hidden rounded-md">
                 <Skeleton className="aspect-video w-full" />
             </div>
-            <div className="space-y-2 p-3">
+            <div className="space-y-2 p-4 pt-3">
                 <Skeleton className="h-4 w-20" />
                 <Skeleton className="h-5 w-2/3" />
             </div>
@@ -154,9 +156,10 @@ export function PlayableThumbnail({ title, onPlay, twoControlRowsOnPhones = fals
                     twoControlRowsOnPhones ? "bottom-21 sm:bottom-12" : "bottom-12",
                 )}
             >
+                {/* Smaller on phones: in the card of an artist, a 320px screen leaves less room above the timeline. */}
                 <span
                     className={cn(
-                        "flex size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition",
+                        "flex size-12 sm:size-14 items-center justify-center rounded-full bg-background/80 text-foreground shadow-sm transition",
                         "group-hover/play:scale-110 group-hover/play:bg-youtube",
                     )}
                 >
@@ -210,6 +213,7 @@ export function ThumbnailControls({ timeline, children }: { timeline: ReactNode;
     );
 }
 
+/** A video being watched. It has no frame of its own: it stands in the card of its artist. */
 export function VideoCard({
     video,
     fetchedAt,
@@ -310,7 +314,7 @@ export function VideoCard({
     }
 
     return (
-        <Card id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
+        <div id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="min-w-0 rounded-md p-2">
             <DialogOpenYouTubeLink
                 url={video.url}
                 dialogTitle="Continue watching on YouTube?"
@@ -333,7 +337,7 @@ export function VideoCard({
                         {/* Thumbnail first, names below: two Watching cards side by side keep their
                             thumbnails at the same height, however long the titles are. */}
                         {video.thumbnailUrl && (
-                            <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-md">
+                            <div data-testid="video-card-thumbnail" className="relative overflow-hidden rounded-md">
                                 {/* Only videos in progress have a position to continue from. */}
                                 {video.status === "watching" ? (
                                     <PlayableThumbnail
@@ -411,7 +415,7 @@ export function VideoCard({
                                 </ThumbnailControls>
                             </div>
                         )}
-                        <div className="space-y-2 p-3">
+                        <div className="space-y-2 pt-3">
                             <div className="space-y-2">
                                 {/* Channel, then the title, like on the other cards. */}
                                 <div>
@@ -430,9 +434,9 @@ export function VideoCard({
                                             video.channelName || "Channel unavailable"
                                         )}
                                     </p>
-                                    <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">
+                                    <h4 className="font-semibold leading-snug [overflow-wrap:anywhere]">
                                         {title || "Video title unavailable"}
-                                    </h3>
+                                    </h4>
                                 </div>
                                 {/* Without a thumbnail there is no overlay, so the actions get their own row. */}
                                 {!video.thumbnailUrl && (
@@ -484,7 +488,7 @@ export function VideoCard({
                     onSave={onSaveDetails}
                 />
             )}
-        </Card>
+        </div>
     );
 }
 

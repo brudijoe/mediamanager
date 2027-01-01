@@ -2,7 +2,6 @@ import { useState } from "react";
 import { CardActions } from "@/components/common/card-actions";
 import { playerControlClassName } from "@/components/common/player-control";
 import { SubtitlePill } from "@/components/common/subtitle-pill";
-import { Card } from "@/components/ui/card";
 import { FieldError } from "@/components/ui/field";
 import { useDeleteVideo, useRefreshVideoMetadata, useUpdateVideoDetails } from "@/hooks/useVideos";
 import { DialogVideoDetails } from "@/pages/dialog-video-details";
@@ -18,7 +17,7 @@ type ToWatchVideoCardProps = {
 };
 
 /**
- * Card for the To-Watch column: a slimmed-down Watching card. It only offers what is
+ * A video in the To-Watch column, in the card of its artist: a slimmed-down Watching card. It only offers what is
  * needed before watching: status, subtitles and delete, on the thumbnail like on the
  * Watching card. The subtitles decide whether a video can be watched yet.
  */
@@ -76,10 +75,10 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
     }
 
     return (
-        <Card id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="gap-0 overflow-hidden py-0">
+        <div id={videoCardElementId(video.id)} tabIndex={-1} data-testid={`video-card-${video.id}`} className="min-w-0 rounded-md p-2">
             {/* Like the Watching card: thumbnail first with the controls on it, names below. */}
             {video.thumbnailUrl && (
-                <div data-testid="video-card-thumbnail" className="relative mx-3 mt-3 overflow-hidden rounded-md">
+                <div data-testid="video-card-thumbnail" className="relative overflow-hidden rounded-md">
                     {/* Decorative: the title below already names the video. */}
                     <img
                         src={video.thumbnailUrl}
@@ -94,13 +93,13 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
                     </ThumbnailControls>
                 </div>
             )}
-            <div className="space-y-3 p-3">
+            <div className="space-y-3 pt-3">
                 <div>
                     <p className="break-words text-sm text-muted-foreground">
                         {video.channelName || "Channel unavailable"}
                     </p>
                     {/* Never cut off: the column has room, and the whole title tells videos apart. */}
-                    <h3 className="font-semibold leading-snug [overflow-wrap:anywhere]">{title}</h3>
+                    <h4 className="font-semibold leading-snug [overflow-wrap:anywhere]">{title}</h4>
                 </div>
                 {/* Without a thumbnail there is no bar to put the controls on. */}
                 {!video.thumbnailUrl && (
@@ -125,6 +124,6 @@ export function ToWatchVideoCard({ video, fetchedAt }: ToWatchVideoCardProps) {
                     )}
                 />
             )}
-        </Card>
+        </div>
     );
 }

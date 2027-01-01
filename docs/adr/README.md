@@ -61,6 +61,7 @@ choice is not undone by accident.
 | [0053](./0053-subscriptions-with-rules-per-channel.md) | New videos come from subscriptions with rules per channel | 2026-12-28 |
 | [0054](./0054-daily-subtitle-check-stops-and-reports.md) | The daily subtitle check stops when throttled and reports its results | 2027-01-01 |
 | [0055](./0055-counts-of-members-and-keywords-from-the-backend.md) | Member counts, keywords and related artists come from the backend | 2027-01-01 |
+| [0056](./0056-open-videos-and-music-by-artist.md) | Open videos and albums are shown by artist | 2027-01-01 |
 
 ## Adding a record
 

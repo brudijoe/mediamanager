@@ -1,16 +1,19 @@
 import { Music } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { LinkBox } from "@/components/common/link-box";
+import { OwnerName } from "@/components/common/owner-name";
+import { RowListCard, TitledCard } from "@/components/common/row-list";
 import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { useAlbums } from "@/hooks/useAlbums";
 import { albumSongs } from "@/lib/album";
+import { albumOwner, groupByArtist } from "@/lib/artist-groups";
 import { countLabel } from "@/lib/count-label";
 import type { AlbumDto } from "@/types/types";
 import { DialogMusic } from "./dialog-music";
-import { ListeningAlbumCard, ListeningAlbumCardSkeleton, ToListenAlbumCard, ToListenAlbumCardSkeleton } from "./album-cards";
+import { ListeningAlbum, ListeningCardSkeleton, ToListenAlbumRow, ToListenCardSkeleton } from "./album-cards";
 
 /**
- * Listening and To-Listen side by side. Listened albums are not listed here:
+ * Listening and To-Listen side by side, each with one card per artist (ADR 0056). Listened albums are not listed here:
  * they move to their artist page.
  */
 export function MusicBoard() {
@@ -20,12 +23,12 @@ export function MusicBoard() {
         return (
             <div role="status" aria-label="Loading albums">
                 <StatusBoard
-                    current={<StatusSectionSkeleton><ListeningAlbumCardSkeleton /></StatusSectionSkeleton>}
+                    current={<StatusSectionSkeleton><ListeningCardSkeleton /></StatusSectionSkeleton>}
                     queue={(
                         <StatusSectionSkeleton>
                             <div className="grid gap-3">
-                                <ToListenAlbumCardSkeleton />
-                                <ToListenAlbumCardSkeleton />
+                                <ToListenCardSkeleton />
+                                <ToListenCardSkeleton />
                             </div>
                         </StatusSectionSkeleton>
                     )}
@@ -76,16 +79,25 @@ function ImportedSongsLink({ albums }: { albums: AlbumDto[] }) {
     return <LinkBox title="Imported" meta={meta} label={`Imported (${meta})`} to="/music/imported" />;
 }
 
+function releasesLabel(albums: AlbumDto[]) {
+    return countLabel(albums.length, "release", "releases");
+}
+
 function ListeningList({ albums }: { albums: AlbumDto[] }) {
     if (albums.length === 0) {
         return <EmptyState icon={Music} color="music" title="Not listening to anything" />;
     }
 
-    // One album per row: a wide card shows its songs right of the facts, two narrow
-    // cards side by side would push the songs below them again.
+    // One album per row: the songs need the width.
     return (
         <div className="grid gap-3">
-            {albums.map((album) => <ListeningAlbumCard key={album.id} album={album} />)}
+            {groupByArtist(albums, albumOwner).map(({ key, owner, items }) => (
+                <TitledCard key={key} title={<OwnerName owner={owner} />} meta={releasesLabel(items)}>
+                    <div className="divide-y">
+                        {items.map((album) => <ListeningAlbum key={album.id} album={album} />)}
+                    </div>
+                </TitledCard>
+            ))}
         </div>
     );
 }
@@ -97,7 +109,11 @@ function ToListenList({ albums }: { albums: AlbumDto[] }) {
     if (albums.length > 0) {
         list = (
             <div className="grid gap-3">
-                {albums.map((album) => <ToListenAlbumCard key={album.id} album={album} />)}
+                {groupByArtist(albums, albumOwner).map(({ key, owner, items }) => (
+                    <RowListCard key={key} title={<OwnerName owner={owner} />} meta={releasesLabel(items)} label={`To-Listen of ${owner.name}`}>
+                        {items.map((album) => <ToListenAlbumRow key={album.id} album={album} />)}
+                    </RowListCard>
+                ))}
             </div>
         );
     }

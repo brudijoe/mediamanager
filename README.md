@@ -43,7 +43,7 @@ all this are in
 ## Videos
 
 Add a link or pick a new video on the Overview, then move it between To-Watch
-and Watching. When marking it watched, add an artist; members, collaboration
+and Watching, both grouped by artist. When marking it watched, add an artist; members, collaboration
 status, a rating from 6 to 10 and a description are optional (without one, the
 YouTube title is shown). A video can also be skipped: watched, but deliberately
 not rated. "Rewatch video" on a seen video's page opens it on YouTube and saves

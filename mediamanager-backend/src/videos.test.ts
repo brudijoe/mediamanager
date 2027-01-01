@@ -156,6 +156,28 @@ describe('the saved channel that uploaded a video', () => {
 
         assert.equal(await artistChannelIdOf(video.id), channelIds[1]);
     });
+
+    async function artistNamesOf(videoId: number) {
+        const { videos } = await (await app.request('/videos')).json();
+        const { artists } = videos.find((video: { id: number }) => video.id === videoId);
+        return artists.map((artist: { name: string }) => artist.name);
+    }
+
+    it('says whose video it is until an artist is saved with it', async () => {
+        const loona = await addArtistWithChannels('LOONA', [{ type: 'member', youtubeChannelId: 'UChyunjin' }]);
+        await addArtistWithChannels('Loossemble', [{ type: 'member', youtubeChannelId: 'UChyunjin' }]);
+        // Saved twice for one artist, who is still named once.
+        await addArtistWithChannels('Effie', [{ type: 'music', youtubeChannelId: 'UCeffie' }, { youtubeChannelId: 'UCeffie' }]);
+        const shared = await addVideo({ channelId: 'UChyunjin' });
+        const own = await addVideo({ url: 'https://www.youtube.com/watch?v=own', channelId: 'UChyunjin', artistId: loona.artist.id });
+        const twice = await addVideo({ url: 'https://www.youtube.com/watch?v=twice', channelId: 'UCeffie' });
+        const unknown = await addVideo({ url: 'https://www.youtube.com/watch?v=unknown', channelId: 'UCother' });
+
+        assert.deepEqual(await artistNamesOf(shared.id), ['LOONA', 'Loossemble']);
+        assert.deepEqual(await artistNamesOf(own.id), ['LOONA']);
+        assert.deepEqual(await artistNamesOf(twice.id), ['Effie']);
+        assert.deepEqual(await artistNamesOf(unknown.id), []);
+    });
 });
 
 describe('finding a video by its YouTube id', () => {

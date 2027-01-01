@@ -164,11 +164,14 @@ describe('album helpers', () => {
 
     it('finds the artist of an album by its name until one is saved', () => {
         const artists = [{ id: 4, name: 'tripleS' }, { id: 7, name: 'Yves' }];
-        const matchedArtistId = (album: Partial<Album>) => toAlbumDto(makeAlbum(album), [], artists).matchedArtistId;
+        function matchedArtist(album: Partial<Album>) {
+            const { matchedArtistId, matchedArtistName } = toAlbumDto(makeAlbum(album), [], artists);
+            return [matchedArtistId, matchedArtistName];
+        }
 
-        assert.equal(matchedArtistId({ artistId: 7, artistName: 'tripleS' }), 7);
-        assert.equal(matchedArtistId({ artistId: null, artistName: 'YVES' }), 7);
-        assert.equal(matchedArtistId({ artistId: null, artistName: 'ARTMS' }), null);
+        assert.deepEqual(matchedArtist({ artistId: 7, artistName: 'tripleS' }), [7, 'Yves']);
+        assert.deepEqual(matchedArtist({ artistId: null, artistName: 'YVES' }), [7, 'Yves']);
+        assert.deepEqual(matchedArtist({ artistId: null, artistName: 'ARTMS' }), [null, null]);
     });
 });
 

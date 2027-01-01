@@ -80,7 +80,7 @@ export function AlbumDetailPage() {
 
             {/* Built like the Listening card, so an album looks the same everywhere. */}
             <Card className="gap-4 p-3">
-                <AlbumHeader album={album} headingLevel="h1" />
+                <AlbumHeader album={album} headingLevel="h1" showArtist />
                 <TrackList album={album} />
                 <div><AlbumStatusSelect album={album} /></div>
             </Card>

@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import { delay, HttpResponse } from "msw";
 import type { SetupWorker } from "msw/browser";
+import { MemoryRouter } from "react-router";
 import { describe, expect } from "vitest";
 import type { KeywordDto } from "@/api/keywords";
 import type { VideoDto } from "@/types/types";
@@ -37,6 +38,7 @@ const video: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
+    artists: [{ id: 1, name: "tripleS" }],
     artistChannelId: null,
     entertainmentChannelId: null,
     isCollaboration: false,
@@ -80,7 +82,7 @@ describe("VideoBoard", () => {
             { ...video, id: 4, status: "watched" },
             { ...video, id: 5, status: "archived" },
         ]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const watching = await screen.findByRole("region", { name: "Watching 1" });
         const toWatch = screen.getByRole("region", { name: "To-Watch 2" });
@@ -94,10 +96,36 @@ describe("VideoBoard", () => {
         expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     });
 
+    test.for([
+        { status: "watching", region: "Watching 4" },
+        { status: "to-watch", region: "To-Watch 4" },
+    ] as const)("puts the $status videos into one card per artist, with the unknown ones last", async ({ status, region: name }, { worker }) => {
+        // With a duration, so no card starts a refresh on its own.
+        const openVideo: VideoDto = { ...video, status, durationSeconds: 600 };
+        startBackend(worker, [
+            { ...openVideo, id: 1, title: "Pasted link", artists: [] },
+            { ...openVideo, id: 2, title: "First part", channelName: "Cosmos" },
+            { ...openVideo, id: 3, title: "Show", artists: [], entertainmentChannelId: 3 },
+            { ...openVideo, id: 4, title: "Second part" },
+        ]);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
+
+        const region = within(await screen.findByRole("region", { name }));
+        expect(region.getAllByRole("heading", { level: 3 }).map((heading) => heading.textContent))
+            .toEqual(["tripleS", "Entertainment", "Unknown artist"]);
+        expect(region.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent))
+            .toEqual(["First part", "Second part", "Show", "Pasted link"]);
+        expect(region.getByText("2 videos")).toBeInTheDocument();
+        expect(region.getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+        expect(region.queryByRole("link", { name: "Unknown artist" })).not.toBeInTheDocument();
+        // The video itself still names its channel.
+        expect(within(region.getByTestId("video-card-2")).getByText("Cosmos")).toBeInTheDocument();
+    });
+
     test("shows loading cards while videos are pending", async ({ worker }) => {
         worker.use(http.get("/videos", () => delay("infinite")));
 
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const loading = await screen.findByRole("status", { name: "Loading videos" });
         expect(loading.querySelectorAll('[data-slot="card"]')).toHaveLength(3);
@@ -105,7 +133,7 @@ describe("VideoBoard", () => {
 
     test("shows one empty state when no video is open", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "watched" }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         expect(await screen.findByText("No videos yet")).toBeInTheDocument();
         expect(screen.queryByRole("heading", { name: /Watching/ })).not.toBeInTheDocument();
@@ -114,7 +142,7 @@ describe("VideoBoard", () => {
 
     test("shows an empty state in the column that has no videos", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "to-watch" }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const watching = await screen.findByRole("region", { name: "Watching 0" });
         expect(within(watching).getByText("Not watching anything")).toBeInTheDocument();
@@ -124,7 +152,7 @@ describe("VideoBoard", () => {
         // With a duration: otherwise the card refreshes on its own, and that request
         // could reach the next test's backend after this test has ended.
         startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
         expect(within(toWatch).getByText("No videos to watch yet")).toBeInTheDocument();
@@ -133,7 +161,7 @@ describe("VideoBoard", () => {
     test("puts status, subtitles and delete of a video to watch on its thumbnail, like on the Watching card", async ({ worker }) => {
         // With a duration, so the board does not start a refresh on its own.
         startBackend(worker, [{ ...video, status: "to-watch", durationSeconds: 600 }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("video-card-1");
         const controls = within(within(card).getByTestId("video-card-thumbnail")).getByTestId("video-card-actions");
@@ -146,7 +174,7 @@ describe("VideoBoard", () => {
 
     test("rechecks the subtitles of a video to watch", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "to-watch", durationSeconds: 600 }]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 1" });
         await user.click(within(toWatch).getByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
@@ -157,7 +185,7 @@ describe("VideoBoard", () => {
 
     test("shows the subtitle status of a video to watch without a thumbnail left of delete", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "to-watch", thumbnailUrl: null, englishSubtitles: true }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("video-card-1");
         const subtitles = within(card).getByRole("img", { name: "English subtitles available" });
@@ -167,7 +195,7 @@ describe("VideoBoard", () => {
 
     test("keeps status and delete of a video to watch without a thumbnail below its title", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "to-watch", thumbnailUrl: null }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("video-card-1");
         expect(within(card).queryByTestId("video-card-thumbnail")).not.toBeInTheDocument();
@@ -179,7 +207,7 @@ describe("VideoBoard", () => {
 
     test("offers Add video below the last video to watch", async ({ worker }) => {
         startBackend(worker, [{ ...video, id: 2 }, { ...video, id: 3 }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 2" });
         const addButton = within(toWatch).getByRole("button", { name: "Add video" });
@@ -189,7 +217,7 @@ describe("VideoBoard", () => {
 
     test("offers Add video below the empty To-Watch column", async ({ worker }) => {
         startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
-        renderWithQueryClient(<VideoBoard />);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const toWatch = await screen.findByRole("region", { name: "To-Watch 0" });
         const emptyState = within(toWatch).getByText("No videos to watch yet");
@@ -201,7 +229,7 @@ describe("VideoBoard", () => {
 
     test("offers Add video in the empty state when no video is open", async ({ worker }) => {
         startBackend(worker, []);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByRole("button", { name: "Add video" }));
 
@@ -210,7 +238,7 @@ describe("VideoBoard", () => {
 
     test("shows a video to watch as a compact row and deletes it only after confirmation", async ({ worker }) => {
         const backend = startBackend(worker, [video]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("video-card-1");
         expect(within(card).getByRole("heading", { name: "First video" })).toBeInTheDocument();
@@ -233,7 +261,7 @@ describe("VideoBoard", () => {
             requestArrived = true;
             await delay("infinite");
         }));
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByRole("button", { name: "Delete video" }));
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
@@ -247,7 +275,7 @@ describe("VideoBoard", () => {
         startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
         worker.use(http.delete("/videos/{id}", ({ response }) =>
             response.untyped(HttpResponse.json({ error: "The database is unavailable." }, { status: 503 }))));
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByRole("button", { name: "Delete video" }));
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete video" }));
@@ -259,7 +287,7 @@ describe("VideoBoard", () => {
         // With a duration: a watching video without one refreshes itself, and that late
         // request would reach the fake backend of the next test.
         startBackend(worker, [{ ...video, durationSeconds: 600 }]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watching" }));
@@ -275,7 +303,7 @@ describe("VideoBoard", () => {
         queryClient.setQueryData(queryKeys.videos, [{ ...video, status: "watching", durationSeconds: 600, refreshRemainingMs: 300_000 }], {
             updatedAt: Date.now() - 60_000,
         });
-        renderWithQueryClient(<VideoBoard />, queryClient);
+        renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>, queryClient);
 
         expect(screen.getByRole("button", { name: /available in 04:00/ })).toBeDisabled();
     });
@@ -283,7 +311,7 @@ describe("VideoBoard", () => {
     test("rechecks metadata for an individual video being watched", async ({ worker }) => {
         // With a duration, so the card does not start a refresh on its own.
         startBackend(worker, [{ ...video, status: "watching", durationSeconds: 600 }]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByRole("button", { name: "Subtitle status not checked yet. Refresh subtitles" }));
 
@@ -294,7 +322,7 @@ describe("VideoBoard", () => {
     test("archives a video without an artist only after confirmation", async ({ worker }) => {
         const unassigned = { ...video, status: "watching" as const, durationSeconds: 600, artistId: null, artistName: null, members: [] };
         const backend = startBackend(worker, [unassigned]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Archived" }));
@@ -318,7 +346,7 @@ describe("VideoBoard", () => {
     test("asks for no artist when a video of an Entertainment channel is watched", async ({ worker }) => {
         const show = { ...video, publishedAt: "2026-12-01", durationSeconds: 600, artistId: null, artistName: null, members: [], entertainmentChannelId: 3 };
         const backend = startBackend(worker, [show]);
-        const { user } = renderWithQueryClient(<VideoBoard />);
+        const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
         await user.click(await screen.findByLabelText("Change status"));
         await user.click(await screen.findByRole("option", { name: "Watched" }));
@@ -341,7 +369,7 @@ describe("VideoBoard", () => {
         async function openDetails(worker: SetupWorker, openVideo: VideoDto) {
             const backend = startBackend(worker, [openVideo]);
             worker.use(...createKeywordBackend(keywords).handlers);
-            const { user } = renderWithQueryClient(<VideoBoard />);
+            const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));
             const dialog = within(await screen.findByRole("dialog"));
@@ -395,7 +423,7 @@ describe("VideoBoard", () => {
             const backend = startBackend(worker, [newShow]);
             const entertainment = createEntertainmentBackend([]);
             worker.use(...entertainment.handlers);
-            const { user } = renderWithQueryClient(<VideoBoard />);
+            const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));
@@ -420,7 +448,7 @@ describe("VideoBoard", () => {
             const backend = startBackend(worker, [newShow]);
             worker.use(http.post("/entertainment-channels", ({ response }) =>
                 response(409).json({ error: "This YouTube channel has already been added.", channelId: 3 })));
-            const { user } = renderWithQueryClient(<VideoBoard />);
+            const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));
@@ -435,7 +463,7 @@ describe("VideoBoard", () => {
             const backend = startBackend(worker, [newShow]);
             worker.use(http.post("/entertainment-channels", ({ response }) =>
                 response(502).json({ error: "YouTube did not return this channel." })));
-            const { user } = renderWithQueryClient(<VideoBoard />);
+            const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));
@@ -451,7 +479,7 @@ describe("VideoBoard", () => {
         "moves a %s video to watched after collecting its description, rating, and artist",
         async (status, { worker }) => {
             const backend = startBackend(worker, [{ ...video, status, durationSeconds: 600 }]);
-            const { user } = renderWithQueryClient(<VideoBoard />);
+            const { user } = renderWithQueryClient(<MemoryRouter><VideoBoard /></MemoryRouter>);
 
             await user.click(await screen.findByLabelText("Change status"));
             await user.click(await screen.findByRole("option", { name: "Watched" }));

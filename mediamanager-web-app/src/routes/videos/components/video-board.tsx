@@ -1,20 +1,19 @@
 import { Video } from "lucide-react";
-import { cn } from "cn";
 import { EmptyState } from "@/components/common/empty-state";
+import { OwnerName } from "@/components/common/owner-name";
+import { TitledCard } from "@/components/common/row-list";
 import { StatusBoard, StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
-import {
-    useDeleteVideo,
-    useRefreshVideoMetadata,
-    useUpdateVideoDetails,
-    useVideos,
-} from "@/hooks/useVideos";
-import { VideoCard, VideoCardSkeleton } from "@/pages/video-card";
+import { useVideos } from "@/hooks/useVideos";
+import { groupByArtist, videoOwner } from "@/lib/artist-groups";
+import { countLabel } from "@/lib/count-label";
+import { VideoCardSkeleton } from "@/pages/video-card";
 import type { VideoDto } from "@/types/types";
 import { DialogLinkInline } from "./dialog-link-inline";
 import { ToWatchVideoCard } from "./to-watch-video-card";
+import { WatchingList } from "./watching-list";
 
 /**
- * Watching and To-Watch side by side. Watched videos are not listed here:
+ * Watching and To-Watch side by side, each with one card per artist (ADR 0056). Watched videos are not listed here:
  * they move to their artist page. Archived ones are only kept for looking back (ADR 0034).
  */
 export function VideoBoard() {
@@ -66,51 +65,6 @@ export function VideoBoard() {
     );
 }
 
-function WatchingList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: number }) {
-    const deleteMutation = useDeleteVideo();
-    const refreshMutation = useRefreshVideoMetadata();
-    const updateDetailsMutation = useUpdateVideoDetails();
-
-    if (videos.length === 0) {
-        return <EmptyState icon={Video} color="videos" title="Not watching anything" />;
-    }
-
-    // Two cards side by side only from 2xl: next to the To-Watch column, smaller
-    // screens would make each card narrower than on a phone.
-    const hasTwoColumns = videos.length > 1;
-
-    return (
-        <div className={cn("grid gap-3", hasTwoColumns && "2xl:grid-cols-2")}>
-            {videos.map((video) => (
-                <VideoCard
-                    key={video.id}
-                    video={video}
-                    fetchedAt={fetchedAt}
-                    isDeleting={deleteMutation.isPending && deleteMutation.variables === video.id}
-                    deleteError={deleteMutation.variables === video.id
-                        ? deleteMutation.error?.message ?? null
-                        : null}
-                    isRefreshing={refreshMutation.isPending && refreshMutation.variables === video.id}
-                    refreshError={refreshMutation.variables === video.id
-                        ? refreshMutation.error?.message ?? null
-                        : null}
-                    isSavingDetails={updateDetailsMutation.isPending && updateDetailsMutation.variables?.id === video.id}
-                    detailsError={updateDetailsMutation.variables?.id === video.id
-                        ? updateDetailsMutation.error?.message ?? null
-                        : null}
-                    onOpenDelete={() => deleteMutation.reset()}
-                    onDelete={() => deleteMutation.mutateAsync(video.id)}
-                    onRefresh={() => refreshMutation.mutate(video.id)}
-                    onSaveDetails={(details, onSuccess) => updateDetailsMutation.mutate(
-                        { id: video.id, details },
-                        { onSuccess },
-                    )}
-                />
-            ))}
-        </div>
-    );
-}
-
 // New links always start as To-Watch, so "Add video" sits at the end of this column
 // instead of taking a whole row above the page.
 function ToWatchList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: number }) {
@@ -118,7 +72,11 @@ function ToWatchList({ videos, fetchedAt }: { videos: VideoDto[]; fetchedAt: num
     if (videos.length > 0) {
         list = (
             <div className="grid gap-3">
-                {videos.map((video) => <ToWatchVideoCard key={video.id} video={video} fetchedAt={fetchedAt} />)}
+                {groupByArtist(videos, videoOwner).map(({ key, owner, items }) => (
+                    <TitledCard key={key} title={<OwnerName owner={owner} />} meta={countLabel(items.length, "video", "videos")}>
+                        {items.map((video) => <ToWatchVideoCard key={video.id} video={video} fetchedAt={fetchedAt} />)}
+                    </TitledCard>
+                ))}
             </div>
         );
     }

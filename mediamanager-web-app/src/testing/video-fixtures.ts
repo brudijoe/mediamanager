@@ -22,6 +22,7 @@ export const testVideo: VideoDto = {
     status: "to-watch",
     artistId: 1,
     artistName: "tripleS",
+    artists: [{ id: 1, name: "tripleS" }],
     artistChannelId: null,
     entertainmentChannelId: null,
     isCollaboration: true,

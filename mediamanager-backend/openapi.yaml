@@ -3007,6 +3007,7 @@ components:
         - groupVideoIds
         - artistId
         - artistName
+        - artists
         - artistChannelId
         - entertainmentChannelId
         - isCollaboration
@@ -3086,6 +3087,21 @@ components:
         artistName:
           type: string
           nullable: true
+        artists:
+          type: array
+          description: >-
+            Whose video it is (ADR 0056): the saved artist, else every artist whose saved channel
+            uploaded it. Empty when nobody is known, e.g. for a channel that is not saved.
+          items:
+            type: object
+            required:
+              - id
+              - name
+            properties:
+              id:
+                type: integer
+              name:
+                type: string
         artistChannelId:
           type: integer
           nullable: true
@@ -3471,6 +3487,7 @@ components:
         - id
         - artistId
         - matchedArtistId
+        - matchedArtistName
         - artistName
         - youtubeArtistChannelId
         - title
@@ -3501,6 +3518,10 @@ components:
           description: >-
             The saved artist to show: artistId, else the artist with the same name as on YouTube
             Music (ignoring case, accents and symbols). Null when none is saved.
+        matchedArtistName:
+          type: string
+          nullable: true
+          description: Name of the artist of matchedArtistId.
         artistName:
           type: string
           description: Artist as shown by YouTube Music.

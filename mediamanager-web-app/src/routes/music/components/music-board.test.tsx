@@ -6,7 +6,6 @@ import { makeAlbum, makeTrack } from "@/testing/album-fixtures";
 import { createAlbumBackend } from "@/testing/msw/albums";
 import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { http } from "@/testing/msw/http";
-import { storedImagesHandler } from "@/testing/msw/images";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { MusicBoard } from "./music-board";
@@ -80,25 +79,32 @@ describe("MusicBoard", () => {
         expect(within(card).getByRole("table", { name: "Songs of <LOVE&POP> pt.1" })).toBeInTheDocument();
     });
 
-    test("links the artist to the artist page", async ({ worker }) => {
-        const artist = makeArtist({ imageFile: "channels/triples.jpg" });
-        // No artist saved yet: the name from YouTube Music finds the artist.
-        worker.use(artistsHandler([artist]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "TRIPLES", matchedArtistId: 4 })]).handlers, storedImagesHandler);
+    test("puts the albums of an artist into one card that leads to the artist page", async ({ worker }) => {
+        worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend([
+            // No artist saved yet: the backend finds the artist by the name from YouTube Music.
+            makeAlbum({ id: 1, title: "First", artistName: "TRIPLES", matchedArtistId: 4 }),
+            makeAlbum({ id: 2, title: "Second" }),
+            makeAlbum({ id: 3, title: "Third", status: "to-listen" }),
+            makeAlbum({ id: 4, title: "Fourth", status: "to-listen" }),
+        ]).handlers);
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
-        const card = await screen.findByTestId("album-card-1");
-        const link = (await within(card).findAllByRole("link", { name: "tripleS" }))[0];
-        expect(link).toHaveAttribute("href", "/artists/triples");
+        for (const [name, titles] of [["Listening 2", ["First", "Second"]], ["To-Listen 2", ["Third", "Fourth"]]] as const) {
+            const region = within(await screen.findByRole("region", { name }));
+            const artist = region.getByRole("heading", { level: 3 });
+            expect(within(artist).getByRole("link", { name: "tripleS" })).toHaveAttribute("href", "/artists/triples");
+            expect(region.getByText("2 releases")).toBeInTheDocument();
+            expect(region.getAllByRole("heading", { level: 4 }).map((heading) => heading.textContent)).toEqual(titles);
+        }
     });
 
     test("shows the name from YouTube Music without a link for an artist that is not saved", async ({ worker }) => {
         worker.use(artistsHandler([]), ...createAlbumBackend([makeAlbum({ id: 1, artistName: "ARTMS" })]).handlers);
         const { queryClient } = renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
-        const card = await screen.findByTestId("album-card-1");
+        expect(await screen.findByRole("heading", { level: 3, name: "ARTMS" })).toBeInTheDocument();
         await waitFor(() => expect(queryClient.isFetching()).toBe(0));
-        expect(within(card).getAllByText("ARTMS").length).toBeGreaterThan(0);
-        expect(within(card).queryByRole("link", { name: "ARTMS" })).not.toBeInTheDocument();
+        expect(screen.queryByRole("link", { name: "ARTMS" })).not.toBeInTheDocument();
     });
 
     test("shows no rating and no rating counter before the album has a rating", async ({ worker }) => {
@@ -111,16 +117,15 @@ describe("MusicBoard", () => {
         expect(card).not.toHaveTextContent("Rated:");
     });
 
-    test("shows albums to listen to with a small header and without songs", async ({ worker }) => {
+    test("shows albums to listen to as short rows with type and date, without songs", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]), ...createAlbumBackend(albums).handlers);
         renderWithQueryClient(<MemoryRouter><MusicBoard /></MemoryRouter>);
 
         const card = await screen.findByTestId("album-card-2");
         expect(within(card).getByRole("heading", { name: "<ASSEMBLE25>" })).toBeInTheDocument();
         expect(within(card).getByText("Album")).toBeInTheDocument();
-        expect((await within(card).findAllByRole("link", { name: "tripleS" }))[0]).toHaveAttribute("href", "/artists/triples");
-        // Date, song count, length and rating follow on the Listening card.
-        expect(card).not.toHaveTextContent("2025");
+        expect(card).toHaveTextContent("2025");
+        // Song count, length and rating follow in Listening.
         expect(card).not.toHaveTextContent("7 songs");
         expect(card).not.toHaveTextContent("17 minutes");
         expect(card).not.toHaveTextContent("Rating");

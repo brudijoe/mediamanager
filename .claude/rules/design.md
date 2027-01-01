@@ -106,7 +106,7 @@ old code.
   The app has no tabs: a part of a page that needs its own list gets its own
   page and a link to it (see `design-artists.md`). Videos and Music show both open statuses at once
   with `StatusBoard` / `StatusSection` from `@/components/layout/status-board`
-  (in progress left, the queue as a 320px column on the right from `lg:`)
+  (in progress left, the queue as a 320px column on the right from `lg:`), by artist (ADR 0056, see below),
   and need no toolbar: their add button (default variant, like every main
   action) sits at the end of the queue column
   (full width, below the last item or its empty state) and inside the page's
@@ -143,7 +143,7 @@ old code.
     64px on a card (`size-16`), 80px beside the facts of an artist, member or channel (`size-20`).
   - Thumbnails, always 16:9: 80px wide in a row (`w-20`), 320px on a video's page (`w-80`), else as wide
     as the card.
-  - Album covers: 48px in a row, 112px in To-Listen, 160px in Listening and on the album's page.
+  - Album covers: 48px in a row (also in To-Listen), 160px in Listening and on the album's page.
 - **Submit buttons in dialogs** name the action, never just "Save":
   adding → "Add …" ("Adding…" while pending), editing → "Save …"
   ("Saving…"), e.g. "Add video", "Save artist", "Save keyword". The
@@ -161,16 +161,19 @@ old code.
   `@/components/common/card-actions`): what the user sets on the left (status
   select, a highlight's time), what they do with the item on the right
   (edit, then delete as the last item). So the user finds everything they
-  can change in one place, and delete sits farthest from the status. Album
-  cards (Listening, To-Listen) put the names beside the cover instead
-  (`AlbumHeader`), and video
-  cards with a thumbnail (Watching, To-Watch) are the exception to "names
+  can change in one place, and delete sits farthest from the status. Albums put the title beside the
+  cover instead, and videos with a thumbnail (Watching, To-Watch) are the exception to "names
   on top" too: the thumbnail comes first and channel and title sit below it, so
-  two cards side by side keep their thumbnails at the same height. On a
+  two side by side keep their thumbnails at the same height. On a
   video thumbnail the bar at its bottom is that row (To-Watch: status,
   subtitles and delete, no play button or timeline); on phones the Watching
   card puts delete in a second row of that bar (no room next to status, time
   and the combined button at 320px).
+- **Open videos and albums by artist** (ADR 0056): Watching, To-Watch and Listening are one `TitledCard` per artist, To-Listen
+  one `RowListCard`, both from `row-list.tsx`: the name (`OwnerName`, `h3`) and the count above, the videos or
+  albums (`h4`) without a frame of their own. Groups, their order and
+  names ("Entertainment", "Unknown artist" last) come from `lib/artist-groups.ts`, like on the Overview. In
+  Watching a video or artist without a neighbour takes the whole row (`fillsRow`), so no gap is left.
 - **Lists of short rows** (an artist's videos, highlights, releases and
   songs) are a `RowList` of `LinkRow`s from `@/components/common/row-list`:
   picture, title and one `MetaLine`, a line between the rows and a hover

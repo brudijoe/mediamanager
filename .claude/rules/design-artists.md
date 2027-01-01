@@ -62,18 +62,14 @@ paths:
   "Add related videos" shows, no empty box. Never link videos automatically:
   the dialog only suggests. Who belongs to a group, its order, joining two groups and the
   suggestions are decided by the backend.
-  An album's page and the album cards on Music all use `AlbumHeader`
+  An album's page and the albums in Listening use `AlbumHeader`
   from `@/components/music/album-header`: the cover, and beside it the release type as a
-  plain `Badge`, the title, and one `MetaLine` with the artist's picture and
-  name (linked to the artist page), release date and song count. Listening
-  and the album page (an `h1` there, with edit and delete right of the
+  plain `Badge`, the title, and one `MetaLine` with release date and song count; on the album's page
+  first the artist's picture and name (`showArtist`), which in Listening stand on the card. Both (an `h1` on the page, with edit and delete right of the
   breadcrumb) show it large (160px cover, the title `text-2xl sm:text-3xl`, text at
   the bottom of the cover, plus
   length and the rating once there is one), then the songs, then
-  `CardActions`; To-Listen shows it `compact` (112px cover with the text at
-  its bottom, the cover as wide as its
-  status select below; `text-2xl` title, only the artist below it, because more facts wrapped in the 320px column; no
-  songs), then `CardActions`. The songs are a `Table` (`TrackList`) with the
+  `CardActions`; To-Listen shows a short row (48px cover, title, type and date), then `CardActions`. The songs are a `Table` (`TrackList`) with the
   headers `#`, Title, Artist (linked like in the header; below the title on
   phones), a `Clock` for the duration and a `Star` for the rating (like
   IMDb's 1–10 rating); number, duration and rating are centered. A song with an official

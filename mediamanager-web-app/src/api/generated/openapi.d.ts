@@ -1284,6 +1284,11 @@ export interface components {
             status: "to-watch" | "watching" | "watched" | "archived";
             artistId: number | null;
             artistName: string | null;
+            /** @description Whose video it is (ADR 0056): the saved artist, else every artist whose saved channel uploaded it. Empty when nobody is known, e.g. for a channel that is not saved. */
+            artists: {
+                id: number;
+                name: string;
+            }[];
             /** @description The saved channel of an artist that uploaded the video, found by its YouTube channel id (ADR 0046). When several artists share it, the one of the video's own artist. Null when none is saved, or when it is not clear whose it is. */
             artistChannelId: number | null;
             /** @description The channel of Entertainment that uploaded the video (ADR 0035), found by its YouTube channel id. Null when the channel is not in Entertainment. */
@@ -1446,6 +1451,8 @@ export interface components {
             artistId: number | null;
             /** @description The saved artist to show: artistId, else the artist with the same name as on YouTube Music (ignoring case, accents and symbols). Null when none is saved. */
             matchedArtistId: number | null;
+            /** @description Name of the artist of matchedArtistId. */
+            matchedArtistName: string | null;
             /** @description Artist as shown by YouTube Music. */
             artistName: string;
             youtubeArtistChannelId: string | null;

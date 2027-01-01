@@ -8,65 +8,31 @@ import { makeAlbum } from "@/testing/album-fixtures";
 import { artistsHandler, makeArtist } from "@/testing/msw/artists";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
-import { ListeningAlbumCard, ToListenAlbumCard } from "./album-cards";
+import { ListeningAlbum, ToListenAlbumRow } from "./album-cards";
 
 // A real image that loads, so the card shows the <img> and not the placeholder.
 const coverUrl = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1' height='1'/%3E";
 
-/** A To-Listen card as on the page: inside a router (artist link) with the artist list loaded. */
-function renderToListenCard(width: string) {
-    return renderWithQueryClient(
-        <MemoryRouter>
-            <div className={width}>
-                <ToListenAlbumCard album={makeAlbum({ status: "to-listen", coverUrl })} />
-            </div>
-        </MemoryRouter>,
-    );
-}
-
-describe("ToListenAlbumCard layout", () => {
-    // Like a small Listening card: cover with type, title and artist beside it, then the controls.
-    test("puts the text beside the small cover and the controls below", async ({ worker }) => {
+describe("ToListenAlbumRow layout", () => {
+    test.for([{ width: "w-[288px]" }, { width: "w-80" }])("puts the text beside the small cover and the controls below ($width)", async ({ width }, { worker }) => {
         worker.use(artistsHandler([makeArtist()]));
-        renderToListenCard("w-80");
+        renderWithQueryClient(<ul className={width}><ToListenAlbumRow album={makeAlbum({ status: "to-listen", coverUrl })} /></ul>);
 
-        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
-        const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
-        const title = within(card).getByRole("heading").getBoundingClientRect();
-        const status = within(card).getByRole("combobox").getBoundingClientRect();
-        const deleteButton = within(card).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
+        const row = await screen.findByTestId(`album-card-${makeAlbum().id}`);
+        const cover = within(row).getByRole("img", { name: /^Cover of/ }).getBoundingClientRect();
+        const title = within(row).getByRole("heading").getBoundingClientRect();
+        const status = within(row).getByRole("combobox").getBoundingClientRect();
+        const deleteButton = within(row).getByRole("button", { name: /^Delete/ }).getBoundingClientRect();
 
+        // 48px, like every cover in a row.
+        expect(cover.width).toBe(48);
         expect(title.left).toBeGreaterThanOrEqual(cover.right);
-        // Type, title and artist sit at the bottom of the cover, like on the Listening card.
-        const artistLine = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
-        expect(artistLine.bottom).toBeCloseTo(cover.bottom, -1);
-        // The status select is exactly as wide as the cover above it.
+        expect(status.top).toBeGreaterThanOrEqual(cover.bottom);
         expect(status.left).toBeCloseTo(cover.left, 0);
-        expect(status.width).toBeCloseTo(cover.width, 0);
-        // The title is larger than the artist line, so it reads first.
-        const titleSize = parseFloat(getComputedStyle(within(card).getByRole("heading")).fontSize);
-        const artistSize = parseFloat(getComputedStyle((await within(card).findAllByRole("link", { name: "tripleS" }))[0]).fontSize);
-        expect(titleSize).toBeGreaterThan(artistSize);
-        expect(status.top).toBeGreaterThan(cover.bottom);
         // Delete sits in the status row, at the right edge.
         expect(deleteButton.top + deleteButton.height / 2).toBeCloseTo(status.top + status.height / 2, 0);
-        expect(deleteButton.left).toBeGreaterThan(status.right);
-        expect(card.getBoundingClientRect().right - deleteButton.right).toBeLessThan(20);
-    });
-
-    // A 320px phone leaves about 270px for the card's content: the text still fits beside the cover.
-    test("keeps the text right of the cover on a 320px phone without overflow", async ({ worker }) => {
-        worker.use(artistsHandler([makeArtist()]));
-        await page.viewport(320, 640);
-        renderToListenCard("w-[288px]");
-
-        const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
-        const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
-        const artist = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
-
-        expect(artist.left).toBeGreaterThanOrEqual(cover.right);
-        expect(artist.right).toBeLessThanOrEqual(card.getBoundingClientRect().right);
-        expect(card.scrollWidth).toBeLessThanOrEqual(card.clientWidth);
+        expect(row.getBoundingClientRect().right - deleteButton.right).toBeLessThan(20);
+        expect(row.scrollWidth).toBeLessThanOrEqual(row.clientWidth);
     });
 });
 
@@ -75,13 +41,13 @@ function renderListeningCard(width: string) {
     return renderWithQueryClient(
         <MemoryRouter>
             <div className={width}>
-                <ListeningAlbumCard album={makeAlbum({ status: "listening", coverUrl })} />
+                <ListeningAlbum album={makeAlbum({ status: "listening", coverUrl })} />
             </div>
         </MemoryRouter>,
     );
 }
 
-describe("ListeningAlbumCard layout", () => {
+describe("ListeningAlbum layout", () => {
     // Header, songs, then the action row: status at the bottom left, delete at the bottom right.
     test("puts the status at the bottom left and delete at the bottom right", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]));
@@ -101,23 +67,23 @@ describe("ListeningAlbumCard layout", () => {
         expect(cardBox.right - deleteButton.right).toBeLessThan(20);
     });
 
-    // Type, title and artist sit beside the cover, so there is no empty row above it.
-    test("puts type, title and artist beside the cover on the Moto g75 and the songs below", async ({ worker }) => {
+    // Type, title and facts sit beside the cover, so there is no empty row above it.
+    test("puts type, title and facts beside the cover on the Moto g75 and the songs below", async ({ worker }) => {
         worker.use(artistsHandler([makeArtist()]));
         await page.viewport(432, 900);
         renderListeningCard("w-[376px]");
 
         const card = await screen.findByTestId(`album-card-${makeAlbum().id}`);
         const cover = (await within(card).findByRole("img", { name: /^Cover of/ })).getBoundingClientRect();
-        const artist = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
+        const facts = within(card).getByText("7 songs").getBoundingClientRect();
         const title = within(card).getByRole("heading").getBoundingClientRect();
         const songs = within(card).getByRole("table", { name: /^Songs of/ }).getBoundingClientRect();
 
         expect(cover.top - card.getBoundingClientRect().top).toBeLessThan(20);
         expect(title.left).toBeGreaterThanOrEqual(cover.right);
-        expect(artist.left).toBeGreaterThanOrEqual(cover.right);
-        expect(artist.top).toBeGreaterThan(title.bottom);
-        expect(artist.bottom).toBeLessThanOrEqual(cover.bottom);
+        expect(facts.left).toBeGreaterThanOrEqual(cover.right);
+        expect(facts.top).toBeGreaterThan(title.bottom);
+        expect(facts.bottom).toBeLessThanOrEqual(cover.bottom);
         expect(songs.top).toBeGreaterThanOrEqual(cover.bottom);
     });
 
@@ -149,9 +115,9 @@ describe("ListeningAlbumCard layout", () => {
 
         expect(cover.width).toBe(160);
         expect(parseFloat(getComputedStyle(title).fontSize)).toBe(30);
-        // Type, title and the artist line sit at the bottom of the cover, like on a record shelf.
-        const artistLine = (await within(card).findAllByRole("link", { name: "tripleS" }))[0].getBoundingClientRect();
-        expect(artistLine.bottom).toBeCloseTo(cover.bottom, -1);
+        // Type, title and facts sit at the bottom of the cover, like on a record shelf.
+        const facts = within(card).getByText("7 songs").getBoundingClientRect();
+        expect(facts.bottom).toBeCloseTo(cover.bottom, -1);
     });
 });
 

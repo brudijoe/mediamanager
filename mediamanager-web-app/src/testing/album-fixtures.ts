@@ -40,10 +40,12 @@ function matchedArtistIdFor(overrides: Partial<AlbumDto>): number | null {
 }
 
 export function makeAlbum(overrides: Partial<AlbumDto> = {}): AlbumDto {
+    const { matchedArtistId = matchedArtistIdFor(overrides) } = overrides;
     return {
         id: 1,
         artistId: null,
-        matchedArtistId: matchedArtistIdFor(overrides),
+        matchedArtistId,
+        matchedArtistName: matchedArtistId === null ? null : "tripleS",
         artistName: "tripleS",
         youtubeArtistChannelId: "UCn33sVkKks4vU4CbOXXmjQA",
         title: "<LOVE&POP> pt.1",

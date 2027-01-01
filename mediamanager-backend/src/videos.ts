@@ -197,10 +197,31 @@ async function fetchVideoMetadata(
 type VideoRow = typeof videosTable.$inferSelect;
 type ArtistChannel = Pick<typeof youtubeChannelsTable.$inferSelect, 'id' | 'artistId' | 'type' | 'youtubeChannelId'>;
 
+/** The saved channels that uploaded the video: several when more than one artist has it, or one has it for YouTube Music, too. */
+function findUploaders(video: Pick<VideoRow, 'channelId'>, channels: ArtistChannel[]): ArtistChannel[] {
+    return channels.filter((channel) => channel.youtubeChannelId !== null && channel.youtubeChannelId === video.channelId);
+}
+
+// Whose video it is (ADR 0056): the artist saved with it. An open video often has none yet, then everyone whose
+// saved channel uploaded it.
+function findVideoArtists(
+    video: Pick<VideoRow, 'artistId' | 'channelId'>,
+    channels: ArtistChannel[],
+    artists: Array<typeof artistsTable.$inferSelect>,
+): Array<{ id: number; name: string }> {
+    let artistIds = findUploaders(video, channels).map((channel) => channel.artistId);
+    if (video.artistId !== null) {
+        artistIds = [video.artistId];
+    }
+    return artists
+        .filter((artist) => artistIds.includes(artist.id))
+        .map(({ id, name }) => ({ id, name }));
+}
+
 // The saved channel that uploaded the video (ADR 0046). Several artists can share one: then only the
 // video's own artist decides, and without one it stays open instead of guessing.
 function findArtistChannelId(video: Pick<VideoRow, 'artistId' | 'channelId'>, channels: ArtistChannel[]): number | null {
-    const uploaders = channels.filter((channel) => channel.youtubeChannelId !== null && channel.youtubeChannelId === video.channelId);
+    const uploaders = findUploaders(video, channels);
     let candidates = uploaders.filter((channel) => channel.artistId === video.artistId);
     if (candidates.length === 0) {
         candidates = uploaders;
@@ -270,6 +291,7 @@ async function toVideoDtos(videos: VideoRow[]) {
             positionSeconds: video.positionSeconds ?? getYouTubeTimestampSeconds(video.url),
             durationSeconds: video.durationSeconds ?? null,
             artistName: artist?.name ?? null,
+            artists: findVideoArtists(video, artistChannels, artists),
             artistChannelId: findArtistChannelId(video, artistChannels),
             entertainmentChannelId: entertainmentChannel?.id ?? null,
             members: linkedMembers,

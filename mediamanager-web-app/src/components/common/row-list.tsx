@@ -33,22 +33,30 @@ export function FramedRows({ label, children }: RowListProps) {
     );
 }
 
-type TitledRowListProps = RowListProps & {
-    /** What or whose rows these are, e.g. an artist's name as a `NameLink`. */
+type ListTitleProps = {
+    /** What or whose items these are, e.g. an artist's name as a `NameLink`. */
     title: ReactNode;
     /** Short info beside the title, e.g. "4 channels". */
     meta?: ReactNode;
 };
 
+function ListTitle({ title, meta }: ListTitleProps) {
+    return (
+        // 8px of its own, like the rows, so the title lines up with the pictures.
+        <div className="flex flex-wrap items-baseline gap-x-2 px-2 pt-1">
+            <h3 className="min-w-0 text-lg font-semibold break-words">{title}</h3>
+            {meta && <span className="text-muted-foreground">{meta}</span>}
+        </div>
+    );
+}
+
+type TitledRowListProps = RowListProps & ListTitleProps;
+
 /** Rows with a small heading above them, for a part of a card, e.g. the hidden videos below a channel's rules. */
 export function TitledRowList({ title, meta, label, children }: TitledRowListProps) {
     return (
         <div className="space-y-1">
-            {/* 8px of its own, like the rows, so the title lines up with the pictures. */}
-            <div className="flex flex-wrap items-baseline gap-x-2 px-2 pt-1">
-                <h3 className="min-w-0 text-lg font-semibold break-words">{title}</h3>
-                {meta && <span className="text-muted-foreground">{meta}</span>}
-            </div>
+            <ListTitle title={title} meta={meta} />
             <RowList label={label}>{children}</RowList>
         </div>
     );
@@ -57,6 +65,16 @@ export function TitledRowList({ title, meta, label, children }: TitledRowListPro
 /** A card of its own with such rows, e.g. an artist with its channels or new videos. */
 export function RowListCard(props: TitledRowListProps) {
     return <Card className="p-2"><TitledRowList {...props} /></Card>;
+}
+
+/** The same card for what is larger than a row, e.g. an artist's videos being watched. Its items bring 8px of their own, too. */
+export function TitledCard({ title, meta, children }: ListTitleProps & { children: ReactNode }) {
+    return (
+        <Card className="gap-1 p-2">
+            <ListTitle title={title} meta={meta} />
+            {children}
+        </Card>
+    );
 }
 
 type LinkRowProps = {

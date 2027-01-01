@@ -3,20 +3,20 @@ import { Link } from "react-router";
 import { cn } from "cn";
 import type { NewVideoDto } from "@/api/new-videos";
 import { EmptyState } from "@/components/common/empty-state";
+import { OwnerName } from "@/components/common/owner-name";
 import { RowListCard } from "@/components/common/row-list";
 import { StatusSection, StatusSectionSkeleton } from "@/components/layout/status-board";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useNewVideos } from "@/hooks/useNewVideos";
 import { useSubscribableChannels } from "@/hooks/useSubscriptions";
+import { groupByArtist, newVideoOwner } from "@/lib/artist-groups";
 import { subscribedChannelPath } from "@/lib/channel-segment";
 import { countLabel } from "@/lib/count-label";
 import { useUrlParams } from "@/routes/artists/components/url-params";
-import { GroupTitle } from "./components/group-title";
 import { NewVideoFilters } from "./components/new-video-filters";
 import { NewVideoRow } from "./components/new-video-row";
 import { useDecisions } from "./use-decisions";
-import { groupByArtist } from "./video-groups";
 
 /** The channels of the videos, each one once, by name. */
 function channelsOf(videos: NewVideoDto[]) {
@@ -86,14 +86,14 @@ function NewVideos() {
     return (
         <StatusSection title="New videos" count={countOpen(shownVideos)} action={action} filters={filters}>
             {videos.length === 0 && <NoNewVideos />}
-            {groupByArtist(shownVideos).map((group) => (
+            {groupByArtist(shownVideos, newVideoOwner).map((group) => (
                 <RowListCard
                     key={group.key}
-                    title={<GroupTitle group={group} />}
-                    meta={countLabel(countOpen(group.videos), "video", "videos")}
-                    label={`New videos of ${group.name}`}
+                    title={<OwnerName owner={group.owner} />}
+                    meta={countLabel(countOpen(group.items), "video", "videos")}
+                    label={`New videos of ${group.owner.name}`}
                 >
-                    {group.videos.map((video) => (
+                    {group.items.map((video) => (
                         <NewVideoRow
                             key={video.youtubeVideoId}
                             video={video}

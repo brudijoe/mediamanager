@@ -42,8 +42,11 @@ type ArtistName = { id: number; name: string };
 
 // Albums get their artist only when they are listened (or imported from an artist page), so
 // until then the name from YouTube Music has to match.
-function findMatchedArtistId(album: Album, artists: ArtistName[]): number | null {
-    return album.artistId ?? findByArtistName(artists, album.artistName)?.id ?? null;
+function findMatchedArtist(album: Album, artists: ArtistName[]): ArtistName | undefined {
+    if (album.artistId !== null) {
+        return artists.find((artist) => artist.id === album.artistId);
+    }
+    return findByArtistName(artists, album.artistName);
 }
 
 // Adds the album's tracks and the values derived from them.
@@ -53,6 +56,7 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[], artists: Artis
         .sort((first, second) => first.position - second.position)
         .map(toTrackDto);
 
+    const matchedArtist = findMatchedArtist(album, artists);
     let totalDurationSeconds = 0;
     for (const track of tracks) {
         totalDurationSeconds += track.durationSeconds ?? 0;
@@ -60,7 +64,8 @@ export function toAlbumDto(album: Album, allTracks: AlbumTrack[], artists: Artis
 
     return {
         ...album,
-        matchedArtistId: findMatchedArtistId(album, artists),
+        matchedArtistId: matchedArtist?.id ?? null,
+        matchedArtistName: matchedArtist?.name ?? null,
         tracks,
         trackCount: tracks.length,
         totalDurationSeconds,
