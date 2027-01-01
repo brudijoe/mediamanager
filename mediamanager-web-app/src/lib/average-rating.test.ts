@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { averageRating, tagRating } from "./average-rating";
+import { averageRating } from "./average-rating";
 
 const rated = (ratings: (number | null)[]) => ratings.map((rating) => ({ rating }));
 
@@ -19,12 +19,5 @@ describe("averageRating", () => {
         expect(averageRating(rated([7, 7, 8, 7, 8]))).toBe(7.4);
         // 11 × 7 + 9 × 8 = 149 → 149 / 20 = 7.45 → 7.5
         expect(averageRating(rated([...Array<number>(11).fill(7), ...Array<number>(9).fill(8)]))).toBe(7.5);
-    });
-});
-
-describe("tagRating", () => {
-    it("needs at least 3 rated videos", () => {
-        expect(tagRating([{ rating: 10 }, { rating: 10 }, { rating: null }])).toBeNull();
-        expect(tagRating([{ rating: 10 }, { rating: 8 }, { rating: 7 }, { rating: null }])).toBe(8.3);
     });
 });

@@ -3,7 +3,19 @@ import { beforeEach, describe, it, type TestContext } from 'node:test';
 import { eq } from 'drizzle-orm';
 import app from './app.js';
 import { db } from './db/index.js';
-import { albumTracksTable, albumsTable, artistsTable, idolsTable, membersTable, videosTable, youtubeChannelMembersTable, youtubeChannelsTable } from './db/schema.js';
+import {
+    albumTracksTable,
+    albumsTable,
+    artistsTable,
+    idolsTable,
+    membersTable,
+    videoHighlightMembersTable,
+    videoHighlightsTable,
+    videoMembersTable,
+    videosTable,
+    youtubeChannelMembersTable,
+    youtubeChannelsTable,
+} from './db/schema.js';
 import { resetTestDatabase, testDb } from './testing/test-database.js';
 import { setYouTubeApiKey } from './testing/youtube-api-key.js';
 
@@ -181,6 +193,66 @@ describe('listing artists', () => {
             isPast: true,
         }]);
         assert.deepEqual(findMemberResult(gaeul.id).otherGroups, []);
+    });
+
+    it('lists the artists that share members, oldest debut first and unknown dates last', async () => {
+        const loona = await addArtist({ name: 'LOONA', debutDate: '2018-08-19' });
+        const artms = await addArtist({ name: 'ARTMS', debutDate: '2024-05-31' });
+        const chuu = await addArtist({ name: 'CHUU' });
+        const loossemble = await addArtist({ name: 'Loossemble', debutDate: '2023-09-15' });
+        const unrelated = await addArtist({ name: 'aespa', debutDate: '2020-11-17' });
+        await addMember(unrelated.id, { name: 'Karina' });
+        for (const [name, artist] of [['HeeJin', artms], ['Kim Lip', artms], ['ViVi', loossemble], ['Chuu', chuu]] as const) {
+            const idol = await addIdol(name);
+            await addMember(loona.id, { name, idolId: idol.id });
+            await addMember(artist.id, { name, idolId: idol.id });
+        }
+
+        const { artists } = await (await app.request('/artists')).json();
+
+        const relatedOf = (id: number) => artists.find((artist: { id: number }) => artist.id === id).relatedArtists;
+        assert.deepEqual(relatedOf(loona.id), [
+            { artistId: loossemble.id, sharedMemberNames: ['ViVi'] },
+            { artistId: artms.id, sharedMemberNames: ['HeeJin', 'Kim Lip'] },
+            { artistId: chuu.id, sharedMemberNames: ['Chuu'] },
+        ]);
+        assert.deepEqual(relatedOf(artms.id), [{ artistId: loona.id, sharedMemberNames: ['HeeJin', 'Kim Lip'] }]);
+        assert.deepEqual(relatedOf(unrelated.id), []);
+    });
+
+    it("counts a member's videos, highlights and keywords, and the keywords of the artist's watched videos", async () => {
+        const triples = await addArtist();
+        const sooMin = await addMember(triples.id);
+        const [watched, watching] = await testDb.insert(videosTable).values([
+            { url: 'https://www.youtube.com/watch?v=1', artistId: triples.id, status: 'watched', keywords: ['funny'] },
+            { url: 'https://www.youtube.com/watch?v=2', artistId: triples.id, status: 'watching', keywords: ['sad'] },
+        ]).returning();
+        await testDb.insert(videoMembersTable).values([
+            { videoId: watched.id, memberId: sooMin.id },
+            { videoId: watching.id, memberId: sooMin.id },
+        ]);
+        const highlight = { videoId: watched.id, description: 'Scene', positionSeconds: 10 };
+        const [ownHighlight] = await testDb.insert(videoHighlightsTable).values([
+            { ...highlight, keywords: ['funny', 'cute'] },
+            { ...highlight, keywords: ['cool'] },
+        ]).returning();
+        await testDb.insert(videoHighlightMembersTable).values({ highlightId: ownHighlight.id, memberId: sooMin.id });
+
+        const { artists: [artist] } = await (await app.request('/artists')).json();
+
+        assert.deepEqual(artist.keywords, [
+            { name: 'cool', videoCount: 1, rating: null },
+            { name: 'cute', videoCount: 1, rating: null },
+            { name: 'funny', videoCount: 1, rating: null },
+        ]);
+        const [member] = artist.members;
+        assert.equal(member.videoCount, 2);
+        assert.equal(member.highlightCount, 1);
+        assert.deepEqual(member.keywords, [
+            { name: 'cute', videoCount: 1 },
+            { name: 'funny', videoCount: 1 },
+            { name: 'sad', videoCount: 1 },
+        ]);
     });
 
     it('calls another group past when it disbanded or the idol left it', async () => {

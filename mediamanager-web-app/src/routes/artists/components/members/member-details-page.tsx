@@ -9,7 +9,7 @@ import { memberParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { MemberFormDialog } from "../member/member-form-dialog";
 import { VideoInsights } from "../videos/video-insights";
-import { countMemberVideosAndHighlights, memberVideosOf } from "./member-counts";
+import { memberVideosOf } from "./member-counts";
 import { MemberFactsCard } from "./member-facts-card";
 import { useRouteMember } from "./use-route-member";
 
@@ -26,8 +26,6 @@ export function MemberDetailsPage() {
     if (!member) {
         return <EmptyState icon={CircleAlert} title="Member not found" />;
     }
-
-    const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
 
     // Members are never deleted (ADR 0003), so there is no trash icon.
     const editButton = (
@@ -62,13 +60,13 @@ export function MemberDetailsPage() {
                 action={editButton}
             />
             {/* One card below the other, like the artist's details. */}
-            <MemberFactsCard member={member} videoCount={videoCount} highlightCount={highlightCount} />
+            <MemberFactsCard member={member} />
             <VideoInsights
                 name={member.name}
                 artistName={artist.name}
+                keywords={member.keywords}
                 videos={memberVideosOf(videos, member.id)}
                 isPending={isPending}
-                memberId={member.id}
                 searchPath={(keyword) => memberSearchPath(artist.name, member.name, keyword)}
             />
         </div>

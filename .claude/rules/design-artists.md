@@ -100,14 +100,14 @@ paths:
   the watched videos, and that of all songs of the listened releases (each song
   counts the same). The backend calculates these overall ratings, and a channel's,
   on every read (ADR 0041); the app averages only lists it filters itself
-  (`averageRating` in `lib/average-rating.ts`: years, boxes, keywords). An artist's
+  (`averageRating` in `lib/average-rating.ts`: years, boxes). An artist's
   members are only counted there, and "Contract end" is an estimate (ADR 0040).
-  What a saved item means (`isSeen`, `lastWatchedAt`, `contractEnd`, `isPast`, `matchedArtistId`, `artistChannelId`, `isImported`, a tag's `usage` per kind) is
+  What a saved item means (`isSeen`, `lastWatchedAt`, `contractEnd`, `isPast`, `matchedArtistId`, `artistChannelId`, `isImported`, a tag's `usage` per kind, an artist's `relatedArtists`) is
   always decided by the backend, never by a rule in the app (ADR 0044). Then `VideoInsights` from
   `videos/video-insights.tsx`: "Keywords", badges with their number of videos
-  (`countTags`: once per video, whether on the video or its highlights; for a
+  (`keywords` from the backend, ADR 0055: once per video, whether on the video or its highlights; for a
   member only their own highlights; a click searches the videos), for an artist
-  with the average rating of these videos as the colored end of the badge (`tagRating`, only from 3
+  with the average rating of these videos as the colored end of the badge (only from 3
   rated videos; also a column of the Tags page's tables), and the
   videos watched again ("Rewatched 3x"). No years: too few videos per year,
   and a rewatch belongs to another year than the video.
@@ -118,7 +118,7 @@ paths:
   `HighlightsOverview`, `HighlightsOfYear` from
   `highlights/highlight-list-pages.tsx`). A member's videos are all they are
   tagged in, on the video or a highlight, whatever its status
-  (`memberVideosOf`), so the page lists as many as the member list counts. A
+  (`memberVideosOf`), so the page lists as many as the member list counts (`videoCount` from the backend). A
   "Channels" card (`memberChannelsPath`, ADR 0032) appears only when the member runs
   a channel; the member list counts channels only then, too.
 - **Artist pages:** the artist page (`/artists/triples`) shows only

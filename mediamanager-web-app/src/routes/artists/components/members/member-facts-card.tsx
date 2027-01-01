@@ -7,15 +7,13 @@ import { OtherGroups } from "./other-groups";
 
 type MemberFactsCardProps = {
     member: MemberWithGroupsDto;
-    videoCount: number;
-    highlightCount: number;
 };
 
 /**
  * The facts about the person right of the picture: status, counts, aliases and other groups.
  * The breadcrumb already shows the name.
  */
-export function MemberFactsCard({ member, videoCount, highlightCount }: MemberFactsCardProps) {
+export function MemberFactsCard({ member }: MemberFactsCardProps) {
     let statusLabel = "Former";
     let statusVariant: "default" | "secondary" = "secondary";
     if (member.status === "active") {
@@ -39,8 +37,8 @@ export function MemberFactsCard({ member, videoCount, highlightCount }: MemberFa
             <DetailRow label="Status">
                 <Badge variant={statusVariant}>{statusLabel}</Badge>
             </DetailRow>
-            <DetailRow label="Videos">{videoCount}</DetailRow>
-            <DetailRow label="Highlights">{highlightCount}</DetailRow>
+            <DetailRow label="Videos">{member.videoCount}</DetailRow>
+            <DetailRow label="Highlights">{member.highlightCount}</DetailRow>
             {member.aliases.length > 0 && (
                 // Plain text: badges look like links here, but an alias opens nothing.
                 <DetailRow label="Aliases">{member.aliases.join(", ")}</DetailRow>

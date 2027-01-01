@@ -1,14 +1,13 @@
 import { CircleAlert, Sparkles, Tv, User, Video } from "lucide-react";
 import { EmptyState } from "@/components/common/empty-state";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
 import { memberChannelsPath, memberDetailsPath, memberHighlightsPath, memberVideosPath } from "@/lib/slug";
 import { artistSectionParents } from "../artist/artist-breadcrumb";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { memberChannelsOf } from "./member-channels";
-import { countMemberDetails, countMemberVideosAndHighlights } from "./member-counts";
+import { countMemberDetails } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
 
 /**
@@ -18,19 +17,9 @@ import { useRouteMember } from "./use-route-member";
  */
 export function MemberDetailPage() {
     const { artist, member } = useRouteMember();
-    // Undefined while loading, so the card never flashes a wrong 0.
-    const { data: videos } = useVideos();
 
     if (!member) {
         return <EmptyState icon={CircleAlert} title="Member not found" />;
-    }
-
-    let videoMeta = "";
-    let highlightMeta = "";
-    if (videos) {
-        const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
-        videoMeta = countLabel(videoCount, "video", "videos");
-        highlightMeta = countLabel(highlightCount, "highlight", "highlights");
     }
 
     // Most members run no channel, so the card only appears once it has content.
@@ -61,14 +50,14 @@ export function MemberDetailPage() {
                     icon={Video}
                     color="videos"
                     label="Videos"
-                    meta={videoMeta}
+                    meta={countLabel(member.videoCount, "video", "videos")}
                     to={memberVideosPath(artist.name, member.name)}
                 />
                 <SectionCard
                     icon={Sparkles}
                     color="highlights"
                     label="Highlights"
-                    meta={highlightMeta}
+                    meta={countLabel(member.highlightCount, "highlight", "highlights")}
                     to={memberHighlightsPath(artist.name, member.name)}
                 />
                 {channelCount > 0 && (

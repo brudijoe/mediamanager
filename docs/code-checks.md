@@ -13,10 +13,10 @@ starts.
   highlight), an observer the extension added again with every video, outdated comments, Node 26.15.1 also in
   `.nvmrc`, small updates.
 - Fixed after the check: the daily subtitle check stops when YouTube throttles and tells open pages (ADR 0054);
-  an unexpected error is a 500, and only an outage of the database a 503.
-- Open, to decide: the app counts a member's videos, keywords and related artists itself, and `offeredGroups`
-  exists on both sides (ADR 0052); eight required fields without
-  "(required)".
+  an unexpected error is a 500, and only an outage of the database a 503; the backend counts a member's videos
+  and the keywords, and finds the related artists (ADR 0055).
+- Open, to decide: `offeredGroups` exists on both sides, and the app still counts an artist's highlights and the
+  videos and topics of a channel of Entertainment (ADR 0052); eight required fields without "(required)".
 - Open, small: the 502 of `POST /videos/{id}/refresh` can never happen; adding the same tag twice at once
   answers 500 instead of 409; `DELETE /videos/{id}` answers 204 for an unknown id; the YouTube link rules and
   the cleanup of a tag's name exist on both sides; "Loading artists…" is text instead of a skeleton; in the

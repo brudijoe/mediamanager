@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { VideoDto } from "@/types/types";
-import { countMemberVideosAndHighlights } from "./member-counts";
+import { memberVideosOf } from "./member-counts";
 
 function member(id: number): VideoDto["members"][number] {
     return { id, name: `Member ${id}`, status: "active", aliases: [], artistName: "tripleS" };
@@ -26,8 +26,8 @@ function video(id: number, members: VideoDto["members"], highlights: VideoDto["h
     return { id, members, highlights } as VideoDto;
 }
 
-describe("countMemberVideosAndHighlights", () => {
-    it("counts videos tagged on the video or on a highlight, and only the member's highlights", () => {
+describe("memberVideosOf", () => {
+    it("finds the videos tagged on the video or on a highlight, each once", () => {
         const videos = [
             // Tagged on the video, no highlights.
             video(1, [member(1)], []),
@@ -39,10 +39,6 @@ describe("countMemberVideosAndHighlights", () => {
             video(4, [member(2)], [highlight(14, [member(2)])]),
         ];
 
-        expect(countMemberVideosAndHighlights(videos, 1)).toEqual({ videoCount: 3, highlightCount: 3 });
-    });
-
-    it("returns zero counts when the member is in no video", () => {
-        expect(countMemberVideosAndHighlights([], 1)).toEqual({ videoCount: 0, highlightCount: 0 });
+        expect(memberVideosOf(videos, 1).map((item) => item.id)).toEqual([1, 2, 3]);
     });
 });

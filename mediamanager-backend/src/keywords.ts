@@ -2,15 +2,15 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { and, arrayContains, asc, eq, inArray, sql } from 'drizzle-orm';
 import { db } from './db/index.js';
-import { entertainmentChannelsTable, keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
+import { keywordsTable, videosTable, videoHighlightsTable } from './db/schema.js';
 import {
     DEFAULT_KEYWORDS,
     findKeywordUsage,
     findUnknownKeywords,
     KEYWORD_GROUPS,
     normalizeKeywordName,
-    type TaggedVideo,
 } from './lib/keywords.js';
+import { loadTaggedVideos } from './lib/tagged-videos.js';
 import { idParams, jsonBody } from './lib/validation.js';
 
 const app = new Hono();
@@ -28,28 +28,6 @@ const keywordSchema = z.object({
 async function findKeywordByName(name: string) {
     const [keyword] = await db.select().from(keywordsTable).where(eq(keywordsTable.name, name)).limit(1);
     return keyword;
-}
-
-/** The videos with their highlights, as far as they decide how a keyword is used. */
-async function loadTaggedVideos(): Promise<TaggedVideo[]> {
-    const [videos, highlights, entertainmentChannels] = await Promise.all([
-        db.select({
-            id: videosTable.id,
-            keywords: videosTable.keywords,
-            artistId: videosTable.artistId,
-            channelId: videosTable.channelId,
-        }).from(videosTable).orderBy(asc(videosTable.id)),
-        db.select({ id: videoHighlightsTable.id, videoId: videoHighlightsTable.videoId, keywords: videoHighlightsTable.keywords })
-            .from(videoHighlightsTable).orderBy(asc(videoHighlightsTable.id)),
-        db.select({ youtubeChannelId: entertainmentChannelsTable.youtubeChannelId }).from(entertainmentChannelsTable),
-    ]);
-    return videos.map((video) => ({
-        id: video.id,
-        keywords: video.keywords,
-        hasArtist: video.artistId !== null,
-        inEntertainment: entertainmentChannels.some((channel) => channel.youtubeChannelId === video.channelId),
-        highlights: highlights.filter((highlight) => highlight.videoId === video.id),
-    }));
 }
 
 // All keywords with what uses them, so rarely used ones are easy to spot.

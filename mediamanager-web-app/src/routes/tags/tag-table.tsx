@@ -7,13 +7,10 @@ import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Table, TableBody, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { useKeywords } from "@/hooks/useKeywords";
-import { useVideos } from "@/hooks/useVideos";
-import { tagRating } from "@/lib/average-rating";
 import type { TagGroupInfo } from "@/lib/tag-groups";
 import { tagGroupLooks } from "./tag-group-looks";
 import { TagRow } from "./tag-row";
 import { defaultTagSort, nextTagSort, sortTags, type TagSort, type TagSortColumn } from "./tag-sort";
-import { tagUsage } from "./tag-usage";
 
 function ariaSort(sort: TagSort, column: TagSortColumn) {
     if (sort.column !== column) {
@@ -53,11 +50,10 @@ function TagTableSkeleton({ label }: { label: string }) {
 
 /** The tags of one kind with an edit button each. Sorted by usage, or by a column the user clicks. */
 export function TagTable({ group }: { group: TagGroupInfo }) {
-    const { data: allTags = [], isPending: tagsPending } = useKeywords();
-    const { data: videos = [], isPending: videosPending } = useVideos();
+    const { data: allTags = [], isPending } = useKeywords();
     const [sort, setSort] = useState<TagSort>(defaultTagSort(group));
 
-    if (tagsPending || videosPending) {
+    if (isPending) {
         return <TagTableSkeleton label={`Loading ${group.plural}`} />;
     }
 
@@ -65,8 +61,13 @@ export function TagTable({ group }: { group: TagGroupInfo }) {
     const tags = allTags
         .filter((tag) => tag.groups.includes(group.value))
         .map((tag) => {
-            const usage = tagUsage(tag, group.value, videos);
-            return { ...tag, videoCount: usage.videos.length, highlightCount: usage.highlights.length, rating: tagRating(usage.videos.filter((video) => video.isSeen)) };
+            const usage = tag.usage.find((item) => item.group === group.value);
+            return {
+                ...tag,
+                videoCount: usage?.videoIds.length ?? 0,
+                highlightCount: usage?.highlightIds.length ?? 0,
+                rating: usage?.rating ?? null,
+            };
         });
     if (tags.length === 0) {
         return <EmptyState {...tagGroupLooks[group.value]} title={`No ${group.plural} yet`} />;

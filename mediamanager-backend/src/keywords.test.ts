@@ -54,11 +54,11 @@ describe('keywords API', () => {
             keywords: [
                 {
                     id: 1, name: 'cute', groups: ['artists'], videoCount: 0, highlightCount: 0,
-                    usage: [{ group: 'artists', videoIds: [], highlightIds: [] }],
+                    usage: [{ group: 'artists', videoIds: [], highlightIds: [], rating: null }],
                 },
                 {
                     id: 2, name: 'funny', groups: ['artists'], videoCount: 2, highlightCount: 1,
-                    usage: [{ group: 'artists', videoIds: [firstVideo.id, secondVideo.id], highlightIds: [highlight.id] }],
+                    usage: [{ group: 'artists', videoIds: [firstVideo.id, secondVideo.id], highlightIds: [highlight.id], rating: null }],
                 },
             ],
         });
@@ -73,8 +73,8 @@ describe('keywords API', () => {
         const { keywords } = await (await app.request('/keywords')).json();
 
         assert.deepEqual(keywords[0].usage, [
-            { group: 'artists', videoIds: [other.id], highlightIds: [] },
-            { group: 'topics', videoIds: [show.id], highlightIds: [] },
+            { group: 'artists', videoIds: [other.id], highlightIds: [], rating: null },
+            { group: 'topics', videoIds: [show.id], highlightIds: [], rating: null },
         ]);
     });
 
@@ -84,7 +84,7 @@ describe('keywords API', () => {
         assert.equal(response.status, 201);
         assert.deepEqual(await response.json(), {
             id: 1, name: 'bickering', groups: ['artists', 'topics'], videoCount: 0, highlightCount: 0,
-            usage: [{ group: 'artists', videoIds: [], highlightIds: [] }, { group: 'topics', videoIds: [], highlightIds: [] }],
+            usage: [{ group: 'artists', videoIds: [], highlightIds: [], rating: null }, { group: 'topics', videoIds: [], highlightIds: [], rating: null }],
         });
         assert.deepEqual(await keywordNames(), ['bickering']);
     });

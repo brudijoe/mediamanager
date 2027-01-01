@@ -36,9 +36,6 @@ const STATUS_OPTIONS: { value: Status; label: string }[] = [
 
 export type DetailSection = "members" | "status" | "rating" | "tags" | "description";
 
-// The overlay has no counts of videos per member, so members keep the artist's order.
-const NO_VIDEO_COUNTS = new Map<number, number>();
-
 type VideoDetailsPanelProps = {
     /** Null when the video is not in Mediamanager yet; saving adds it. */
     video: Video | null;
@@ -244,7 +241,6 @@ export function VideoDetailsPanel({
                                 artist={mainArtist}
                                 showHeader={isCollaboration}
                                 memberIds={memberIds}
-                                videoCountByMemberId={NO_VIDEO_COUNTS}
                                 onMemberIdsChange={onMemberIdsChange}
                                 // Rarely used, so it shares the row of "select all" instead of taking its own.
                                 action={collaborationCheckbox}
@@ -256,7 +252,6 @@ export function VideoDetailsPanel({
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}
-                                videoCountByMemberId={NO_VIDEO_COUNTS}
                                 onMemberIdsChange={onMemberIdsChange}
                                 onRemove={() => removeCollaborationArtist(artist)}
                             />

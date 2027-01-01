@@ -6,8 +6,6 @@ import { AlreadyAddedError } from "@/api/api-error";
 import type { VideoDetailsInput, VideoDto } from "@/types/types";
 import { useArtists } from "@/hooks/useArtists";
 import { useCreateEntertainmentChannel } from "@/hooks/useEntertainment";
-import { useVideos } from "@/hooks/useVideos";
-import { countVideosPerMember } from "@/lib/usage-order";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { getEditableKeywords, getHighlightKeywords } from "@/lib/video-keywords";
@@ -73,8 +71,6 @@ export function DialogVideoDetails({
     onSave: (details: VideoDetailsInput, onSuccess: () => void) => void;
 }) {
     const { data: artists = [], isPending: artistsPending, isError: artistsError } = useArtists({ throwOnError: false });
-    const { data: videos = [] } = useVideos();
-    const videoCountByMemberId = countVideosPerMember(videos);
     const [description, setDescription] = useState(getSavedDescription(video));
     const [publishedAt, setPublishedAt] = useState(video.publishedAt ?? "");
     // The backend fetches the date from YouTube; ask for it only when that failed.
@@ -293,7 +289,7 @@ export function DialogVideoDetails({
                             artist={selectedArtist}
                             showHeader={isCollaboration}
                             memberIds={memberIds}
-                            videoCountByMemberId={videoCountByMemberId}
+                            mostUsedFirst
                             onMemberIdsChange={setMemberIds}
                         />
                         {collaborationArtists.map((artist) => (
@@ -302,7 +298,7 @@ export function DialogVideoDetails({
                                 artist={artist}
                                 showHeader
                                 memberIds={memberIds}
-                                videoCountByMemberId={videoCountByMemberId}
+                                mostUsedFirst
                                 onMemberIdsChange={setMemberIds}
                                 onRemove={() => removeCollaborationArtist(artist)}
                             />

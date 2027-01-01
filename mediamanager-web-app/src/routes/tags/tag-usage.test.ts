@@ -8,8 +8,8 @@ describe("tagUsage", () => {
         const videos = [{ ...testVideo, id: 3 }, { ...testVideo, id: 2, highlights }, { ...testVideo, id: 1 }];
         const tag = {
             usage: [
-                { group: "artists" as const, videoIds: [2, 3], highlightIds: [22] },
-                { group: "topics" as const, videoIds: [1], highlightIds: [] },
+                { group: "artists" as const, videoIds: [2, 3], highlightIds: [22], rating: null },
+                { group: "topics" as const, videoIds: [1], highlightIds: [], rating: null },
             ],
         };
 

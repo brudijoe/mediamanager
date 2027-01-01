@@ -252,6 +252,9 @@ export function createArtist(id: number, name: string, members: { id: number; na
             createdAt: "2026-01-01T00:00:00.000Z",
             updatedAt: "2026-01-01T00:00:00.000Z",
             otherGroups: [],
+            videoCount: 0,
+            highlightCount: 0,
+            keywords: [],
         })),
         youtubeChannels: [],
         contractEnd: null,
@@ -259,5 +262,7 @@ export function createArtist(id: number, name: string, members: { id: number; na
         releaseCount: 0,
         videoRating: null,
         musicRating: null,
+        keywords: [],
+        relatedArtists: [],
     };
 }

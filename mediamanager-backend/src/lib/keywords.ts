@@ -1,3 +1,7 @@
+import { keywordRating } from './average-rating.js';
+import { isSeen } from './seen-videos.js';
+import type { TaggedVideo } from './tagged-videos.js';
+
 // Fills an empty keywords table once; after that the keywords are managed in the app.
 // Only one neutral word, because everyone tags their videos differently.
 export const DEFAULT_KEYWORDS = ['funny'];
@@ -33,6 +37,8 @@ export type KeywordGroupUsage = {
     group: KeywordGroup;
     videoIds: number[];
     highlightIds: number[];
+    /** The average of the seen videos; null when too few are rated. */
+    rating: number | null;
 };
 
 export type KeywordUsage = {
@@ -40,14 +46,6 @@ export type KeywordUsage = {
     videoCount: number;
     highlightCount: number;
     usage: KeywordGroupUsage[];
-};
-
-export type TaggedVideo = {
-    id: number;
-    keywords: string[];
-    hasArtist: boolean;
-    inEntertainment: boolean;
-    highlights: { id: number; keywords: string[] }[];
 };
 
 /** The groups whose keywords a video or one of its highlights is offered (ADR 0036). */
@@ -60,7 +58,7 @@ function offeredGroups(item: 'video' | 'highlight', video: TaggedVideo): Keyword
         groups.push('entertainment-highlights');
     }
     // The keywords are about people. A video that belongs to nothing yet gets them, too.
-    if (video.hasArtist || !video.inEntertainment) {
+    if (video.artistId !== null || !video.inEntertainment) {
         groups.push('artists');
     }
     return groups;
@@ -80,7 +78,7 @@ function countingGroups(keywordGroups: KeywordGroup[], offered: KeywordGroup[]):
 
 /** Finds what uses a keyword, in total and for each of its groups (ADR 0047). */
 export function findKeywordUsage(keyword: { name: string; groups: KeywordGroup[] }, videos: TaggedVideo[]): KeywordUsage {
-    const usage = keyword.groups.map((group) => ({ group, videoIds: new Set<number>(), highlightIds: [] as number[] }));
+    const usage = keyword.groups.map((group) => ({ group, videos: new Set<TaggedVideo>(), highlightIds: [] as number[] }));
     let videoCount = 0;
     let highlightCount = 0;
 
@@ -97,10 +95,10 @@ export function findKeywordUsage(keyword: { name: string; groups: KeywordGroup[]
         const highlightGroups = countingGroups(keyword.groups, offeredGroups('highlight', video));
         for (const entry of usage) {
             if (isOnVideo && videoGroups.includes(entry.group)) {
-                entry.videoIds.add(video.id);
+                entry.videos.add(video);
             }
             if (highlights.length > 0 && highlightGroups.includes(entry.group)) {
-                entry.videoIds.add(video.id);
+                entry.videos.add(video);
                 entry.highlightIds.push(...highlights.map((highlight) => highlight.id));
             }
         }
@@ -109,7 +107,12 @@ export function findKeywordUsage(keyword: { name: string; groups: KeywordGroup[]
     return {
         videoCount,
         highlightCount,
-        usage: usage.map((entry) => ({ ...entry, videoIds: [...entry.videoIds] })),
+        usage: usage.map(({ group, videos: usedVideos, highlightIds }) => ({
+            group,
+            videoIds: [...usedVideos].map((video) => video.id),
+            highlightIds,
+            rating: keywordRating([...usedVideos].filter((video) => isSeen(video.status))),
+        })),
     };
 }
 

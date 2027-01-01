@@ -3,12 +3,13 @@ import { createEntertainmentChannel, deleteEntertainmentChannel, fetchEntertainm
 import { queryKeys } from "@/hooks/query-keys";
 
 // The videos name their channel of Entertainment, and it decides whether a tag is used as a topic
-// or a keyword. Only saved channels can be subscribed to.
+// or a keyword, also in the keywords of an artist (ADR 0055). Only saved channels can be subscribed to.
 function invalidateChannelsAndTheirUse(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
         queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
         queryClient.invalidateQueries({ queryKey: queryKeys.subscriptions }),
         queryClient.invalidateQueries({ queryKey: queryKeys.newVideos }),
     ]);

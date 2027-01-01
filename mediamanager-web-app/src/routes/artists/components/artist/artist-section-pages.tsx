@@ -6,7 +6,6 @@ import { MemberFilters } from "../members/member-filters";
 import { useOnlyFormerParam } from "../members/member-filter-params";
 import { MemberList } from "../members/member-list";
 import { RelatedArtists } from "../related/related-artists";
-import { getRelatedArtists } from "../related/related-artists-data";
 import { AddYouTubeChannelDialog } from "../youtube-channel/add-channel-dialog";
 import { ChannelList } from "../youtube-channel/channel-list";
 import { artistBreadcrumbParents } from "./artist-breadcrumb";
@@ -63,7 +62,7 @@ export function ArtistRelatedPage() {
     const { data: allArtists = [] } = useArtists();
 
     // The artist page only shows this tile when there are related artists, so an old link leads back there.
-    if (getRelatedArtists(artist, allArtists).length === 0) {
+    if (artist.relatedArtists.length === 0) {
         return <Navigate to={artistPath(artist.name)} replace />;
     }
 

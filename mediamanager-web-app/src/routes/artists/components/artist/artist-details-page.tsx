@@ -75,6 +75,7 @@ export function ArtistDetailsPage() {
             <VideoInsights
                 name={artist.name}
                 artistName={artist.name}
+                keywords={artist.keywords}
                 videos={watchedVideos}
                 isPending={isPending}
                 searchPath={(keyword) => artistSearchPath(artist.name, "videos", keyword)}

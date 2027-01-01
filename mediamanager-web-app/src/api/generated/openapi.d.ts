@@ -838,6 +838,8 @@ export interface components {
         };
         /** @description The videos and highlights that use a keyword as this group. An item that is offered none of the keyword's groups any more counts for all of them. */
         KeywordGroupUsage: {
+            /** @description Average rating of the seen videos, rounded to one decimal; null if fewer than 3 are rated. */
+            rating: number | null;
             group: components["schemas"]["KeywordGroup"];
             /** @description Videos with the keyword on the video or on one of its highlights. */
             videoIds: number[];
@@ -982,8 +984,24 @@ export interface components {
             videoRating: number | null;
             /** @description Average rating of all songs of the artist's listened albums (each song counts the same), rounded to one decimal; null if none is rated. */
             musicRating: number | null;
+            /** @description Keywords of the artist's watched videos, most frequent first (ADR 0055). Without the topics and moments of Entertainment. */
+            keywords: components["schemas"]["ArtistKeyword"][];
+            /** @description Artists that share at least one member, oldest debut first, unknown dates last (ADR 0055). */
+            relatedArtists: components["schemas"]["RelatedArtist"][];
             members: components["schemas"]["MemberWithGroups"][];
             youtubeChannels: components["schemas"]["YouTubeChannel"][];
+        };
+        ArtistKeyword: {
+            name: string;
+            /** @description Videos with the keyword on the video or on one of its highlights. */
+            videoCount: number;
+            /** @description Average rating of these videos, rounded to one decimal; null if fewer than 3 are rated. */
+            rating: number | null;
+        };
+        RelatedArtist: {
+            artistId: number;
+            /** @description Names of this artist's members who are also in the related artist. */
+            sharedMemberNames: string[];
         };
         ArtistList: {
             artists: components["schemas"]["ArtistWithMembers"][];
@@ -1027,8 +1045,18 @@ export interface components {
             updatedAt: string;
         };
         MemberWithGroups: components["schemas"]["Member"] & {
+            /** @description Videos the member is in, tagged on the video or on one of its highlights, whatever their status and artist (ADR 0055). */
+            videoCount: number;
+            /** @description Highlights the member is in. */
+            highlightCount: number;
+            /** @description Keywords of the member's videos, most frequent first. Of the highlights only those the member is in count (ADR 0055). */
+            keywords: components["schemas"]["MemberKeyword"][];
             /** @description Other artists of the same idol, e.g. IVE for Wonyoung of IZ*ONE. */
             otherGroups: components["schemas"]["OtherGroup"][];
+        };
+        MemberKeyword: {
+            name: string;
+            videoCount: number;
         };
         OtherGroup: {
             artistId: number;

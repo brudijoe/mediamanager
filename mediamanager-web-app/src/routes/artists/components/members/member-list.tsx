@@ -4,11 +4,9 @@ import { EmptyState } from "@/components/common/empty-state";
 import { MetaLine } from "@/components/common/meta-line";
 import { ProfilePicture } from "@/components/common/profile-picture";
 import { SectionCard, SectionCardGrid } from "@/components/common/section-card";
-import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
 import { memberPath } from "@/lib/slug";
 import { memberChannelsOf } from "./member-channels";
-import { countMemberVideosAndHighlights } from "./member-counts";
 import { OtherGroups } from "./other-groups";
 
 type MemberListProps = {
@@ -19,8 +17,6 @@ type MemberListProps = {
 
 /** The artist's members: one card per member with picture, name and counts. */
 export function MemberList({ artist, showFormer }: MemberListProps) {
-    const { data: videos = [] } = useVideos();
-
     const members = artist.members.filter((member) => {
         const isFormer = member.status === "former";
         return isFormer === showFormer;
@@ -37,10 +33,9 @@ export function MemberList({ artist, showFormer }: MemberListProps) {
     return (
         <SectionCardGrid label={`${artist.name} members`}>
             {members.map((member) => {
-                const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, member.id);
                 const counts = [
-                    countLabel(videoCount, "video", "videos"),
-                    countLabel(highlightCount, "highlight", "highlights"),
+                    countLabel(member.videoCount, "video", "videos"),
+                    countLabel(member.highlightCount, "highlight", "highlights"),
                 ];
                 // Most members run no channel, so "0 channels" would only be noise.
                 const channelCount = memberChannelsOf(artist, member.id).length;

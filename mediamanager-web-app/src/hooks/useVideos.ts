@@ -14,20 +14,21 @@ import {
     updateVideoDetails,
 } from "@/api/videos";
 
-// Artists and channels of Entertainment carry the average rating of their videos (ADR 0041), artists also their number (ADR 0049).
-function invalidateVideosKeywordsAndRatings(queryClient: QueryClient) {
+// Channels of Entertainment carry the average rating of their videos (ADR 0041).
+function invalidateVideosAndEverythingCounted(queryClient: QueryClient) {
     return Promise.all([
-        invalidateVideosAndKeywords(queryClient),
-        queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
+        invalidateVideosKeywordsAndArtists(queryClient),
         queryClient.invalidateQueries({ queryKey: queryKeys.entertainmentChannels }),
     ]);
 }
 
-// Saving or deleting videos and highlights changes how often keywords are used.
-function invalidateVideosAndKeywords(queryClient: QueryClient) {
+// Saving or deleting videos and highlights changes how often keywords are used, and the counts
+// of artists and members (ADR 0055).
+function invalidateVideosKeywordsAndArtists(queryClient: QueryClient) {
     return Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
         queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
     ]);
 }
 
@@ -67,7 +68,7 @@ export function useDeleteVideo() {
     return useMutation({
         mutationFn: deleteVideo,
         onSuccess: () => Promise.all([
-            invalidateVideosKeywordsAndRatings(queryClient),
+            invalidateVideosAndEverythingCounted(queryClient),
             // One of the last 30 days is new again.
             invalidateNewAndHiddenVideos(queryClient),
         ]),
@@ -88,7 +89,7 @@ export function useUpdateVideoDetails() {
 
     return useMutation({
         mutationFn: updateVideoDetails,
-        onSuccess: () => invalidateVideosKeywordsAndRatings(queryClient),
+        onSuccess: () => invalidateVideosAndEverythingCounted(queryClient),
     });
 }
 
@@ -138,7 +139,7 @@ export function useSaveVideoHighlight() {
 
     return useMutation({
         mutationFn: saveVideoHighlight,
-        onSuccess: () => invalidateVideosAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosKeywordsAndArtists(queryClient),
     });
 }
 
@@ -147,7 +148,7 @@ export function useDeleteVideoHighlight() {
 
     return useMutation({
         mutationFn: deleteVideoHighlight,
-        onSuccess: () => invalidateVideosAndKeywords(queryClient),
+        onSuccess: () => invalidateVideosKeywordsAndArtists(queryClient),
     });
 }
 

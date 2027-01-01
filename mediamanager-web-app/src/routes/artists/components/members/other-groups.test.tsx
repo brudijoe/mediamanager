@@ -2,11 +2,7 @@ import { render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import type { MemberWithGroupsDto, OtherGroupDto } from "@/api/artists";
-import { testVideo } from "@/testing/video-fixtures";
-import { makeArtist } from "@/testing/msw/artists";
-import { createVideoBackend } from "@/testing/msw/videos";
-import { test } from "@/testing/msw/test";
-import { renderWithQueryClient } from "@/testing/render-with-query-client";
+import { makeArtist, makeMember } from "@/testing/msw/artists";
 import { MemberList } from "./member-list";
 import { OtherGroups } from "./other-groups";
 
@@ -21,21 +17,7 @@ function group(artistName: string, overrides: Partial<OtherGroupDto> = {}): Othe
 }
 
 function member(id: number, name: string, otherGroups: OtherGroupDto[]): MemberWithGroupsDto {
-    return {
-        id,
-        artistId: 1,
-        idolId: null,
-        name,
-        status: "active",
-        aliases: [],
-        imageSourceUrl: null,
-        imageFile: null,
-        imageFocusX: 50,
-        imageFocusY: 25,
-        otherGroups,
-        createdAt: "2026-01-01T00:00:00.000Z",
-        updatedAt: "2026-01-01T00:00:00.000Z",
-    };
+    return makeMember({ id, artistId: 1, name, otherGroups });
 }
 
 describe("OtherGroups", () => {
@@ -63,10 +45,7 @@ describe("OtherGroups", () => {
 });
 
 describe("MemberList", () => {
-    test("shows the other groups on the member card", async ({ worker }) => {
-        // The cards count the videos of each member.
-        const video = { ...testVideo, members: [{ id: 10, name: "Wonyoung", status: "active" as const, aliases: [], artistName: "IZ*ONE" }] };
-        worker.use(...createVideoBackend([video]).handlers);
+    it("shows the other groups on the member card", () => {
         const artist = makeArtist({
             id: 1,
             name: "IZ*ONE",
@@ -76,15 +55,13 @@ describe("MemberList", () => {
             ],
         });
 
-        renderWithQueryClient(
+        render(
             <MemoryRouter>
                 <MemberList artist={artist} showFormer={false} />
             </MemoryRouter>,
         );
 
         const wonyoungCard = screen.getByRole("link", { name: "Open Wonyoung" });
-        // Wait for the videos, so the card shows its final content.
-        expect(await within(wonyoungCard).findByText("1 video")).toBeInTheDocument();
         expect(within(wonyoungCard).getByRole("list", { name: "Other groups" })).toHaveTextContent("IVE");
         const hitomiCard = screen.getByRole("link", { name: "Open Hitomi" });
         expect(within(hitomiCard).queryByRole("list", { name: "Other groups" })).not.toBeInTheDocument();

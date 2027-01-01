@@ -36,7 +36,7 @@ export function useDeleteKeyword() {
     });
 }
 
-// A rename also changes the keywords of videos and highlights, so videos are reloaded too.
+// A rename also changes the keywords of videos and highlights, and the artists carry theirs (ADR 0055).
 export function useUpdateKeyword() {
     const queryClient = useQueryClient();
     return useMutation({
@@ -44,6 +44,7 @@ export function useUpdateKeyword() {
         onSuccess: () => Promise.all([
             queryClient.invalidateQueries({ queryKey: queryKeys.keywords }),
             queryClient.invalidateQueries({ queryKey: queryKeys.videos }),
+            queryClient.invalidateQueries({ queryKey: queryKeys.artists }),
         ]),
     });
 }

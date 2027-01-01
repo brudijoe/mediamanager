@@ -8,7 +8,6 @@ import { testKeywords } from "@/testing/keyword-fixtures";
 import { testVideo as video } from "@/testing/video-fixtures";
 import { artistsHandler, makeArtist, makeChannel, makeMember } from "@/testing/msw/artists";
 import { createKeywordBackend } from "@/testing/msw/keywords";
-import { createVideoBackend } from "@/testing/msw/videos";
 import { test } from "@/testing/msw/test";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 import { pickDate } from "@/testing/pick-date";
@@ -41,18 +40,9 @@ async function openPositionDialog(user: ReturnType<typeof userEvent.setup>) {
     return screen.getByRole("dialog", { name: "Save watch position" });
 }
 
-function videoMember(id: number) {
-    return { id, name: `Member ${id}`, status: "active" as const, aliases: [], artistName: "tripleS" };
-}
-
-// What the details dialog loads besides the card's own video. It counts how
-// often members appear: SooMin is in no video, Member 3 in two.
+// What the details dialog loads. The members with the most videos come first in it.
 test.beforeEach(({ worker }) => {
     worker.use(
-        ...createVideoBackend([
-            { ...video, id: 101, members: [videoMember(3)] },
-            { ...video, id: 102, members: [videoMember(3), videoMember(5)] },
-        ]).handlers,
         ...createKeywordBackend(testKeywords).handlers,
         artistsHandler([
             makeArtist({
@@ -61,9 +51,9 @@ test.beforeEach(({ worker }) => {
                 members: [
                     makeMember({ id: 1, artistId: 1, name: "SooMin", aliases: ["Soomin"] }),
                     makeMember({ id: 2, artistId: 1, name: "Member 2" }),
-                    makeMember({ id: 3, artistId: 1, name: "Member 3" }),
+                    makeMember({ id: 3, artistId: 1, name: "Member 3", videoCount: 2 }),
                     makeMember({ id: 4, artistId: 1, name: "Member 4" }),
-                    makeMember({ id: 5, artistId: 1, name: "Member 5" }),
+                    makeMember({ id: 5, artistId: 1, name: "Member 5", videoCount: 1 }),
                 ],
             }),
             makeArtist({
@@ -110,13 +100,13 @@ async function chooseOption(user: ReturnType<typeof userEvent.setup>, label: str
 
 /**
  * Opens the details dialog with "Watched" and waits until it has loaded the
- * artists, keywords, and all videos (for the member order). Checks before
+ * artists and keywords. Checks before
  * that would see a half-empty dialog, and "not shown" would always pass.
  */
 async function chooseWatched(user: ReturnType<typeof userEvent.setup>) {
     await chooseOption(user, "Change status", "Watched");
     await waitFor(() => {
-        for (const key of [queryKeys.artists, queryKeys.keywords, queryKeys.videos]) {
+        for (const key of [queryKeys.artists, queryKeys.keywords]) {
             expect(queryClient.getQueryData(key)).toBeDefined();
         }
     });

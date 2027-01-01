@@ -2,31 +2,15 @@ import type { MemberWithGroupsDto } from "@/api/artists";
 import type { VideoDto } from "@/types/types";
 import { memberHighlightsOf } from "../highlights/highlight-with-video";
 
-export type MemberCounts = {
-    videoCount: number;
-    highlightCount: number;
-};
-
 /**
  * The videos a member is in, whatever their status and artist: tagged on the video or on one of
- * its highlights. The counts and the member's videos page use it, so both show the same videos.
+ * its highlights. Only for lists of these videos: their number comes from the backend, by the same rule (ADR 0055).
  */
 export function memberVideosOf(videos: VideoDto[], memberId: number): VideoDto[] {
     return videos.filter((video) => {
         const taggedOnVideo = video.members.some((member) => member.id === memberId);
         return taggedOnVideo || memberHighlightsOf([video], memberId).length > 0;
     });
-}
-
-/**
- * Counts the videos and highlights of one member.
- * Used by the member list and the member page, so both show the same numbers.
- */
-export function countMemberVideosAndHighlights(videos: VideoDto[], memberId: number): MemberCounts {
-    return {
-        videoCount: memberVideosOf(videos, memberId).length,
-        highlightCount: memberHighlightsOf(videos, memberId).length,
-    };
 }
 
 /**

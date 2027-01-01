@@ -84,14 +84,8 @@ describe("TagGroupPage", () => {
         expect(within(rows[1]).getByRole("cell", { name: "2" })).toBeInTheDocument();
     });
 
-    test("shows the average rating of the seen videos with a keyword, from 3 rated ones", async ({ worker }) => {
-        const ratedVideos = [
-            ...videosWith("funny", 3, 0, { status: "watched", rating: 9 }),
-            // Not seen yet, so it does not count.
-            ...videosWith("funny", 1, 0, { status: "to-watch", rating: 6 }),
-            ...videosWith("dramatic", 2, 0, { status: "watched", rating: 9 }),
-        ];
-        renderPage(worker, keywordsUsedBy(ratedVideos), "/tags/keywords", ratedVideos);
+    test("shows the average rating of a keyword, and none with too few rated videos", async ({ worker }) => {
+        renderPage(worker, [makeKeyword({ id: 1, name: "dramatic", videos }), makeKeyword({ id: 2, name: "funny", videos, rating: 9 })]);
 
         const table = await screen.findByRole("table", { name: "Keywords" });
         const [funny, dramatic] = [...table.querySelectorAll<HTMLElement>("tbody tr")];

@@ -23,7 +23,7 @@ export function VideoMemberGroup({
     artist,
     showHeader,
     memberIds,
-    videoCountByMemberId,
+    mostUsedFirst = false,
     onMemberIdsChange,
     onRemove,
     action,
@@ -31,8 +31,8 @@ export function VideoMemberGroup({
     artist: ArtistWithMembersDto;
     showHeader: boolean;
     memberIds: number[];
-    /** Members in the most videos come first, so the usual ones are quick to tick. */
-    videoCountByMemberId: Map<number, number>;
+    /** Members in the most videos come first, so the usual ones are quick to tick. Default: the artist's order. */
+    mostUsedFirst?: boolean;
     onMemberIdsChange: (memberIds: number[]) => void;
     onRemove?: () => void;
     /** Shown right of "Select all members", e.g. the extension's collaboration checkbox. */
@@ -40,7 +40,10 @@ export function VideoMemberGroup({
 }) {
     const selectAllId = useId();
     // Sorting is only for display; "select all" keeps the artist's own member order.
-    const members = sortMembersByVideoCount(artist.members, videoCountByMemberId);
+    let members = artist.members;
+    if (mostUsedFirst) {
+        members = sortMembersByVideoCount(artist.members);
+    }
     const artistMemberIds = artist.members.map((member) => member.id);
     const selectedCount = artistMemberIds.filter((id) => memberIds.includes(id)).length;
     const allSelected = artistMemberIds.length > 0 && selectedCount === artistMemberIds.length;

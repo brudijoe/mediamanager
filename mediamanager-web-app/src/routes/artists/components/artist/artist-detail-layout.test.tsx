@@ -220,9 +220,10 @@ describe("ArtistDetailLayout", () => {
         expect(detailValue("Status")).toHaveTextContent("Active");
     });
 
-    test("counts the artist's keywords once per watched video and lists the rewatched videos", async ({ worker }) => {
+    test("shows the artist's keywords with their number of videos and lists the rewatched videos", async ({ worker }) => {
         const rewatch = (id: number) => ({ id, watchedAt: "2026-12-24T12:00:00.000Z" });
         startBackend(worker, {
+            artists: [{ ...tripleS, keywords: [{ name: "funny", videoCount: 2, rating: null }, { name: "bickering", videoCount: 1, rating: null }] }],
             videos: [
                 video({ id: 1, description: "Once again", rating: 10, keywords: ["funny"], rewatches: [rewatch(1)] }),
                 video({
@@ -231,13 +232,7 @@ describe("ArtistDetailLayout", () => {
                     rating: 7,
                     keywords: ["funny"],
                     rewatches: [rewatch(2), rewatch(3)],
-                    highlights: [
-                        highlight({ id: 10, description: null, keywords: ["funny", "bickering"] }),
-                        highlight({ id: 11, description: null, keywords: ["funny"] }),
-                    ],
                 }),
-                // The videos page does not list it, so it does not count either.
-                video({ id: 3, status: "watching", rating: 6, keywords: ["funny"] }),
             ],
         });
         const { user } = await renderRoute("/artists/triples/details");
@@ -255,14 +250,9 @@ describe("ArtistDetailLayout", () => {
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/videos");
     });
 
-    test("shows the average rating beside a keyword with at least 3 rated videos", async ({ worker }) => {
+    test("shows the average rating beside a keyword, none with too few rated videos", async ({ worker }) => {
         startBackend(worker, {
-            videos: [
-                video({ id: 1, rating: 10, keywords: ["funny", "cute"] }),
-                video({ id: 2, rating: 8, keywords: ["funny", "cute"] }),
-                video({ id: 3, rating: 6, keywords: ["funny"] }),
-                video({ id: 4, rating: 6 }),
-            ],
+            artists: [{ ...tripleS, keywords: [{ name: "funny", videoCount: 3, rating: 8 }, { name: "cute", videoCount: 2, rating: null }] }],
         });
         await renderRoute("/artists/triples/details");
 
@@ -281,25 +271,12 @@ describe("ArtistDetailLayout", () => {
         expect(screen.queryByLabelText(/^Video rating/)).not.toBeInTheDocument();
     });
 
-    test("counts only the keywords of a member's own highlights", async ({ worker }) => {
-        const yeonJi = member({ id: 22, name: "YeonJi" });
-        const other = member({ id: 23, name: "Other" });
-        startBackend(worker, {
-            artists: [{ ...tripleS, members: [yeonJi, other] }],
-            videos: [video({
-                keywords: ["funny"],
-                members: [onVideo(yeonJi), onVideo(other)],
-                highlights: [
-                    highlight({ id: 10, description: null, keywords: ["bickering"], members: [onVideo(yeonJi)] }),
-                    highlight({ id: 11, description: null, keywords: ["crying"], members: [onVideo(other)] }),
-                ],
-            })],
-        });
+    test("shows the keywords of a member, which search the member's videos", async ({ worker }) => {
+        const yeonJi = member({ id: 22, name: "YeonJi", keywords: [{ name: "funny", videoCount: 1 }] });
+        startBackend(worker, { artists: [{ ...tripleS, members: [yeonJi] }] });
         await renderRoute("/artists/triples/members/yeonji/details");
 
         expect(await screen.findByRole("link", { name: "funny 1" })).toHaveAttribute("href", "/artists/triples/members/yeonji/videos?q=funny");
-        expect(screen.getByRole("link", { name: "bickering 1" })).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: /crying/ })).not.toBeInTheDocument();
         // Nothing was watched again.
         expect(screen.queryByRole("heading", { name: /Rewatched/ })).not.toBeInTheDocument();
     });
@@ -821,7 +798,7 @@ describe("ArtistDetailLayout", () => {
         });
         startBackend(worker, {
             artists: [
-                { ...tripleS, members: [heeJin] },
+                { ...tripleS, members: [heeJin], relatedArtists: [{ artistId: 2, sharedMemberNames: ["HeeJin"] }] },
                 makeArtist({ id: 2, name: "ARTMS" }),
             ],
         });
@@ -833,18 +810,9 @@ describe("ArtistDetailLayout", () => {
     });
 
     test("shows active members with their counts and only former ones when the filter is on", async ({ worker }) => {
-        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        const chaeWon = member({ id: 22, name: "ChaeWon", videoCount: 1, highlightCount: 2 });
         const former = member({ id: 23, name: "Former One", status: "former" });
-        startBackend(worker, {
-            artists: [{ ...tripleS, members: [chaeWon, former] }],
-            videos: [video({
-                members: [onVideo(chaeWon)],
-                highlights: [
-                    highlight({ id: 10, description: "First", members: [onVideo(chaeWon)] }),
-                    highlight({ id: 11, description: "Second", members: [onVideo(chaeWon)] }),
-                ],
-            })],
-        });
+        startBackend(worker, { artists: [{ ...tripleS, members: [chaeWon, former] }] });
         const { user } = await renderRoute("/artists/triples/members");
 
         const chaeWonVideo = screen.getByRole("link", { name: "Open ChaeWon" });
@@ -864,7 +832,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     test("counts a member's highlights on a card that opens them, with a breadcrumb back to the member", async ({ worker }) => {
-        const yeonJi = member({ id: 22, name: "YeonJi" });
+        const yeonJi = member({ id: 22, name: "YeonJi", videoCount: 1, highlightCount: 1 });
         const other = member({ id: 23, name: "Other" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [yeonJi, other] }],
@@ -893,7 +861,7 @@ describe("ArtistDetailLayout", () => {
         const breadcrumb = screen.getByRole("navigation", { name: "breadcrumb" });
         expect(within(breadcrumb).getByRole("link", { name: "YeonJi" })).toHaveAttribute("href", "/artists/triples/members/yeonji");
         expect(screen.getByRole("button", { name: "Filters" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: "2026 highlights (1)" })).toHaveAttribute("href", "/artists/triples/members/yeonji/highlights/2026");
+        expect(await screen.findByRole("link", { name: "2026 highlights (1)" })).toHaveAttribute("href", "/artists/triples/members/yeonji/highlights/2026");
 
         await user.click(screen.getByRole("button", { name: "All highlights (1)" }));
         const list = screen.getByRole("list", { name: "All YeonJi highlights" });
@@ -933,7 +901,7 @@ describe("ArtistDetailLayout", () => {
     });
 
     test("opens a member's videos from their card, as many as the members page counts", async ({ worker }) => {
-        const chaeWon = member({ id: 22, name: "ChaeWon" });
+        const chaeWon = member({ id: 22, name: "ChaeWon", videoCount: 2, highlightCount: 1 });
         const other = member({ id: 23, name: "Other" });
         startBackend(worker, {
             artists: [{ ...tripleS, members: [chaeWon, other] }],
@@ -959,7 +927,7 @@ describe("ArtistDetailLayout", () => {
 
         expect(await screen.findByRole("heading", { level: 1, name: "ChaeWon videos" })).toBeInTheDocument();
         expect(screen.getByTestId("current-path").textContent).toBe("/artists/triples/members/chaewon/videos");
-        expect(screen.getByRole("link", { name: "2026 videos (2)" })).toHaveAttribute("href", "/artists/triples/members/chaewon/videos/2026");
+        expect(await screen.findByRole("link", { name: "2026 videos (2)" })).toHaveAttribute("href", "/artists/triples/members/chaewon/videos/2026");
 
         const allVideos = screen.getByRole("button", { name: "All videos (2)" });
         expect(allVideos).toHaveTextContent("2 videos · 1 highlight");

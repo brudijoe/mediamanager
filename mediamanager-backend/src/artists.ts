@@ -7,8 +7,8 @@ import {
     albumsTable,
     artistsTable,
     idolsTable,
+    keywordsTable,
     membersTable,
-    videosTable,
     youtubeChannelMembersTable,
     youtubeChannelsTable,
 } from './db/schema.js';
@@ -20,7 +20,10 @@ import { channelIdFromUrl, fetchYouTubeDataApiChannelId, fetchYouTubeDataApiChan
 import { fetchDiscography, type YouTubeMusicRelease } from './lib/youtube-music.js';
 import { MAX_URL_LENGTH, databaseId, dateOnly, idParams, jsonBody } from './lib/validation.js';
 import { youtubeRateLimit } from './lib/rate-limit.js';
+import { findRelatedArtists } from './lib/related-artists.js';
 import { deleteUnusedSubscriptions } from './lib/subscriptions.js';
+import { loadTaggedVideos } from './lib/tagged-videos.js';
+import { countKeywords, findMemberInsights } from './lib/video-insights.js';
 import { ImageDownloadError, downloadAndStoreImage, removeImage } from './lib/images.js';
 
 const app = new Hono();
@@ -335,15 +338,13 @@ function countOfArtist(items: Array<{ artistId: number | null }>, artistId: numb
 }
 
 app.get('/', async (context) => {
-    const [artists, members, youtubeChannels, channelMembers, watchedVideos, listenedAlbums, songRatings] = await Promise.all([
+    const [artists, members, youtubeChannels, channelMembers, videos, keywords, listenedAlbums, songRatings] = await Promise.all([
         db.select().from(artistsTable).orderBy(asc(artistsTable.name)),
         db.select().from(membersTable).orderBy(asc(membersTable.name)),
         db.select().from(youtubeChannelsTable).orderBy(asc(youtubeChannelsTable.name)),
         db.select().from(youtubeChannelMembersTable).orderBy(asc(youtubeChannelMembersTable.memberId)),
-        // Only what is in the artist's collection counts, like in the app's lists (ADR 0041, 0049).
-        db.select({ artistId: videosTable.artistId, rating: videosTable.rating })
-            .from(videosTable)
-            .where(eq(videosTable.status, 'watched')),
+        loadTaggedVideos(),
+        db.select({ name: keywordsTable.name, groups: keywordsTable.groups }).from(keywordsTable),
         db.select({ artistId: albumsTable.artistId }).from(albumsTable).where(eq(albumsTable.status, 'listened')),
         // Songs, not albums: every song counts the same, so a single does not weigh as much as a whole album.
         db.select({ artistId: albumsTable.artistId, rating: albumTracksTable.rating })
@@ -351,30 +352,39 @@ app.get('/', async (context) => {
             .innerJoin(albumsTable, eq(albumTracksTable.albumId, albumsTable.id))
             .where(and(eq(albumsTable.status, 'listened'), isNotNull(albumTracksTable.rating))),
     ]);
+    // Only what is in the artist's collection counts, like in the app's lists (ADR 0041, 0049).
+    const watchedVideos = videos.filter((video) => video.status === 'watched');
+
     return context.json({
-        artists: artists.map((artist) => ({
-            ...artist,
-            videoCount: countOfArtist(watchedVideos, artist.id),
-            releaseCount: countOfArtist(listenedAlbums, artist.id),
-            videoRating: ratingOfArtist(watchedVideos, artist.id),
-            musicRating: ratingOfArtist(songRatings, artist.id),
-            contractEnd: estimateContractEnd(artist),
-            imageFile: artistImageFile(youtubeChannels.filter((channel) => channel.artistId === artist.id)),
-            members: members
+        artists: artists.map((artist) => {
+            const artistMembers = members
                 .filter((member) => member.artistId === artist.id)
                 .map((member) => ({
                     ...member,
                     otherGroups: findOtherGroups(member, members, artists),
-                })),
-            youtubeChannels: youtubeChannels
-                .filter((channel) => channel.artistId === artist.id)
-                .map((channel) => ({
-                    ...channel,
-                    memberIds: channelMembers
-                        .filter((channelMember) => channelMember.channelId === channel.id)
-                        .map((channelMember) => channelMember.memberId),
-                })),
-        })),
+                    ...findMemberInsights(member.id, videos, keywords),
+                }));
+            return {
+                ...artist,
+                videoCount: countOfArtist(watchedVideos, artist.id),
+                releaseCount: countOfArtist(listenedAlbums, artist.id),
+                videoRating: ratingOfArtist(watchedVideos, artist.id),
+                musicRating: ratingOfArtist(songRatings, artist.id),
+                keywords: countKeywords(watchedVideos.filter((video) => video.artistId === artist.id), keywords),
+                contractEnd: estimateContractEnd(artist),
+                imageFile: artistImageFile(youtubeChannels.filter((channel) => channel.artistId === artist.id)),
+                members: artistMembers,
+                relatedArtists: findRelatedArtists(artistMembers, artists),
+                youtubeChannels: youtubeChannels
+                    .filter((channel) => channel.artistId === artist.id)
+                    .map((channel) => ({
+                        ...channel,
+                        memberIds: channelMembers
+                            .filter((channelMember) => channelMember.channelId === channel.id)
+                            .map((channelMember) => channelMember.memberId),
+                    })),
+            };
+        }),
     });
 });
 

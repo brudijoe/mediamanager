@@ -29,7 +29,7 @@ export function createKeywordBackend(initialKeywords: KeywordDto[]) {
                 }
                 // A new group starts unused, the others keep their use.
                 const usage = groups.map((group) => (
-                    keyword.usage.find((item) => item.group === group) ?? { group, videoIds: [], highlightIds: [] }
+                    keyword.usage.find((item) => item.group === group) ?? { group, videoIds: [], highlightIds: [], rating: null }
                 ));
                 return { ...keyword, name, groups, usage };
             });

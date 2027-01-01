@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { averageRating } from './average-rating.js';
+import { averageRating, keywordRating } from './average-rating.js';
 
 const rated = (ratings: Array<number | null>) => ratings.map((rating) => ({ rating }));
 
@@ -20,5 +20,12 @@ describe('averageRating', () => {
         assert.equal(averageRating(rated([7, 7, 8, 7, 8])), 7.4);
         // 11 × 7 + 9 × 8 = 149 → 149 / 20 = 7.45 → 7.5
         assert.equal(averageRating(rated([...Array(11).fill(7), ...Array(9).fill(8)])), 7.5);
+    });
+});
+
+describe('keywordRating', () => {
+    it('needs three rated videos', () => {
+        assert.equal(keywordRating(rated([10, 10, null])), null);
+        assert.equal(keywordRating(rated([10, 8, 7, null])), 8.3);
     });
 });

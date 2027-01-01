@@ -35,9 +35,6 @@ type YouTubeChannelFormDialogProps = {
     onSave: YouTubeChannelSave;
 }
 
-// The members keep the artist's order here: how many videos they are in says nothing about their channels.
-const NO_VIDEO_COUNTS = new Map<number, number>();
-
 /**
  * Dialog for creating or editing a YouTube channel link: its URL, its type and,
  * for a member channel, who runs it.
@@ -166,7 +163,6 @@ export function YouTubeChannelFormDialog({
                                         artist={artist}
                                         showHeader={false}
                                         memberIds={memberIds}
-                                        videoCountByMemberId={NO_VIDEO_COUNTS}
                                         onMemberIdsChange={setMemberIds}
                                     />
                                 )}

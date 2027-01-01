@@ -2,12 +2,10 @@ import { Navigate, useOutletContext, useSearchParams } from "react-router";
 import { Music, Network, Sparkles, Tv, Users, Video } from "lucide-react";
 import type { ArtistWithMembersDto } from "@/api/artists";
 import { ProfilePicture } from "@/components/common/profile-picture";
-import { useArtists } from "@/hooks/useArtists";
 import { useVideos } from "@/hooks/useVideos";
 import { countLabel } from "@/lib/count-label";
 import { artistPath, artistSections, type ArtistSection } from "@/lib/slug";
 import { artistHighlightsOf } from "../highlights/highlight-with-video";
-import { getRelatedArtists } from "../related/related-artists-data";
 import { artistSectionLabels } from "./artist-breadcrumb";
 import { countArtistDetails } from "./artist-facts";
 import { ArtistSectionHeader } from "./artist-section-header";
@@ -66,8 +64,6 @@ function useSectionMeta(artist: ArtistWithMembersDto) {
 export function ArtistDetailPage() {
     const artist = useOutletContext<ArtistWithMembersDto>();
     const [searchParams] = useSearchParams();
-    // Already cached by ArtistDetailLayout, so this does not load the artists again.
-    const { data: allArtists = [] } = useArtists();
     const meta = useSectionMeta(artist);
 
     // Old links opened a tab with ?tab=music; the section now has its own page. Filters stay.
@@ -80,7 +76,7 @@ export function ArtistDetailPage() {
     }
 
     // Most artists share no members with others, so the card only appears once it has content.
-    const relatedCount = getRelatedArtists(artist, allArtists).length;
+    const relatedCount = artist.relatedArtists.length;
 
     return (
         <div className="space-y-3">

@@ -25,11 +25,11 @@ const tripleS = makeArtist({
     // Long counts, so the cards are as full as they get.
     videoCount: 43,
     releaseCount: 12,
+    keywords: [{ name: "funny", videoCount: 43, rating: 8.3 }],
     youtubeChannels: [makeChannel({ id: 1 })],
     members: Array.from({ length: 24 }, (_, index) => makeMember({ id: index + 1, artistId: 1, name: `Member ${index + 1}`, status: index < 2 ? "former" : "active" })),
 });
 
-// The details page lists the keywords of these videos.
 const videos = Array.from({ length: 43 }, (_, index) => ({ ...testVideo, id: index + 1, artistId: 1, status: "watched" as const }));
 
 // Shares a member with ARTMS, so the page also shows the related card.
@@ -39,7 +39,7 @@ const heeJin = makeMember({
     name: "HeeJin",
     otherGroups: [{ artistId: 2, artistName: "ARTMS", memberName: "HeeJin", isPast: false }],
 });
-const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin] }, makeArtist({ id: 2, name: "ARTMS" })];
+const withRelated = [{ ...tripleS, members: [...tripleS.members, heeJin], relatedArtists: [{ artistId: 2, sharedMemberNames: ["HeeJin"] }] }, makeArtist({ id: 2, name: "ARTMS" })];
 
 async function renderArtistPage(worker: SetupWorker, width: number, artists = [tripleS], path = "/artists/triples") {
     worker.use(...createArtistBackend(artists).handlers, ...createVideoBackend(videos).handlers, ...createKeywordBackend([]).handlers);

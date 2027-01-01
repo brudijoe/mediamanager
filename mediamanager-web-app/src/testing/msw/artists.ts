@@ -20,6 +20,8 @@ export function makeArtist(overrides: Partial<ArtistWithMembersDto> = {}): Artis
         releaseCount: 0,
         videoRating: null,
         musicRating: null,
+        keywords: [],
+        relatedArtists: [],
         members: [],
         youtubeChannels: [],
         ...overrides,
@@ -59,6 +61,9 @@ export function makeMember(overrides: Partial<MemberDto> & Pick<MemberDto, "id" 
         createdAt: "2026-01-01T00:00:00.000Z",
         updatedAt: "2026-01-01T00:00:00.000Z",
         otherGroups: [],
+        videoCount: 0,
+        highlightCount: 0,
+        keywords: [],
         ...overrides,
     };
 }

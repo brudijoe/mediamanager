@@ -16,7 +16,7 @@ import { ArtistDetailLayout } from "../artist/artist-detail-layout";
 import { MemberDetailPage } from "./member-detail-page";
 import { MemberDetailsPage } from "./member-details-page";
 
-const chaeWon = makeMember({ id: 22, artistId: 1, name: "ChaeWon", aliases: ["Kim Chaewon"] });
+const chaeWon = makeMember({ id: 22, artistId: 1, name: "ChaeWon", aliases: ["Kim Chaewon"], videoCount: 1, highlightCount: 1, keywords: [{ name: "funny", videoCount: 1 }] });
 const tripleS = makeArtist({ id: 1, name: "tripleS", members: [chaeWon] });
 const onVideo = { id: 22, name: "ChaeWon", status: "active" as const, aliases: [], artistName: "tripleS" };
 const video = {
@@ -59,10 +59,9 @@ async function renderMemberPage(worker: SetupWorker, width: number, path = "/art
     );
 }
 
-/** The cards of the member page: name and picture, then the highlights, once their count is loaded. */
+/** The cards of the member page: name and picture, then the highlights. */
 async function findMemberCards() {
     const member = await screen.findByRole("link", { name: /^ChaeWon\s*4 details$/ });
-    // The count arrives with the videos, a moment after the member.
     const highlights = await screen.findByRole("link", { name: /^Highlights\s*1 highlight$/ });
     return { member: member.getBoundingClientRect(), highlights: highlights.getBoundingClientRect() };
 }

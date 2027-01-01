@@ -8,13 +8,14 @@ import type { VideoDto } from "@/types/types";
 import { memberParents } from "../artist/artist-breadcrumb";
 import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { VideosOfYear, VideosOverview } from "../videos/video-list-pages";
-import { countMemberVideosAndHighlights, memberVideosOf } from "./member-counts";
+import { memberHighlightsOf } from "../highlights/highlight-with-video";
+import { memberVideosOf } from "./member-counts";
 import { useRouteMember } from "./use-route-member";
 
-/** "13 videos · 3 highlights": only the member's own highlights, the same numbers as on the members page. */
+/** "13 videos · 3 highlights" of the videos the search and filters leave: only the member's own highlights, like on the members page. */
 function memberVideoMeta(videos: VideoDto[], memberId: number): string {
-    const { videoCount, highlightCount } = countMemberVideosAndHighlights(videos, memberId);
-    return `${countLabel(videoCount, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
+    const highlightCount = memberHighlightsOf(videos, memberId).length;
+    return `${countLabel(videos.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;
 }
 
 /** "/artists/:artist/members/:member/videos": the videos the member is in, like the artist's. */
