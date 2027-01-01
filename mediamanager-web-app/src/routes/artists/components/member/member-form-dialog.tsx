@@ -15,11 +15,10 @@ import {
     SelectTrigger,
     SelectValue,
 } from "@/components/ui/select";
-import { DEFAULT_IMAGE_FOCUS, type ImageFocus } from "@/lib/image-focus";
+import type { ImageFocus } from "@/lib/image-focus";
 import { PictureFocusPicker } from "./picture-focus-picker";
 
 type MemberSave = (
-    artistId: number,
     input: {
         name: string;
         status: "active" | "former";
@@ -32,40 +31,38 @@ type MemberSave = (
 ) => void;
 
 type MemberFormDialogProps = {
-    artistId: number;
-    member?: MemberDto;
+    member: MemberDto;
     isPending: boolean;
     error?: string;
     onSave: MemberSave;
-    /** Custom open button, e.g. the pencil icon on the member page. */
-    trigger?: ReactElement;
-}
+    /** The button that opens the dialog. */
+    trigger: ReactElement;
+};
 
 const MEMBER_STATUS_ITEMS = [
     { label: "Active member", value: "active" },
     { label: "Former member", value: "former" },
 ] as const;
 
-function savedFocus(member: MemberDto | undefined): ImageFocus {
-    if (!member) return DEFAULT_IMAGE_FOCUS;
+function savedFocus(member: MemberDto): ImageFocus {
     return { x: member.imageFocusX, y: member.imageFocusY };
 }
 
 /**
- * Dialog for creating or editing a band member.
- * Collects member name, aliases (for search), and membership status.
+ * Dialog for editing a member: name, aliases (for the search), picture and membership status.
+ * Members are imported, so the app adds none (ADR 0003).
  */
-export function MemberFormDialog({ artistId, member, isPending, error, onSave, trigger }: MemberFormDialogProps) {
+export function MemberFormDialog({ member, isPending, error, onSave, trigger }: MemberFormDialogProps) {
     const [open, setOpen] = useState(false);
-    const [name, setName] = useState(member?.name ?? "");
-    const [status, setStatus] = useState<"active" | "former">(member?.status ?? "active");
-    const [aliases, setAliases] = useState(member?.aliases.join(", ") ?? "");
-    const [imageSourceUrl, setImageSourceUrl] = useState(member?.imageSourceUrl ?? "");
+    const [name, setName] = useState(member.name);
+    const [status, setStatus] = useState<"active" | "former">(member.status);
+    const [aliases, setAliases] = useState(member.aliases.join(", "));
+    const [imageSourceUrl, setImageSourceUrl] = useState(member.imageSourceUrl ?? "");
     const [focus, setFocus] = useState<ImageFocus>(savedFocus(member));
 
     // The focus can only be chosen on the stored picture. A new link is downloaded on save,
     // and the backend starts it at the default focus.
-    const canChooseFocus = Boolean(member?.imageFile) && imageSourceUrl.trim() === member?.imageSourceUrl;
+    const canChooseFocus = Boolean(member.imageFile) && imageSourceUrl.trim() === member.imageSourceUrl;
 
     function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
         event.preventDefault();
@@ -73,7 +70,6 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
         if (!trimmedName) return;
 
         onSave(
-            artistId,
             {
                 name: trimmedName,
                 status,
@@ -89,31 +85,21 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
     function handleOpenChange(nextOpen: boolean) {
         // Fill the form on every open, so it shows the current member and not old, unsaved input.
         if (nextOpen) {
-            setName(member?.name ?? "");
-            setStatus(member?.status ?? "active");
-            setAliases(member?.aliases.join(", ") ?? "");
-            setImageSourceUrl(member?.imageSourceUrl ?? "");
+            setName(member.name);
+            setStatus(member.status);
+            setAliases(member.aliases.join(", "));
+            setImageSourceUrl(member.imageSourceUrl ?? "");
             setFocus(savedFocus(member));
         }
         setOpen(nextOpen);
     }
 
-    // The button names what happens, so it differs between adding and editing.
-    const submitLabel = member ? "Save member" : "Add member";
-    const pendingLabel = member ? "Saving…" : "Adding…";
-
-    const defaultTrigger = (
-        <Button type="button" variant={member ? "ghost" : "outline"} size="sm">
-            {member ? "Edit" : "Add member"}
-        </Button>
-    );
-
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
-            <DialogTrigger render={trigger ?? defaultTrigger} />
+            <DialogTrigger render={trigger} />
             {/* Scrolls, because the picture focus makes the form taller than a phone screen. */}
             <ScrollableDialogContent
-                title={member ? `Edit ${member.name}` : "Add a member"}
+                title={`Edit ${member.name}`}
                 description="Add the member name and searchable spellings such as Korean or romanized names."
                 onSubmit={handleSubmit}
                 fitContent
@@ -121,7 +107,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                     <>
                         <DialogClose render={<Button type="button" variant="outline">Cancel</Button>} />
                         <Button type="submit" disabled={isPending || !name.trim()}>
-                            <PendingLabel pending={isPending} label={submitLabel} pendingLabel={pendingLabel} />
+                            <PendingLabel pending={isPending} label="Save member" pendingLabel="Saving…" />
                         </Button>
                     </>
                 }
@@ -160,7 +146,7 @@ export function MemberFormDialog({ artistId, member, isPending, error, onSave, t
                         The picture is downloaded once and kept, so it stays even if the page goes offline.
                     </FieldDescription>
                 </Field>
-                {canChooseFocus && member?.imageFile && (
+                {canChooseFocus && member.imageFile && (
                     <Field>
                         <FieldLabel htmlFor="member-picture-focus">Picture focus</FieldLabel>
                         <PictureFocusPicker

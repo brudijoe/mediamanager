@@ -1,3 +1,4 @@
+import { subDays } from "date-fns";
 import { HttpResponse, delay } from "msw";
 import { createOpenApiHttp } from "openapi-msw";
 import type { components, paths } from "@/api/generated/openapi";
@@ -35,7 +36,7 @@ export function operationalWithBackupDaysAgo(days: number): Health {
     return {
         ...operational,
         timestamp: timestamp.toISOString(),
-        lastBackupAt: new Date(timestamp.getTime() - days * 86_400_000).toISOString(),
+        lastBackupAt: subDays(timestamp, days).toISOString(),
     };
 }
 

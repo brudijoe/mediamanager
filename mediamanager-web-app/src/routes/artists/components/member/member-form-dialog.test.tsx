@@ -53,14 +53,14 @@ const withPicture: MemberDto = { ...soomin, imageSourceUrl: "https://kprofiles.c
 // Its own file name, because the browser keeps the square test picture of members/a.jpg.
 const withPortrait: MemberDto = { ...withPicture, imageFile: "members/portrait.png" };
 
-function renderDialog(props: { member?: MemberDto; isPending?: boolean } = {}) {
+function renderDialog(props: { member: MemberDto; isPending?: boolean }) {
     const onSave = vi.fn();
     render(
         <MemberFormDialog
-            artistId={1}
             member={props.member}
             isPending={props.isPending ?? false}
             onSave={onSave}
+            trigger={<button type="button">Edit</button>}
         />,
     );
     return { onSave, user: userEvent.setup() };
@@ -82,21 +82,6 @@ describe("MemberFormDialog", () => {
         expect(onSave).not.toHaveBeenCalled();
     });
 
-    it("names the submit button after adding a member", async () => {
-        const { onSave, user } = renderDialog();
-
-        await user.click(screen.getByRole("button", { name: "Add member" }));
-        const dialog = screen.getByRole("dialog");
-        await user.type(within(dialog).getByLabelText("Display name"), "SeoYeon");
-        await user.click(within(dialog).getByRole("button", { name: "Add member" }));
-
-        expect(onSave).toHaveBeenCalledWith(
-            1,
-            { name: "SeoYeon", status: "active", aliases: [], imageSourceUrl: null },
-            expect.any(Function),
-        );
-    });
-
     it("sends the picture link and removes the picture when the field is emptied", async ({ worker }) => {
         worker.use(storedImagesHandler);
         const { onSave, user } = renderDialog({
@@ -110,7 +95,6 @@ describe("MemberFormDialog", () => {
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save member" }));
 
         expect(onSave).toHaveBeenCalledWith(
-            1,
             expect.objectContaining({ name: "SooMin", imageSourceUrl: null }),
             expect.any(Function),
         );
@@ -128,7 +112,6 @@ describe("MemberFormDialog", () => {
         await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Save member" }));
 
         expect(onSave).toHaveBeenCalledWith(
-            1,
             expect.objectContaining({ imageFocusX: 55, imageFocusY: 15 }),
             expect.any(Function),
         );
@@ -145,7 +128,6 @@ describe("MemberFormDialog", () => {
 
         // A quarter of the height moves the circle half of the way it can go.
         expect(onSave).toHaveBeenCalledWith(
-            1,
             expect.objectContaining({ imageFocusX: 50, imageFocusY: 75 }),
             expect.any(Function),
         );
@@ -185,15 +167,15 @@ describe("MemberFormDialog", () => {
 
         expect(within(dialog).queryByRole("button", { name: /^Picture focus/ })).not.toBeInTheDocument();
         await user.click(within(dialog).getByRole("button", { name: "Save member" }));
-        expect(onSave.mock.calls[0][1]).not.toHaveProperty("imageFocusY");
+        expect(onSave.mock.calls[0][0]).not.toHaveProperty("imageFocusY");
     });
 
-    it("shows Adding… while a new member is being saved", async () => {
-        const { user } = renderDialog({ isPending: true });
+    it("shows Saving… while the member is being saved", async () => {
+        const { user } = renderDialog({ member: soomin, isPending: true });
 
-        await user.click(screen.getByRole("button", { name: "Add member" }));
+        await user.click(screen.getByRole("button", { name: "Edit" }));
 
-        expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Adding…" })).toBeDisabled();
+        expect(within(screen.getByRole("dialog")).getByRole("button", { name: "Saving…" })).toBeDisabled();
     });
 
     it("names the submit button after saving an existing member", async () => {

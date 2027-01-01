@@ -1,6 +1,7 @@
-import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, type LucideIcon } from "lucide-react";
+import { Captions, LoaderCircle } from "lucide-react";
 
 import { Button, buttonVariants } from "@/components/ui/button";
+import { getSubtitleStatus } from "@/components/common/subtitle-status";
 import { useCooldownSeconds } from "@/hooks/useCooldownSeconds";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
 import { cn } from "cn";
@@ -21,33 +22,6 @@ type SubtitlePillProps = {
 
 // -mx/-my: the click area reaches over the edges of the line, while the icons start where its text would.
 const inLineClassName = "-mx-1.5 -my-1 px-1.5";
-
-type SubtitleStatus = {
-    label: string;
-    icon: LucideIcon;
-    className: string;
-};
-
-function getSubtitleStatus(
-    englishSubtitles: boolean | null,
-    subtitleCheckFailed: boolean,
-    subtitlesNeeded: boolean,
-): SubtitleStatus {
-    if (englishSubtitles === true) {
-        return { label: "English subtitles available", icon: CircleCheck, className: "text-success" };
-    }
-    // Missing subtitles are no problem here, so no red or amber.
-    if (!subtitlesNeeded) {
-        return { label: "No subtitles needed", icon: CircleMinus, className: "text-muted-foreground" };
-    }
-    if (englishSubtitles === false) {
-        return { label: "No English subtitles found", icon: CircleX, className: "text-destructive" };
-    }
-    if (subtitleCheckFailed) {
-        return { label: "Subtitle check unavailable", icon: CircleAlert, className: "text-warning" };
-    }
-    return { label: "Subtitle status not checked yet", icon: CircleDashed, className: "text-muted-foreground" };
-}
 
 /** Shows the subtitle status and, while subtitles are missing, lets the user check again. */
 export function SubtitlePill({
@@ -82,7 +56,7 @@ export function SubtitlePill({
                 )}
             >
                 <Captions aria-hidden="true" />
-                <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.className} />
+                <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.textClassName} />
             </span>
         );
     }
@@ -95,7 +69,7 @@ export function SubtitlePill({
         title = `${status.label}. Check subtitles anyway and refresh video metadata`;
     }
     // No `size-*` on the icons: the button size (or the thumbnail controls) decides it.
-    let icon = <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.className} />;
+    let icon = <StatusIcon aria-hidden="true" data-testid="subtitle-status-icon" className={status.textClassName} />;
     let countdown: string | null = null;
 
     if (isRefreshing) {

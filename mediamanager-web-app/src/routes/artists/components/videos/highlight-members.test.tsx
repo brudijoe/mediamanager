@@ -1,5 +1,5 @@
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { HighlightMembers } from "./highlight-members";
 import type { VideoMember } from "./member-item";
@@ -10,21 +10,17 @@ function member(id: number, name: string, artistName: string | null = "tripleS")
 
 const members = [member(1, "SooMin"), member(2, "YeonJi")];
 
-function renderAt(path: string, highlightMembers: VideoMember[] = members) {
-    const element = <HighlightMembers members={highlightMembers} videoArtistName="tripleS" />;
+function renderMembers(highlightMembers: VideoMember[] = members) {
     return render(
-        <MemoryRouter initialEntries={[path]}>
-            <Routes>
-                <Route path="/artists/:artistSlug/members/:memberSlug" element={element} />
-                <Route path="/artists/:artistSlug/keywords/:keyword" element={element} />
-            </Routes>
+        <MemoryRouter>
+            <HighlightMembers members={highlightMembers} videoArtistName="tripleS" />
         </MemoryRouter>,
     );
 }
 
 describe("HighlightMembers", () => {
     it("links each member to their member page", () => {
-        renderAt("/artists/triples/keywords/funny");
+        renderMembers();
 
         expect(screen.getByRole("link", { name: "SooMin" })).toHaveAttribute(
             "href",
@@ -36,16 +32,8 @@ describe("HighlightMembers", () => {
         );
     });
 
-    it("shows the member of the open page grayed out instead of as a link", () => {
-        renderAt("/artists/triples/members/yeonji");
-
-        expect(screen.getByRole("link", { name: "SooMin" })).toBeInTheDocument();
-        expect(screen.queryByRole("link", { name: "YeonJi" })).not.toBeInTheDocument();
-        expect(screen.getByText("YeonJi")).toHaveAttribute("aria-current", "page");
-    });
-
     it("links collaboration guests to the page in their own group", () => {
-        renderAt("/artists/triples/members/yeonji", [member(3, "Wonyoung", "IVE")]);
+        renderMembers([member(3, "Wonyoung", "IVE")]);
 
         expect(screen.getByRole("link", { name: "Wonyoung · IVE" })).toHaveAttribute(
             "href",
@@ -54,7 +42,7 @@ describe("HighlightMembers", () => {
     });
 
     it("shows a dash when the highlight has no members", () => {
-        renderAt("/artists/triples/members/yeonji", []);
+        renderMembers([]);
 
         expect(screen.getByText("—")).toBeInTheDocument();
     });

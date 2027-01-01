@@ -4,8 +4,6 @@
  */
 export type ImageFocus = { x: number; y: number };
 
-export const DEFAULT_IMAGE_FOCUS: ImageFocus = { x: 50, y: 25 };
-
 /** Share of the width and height (0 to 1) that a square avatar shows of a picture. */
 function visibleShare(width: number, height: number) {
     const side = Math.min(width, height);

@@ -1,4 +1,4 @@
-import { Captions, CircleAlert, CircleCheck, CircleDashed, CircleMinus, CircleX, LoaderCircle, RefreshCw, type LucideIcon } from "lucide-react";
+import { Captions, LoaderCircle, RefreshCw } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CopyStateIcon } from "@/components/common/copy-link-button";
+import { getSubtitleStatus } from "@/components/common/subtitle-status";
 import { useCopyToClipboard, type CopyState } from "@/hooks/useCopyToClipboard";
 import { useCooldownSeconds } from "@/hooks/useCooldownSeconds";
 import { formatYouTubeTimestamp } from "@/lib/youtube-timestamp";
@@ -28,59 +29,6 @@ type SubtitleMenuProps = {
     onRefresh: () => void;
     className?: string;
 };
-
-type SubtitleStatus = {
-    label: string;
-    icon: LucideIcon;
-    textClassName: string;
-    barClassName: string;
-};
-
-function getSubtitleStatus(
-    englishSubtitles: boolean | null,
-    subtitleCheckFailed: boolean,
-    subtitlesNeeded: boolean,
-): SubtitleStatus {
-    if (englishSubtitles === true) {
-        return {
-            label: "English subtitles available",
-            icon: CircleCheck,
-            textClassName: "text-success",
-            barClassName: "bg-success",
-        };
-    }
-    // Missing subtitles are no problem here, so no red or amber.
-    if (!subtitlesNeeded) {
-        return {
-            label: "No subtitles needed",
-            icon: CircleMinus,
-            textClassName: "text-muted-foreground",
-            barClassName: "bg-muted-foreground",
-        };
-    }
-    if (englishSubtitles === false) {
-        return {
-            label: "No English subtitles found",
-            icon: CircleX,
-            textClassName: "text-destructive",
-            barClassName: "bg-destructive",
-        };
-    }
-    if (subtitleCheckFailed) {
-        return {
-            label: "Subtitle check unavailable",
-            icon: CircleAlert,
-            textClassName: "text-warning",
-            barClassName: "bg-warning",
-        };
-    }
-    return {
-        label: "Subtitle status not checked yet",
-        icon: CircleDashed,
-        textClassName: "text-muted-foreground",
-        barClassName: "bg-muted-foreground",
-    };
-}
 
 function getRefreshLabel(isRefreshing: boolean, remainingSeconds: number, subtitlesNeeded: boolean) {
     if (isRefreshing) return "Checking subtitles…";

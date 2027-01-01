@@ -32,11 +32,10 @@ export function MemberDetailsPage() {
     // Members are never deleted (ADR 0003), so there is no trash icon.
     const editButton = (
         <MemberFormDialog
-            artistId={artist.id}
             member={member}
             isPending={updateMember.isPending}
             error={updateMember.error?.message}
-            onSave={(_artistId, input, onSuccess) => {
+            onSave={(input, onSuccess) => {
                 updateMember.mutate(
                     { id: member.id, ...input },
                     {
