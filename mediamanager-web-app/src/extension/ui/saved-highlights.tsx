@@ -8,6 +8,7 @@ import { PendingLabel } from "@/components/common/pending-label";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
 import { formatHighlightTime, highlightTitle } from "@/routes/artists/components/videos/highlight-label";
+import { errorText } from "../lib/error-text";
 import { overlayQueryKeys } from "../lib/query-client";
 import { sceneProblem, toHighlightInput, type Scene } from "../lib/scenes";
 import type { HighlightInput, Member, Video } from "../lib/types";
@@ -58,13 +59,6 @@ export function SavedHighlights({ highlights, ...rowProps }: SavedHighlightsProp
 }
 
 type SavedHighlightRowProps = Omit<SavedHighlightsProps, "highlights"> & { highlight: Highlight };
-
-function errorText(error: unknown, fallback: string): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-    return fallback;
-}
 
 /** The highlight in the shape of a scene, so it is edited with the same fields. */
 function toScene(highlight: Highlight): Scene {

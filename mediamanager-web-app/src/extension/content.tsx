@@ -25,7 +25,7 @@ chrome.runtime.onMessage.addListener((message: { type?: string } | null) => {
 
 // --- The overlay inside YouTube's player --------------------------------------
 
-let mounted: { youtubeId: string; root: Root; host: HTMLElement } | null = null;
+let mounted: { youtubeId: string; root: Root; host: HTMLElement; playerSize: ResizeObserver } | null = null;
 
 function currentYouTubeId(): string | null {
     if (location.pathname !== "/watch") {
@@ -101,10 +101,16 @@ function createHost(player: HTMLElement): { host: HTMLElement; container: HTMLEl
     return { host, container };
 }
 
-function unmount() {
+function removeOverlay() {
+    // The player stays for the next video, so its observer would, too.
+    mounted?.playerSize.disconnect();
     mounted?.root.unmount();
     mounted?.host.remove();
     mounted = null;
+}
+
+function unmount() {
+    removeOverlay();
     removeRanges();
 }
 
@@ -122,8 +128,9 @@ function mount() {
     const { host, container } = createHost(player);
     const root = createRoot(container);
     root.render(<OverlayApp key={youtubeId} youtubeId={youtubeId} />);
-    mounted = { youtubeId, root, host };
-    new ResizeObserver(placeOverlay).observe(player);
+    const playerSize = new ResizeObserver(placeOverlay);
+    playerSize.observe(player);
+    mounted = { youtubeId, root, host, playerSize };
     placeOverlay();
 }
 
@@ -217,9 +224,7 @@ function isCutOff(): boolean {
 function retire() {
     clearInterval(timer);
     document.removeEventListener("yt-navigate-finish", check);
-    mounted?.root.unmount();
-    mounted?.host.remove();
-    mounted = null;
+    removeOverlay();
     controls?.root.unmount();
     controls?.container.remove();
     controls = null;

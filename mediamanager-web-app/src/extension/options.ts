@@ -1,3 +1,4 @@
+import { errorText } from "./lib/error-text";
 import { ADDRESS_PRESETS, loadBaseUrl, normalizeBaseUrl, originPattern, saveBaseUrl } from "./lib/settings";
 
 const form = document.querySelector<HTMLFormElement>("#settings")!;
@@ -36,7 +37,7 @@ function saveAddress(address: string) {
             showMessage(`Saved. Scenes go to ${baseUrl}.`, "success");
         })
         .catch((error: unknown) => {
-            showMessage(error instanceof Error ? error.message : "Could not save the address.", "error");
+            showMessage(errorText(error, "Could not save the address."), "error");
         });
 }
 

@@ -10,6 +10,7 @@ import { FieldError } from "@/components/ui/field";
 import { tagFields } from "@/lib/tag-groups";
 import { videoPagePath } from "@/lib/video-page-path";
 import type { Api } from "../lib/api";
+import { errorText } from "../lib/error-text";
 import { BOTTOM_LEFT, type OverlayPosition } from "../lib/overlay-position";
 import { overlayQueryKeys } from "../lib/query-client";
 import { endScene, removeScene, sceneProblem, startScene, updateScene, type Scene } from "../lib/scenes";
@@ -58,15 +59,15 @@ type ScenesOverlayProps = {
     onSolidChange?: (solid: boolean) => void;
 };
 
-// See-through: a light tint and a shadow behind the text keep it readable on
-// bright scenes, without a blur that would hide the subtitles. Solid again
-// under the mouse and while typing (focus-visible: a clicked button, e.g.
-// Play, keeps the focus but must not keep the overlay solid while watching).
 /** A press here belongs to a control, not to moving the overlay by its header. */
 function isOnControl(target: EventTarget): boolean {
     return target instanceof Element && target.closest("button, a, input, textarea, [role='radio']") !== null;
 }
 
+// See-through: a light tint and a shadow behind the text keep it readable on
+// bright scenes, without a blur that would hide the subtitles. Solid again
+// under the mouse and while typing (focus-visible: a clicked button, e.g.
+// Play, keeps the focus but must not keep the overlay solid while watching).
 const seeThroughClassName = cn(
     "border-transparent bg-background/30 shadow-none",
     "not-hover:not-has-focus-visible:text-shadow-md not-hover:not-has-focus-visible:text-shadow-background",
@@ -90,12 +91,7 @@ type Loaded = {
     keywords: Keyword[];
 };
 
-function errorText(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-    return "Something went wrong.";
-}
+const UNKNOWN_ERROR = "Something went wrong.";
 
 function sendLabel(count: number): string {
     if (count === 1) {
@@ -214,7 +210,7 @@ export function ScenesOverlay({
     const failedQuery = dataQueries.find((query) => query.error);
     let loadError: string | null = null;
     if (failedQuery) {
-        loadError = errorText(failedQuery.error);
+        loadError = errorText(failedQuery.error, UNKNOWN_ERROR);
     }
 
     /** Shows a video saved here at once; the reload after the server's message confirms it. */
@@ -390,7 +386,7 @@ export function ScenesOverlay({
     });
     let sendError: string | null = null;
     if (sendMutation.error) {
-        sendError = errorText(sendMutation.error);
+        sendError = errorText(sendMutation.error, UNKNOWN_ERROR);
     }
 
     function measureRoom() {

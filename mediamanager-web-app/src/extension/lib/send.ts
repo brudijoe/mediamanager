@@ -1,5 +1,6 @@
 import { detailsWith } from "@/lib/video-details";
 import type { Api } from "./api";
+import { errorText } from "./error-text";
 import { sceneProblem, toHighlightInput, type Scene } from "./scenes";
 import type { Video } from "./types";
 
@@ -53,8 +54,8 @@ export async function addMissingMembers(api: Api, video: Video, artistId: number
 
 /**
  * Sends a highlight's picture. A picture that fails does not undo the saved
- * highlight (ADR 0027): the app shows the video's thumbnail instead, and
- * "Use current frame" can send it again later.
+ * highlight (ADR 0027): the app shows a placeholder instead, and
+ * "Take thumbnail" can send it again later.
  */
 export async function sendPicture(api: Api, videoId: number, highlightId: number, frame: string): Promise<void> {
     try {
@@ -89,8 +90,7 @@ export async function sendScenes(input: SendScenesInput): Promise<SendScenesResu
             const highlight = await api.addHighlight(video.id, toHighlightInput(scene));
             highlightId = highlight.id;
         } catch (error) {
-            const message = error instanceof Error ? error.message : "Could not save the scene.";
-            failed.push({ ...scene, error: message });
+            failed.push({ ...scene, error: errorText(error, "Could not save the scene.") });
             continue;
         }
         if (scene.image) {

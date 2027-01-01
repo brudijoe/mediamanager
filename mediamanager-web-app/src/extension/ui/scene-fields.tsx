@@ -109,9 +109,9 @@ const NOTHING_TO_UNDO = undefined;
  * a blur, so the user can take the frame shown now instead, and undo that.
  */
 function ScenePicture({ image, savedPicture, captureFrame, framesBlocked, onChange }: ScenePictureProps) {
-    // The last "Use current frame" found no frame, e.g. during an ad.
+    // The last "Take thumbnail" found no frame, e.g. during an ad.
     const [noFrame, setNoFrame] = useState(false);
-    // The picture before the first "Use current frame", so "Undo" brings it back: the
+    // The picture before the first "Take thumbnail", so "Undo" brings it back: the
     // scene's first frame, or for a saved highlight null, which keeps its saved one.
     const [before, setBefore] = useState<string | null | undefined>(NOTHING_TO_UNDO);
 

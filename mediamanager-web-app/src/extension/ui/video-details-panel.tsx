@@ -17,6 +17,7 @@ import { onlyHighlightTitle } from "@/routes/artists/components/videos/highlight
 import { DETAIL_FIELD_ORDER, getDetailErrors, getSavedDescription, getTitleDescription, type DetailErrors } from "@/lib/video-details";
 import { VideoMemberGroup } from "@/pages/video-member-group";
 import { RatingChoice } from "@/components/common/rating-choice";
+import { errorText } from "../lib/error-text";
 import type { EditedDetails } from "../lib/save-details";
 import { toggleItem } from "@/lib/toggle-item";
 import type { Artist, Video } from "../lib/types";
@@ -62,13 +63,6 @@ type VideoDetailsPanelProps = {
     onOpenSectionChange: (section: DetailSection | null) => void;
 };
 
-function errorText(error: unknown): string {
-    if (error instanceof Error) {
-        return error.message;
-    }
-    return "Could not save the details.";
-}
-
 /** Puts the cursor into the first control of a missing field, so the user sees what is missing. */
 function focusField(field: RefObject<HTMLElement | null>) {
     const control = field.current?.querySelector<HTMLElement>("input:not([type='hidden']), textarea, button, [role='radio']");
@@ -108,7 +102,7 @@ export function VideoDetailsPanel({
     const saving = useMutation({ mutationFn: onSave });
     let saveError: string | null = null;
     if (saving.error) {
-        saveError = errorText(saving.error);
+        saveError = errorText(saving.error, "Could not save the details.");
     }
     const publishedAtField = useRef<HTMLDivElement>(null);
     // The section that holds each required field, opened when the field is missing.
