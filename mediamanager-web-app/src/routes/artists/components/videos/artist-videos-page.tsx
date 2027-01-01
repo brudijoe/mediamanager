@@ -9,7 +9,7 @@ import { ArtistSectionHeader } from "../artist/artist-section-header";
 import { watchedVideosOf } from "./watched-videos";
 import { VideosOfYear, VideosOverview } from "./video-list-pages";
 
-/** "43 videos · 27 highlights", the same counts as the Videos card on the artist page. */
+/** "43 videos · 27 highlights": all highlights of these videos. */
 function videoMeta(videos: VideoDto[]): string {
     const highlightCount = videos.reduce((sum, video) => sum + (video.highlights?.length ?? 0), 0);
     return `${countLabel(videos.length, "video", "videos")} · ${countLabel(highlightCount, "highlight", "highlights")}`;

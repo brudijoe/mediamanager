@@ -96,7 +96,7 @@ export function AddArtistDialog() {
       return;
     }
     create.mutate({ url: trimmedUrl, type, gender, status }, {
-      // The artists page hides artists without members, so lead to the new one.
+      // Lead to the new artist, where "Import releases" is the next step.
       onSuccess: (artist) => navigate(artistPath(artist.name)),
     });
   }

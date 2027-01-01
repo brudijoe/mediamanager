@@ -24,7 +24,7 @@ import type { ArtistWithMembersDto } from "@/api/artists";
 import type { AlbumDto } from "@/types/types";
 
 type DialogMusicProps = {
-    /** Sizes the trigger to its place, e.g. `w-full` below the To-Watch column. */
+    /** Sizes the trigger to its place, e.g. `w-full` below the To-Listen column. */
     className?: string;
 };
 

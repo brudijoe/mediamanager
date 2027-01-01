@@ -25,7 +25,7 @@ if (reportPath && !existsSync(new URL(reportPath, root))) {
 
 let markdown;
 if (name === "frontend") {
-    // The web app's report holds the app and the extension; they are shown apart, like on /coverage.
+    // The web app's report holds the app and the extension; they are shown apart, like on /system/coverage.
     const { app, extension } = totalsFromVitestSummary(JSON.parse(readReport("mediamanager-web-app/coverage/coverage-summary.json")));
     markdown = `${summaryMarkdown("app", app)}\n${summaryMarkdown("extension", extension)}`;
 } else if (name === "backend") {

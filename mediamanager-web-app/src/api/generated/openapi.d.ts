@@ -1335,7 +1335,7 @@ export interface components {
             rating: number | null;
             keywords: string[];
             members: components["schemas"]["VideoMember"][];
-            /** @description Frame of the scene stored on the server, served at /images/{imageFile}. Null until the extension took one; the app then shows the video's thumbnail. */
+            /** @description Frame of the scene stored on the server, served at /images/{imageFile}. Null until the extension took one; the app then shows a placeholder. */
             imageFile: string | null;
             /** Format: date-time */
             createdAt: string;

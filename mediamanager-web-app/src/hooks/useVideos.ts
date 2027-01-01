@@ -110,8 +110,7 @@ export function useDeleteRewatch() {
     });
 }
 
-/** Only used in a dialog, which shows a failed load itself. */
-/** Loaded once per opening of the dialog. */
+/** Loaded once per opening of the dialog, which shows a failed load itself. */
 export function useRelatedSuggestions(videoId: number) {
     return useQuery({
         queryKey: [...queryKeys.relatedSuggestions, videoId],

@@ -19,7 +19,7 @@ import { countLabel } from "@/lib/count-label";
 import { albumPath, artistYearPath } from "@/lib/slug";
 import type { AlbumDto } from "@/types/types";
 
-/** "[6.7] · 5 releases · 42 songs": the average of all songs, then the counts of the Music card on the artist page. */
+/** "[6.7] · 5 releases · 42 songs": the average of all songs, then the counts. */
 function ReleasesMeta({ albums }: { albums: AlbumDto[] }) {
     const rating = averageRating(songsOf(albums));
     const songCount = albums.reduce((sum, album) => sum + album.trackCount, 0);

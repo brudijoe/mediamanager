@@ -3238,7 +3238,7 @@ components:
           nullable: true
           description: >-
             Frame of the scene stored on the server, served at /images/{imageFile}.
-            Null until the extension took one; the app then shows the video's thumbnail.
+            Null until the extension took one; the app then shows a placeholder.
         createdAt:
           type: string
           format: date-time
