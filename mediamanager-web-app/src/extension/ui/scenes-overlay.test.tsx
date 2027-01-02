@@ -13,6 +13,7 @@ import type { SceneCommand } from "../view-state";
 import type { Player, TimelineRange } from "./player";
 import { ScenesOverlay } from "./scenes-overlay";
 import { createOverlayQueryClient, reloadOverlayData } from "../lib/query-client";
+import { makeChannel } from "@/testing/msw/artists";
 import { renderWithQueryClient } from "@/testing/render-with-query-client";
 
 /** Renders with the YouTube page's query setup (overlay-app.tsx): no retries, no reload on its own. */
@@ -1132,6 +1133,27 @@ describe("ScenesOverlay video details", () => {
         await expect.poll(() => backend.videos[0].status).toBe("watched");
         expect(backend.videos[0]).toMatchObject({ status: "watched", rating: 9, description: "Mochiz bickering", keywords: ["funny"] });
         expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
+    });
+
+    it("knows the artist of an open video from its channel, without a search, and saves it", async () => {
+        const user = userEvent.setup();
+        const withChannel = { ...triples, youtubeChannels: [makeChannel({ id: 17, artistId: 1 })] };
+        const { backend } = setup({ videos: [createVideo({ artistId: null, artistChannelId: 17 })], artists: [artms, withChannel] });
+        const panel = await detailsPanel();
+
+        expect(screen.queryByRole("textbox", { name: "Artist" })).not.toBeInTheDocument();
+        await user.click(within(panel).getByRole("button", { name: "HaYeon" }));
+        await user.click(within(panel).getByRole("button", { name: "Save video" }));
+
+        await expect.poll(() => backend.videos[0].artistId).toBe(1);
+        expect(backend.videos[0].members.map((member) => member.name)).toEqual(["HaYeon"]);
+    });
+
+    it("asks for the artist of an open video whose channel belongs to none", async () => {
+        setup({ videos: [createVideo({ artistId: null, artistChannelId: null })], artists: [artms, triples] });
+        await detailsPanel();
+
+        expect(screen.getByRole("textbox", { name: "Artist" })).toBeInTheDocument();
     });
 
     it("archives a video", async () => {

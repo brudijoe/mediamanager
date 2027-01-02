@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "cn";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { findVideoArtistId } from "@/lib/channel-owner";
 import { tagFields } from "@/lib/tag-groups";
 import { videoPagePath } from "@/lib/video-page-path";
 import type { Api } from "../lib/api";
@@ -284,7 +285,9 @@ export function ScenesOverlay({
         ]);
     }, [player, video, draft]);
 
-    const artistId = video?.artistId ?? chosenArtistId;
+    // Known from the channel, too, before an artist is saved with the video.
+    const knownArtistId = video && findVideoArtistId(loaded?.artists ?? [], video);
+    const artistId = knownArtistId ?? chosenArtistId;
     const chosenMemberIds = videoMemberIds(draft, video) ?? [];
     const highlightMembers = membersForHighlights(loaded?.artists ?? [], artistId, chosenMemberIds);
     // The same choices as in the app: topics and moments for Entertainment, keywords with an artist.
@@ -313,7 +316,7 @@ export function ScenesOverlay({
         shownPanel = scenes.length > 0 ? "highlights" : null;
     }
 
-    const showsArtistPicker = loaded !== null && (video === null || video.artistId === null);
+    const showsArtistPicker = loaded !== null && knownArtistId === null;
 
     function togglePanel(name: Panel) {
         setPanel(shownPanel === name ? null : name);

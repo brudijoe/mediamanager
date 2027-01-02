@@ -13,7 +13,9 @@ paths:
   header that open one panel at a time; keep it low. The details of
   a video, a scene and an edited highlight are one row of buttons
   (`DetailButton`) that opens one of them at a time (`DetailContents`), all as
-  high as the highest one, so the overlay does not jump between them. A new
+  high as the highest one, so the overlay does not jump between them. The artist search
+  shows only while the artist is unknown: a video not saved yet, or one whose channel belongs to
+  no single artist (`findVideoArtistId`, shared with the app's dialog). A new
   scene starts with its members open, an edited highlight with all closed;
   its first row is the heading "Duration", the hint about jumping (or what is
   wrong with the times), "Cancel" and "Save highlight". It is see-through
