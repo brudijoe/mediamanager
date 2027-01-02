@@ -17,6 +17,7 @@ import { VideoThumbnail } from "@/routes/artists/components/videos/video-thumbna
 import type { Decision } from "../use-decisions";
 import { STATUSES, useSortVideo } from "../use-sort-video";
 import { HideSeriesDialog } from "./hide-series-dialog";
+import { VideoAge } from "./video-age";
 
 type NewVideoRowProps = {
     video: NewVideoDto;
@@ -46,6 +47,11 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
     const isSeriesHidden = decision === "series-hidden";
     // Nothing to say about a video that needs none, e.g. an English one.
     const showsSubtitles = video.subtitlesNeeded || video.englishSubtitles === true;
+
+    const publishedAt = new Date(video.publishedAt);
+    const now = new Date(fetchedAt);
+    // A hidden video does not wait for a decision, so its age is not urgent.
+    const age = hiddenReason === undefined ? <VideoAge publishedAt={publishedAt} now={now} /> : formatAge(publishedAt, now);
 
     function changeDecision(nextDecision: Decision | null) {
         if (isDismissed) {
@@ -86,7 +92,7 @@ export function NewVideoRow({ video, fetchedAt, channelPath, hiddenReason, decis
                                             />
                                         ),
                                         video.durationSeconds !== null && formatYouTubeTimestamp(video.durationSeconds),
-                                        formatAge(new Date(video.publishedAt), new Date(fetchedAt)),
+                                        age,
                                         channelBadge,
                                     ]}
                                 />

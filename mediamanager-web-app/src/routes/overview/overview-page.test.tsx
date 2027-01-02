@@ -1,4 +1,5 @@
 import { screen, waitFor, within } from "@testing-library/react";
+import { subDays, subHours } from "date-fns";
 import { delay } from "msw";
 import type { SetupWorker } from "msw/browser";
 import { MemoryRouter, useLocation } from "react-router";
@@ -86,6 +87,16 @@ describe("Overview", () => {
         const link = within(first).getByRole("link");
         expect(link).toHaveTextContent("tripleS official");
         expect(link).toHaveAttribute("href", "/artists/triples/channels/triples-official");
+    });
+
+    test("shows in green how long ago a video of today was published, and in red an old one", async ({ worker }) => {
+        renderPage(worker, [
+            makeNewVideo({ publishedAt: subHours(new Date(), 3).toISOString() }),
+            makeNewVideo({ youtubeVideoId: "old", publishedAt: subDays(new Date(), 12).toISOString() }),
+        ]);
+
+        expect(await screen.findByText("3 hours ago")).toHaveClass("text-rating-10");
+        expect(screen.getByText("12 days ago")).toHaveClass("text-rating-1");
     });
 
     test("leads from each heading to the artist", async ({ worker }) => {

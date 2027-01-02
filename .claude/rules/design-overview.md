@@ -13,7 +13,8 @@ paths:
   "To-Watch", "Watching" and, in gray without a frame, "Dismiss" (one click each, all with text: icons alone are ambiguous).
   "Dismiss" does not ask, because it can be undone. What only informs is in the info line, first the
   subtitles (`SubtitlePill` with `inLine`, a button only while there is something to look for; none for a video that needs no
-  subtitles), then the length. A decided row
+  subtitles), then the length and the age. The age (`VideoAge`) shows how long a video has been waiting, as colored text in the
+  colors of the ratings (no badge: in these colors it is always a rating), one step per day: green up to "1 day ago", red from "10 days ago" on. A hidden video waits for nothing, so its age stays gray. A decided row
   stays in its place until the page is left, faded and with "In To-Watch" or "Dismissed" instead of its info line,
   so the next one does not slide under the mouse. After "Dismiss", "Undo" and
   "Hide series…" take the place of "To-Watch" and "Watching", right beside the clicked button. "Hide series…" (`HideSeriesDialog`) hides all videos
